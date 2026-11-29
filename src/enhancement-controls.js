@@ -101,7 +101,7 @@ function renderResults(){const revision=cancelDistribution();const host=document
 `;
  startDistribution(priced,result,revision);
 }
-export function applyEnhancementImport(snapshot){
+function applyEnhancementImport(snapshot){
  const {state:imported,...result}=importEnhancement(state,snapshot);
  state=imported;status=result;save();
  return {...status,saveOK};
@@ -120,6 +120,7 @@ export function renderEnhancement(nextLanguage){
  <label class="enhance-select"><span>${text("稀有度",'Rarity')}</span><select data-enhance-field="tier">${options(rarities().map((x,i)=>[i,x]),state.tier)}</select></label></div>
  <div class="enhance-item-row enhance-level-row">${field('current',text('当前强化值','Current enhancement'),0,game.maxEnhancement)}${field('target',text('目标强化值','Target enhancement'),0,Math.max(itemLimit(),state.current??0))}<label class="number-field"><span>${text('使用保护卷轴','Use protection scrolls')}</span><select data-enhance-field="protect">${options([['true',text('使用','Use')],['false',text('不使用','Do not use')]],state.protect)}</select></label>${field('protectFrom',text('保护卷轴起始等级','Protection scroll starting level'),game.protectionMin,game.maxEnhancement)}</div>
  <label class="check"><input type="checkbox" data-enhance-field="useCore" ${state.useCore?'checked':''}>${text('使用巨像核心','Use Colossus cores')}</label>
+ ${field('coreFrom',text('巨像核心使用起点','Colossus core starting level'),0,game.maxEnhancement)}
  <section class="config-detail" id="enhance-price-settings"><h3>${text('价格与收费设置','Prices and fees')}</h3><div class="enhance-item-row enhance-price-row">${Object.entries(priceLabels).map(([key,labels])=>field(key,text(...labels),0,Number.MAX_SAFE_INTEGER,'any',prices[key]??null)).join('')}</div><div class="enhance-item-row">${field('taxRate',text('市场税率 (%)','Market tax rate (%)'),0,100,'any')}${field('profitRate',text('期望利润率 (%)','Expected profit margin (%)'),0,100,'any')}</div></section></section><div id="enhance-results" aria-live="polite"></div></div>`;
 
  bindSimulationPanel('enhance',refreshPricing);

@@ -1,5 +1,5 @@
-import {bossFeedRules as game} from './upstream.js';
-import * as upstream from './upstream.js';
+import {bossFeedRules as game} from './upstream-boss-feed.js';
+import * as upstream from './upstream-boss-feed.js';
 import {workStrideSpeed} from './work-config-effects.js';
 import {characterMasteries} from './character-masteries.js';
 import {validItemId} from './item-prices.js';

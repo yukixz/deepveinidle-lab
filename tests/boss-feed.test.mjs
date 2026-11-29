@@ -6,7 +6,8 @@ import {parseMarketPrices} from '../src/market-import.js';
 import {priceDefaults} from '../src/item-prices.js';
 import {createPriceSnapshot} from '../src/price-protocol.js';
 import {readFile} from 'node:fs/promises';
-import {bossWorkTimeGame,levelXp} from '../src/upstream.js';
+import {bossWorkTimeGame} from '../src/upstream-boss-feed.js';
+import {levelXp} from '../src/upstream.js';
 
 const priceSnapshot = createPriceSnapshot({
   ...priceDefaults(),
@@ -88,7 +89,7 @@ test('material source reprices direct purchases and recipe inputs without changi
 });
 
 test('uses the Lab upstream provenance and both work-time estimates', async () => {
-  const manifest = JSON.parse(await readFile(new URL('../vendor/manifest.json',import.meta.url),'utf8'));
+  const manifest = JSON.parse(await readFile(new URL('../vendor/boss-feed-manifest.json',import.meta.url),'utf8'));
   assert.equal(gameVersion,manifest.changelogVersion);
   assert.equal(bossWorkTimeGame.source.sha256,manifest.sha256);
   assert.equal(bossWorkTimeGame.source.sourceUrl,manifest.sourceUrl);

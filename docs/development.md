@@ -8,7 +8,7 @@
 node scripts/serve.mjs
 ```
 
-打开 [本机页面](http://127.0.0.1:4173)。服务仅监听本机，可通过 `PORT` 环境变量修改端口；支持 `/combat`、`/gather`、`/craft`、`/boss-feed`、`/enhance`、`/mastery`、`/forecast`、`/formulas` 和调试页 `/debug`。调试页仅提供角色配置 JSON 导出、战斗／强化配置文件导入；完整角色快照捕获、导入、导出与模拟已在当前版本移除。
+打开 [本机页面](http://127.0.0.1:4173)。服务仅监听本机，可通过 `PORT` 环境变量修改端口；支持 `/combat`、`/gather`、`/craft`、`/boss-feed`、`/enhance`、`/mastery`、`/forecast` 和调试页 `/debug`。调试页仅提供角色配置 JSON 导出；完整角色快照捕获、导入、导出与模拟已在当前版本移除。
 
 `/usage` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `USAGE_DB` 和测试用 `USAGE_READ_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询并返回合成数据。 [使用统计页](modules/usage-statistics.md#使用统计页)
 
@@ -41,7 +41,7 @@ node scripts/extract.mjs
 
 运行 `node --test tests/boss-feed.test.mjs tests/routing.test.mjs` 检查计算、行情协议、精通投影和路由。运行 `node tests/boss-feed-browser.mjs` 使用本机 Chrome、合成行情和角色快照检查页面；截图保存于 `.test-artifacts/boss-feed/`。
 
-更新固定版本的 `@dvi-lab/work-time` 后，用 `pnpm vendor:work-time` 同步浏览器模块、许可证及文件摘要。静态检查验证所提交文件与已安装版本一致。首领规则和时间适配使用同一 `node scripts/extract.mjs`，与其他页面共用 `vendor/game-original.js`。
+更新固定版本的 `@dvi-lab/work-time` 后，用 `pnpm vendor:work-time` 同步浏览器模块、许可证及文件摘要。静态检查验证所提交文件与已安装版本一致。运行 `node scripts/extract.mjs` 提取两套快照。技能首领页使用 `vendor/game-boss-feed-1228.js`，其他计算页使用 `vendor/game-original.js`。
 
 ## 强化页专项
 
@@ -49,13 +49,6 @@ node scripts/extract.mjs
 
 先启动本机服务，再执行 `node scripts/check-enhancement-distribution-browser.mjs [输出目录] [目标网址]`；默认目标为 `http://127.0.0.1:4173`，输出到 `.test-artifacts/enhancement-distribution/`。脚本使用独立无头 Chrome 和人工测试价格，正常路径运行真实 Worker，异常路径注入受控 Worker；验证中英文桌面／390px 的卡片布局、面板顺序、三档成本／收费、利润与整数取整、保存和重置、缺价、超限原因及旧结果隔离。日志、summary.json 和截图需结合审阅，不使用用户已有会话或游戏账号，不代替完整发布验收。
 
-## 公式内容维护
-
-公式页面仅中文；修改 `src/content/formulas/combat.zh.md` 后刷新页面即可读取新内容。只使用标题、列表、表格和文本公式块，不嵌入原始 HTML。二、三级标题自动进入目录；章节链接按标题顺序生成，调整章节顺序时需同步检查旧链接。
-
-markdown-it 在 `package.json` 中以固定版本开发依赖管理，锁文件记录包完整性及依赖。安装后执行 `pnpm vendor:markdown`，从安装包同步浏览器发行文件、源码映射、许可证和来源摘要到 `vendor/markdown-it/`；`pnpm vendor:markdown --check` 检查版本及字节一致性。升级时先更新固定版本与锁文件，再同步发行文件并运行公式专项。网页运行使用本地发行文件，无需访问 CDN 或在运行时安装依赖。
-
-专项单元与发布资源测试：`node --test tests/formulas.test.mjs tests/release-tools.test.mjs`。浏览器专项：`node tests/formulas-browser.mjs`，使用本机 Chrome 和临时回环服务，结果与截图保存在 `.test-artifacts/formulas/`；需要允许本机监听与浏览器进程。其验证公式页面、错误重试、目录、路由、布局和模拟状态保留，不替代完整发布验收。
 
 ## 精通最优分配专项
 

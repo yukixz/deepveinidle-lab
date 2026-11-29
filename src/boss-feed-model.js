@@ -1,5 +1,5 @@
 import {createWorkTimeEngine} from '../vendor/work-time/index.js';
-import * as game from './upstream.js';
+import * as game from './upstream-boss-feed.js';
 import {translatedName} from './i18n.js';
 import {createCharacterContext} from './boss-feed-character.js';
 import {batchQuantity, goldCost, marketSellQuantity, marketSupply, procurementGold, quote} from './boss-feed-economics.js';

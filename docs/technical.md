@@ -17,7 +17,7 @@
 - 不维护调试专用 userscript、`dvi-debug-request/response` 桥接或 `dvi-debug-snapshot-v2` 存储读写。旧脚本管理器数据不自动读取或迁移；原有安装脚本由用户在脚本管理器自行移除。
 - 协议验收：配置捕获、普通角色桥接、市场捕获移除、缺失／旧版／读取失败提示、预览路径、跨连接隔离及异步写入顺序继续回归；所有页面无完整快照操作，普通角色请求不接受调试来源，旧快照模拟格式明确拒绝。页面行为分别按 [战斗验收](pages/combat.md#37-验收与已知限制) 与 [强化验收](pages/enhancement.md#46-验收与验证边界)。
 
-所属公会隐藏配置：角色脚本沿用普通角色配置桥接，旁听 `welcome.guild` 与 `guild.info`，只保存名称 `name`、标签 `tag`，不保存成员、聊天、公告或仓库。捕获对象顶层增加 `guild`；无公会为 null，新连接及 welcome 重置，后续角色配置捕获保留本连接最近公会。战斗与强化配置导入将其写入隐藏字段 `guild` 并随各自配置持久化，不新增控件、不参与计算。旧文件缺少该字段时清空所属公会，避免沿用其他角色信息；战斗配置导入时公会字段格式错误清空并提示，强化导入仍明确拒绝并保留已有配置。验收覆盖首次捕获、公会更新/退出、跨连接隔离、两页导入与保存往返、旧文件及异常数据。已实现，角色数据协议仍为 2。
+所属公会隐藏配置：角色脚本沿用普通角色配置桥接，旁听 `welcome.guild` 与 `guild.info`，只保存名称 `name`、标签 `tag`，不保存成员、聊天、公告或仓库。捕获对象顶层增加 `guild`；无公会为 null，新连接及 welcome 重置，后续角色配置捕获保留本连接最近公会。战斗与强化配置导入将其写入隐藏字段 `guild` 并随各自配置持久化，不新增控件、不参与计算。旧捕获数据缺少该字段时清空所属公会，避免沿用其他角色信息；战斗配置导入时公会字段格式错误清空并提示，强化导入仍明确拒绝并保留已有配置。验收覆盖首次捕获、公会更新/退出、跨连接隔离、两页导入与保存往返、旧文件及异常数据。已实现，角色数据协议仍为 2。
 
 
 #### 官方市场价格
@@ -39,7 +39,7 @@
 ### 6.2 原始代码复用
 
 - 游戏地址：<https://deepveinidle.com/>。
-- 各页面共用 [游戏 1.0.1228 公开资源](https://deepveinidle.com/assets/index-BiCDjiFc.js) 和同一个原始声明闭包。素材版本、语义映射和 SHA-256 由 `vendor/manifest.json` 记录，生成模块为 `src/upstream.js`。普通战斗、采集、制造、强化、技能首领、精通、热门、行情目录与 work-time 适配均从该模块读取原始函数和数据。
+- 战斗、采集、制造、强化、精通、热门与行情目录使用 [游戏 1.0.1231 公开资源](https://deepveinidle.com/assets/index-CPPQ2U3-.js)。技能首领页使用 [游戏 1.0.1228 公开资源](https://deepveinidle.com/assets/index-BiCDjiFc.js)。`vendor/manifest.json` 和 `vendor/boss-feed-manifest.json` 分别记录语义映射与 SHA-256，生成模块分别为 `src/upstream.js` 和 `src/upstream-boss-feed.js`。
 - 全局行情筛选的一级分类复用原始 `marketCategories`，剔除宝石快捷分类后将宝石纳入资源；上游同步时核对该导出、细分类归属与价格存档迁移。
 - 保存完整公开资源；`.gitattributes` 仅对 `vendor/game-original.js` 关闭行尾空格检查，保留上游模板字符串中的原始空格及完整摘要，其余空白检查保持。原样提取计算函数及数据依赖，不加载整个游戏应用，也不依赖游戏账号。函数体及数据字面量保持原样，每个提取声明可追溯并校验摘要；原始计算模块不依赖 DOM、网络或账号。压缩符号只是当前快照定位信息，不是稳定接口。
 - 1.0.1190 引入的物品 397 为满月礼盒（Moon box），定义价值 25，原始商人售价函数返回 10，归贵重物品分类；仅补齐物品定义、翻译、分类与价格导入，不增加现实活动利润模拟。新版活动 `box` 事件已携带实际 `itemId`，统计优先读取该字段，不把其他活动礼盒计成旧礼盒。
@@ -69,15 +69,13 @@
 | `src/enhancement-distribution.js`、`src/enhancement-distribution-worker.js` | 成本 CDF 上下界递推、费用网格细化与后台求解；算法、误差及资源预算见[强化计算规则](pages/enhancement.md#成本分布递推) |
 | `src/hot-forecast.js`、`src/forecast-filters.js`、`src/forecast-controls.js` | 热门日程计算、多选筛选规范化与独立本地存储、预报页面交互 |
 | `src/appreciation-controls.js`、`src/assets/appreciation.jpg` | 共用赞赏弹窗及原始赞赏图片；复用物品价格弹窗样式与交互约定 |
-| `src/formulas-controls.js`、`src/formulas-markdown.js`、`src/content/formulas/` | 中文公式正文、按需加载、Markdown 渲染、章节目录与独立阅读布局 |
-| `scripts/vendor-markdown.mjs`、`vendor/markdown-it/` | 从固定开发依赖同步浏览器发行文件与许可证，校验版本、内容摘要和来源 |
 | `src/combat-hot.js` | 战斗热门加成时钟映射，采集和制造复用带技能参数的日程和窗口换算 |
 | `src/search-select.js` | 可搜索选择框与键盘交互 |
 | `src/i18n.js` | 上游翻译整合与缺失名称补充 |
 | `src/character-import.user.js` | 角色配置读取与脚本管理器本地存储桥接 |
 | `src/character-import.js`、`src/import-controls.js`、`src/character-auto-import.js` | 全部支持字段校验与转换、共用角色导入面板、各页独立配置选项、手动／自动读取调度、页面／输入保护及跨页面请求 |
 | `tests/character-import.test.mjs`、`tests/character-auto-import.test.mjs`、`tests/character-auto-import-browser.mjs` | 字段映射、角色脚本桥接、共用角色配置自动更新及旧设置兼容、页面生命周期与输入保护回归 |
-| `src/debug-controls.js`、`tests/debug-controls.test.mjs` | 隐藏调试页、角色配置 JSON 文件下载与战斗／强化两个共用导入入口、文件往返及失败状态验证 |
+| `src/debug-controls.js`、`tests/debug-controls.test.mjs` | 隐藏调试页、角色配置 JSON 下载及失败状态验证 |
 | `src/mastery.js`、`src/mastery-controls.js` | 独立精通预算、升级成本、配置校验与双语交互 |
 | `src/mastery-optimizer.js`、`src/mastery-optimizer-worker.js`、`src/mastery-optimizer-controls.js` | 目标策略、有界搜索、独立复核与专用 Worker；冻结输入、运行任务输入检查与迟到消息隔离；任务重置与已完成推荐独立，应用只填入本页目标。具体预算、评分和交互见[精通优化设计](pages/mastery.md#计算最优分配方案) |
 | `src/mastery-work-estimate.js` | 精通快速模式。使用采集／制造场景的角色、工位、仓库和增益，适配内置 work-time 的单次期望与批次耗时，折算 24 小时指标 |
@@ -99,7 +97,7 @@
 
 新版预测负责清背包、平移药剂剩余时间并初始化空日／周任务。合成角色每刻同步日／周编号并保持空任务；订单、农场为空。hypothetical 上下文禁用内置热门，实验室用正向窗口表达[三个热门模式](pages/combat.md#336-模拟配置)，工作品质期望传递相同标志，防止重复计入。
 
-模拟使用 1.0.1228 客户端的角色构造函数生成空白地牢状态、套装和路线字段，再填入实验室配置。精通战斗优化和世界首领静态估算共用新版角色属性，旧精通结果仍可应用分配，指标显示历史。
+模拟使用 1.0.1231 客户端的角色构造函数生成空白地牢状态、套装和路线字段，再填入实验室配置。精通战斗优化复用战斗页的角色属性，旧精通结果仍可应用分配，指标显示历史。
 
 合成角色使用原始初始化字段，包括空的首领奖励队列、精通备用页、待开箱奖励、装备方案和炼金进度。手动角色保持空银行锁定，角色导入按捕获的 lockedUsable 决定是否允许选用锁定食物。物品目录包含五种技能首领未开封奖励箱。
 
@@ -125,4 +123,4 @@
 
 ### 构建功能开关与合成角色边界
 
-当前 1.0.1228 开启强化重制及炼金。强化计算接入原始费用和保底，技能首领接入精华投喂。炼金生产、强化委托及组队地牢在独立游戏流程中。
+当前 1.0.1231 开启强化重制及炼金。强化计算接入原始费用和保底，技能首领接入精华投喂。炼金生产、强化委托及组队地牢在独立游戏流程中。

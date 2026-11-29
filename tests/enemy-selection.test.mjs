@@ -9,7 +9,7 @@ import {importCharacter} from '../src/character-import.js';
 
 test('enemy scopes limit static rows and normalize old or invalid selections',()=>{
  assert.equal(defaults().manual.enemySelection,'all');
- for(const value of [undefined,null,'missing',1,'normal','boss',...game.bosses.map(b=>`boss-${b.name}`)])assert.equal(normalize({manual:{enemySelection:value}}).manual.enemySelection,'all');
+ for(const value of [undefined,null,'missing',1,'normal','boss','boss-Vein Colossus'])assert.equal(normalize({manual:{enemySelection:value}}).manual.enemySelection,'all');
  for(const [selection,count] of [['all',20],[monsterKey(game.monsters[0]),1]]){
   const state=defaults();state.manual.enemySelection=selection;
   assert.equal(calculate(state).rows.length,count);

@@ -9,12 +9,12 @@ export const enhanceableItems=[...new Set([...game.equipment,...game.tools].map(
 const priceFields=['shardPrice','scrollPrice','essencePrice','corePrice','basePrice'];
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
-export function enhancementDefaults(){return {guild:null,itemId:328,tier:4,current:0,target:10,level:1,lectern:0,mastery:0,protect:true,protectFrom:2,useCore:false,shardPrice:null,scrollPrice:null,essencePrice:null,corePrice:null,basePrice:null,taxRate:3,profitRate:10,priceModes:Object.fromEntries(priceFields.map(key=>[key,'global'])),basePriceItem:null};}
+export function enhancementDefaults(){return {guild:null,itemId:328,tier:4,current:0,target:10,level:1,lectern:0,mastery:0,protect:true,protectFrom:2,useCore:false,coreFrom:20,shardPrice:null,scrollPrice:null,essencePrice:null,corePrice:null,basePrice:null,taxRate:3,profitRate:10,priceModes:Object.fromEntries(priceFields.map(key=>[key,'global'])),basePriceItem:null};}
 export function validateEnhancement(input,{allowUnsupportedTarget=false}={}){
  if(!record(input))throw Error('invalidConfiguration');
- const s={useCore:false,essencePrice:null,corePrice:null,...input,guild:readGuild(input.guild),lectern:Object.hasOwn(input,'lectern')?input.lectern:0,taxRate:Object.hasOwn(input,'taxRate')?input.taxRate:3,profitRate:Object.hasOwn(input,'profitRate')?input.profitRate:10};
+ const s={useCore:false,coreFrom:20,essencePrice:null,corePrice:null,...input,guild:readGuild(input.guild),lectern:Object.hasOwn(input,'lectern')?input.lectern:0,taxRate:Object.hasOwn(input,'taxRate')?input.taxRate:3,profitRate:Object.hasOwn(input,'profitRate')?input.profitRate:10};
  if(!enhanceableItems.some(x=>x.id===s.itemId)||!integer(s.tier,0,4)||!game.canEnhance(game.withRarity(s.itemId,s.tier)))throw Error('invalidItem');
- for(const [key,min,max]of [['current',0,game.maxEnhancement],['target',0,game.maxEnhancement],['level',1,game.maxLevel],['lectern',0,game.houseLevelLimit],['mastery',0,game.masteryRankLimit],['protectFrom',game.protectionMin,game.maxEnhancement]])if(!integer(s[key],min,max))throw Error('invalidConfiguration');
+ for(const [key,min,max]of [['current',0,game.maxEnhancement],['target',0,game.maxEnhancement],['level',1,game.maxLevel],['lectern',0,game.houseLevelLimit],['mastery',0,game.masteryRankLimit],['protectFrom',game.protectionMin,game.maxEnhancement],['coreFrom',0,game.maxEnhancement]])if(!integer(s[key],min,max))throw Error('invalidConfiguration');
  validateFeeRates(s.profitRate,s.taxRate);
  if(typeof s.protect!=='boolean'||typeof s.useCore!=='boolean')throw Error('invalidConfiguration');
  for(const key of priceFields)if(s[key]!==null&&(typeof s[key]!=='number'||!Number.isFinite(s[key])||s[key]<0||s[key]>Number.MAX_SAFE_INTEGER))throw Error('invalidPrice');
@@ -31,10 +31,10 @@ export function validateEnhancement(input,{allowUnsupportedTarget=false}={}){
  return s;
 }
 export function enhancementSteps(input){
- const s=validateEnhancement(input),p={skills:{enhancing:game.levelXp(s.level)},house:{lectern:s.lectern},houseFurniture:s.lectern?{lectern:{cell:0,slot:0}}:{},masteries:{enhance:s.mastery},brews:{},lastTick:0};
+ const s=validateEnhancement(input),p={skills:{enhancing:game.levelXp(s.level)},house:{lectern:s.lectern},houseFurniture:s.lectern?{lectern:{cell:0,slot:0}}:{},masteries:{enhance:s.mastery},masteryPage:1,masteryAway:{},masterySkills:{},brews:{},lastTick:0};
  const item=game.withRarity(s.itemId,s.tier),pityLimit=Math.ceil(game.enhanceRules.pityMaxLift/game.enhanceRules.pityStep);
  return Array.from({length:s.target===s.current?0:s.target},(_,k)=>{
-  const withoutCore=game.enhanceChance(p,k),useCore=s.useCore&&withoutCore<1;
+  const withoutCore=game.enhanceChance(p,k),useCore=s.useCore&&k>=s.coreFrom&&withoutCore<1;
   const baseChance=useCore?game.enhanceChance(p,k,true):withoutCore,protectedStep=s.protect&&k>=s.protectFrom;
   const chances=game.enhancePityActive(k)?Array.from({length:pityLimit+1},(_,failures)=>game.enhancePityChance(baseChance,failures)):[baseChance];
   return {from:k,to:k+1,chance:chances[0],chances,...game.enhanceCost(game.encode(item,k),useCore),failTo:game.enhanceProtectedFailTo(k,protectedStep),protected:protectedStep,xp:game.enhanceXp(p,{windows:[]},0,item,k)};

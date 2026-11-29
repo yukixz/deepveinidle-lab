@@ -6,14 +6,13 @@ import * as game from'../src/upstream.js';
 import {enhancementDefaults,enhanceableItems,validateEnhancement,enhancementSteps,calculateEnhancement,importEnhancement} from'../src/enhancement.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-12,`${a} != ${b}`);
 
-test('Current reviewed full snapshot retains lectern and client boss definitions',()=>{
+test('Current reviewed full snapshot retains lectern',()=>{
  const m=JSON.parse(fs.readFileSync(new URL('../vendor/manifest.json',import.meta.url)));
- assert.equal(m.changelogVersion,'1.0.1228');
+ assert.equal(m.changelogVersion,'1.0.1231');
  const digest=createHash('sha256').update(fs.readFileSync(new URL('../vendor/game-original.js',import.meta.url))).digest('hex');
- assert.equal(digest,'c600e5c33615ceb8c6c7f179e6e368b935ec09b36ca60d4c1815b3690f96343b');
+ assert.equal(digest,'d7df4b5764ea6cde2817d8f9be6e5102036cf9ceb20247654f9bf6528eb09bae');
  assert.equal(m.sha256,digest);assert.deepEqual(m.overrides,[]);
  assert.notEqual(game.rooms.find(r=>r.id==='lectern').retired,true);
- assert.deepEqual(game.bosses.map(b=>b.exclusive.chance),[1/500,1/500,1/500]);
 });
 test('1199 restored base floor and placed lectern multiplier match independent vectors',()=>{
  for(const [level,mastery,lectern]of [[1,0,0],[42,9,7],[99,200,25]]){

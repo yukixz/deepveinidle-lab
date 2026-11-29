@@ -16,7 +16,7 @@ test('high-level gathering models retained dungeon keys and the Keyfinder multip
  const state={...gatheringDefaults(),levels:{mining:85},simulationHours:1,hotSetting:'off',discardGathered:true};
  const base=simulateGatheringJob(state,job,{seed:0});
  const ring=simulateGatheringJob({...state,gear:{earring:{id:986,tier:4,plus:25}}},job,{seed:0});
- for(const [id,perHour] of [[909,.06],[910,.06],[911,.12]]){
+ for(const [id,perHour] of [[909,.015],[910,.015],[911,.03]]){
   const ordinary=base.rareItems[id]/base.completed;
   const equipped=ring.rareItems[id]/ring.completed;
   assert.ok(Math.abs(ordinary-13*perHour/6000)<1e-10);

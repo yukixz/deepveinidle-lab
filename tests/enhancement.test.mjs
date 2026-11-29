@@ -19,9 +19,10 @@ test('current rules recognize item caps and preserve historical enhancements',()
 
 test('old pricing keeps overrides and values new materials by their native item IDs',()=>{
  const old=config({shardPrice:12,priceModes:{shardPrice:'manual',scrollPrice:'global',basePrice:'global'}});
- for(const key of ['essencePrice','corePrice','useCore'])delete old[key];
+ for(const key of ['essencePrice','corePrice','useCore','coreFrom'])delete old[key];
  const next=resolveEnhancementPrices(old,{},id=>id);
  assert.equal(next.useCore,false);
+ assert.equal(next.coreFrom,20);
  assert.equal(next.shardPrice,12);
  assert.equal(next.essencePrice,764);
  assert.equal(next.corePrice,212);
@@ -36,6 +37,8 @@ test('high protection holds +20; essence, cores and retry pity enter the mean',(
  const r=calculateEnhancement(s),step=r.steps[20];
  assert.equal(step.failTo,20);
  assert.equal(step.core,1);
+ assert.equal(enhancementSteps(s)[19].core,0);
+ assert.equal(enhancementSteps({...s,coreFrom:21})[20].core,0);
  assert.ok(step.essence>0);
  near(step.chance,.53);
  let expAttempts=0,survival=1;

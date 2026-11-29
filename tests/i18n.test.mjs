@@ -13,7 +13,7 @@ test('all four upstream dictionaries retain precedence over missing-term supplem
 });
 
 test('every base item, monster, room, mastery and perk has an upstream Chinese name',()=>{
- const entries=[...game.items.filter(x=>game.baseItemId(x.id)===x.id),...game.monsters,...game.bosses,...game.rooms,...game.masteries,...game.perks];
+ const entries=[...game.items.filter(x=>game.baseItemId(x.id)===x.id),...game.monsters,...game.rooms,...game.masteries,...game.perks];
  for(const entry of entries){assert.ok(dictionary[entry.name],entry.name);assert.notEqual(translatedName(entry.name,'zh'),entry.name,entry.name);}
  for(const item of game.items){const base=game.item(game.baseItemId(item.id));assert.equal(translatedItemName(item.id,'zh'),dictionary[base.name],item.name);}
  for(const entry of [...game.masteries,...game.perks]){const description=entry.blurb??entry.each;assert.ok(dictionary[description],description);}

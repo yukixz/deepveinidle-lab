@@ -220,6 +220,7 @@ test('collection scoring follows first milestone quality weights and ignores coi
  const items=Object.fromEntries([0,1,2,3,4].map(tier=>[game.withRarity(drop,tier),2]));
  assert.equal(collectionScore({normalItems:items,rareItems:{[game.combatPetItem(7)]:10000},coins:999999}),288);
  assert.equal(collectionScore({collectionItems:items,normalItems:{},rareItems:{}}),288);
+ assert.ok(collectionScore({collectionItems:{850:1,851:1,901:1}})>0);
  assert.throws(()=>collectionScore({normalItems:{[drop]:NaN}}),/invalidOptimizerCollection/);
 });
 test('both collection objectives rank weighted output without consulting prices in both allocation modes',()=>{
@@ -386,8 +387,8 @@ test('fast gathering counts the two fishing rarity windows once',()=>{
 
 test('fast mining XP reflects the extra pack pressure from Keyfinder when banking',()=>{
  const raw=gatheringInput('gatherXp',0);
- const job=gatheringJobs.find(job=>job.id===2);
- const gathering={...raw.gathering,levels:{...raw.gathering.levels,mining:job.levelReq},simulationHours:24};
+ const job=gatheringJobs.find(job=>job.id===3);
+ const gathering={...raw.gathering,levels:{...raw.gathering.levels,mining:99},simulationHours:6};
  const keyfinder={earring:{id:game.earringIds.keyfinder,tier:4,plus:25}};
  const score=(gear,discardGathered)=>optimizeMastery({...raw,jobId:job.id,workMode:'fast',
   gathering:{...gathering,gear,discardGathered}}).plans[0].stats.mean;

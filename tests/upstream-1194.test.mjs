@@ -31,7 +31,7 @@ test('Enhancement separates per-item task caps from existing +100 item encoding'
 });
 
 test('1194 enhancement mastery keeps rank costs while capping both probability and displayed bonus',()=>{
- const player={skills:{enhancing:0},house:{},houseFurniture:{},masteries:{enhance:0},brews:{},lastTick:0};
+ const player={skills:{enhancing:0},house:{},houseFurniture:{},masteries:{enhance:0},masteryPage:1,masteryAway:{},masterySkills:{},brews:{},lastTick:0};
  for(const rank of [0,1,199,200,201,20000]){
   player.masteries.enhance=rank;
   const bonus=Math.min(.5,rank*.0025);

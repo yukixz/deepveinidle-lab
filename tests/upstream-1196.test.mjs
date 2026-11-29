@@ -9,7 +9,7 @@ import {createScenario,simulationTick} from '../src/simulation.js';
 
 const fireworks=craftingJobs.filter(j=>Number(j.id)>=420&&Number(j.id)<=424);
 test('Reviewed item and recipe catalogues retain the Moon box and filter ordinary crafting',()=>{
- assert.equal(game.items.length,2113);assert.equal(game.recipes.length,241);
+ assert.equal(game.items.length,2114);assert.equal(game.recipes.length,241);
  assert.equal(game.item(397).name,'Moon box');assert.equal(game.vendorPrice(397),10);assert.equal(game.marketFamily(397),'valuables');
  assert.equal(craftingJobs.filter(j=>!j.upgrade).length,191);
  assert.equal(game.upgradeRecipes.length,74);assert.equal(craftingJobs.filter(j=>j.upgrade).length,27);

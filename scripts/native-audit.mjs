@@ -43,11 +43,11 @@ Object.values(exports).forEach(collect);
 }
 
 const exports={
- world:'X',monsters:'Il',gear:'as',predict:'pS',offline:'Hq',startFight:'Sv',startWork:'mh',
- tick:'HMo',killMonster:'Gzo',seededFloat:'ni',bonusSalt:'czo',hotSkill:'OT',
- upgradeResult:'pb',upgradeRecipes:'$m',startUpgrade:'R3o',itemSupportsRarity:'hb',itemEnhancementLimit:'li',
- enhanceCost:'yc',enhanceChance:'mH',enhanceXp:'AVo',enhanceTicks:'ed',skillPetChance:'QO',
- enhanceProtectedFailTo:'Dm',enhancePityChance:'xVo',enhancePityActive:'gv',enhanceRules:'qs',
+ world:'Q',monsters:'Kl',gear:'cs',predict:'PS',offline:'cE',startFight:'zv',startWork:'bh',
+ tick:'nTo',killMonster:'jVo',seededFloat:'di',bonusSalt:'AVo',hotSkill:'v5',
+ upgradeResult:'Tb',upgradeRecipes:'Km',startUpgrade:'gDo',itemSupportsRarity:'Gb',itemEnhancementLimit:'pi',
+ enhanceCost:'vc',enhanceChance:'KH',enhanceXp:'OQo',enhanceTicks:'ad',skillPetChance:'nq',
+ enhanceProtectedFailTo:'Nm',enhancePityChance:'LQo',enhancePityActive:'Kv',enhanceRules:'Os',
 };
 const directory=fs.mkdtempSync(path.join(os.tmpdir(),'dvi-native-audit-'));
 try{
@@ -173,9 +173,9 @@ try{
  for(const item of enhanceableItems)for(const tier of rarityVariants(item.id))for(const [level,mastery,lectern,protect,useCore]of [[1,0,0,false,false],[99,200,7,true,true]]){
   const target=native.itemEnhancementLimit(item.id);
   const state={...enhancementDefaults(),itemId:item.id,tier,level,mastery,lectern,target,protect,useCore};
-  const player={skills:{enhancing:game.levelXp(level)},masteries:{enhance:mastery},house:{lectern},houseFurniture:lectern?{lectern:{cell:0,slot:0}}:{},brews:{},lastTick:0};
+  const player={skills:{enhancing:game.levelXp(level)},masteries:{enhance:mastery},masteryPage:1,masteryAway:{},masterySkills:{},house:{lectern},houseFurniture:lectern?{lectern:{cell:0,slot:0}}:{},brews:{},lastTick:0};
   for(const step of enhancementSteps(state)){
-   const id=game.withRarity(item.id,tier),withCore=useCore&&native.enhanceChance(player,step.from)<1;
+   const id=game.withRarity(item.id,tier),withCore=useCore&&step.from>=state.coreFrom&&native.enhanceChance(player,step.from)<1;
    const cost=native.enhanceCost(game.encode(id,step.from),withCore);
    const chance=native.enhanceChance(player,step.from,withCore),protectedStep=protect&&step.from>=state.protectFrom;
    const chances=native.enhancePityActive(step.from)?Array.from({length:pityLimit+1},(_,failures)=>native.enhancePityChance(chance,failures)):[chance];
