@@ -6,19 +6,18 @@
 
 ## 已发布基线
 
-生产为 **1.15.1**，各页共用游戏 **1.0.1228**。角色 userscript **2.10.1**、桥接 **2.4**、数据协议 **2**。发布提交为 `40439b97c1890f2eae2e57452984fcf471b1527a`。 [生产实验室](https://dvi-lab.pages.dev/) · [精确部署](https://8fa9fc62.dvi-lab.pages.dev/)
+生产为 **1.16.0**，各页共用游戏 **1.0.1228**。角色 userscript **2.10.1**、桥接 **2.4**、数据协议 **2**。发布提交 `9f279777333a27f1d5fd1cad05c7c86f1fa84f60`。 [生产实验室](https://dvi-lab.pages.dev/) · [精确部署](https://86483127.dvi-lab.pages.dev/)
 
-生产流水线通过 660 项测试，精确部署地址和生产别名各通过 21 条路由、99 个公开资源和 40 组浏览器场景。 [1.15.1 发布](https://github.com/yukixz/deepveinidle-lab/releases/tag/v1.15.1) · [生产流水线](https://github.com/yukixz/deepveinidle-lab/actions/runs/45963739570)
+技能首领页新增[燃料性价比](pages/boss-feed.md#经验炉性价比)。生产流水线通过 661 项测试，精确部署和生产别名均验收通过。 [1.16.0 发布](https://github.com/yukixz/deepveinidle-lab/releases/tag/v1.16.0) · [生产流水线](https://github.com/yukixz/deepveinidle-lab/actions/runs/45968018846)
 
 <a id="已发布范围与本地待发布"></a>
 
 ## 本地待发布
 
-**1.16.0** 待发布范围见[变更日志](changelog.md)。公式页旧路由按未知路径重定向至战斗。
+**1.17.0** 待发布范围见[变更日志](changelog.md)。公式页旧路由按未知路径重定向至战斗。
 
 游戏适配及页面调整的本地验证覆盖原版离线对照、两套快照提取一致性和浏览器验收。
 
-技能首领页新增[燃料性价比](pages/boss-feed.md#经验炉性价比)，使用 7 天成交均价比较每小时投入成本，并显示对应卖单件数。后续功能范围见[路线图](roadmap.md)。
 
 ## Preview 与历史
 
