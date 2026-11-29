@@ -63,7 +63,7 @@ try{
   await page.locator('#combat-nav').click();await page.locator('#combat-section [data-open-global-prices]').click();await page.locator('#item-prices-dialog[open]').waitFor();await page.keyboard.press('Escape');await page.locator('#forecast-nav').click();
   result.cases.push({width,language,status:'passed'});
  }
- for(const section of ['combat','gather','craft','enhance','mastery','formulas','debug']){
+ for(const section of ['combat','gather','craft','enhance','mastery','debug']){
   await page.goto(base+'/'+section);await page.locator('#appreciation-open').click();await page.locator('#appreciation-dialog[open]').waitFor();await page.keyboard.press('Escape');
  }
  await page.route('**/src/assets/appreciation.jpg',route=>route.abort());

@@ -6,9 +6,9 @@
 
 项目中文名称为“Alice’s 实验室”，英文为“Alice’s Lab”，简称 DVI Lab；页头副标题统一为“Deep Vein Idle”，品牌图标使用金色线条烧瓶。浏览器标题、启动提示及用户文档遵循[共用命名规则](docs/shared.md#项目命名)。产品通过战斗、采集与制造模拟、强化成本测算、精通规划及热门加成预报，辅助选择目标和角色配置。各页面的输入、计算边界和验收标准由下表中的设计文件维护；发布状态见[当前状态](docs/status.md)。
 
-计算优先复用已核验的原始实现，在访问者浏览器本地执行，静态网页部署到 Cloudflare Pages。模拟普通怪物及支持的采集／制造任务；世界首领仅作静态估算，实际团战模拟未实现。
+计算优先复用已核验的原始实现，在访问者浏览器本地执行，静态网页部署到 Cloudflare Pages。模拟普通怪物及支持的采集／制造任务。
 
-手动配置为主要路径，另支持角色 userscript 导入配置及隐藏调试页的配置文件操作；不提供完整角色快照模拟、粘贴导入、账号登录、角色操作或私有接口调用。userscript 仅负责角色配置读取与本地传递；市场报价由实验室直接读取官方公开 API，利润由实验室计算。
+手动配置为主要路径，另支持角色 userscript 导入配置及隐藏调试页的配置文件导出；不提供完整角色快照模拟、粘贴导入、账号登录、角色操作或私有接口调用。userscript 仅负责角色配置读取与本地传递；市场报价由实验室直接读取官方公开 API，利润由实验室计算。
 
 ## 当前规则与维护入口
 
@@ -18,15 +18,14 @@
 | 导航、语言、布局、保存、角色自动更新、页脚、赞赏及全局物品价格 | [共用页面框架](docs/shared.md) |
 | 数值、次数、百分比和掉落期望数量 | [数字格式化](docs/number-format.md) |
 | 使用次数、活跃角色和上报协议 | [使用统计](docs/modules/usage-statistics.md) |
-| 战斗配置、模拟、利润与世界首领估算 | [战斗页面](docs/pages/combat.md) |
+| 战斗配置、模拟与利润 | [战斗页面](docs/pages/combat.md) |
 | 采集配置、最近点与统计 | [采集页面](docs/pages/gathering.md) |
 | 制造配置、配方速率与利润 | [制造页面](docs/pages/crafting.md) |
 | 技能首领的投喂成本、耗时与经验 | [投喂性价比页面](docs/pages/boss-feed.md) |
 | 强化概率、投入与收费测算 | [强化页面](docs/pages/enhancement.md) |
 | 精通点数、升级成本与最优分配搜索 | [精通页面](docs/pages/mastery.md) |
 | 热门日程与筛选 | [预报页面](docs/pages/forecast.md) |
-| 中文公式内容与阅读交互 | [公式页面](docs/pages/formulas.md) |
-| 角色配置文件导入与导出 | [调试页面](docs/pages/debug.md) |
+| 角色配置文件导出 | [调试页面](docs/pages/debug.md) |
 | 导入协议、模块职责、原始代码与上游更新 | [技术方案](docs/technical.md) |
 | 运行、测试与内容维护 | [本地开发](docs/development.md) |
 | 打包、部署与发布验收 | [发布流程](docs/release.md) |
@@ -45,7 +44,6 @@
 - <a id="精通页面"></a> [精通页面](docs/pages/mastery.md)
 - <a id="5-预报页面"></a> [预报页面](docs/pages/forecast.md)
 - <a id="调试页面"></a> [调试页面](docs/pages/debug.md)
-- <a id="公式页面"></a> [公式页面](docs/pages/formulas.md)
 - <a id="采集页面"></a> [采集页面](docs/pages/gathering.md)
 - <a id="制造页面"></a> [制造页面](docs/pages/crafting.md)
 - <a id="6-共用技术与发布"></a> [共用技术与发布](docs/technical.md)

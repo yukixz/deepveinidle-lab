@@ -45,11 +45,14 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
   for(const width of [1280,390])for(const language of ['zh','en']){
    await page.setViewportSize({width,height:900});await page.selectOption('#language',language);
    for(const id of pages){
-    if(['formulas','debug','usage'].includes(id)){await page.goto(new URL('/'+id,base).href,{waitUntil:'networkidle'});await page.selectOption('#language',language);}
+    if(['debug','usage'].includes(id)){await page.goto(new URL('/'+id,base).href,{waitUntil:'networkidle'});await page.selectOption('#language',language);}
     else await page.locator(`#${id}-nav`).click();
     await page.locator(`#${id}-section`).waitFor({state:'visible'});
-    if(id==='formulas')await page.locator('.formula-article h1').waitFor();
     if(id==='boss-feed')await page.locator('#boss-feed-comparison-title').waitFor();
+    if(id==='debug'){
+     await page.locator('#debug-export-config').waitFor();
+     assert.equal(await page.locator('#debug-section input[type=file]').count(),0);
+    }
     if(id==='usage'){
      assert.equal(await page.locator('.section-nav a[href="/usage"]').count(),0);
      await page.locator('#usage-token').fill('usage-test-key');
@@ -123,6 +126,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     results.cases.push({page:id,language,width,status:'passed',layout,screenshot:'screenshots/'+screenshot});
    }
    await page.locator('#combat-nav').click();
+   assert.equal(await page.locator('#world-bosses').count(),0);
    await page.waitForFunction(count=>document.querySelectorAll('#rows tr[data-enemy]').length===count&&document.querySelector('#simulation-status').hidden&&!document.querySelector('#rows .pending'),game.monsters.length,{timeout:180000});
    const failed=await page.locator('#rows').innerText();assert.ok(!/Simulation failed|模拟失败/.test(failed),'Combat row failed');
    assert.equal(await page.locator('#rows tr[data-enemy]').count(),game.monsters.length);

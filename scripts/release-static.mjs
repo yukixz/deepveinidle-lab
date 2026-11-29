@@ -3,8 +3,6 @@ import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {filesIn,checkDocs,checkRedirects,readJson,json,routes} from './release-common.mjs';
 const root=process.cwd();let count=0;
-const markdown=spawnSync(process.execPath,['scripts/vendor-markdown.mjs','--check'],{encoding:'utf8'});
-assert.equal(markdown.status,0,markdown.error??markdown.stdout+markdown.stderr);
 const workTime=spawnSync(process.execPath,['scripts/vendor-work-time.mjs','--check'],{encoding:'utf8'});
 assert.equal(workTime.status,0,workTime.error??workTime.stdout+workTime.stderr);
 for(const args of [['diff','--check'],['diff','--cached','--check']]){const result=spawnSync('git',args,{encoding:'utf8'});assert.equal(result.status,0,result.error??result.stdout+result.stderr);}

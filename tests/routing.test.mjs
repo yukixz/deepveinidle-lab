@@ -44,7 +44,7 @@ test('local HTTP server redirects unknown paths and preserves pages, assets and 
   assert.match(response.headers.get('content-type'),/text\/html/);
   await response.arrayBuffer();
  }
- for(const route of ['/collection','/collection/?unused=1','/missing','/missing/nested/?unused=1','/src/missing.js']){
+ for(const route of ['/formulas','/formulas/?unused=1','/collection','/collection/?unused=1','/missing','/missing/nested/?unused=1','/src/missing.js']){
   const response=await fetch(base+route,{redirect:'manual'});
   assert.equal(response.status,302,route);
   assert.equal(response.headers.get('location'),'/combat'+new URL(route,base).search);

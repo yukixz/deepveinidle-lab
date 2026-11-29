@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
 
-export const pages=['combat','gather','craft','boss-feed','enhance','mastery','forecast','formulas','debug','usage'];
+export const pages=['combat','gather','craft','boss-feed','enhance','mastery','forecast','debug','usage'];
 export const routes=['/',...pages.flatMap(p=>['/'+p,'/'+p+'/'])];
 export const sha256=data=>crypto.createHash('sha256').update(data).digest('hex');
 export async function json(file,value){await fs.writeFile(file,JSON.stringify(value,null,2)+'\n');}
@@ -30,7 +30,7 @@ async function digestFiles(root,names){
 }
 export async function packageFiles(root){
  const names=['index.html','_redirects','_routes.json',...await filesIn(root,'src'),...await filesIn(root,'vendor')];
- for(const name of names)assert.ok(!name.split('/').some(p=>p.startsWith('.'))&&(['index.html','_redirects','src/assets/appreciation.jpg'].includes(name)||/\.(js|css|svg|json)$/.test(name)||/^src\/content\/formulas\/[a-z][a-z.-]*\.md$/.test(name)||['vendor/work-time/LICENSE.txt','vendor/markdown-it/LICENSE.txt','vendor/markdown-it/markdown-it.esm.min.mjs','vendor/markdown-it/markdown-it.esm.min.mjs.map'].includes(name)),`Not an application file: ${name}`);
+ for(const name of names)assert.ok(!name.split('/').some(p=>p.startsWith('.'))&&(['index.html','_redirects','src/assets/appreciation.jpg'].includes(name)||/\.(js|css|svg|json)$/.test(name)||['vendor/work-time/LICENSE.txt'].includes(name)),`Not an application file: ${name}`);
  return digestFiles(root,names);
 }
 export async function browserPath(){
