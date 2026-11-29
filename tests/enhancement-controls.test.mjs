@@ -15,6 +15,8 @@ test('userscript bridge imports enhancement independently, retains state on erro
  document.addEventListener('dvi-character-request',event=>{const request=JSON.parse(event.detail);document.dispatchEvent(new CustomEvent('dvi-character-response',{detail:JSON.stringify({source:'dvi-character-script',id:request.id,version:'2.4',snapshot})}));});
  try{
   const {renderEnhancement}=await import('../src/enhancement-controls.js');renderEnhancement('zh');const {setCharacterImportPage}=await import('../src/import-controls.js');setCharacterImportPage('enhance');
+  assert.match(document.getElementById('enhance-content').innerHTML,/data-enhance-field="protectFrom"[^>]+value="2"/);
+  assert.match(document.getElementById('enhance-content').innerHTML,/data-enhance-field="coreFrom"[^>]+value="20"/);
   await document.getElementById('enhance-import').onclick();
   let saved=JSON.parse(storage.get(enhancementStorageKey));assert.deepEqual(saved.guild,{name:"Miners",tag:"MINE"});assert.equal(saved.level,42);assert.equal(saved.lectern,7);assert.equal(saved.mastery,9);assert.equal(saved.bank,undefined);assert.equal(saved.candidates,undefined);assert.equal(storage.get('dvi-simulator-v1'),'combat configuration sentinel');assert.match(document.getElementById('enhance-import-status').textContent,/已导入/);assert.doesNotMatch(document.getElementById('enhance-content').innerHTML,/角色物品|enhance-candidate/);
   const previous=storage.get(enhancementStorageKey);delete snapshot.player.skills;

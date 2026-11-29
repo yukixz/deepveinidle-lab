@@ -91,7 +91,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 行情专项可运行 `node tests/market-prices-browser.mjs --toolbar-only`，以请求替身覆盖双语桌面／390px 弹窗、手动刷新、错误重试、锁定保留、自动更新开关、五分钟边界和通知。可用 `--out <目录>` 保存证据，`--base-url <目标网址>` 对指定站点验证。
 
-运行 `node tests/price-refactor-browser.mjs [输出目录]` 验证四页模拟配置、默认来源、持久化、共享弹窗、焦点返回和强化价格覆盖。浏览器专项需本机端口和 Chrome，不替代真实 API 或完整发布验收。
+运行 `node tests/price-refactor-browser.mjs [输出目录]` 验证五页模拟配置、默认来源、持久化、共享弹窗、焦点返回，以及强化价格覆盖、占位与起始等级。浏览器专项需本机端口和 Chrome，不替代真实 API 或完整发布验收。
 
 ## 上游版本适配专项
 

@@ -28,15 +28,15 @@ const errors={
  invalidConfiguration:['请输入范围内的整数配置。','Enter integer settings within the allowed ranges.'],invalidItem:['请选择可强化的装备及有效稀有度。','Select an enhanceable item and valid rarity.'],invalidPrice:['价格必须为空或非负有限数值。','Prices must be blank or finite nonnegative numbers.'],targetBelowCurrent:['目标强化值不能低于当前值。','Target enhancement cannot be below the current value.'],unreliableCalculation:['无法可靠计算此配置的期望成本。','Expected costs could not be calculated reliably.']};
 const errorMessage=code=>code==='targetAboveLimit'?text(`这件装备的新目标最高为 +${itemLimit()}。请调整目标。`,`New targets for this item are capped at +${itemLimit()}. Adjust the target.`):(errors[code]??[code,code])[language==='zh'?0:1];
 const format=v=>v>=1e12?v.toExponential(4):v.toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:2});
+const missingPricePlaceholder=()=>text('暂无模拟价','No simulation price');
 const formatMoney=value=>Math.ceil(value).toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:0});
 const profitText=(cost,rate,tax)=>text('税后利润：','Profit after tax: ')+(cost===null?text('未完整定价','Incomplete pricing'):formatMoney(enhancementFee(cost,rate,tax)*rate/100));
-const field=(key,label,min,max,step=1,value=state[key])=>`<label class="number-field"><span>${label}</span><input data-enhance-field="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value??''}"></label>`;
+const field=(key,label,min,max,step=1,value=state[key],placeholder='')=>`<label class="number-field"><span>${label}</span><input data-enhance-field="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value??''}"${placeholder?` placeholder="${esc(placeholder)}"`:''}></label>`;
 function resetBaseOverride(){const id=game.encode(game.withRarity(state.itemId,state.tier),state.current);if(state.basePriceItem!==null&&state.basePriceItem!==id){state.priceModes.basePrice='global';state.basePrice=null;state.basePriceItem=null;}}
 function currentPrices(){
  const snapshot=getSnapshot(),{materials}=pagePriceSettings('enhance').values;
- return resolveEnhancementPrices(state,snapshot,(id,key)=>selectedUnitPrice(snapshot,id,key==='basePrice'?'avg7d':materials),materials==='none');
+ return resolveEnhancementPrices(state,snapshot,id=>selectedUnitPrice(snapshot,id,materials));
 }
-function previewPrices(){try{return currentPrices();}catch{return {};}}
 function save(){try{localStorage.setItem(enhancementStorageKey,JSON.stringify(validateEnhancement(state)));saveOK=true;}catch(error){saveOK=false;}}
 function renderStatus(){const el=document.getElementById('enhance-import-status');if(!el)return;
  el.textContent=importStatusText(language,status,busy);
@@ -73,7 +73,16 @@ function startDistribution(priced,result,revision){
 }
 function renderResults(){const revision=cancelDistribution();const host=document.getElementById('enhance-results');if(!host)return;
  const note=document.getElementById('enhance-save-note');note.textContent=saveOK?text('● 强化配置独立保存在此浏览器','● Enhancement settings saved separately in this browser'):text('配置未保存：请检查输入或浏览器存储。','Settings were not saved. Check inputs or browser storage.');
- let result,priced;try{priced=currentPrices();result=calculateEnhancement(priced);}catch(error){host.innerHTML=`<div class="issue-box" role="alert">${esc(errorMessage(error.message))}</div>`;return;}
+ let result,priced;try{
+  priced=currentPrices();
+  const pricePanel=document.getElementById('enhance-price-settings');
+  for(const key of Object.keys(priceLabels)){
+   const input=pricePanel.querySelector(`[data-enhance-field="${key}"]`);
+   if(!input||priced.priceModes[key]!=='global')continue;
+   input.placeholder=priced[key]===null?missingPricePlaceholder():String(priced[key]);
+  }
+  result=calculateEnhancement(priced);
+ }catch(error){host.innerHTML=`<div class="issue-box" role="alert">${esc(errorMessage(error.message))}</div>`;return;}
  const {totals,steps,pricedGold,purchaseTotal,expectedFee}=result;
  const incomplete=text('未完整定价','Incomplete pricing');
  const money=value=>value===null?incomplete:formatMoney(value);
@@ -109,7 +118,8 @@ function applyEnhancementImport(snapshot){
 export function renderEnhancement(nextLanguage){
  const openDetails=new Map([...document.querySelectorAll('#enhance-section details[id]')].map(el=>[el.id,el.open]));
  language=nextLanguage;const host=document.getElementById('enhance-content');if(!host)return;
- const prices=previewPrices();
+ const pricePlaceholder=missingPricePlaceholder();
+ const unusedPlaceholder=text('留空不使用','Leave blank to skip');
  host.innerHTML=`<div class="config-column"><aside class="panel config enhance-config"><details id="enhance-character-panel" class="configuration-disclosure" open><summary><h1>${text('角色配置','Character build')}</h1></summary><button id="enhance-reset" class="text-button">${text('清空配置','Reset settings')}</button><p class="muted intro">${text('配置角色的强化技能与成功率加成。','Configure enhancing skill and success chance bonuses.')}</p>
  ${characterImportPanel(language,{id:'enhance-import-settings',statusId:'enhance-import-status',buttons:[{id:'enhance-import',label:text('导入配置','Import configuration')}]})}
  <details class="config-detail" id="enhance-skill-settings"><summary>${text('技能','Skills')}</summary><div class="skill-grid">${field('level',text('强化技能等级','Enhancing skill level'),1,game.maxLevel)}</div><p class="micro">${text('强化技能每比 1 级高一级，成功率倍率增加 0.2%。','Each enhancing level above level 1 adds 0.2% to the success chance multiplier.')}</p></details>
@@ -118,14 +128,31 @@ export function renderEnhancement(nextLanguage){
  <p class="save-note" id="enhance-save-note"></p></details></aside>${simulationPanel('enhance',language)}</div><div class="results enhance-workspace"><section class="panel enhance-equipment"><div class="panel-heading"><h2>${text('强化配置','Enhancement settings')}</h2><button id="enhance-equipment-reset" class="text-button">${text('清空配置','Reset settings')}</button></div>
  <div class="enhance-item-row">${searchSelectMarkup('enhance-item-search',text('装备 / 工具','Equipment / tool'))}
  <label class="enhance-select"><span>${text("稀有度",'Rarity')}</span><select data-enhance-field="tier">${options(rarities().map((x,i)=>[i,x]),state.tier)}</select></label></div>
- <div class="enhance-item-row enhance-level-row">${field('current',text('当前强化值','Current enhancement'),0,game.maxEnhancement)}${field('target',text('目标强化值','Target enhancement'),0,Math.max(itemLimit(),state.current??0))}<label class="number-field"><span>${text('使用保护卷轴','Use protection scrolls')}</span><select data-enhance-field="protect">${options([['true',text('使用','Use')],['false',text('不使用','Do not use')]],state.protect)}</select></label>${field('protectFrom',text('保护卷轴起始等级','Protection scroll starting level'),game.protectionMin,game.maxEnhancement)}</div>
- <label class="check"><input type="checkbox" data-enhance-field="useCore" ${state.useCore?'checked':''}>${text('使用巨像核心','Use Colossus cores')}</label>
- ${field('coreFrom',text('巨像核心使用起点','Colossus core starting level'),0,game.maxEnhancement)}
- <section class="config-detail" id="enhance-price-settings"><h3>${text('价格与收费设置','Prices and fees')}</h3><div class="enhance-item-row enhance-price-row">${Object.entries(priceLabels).map(([key,labels])=>field(key,text(...labels),0,Number.MAX_SAFE_INTEGER,'any',prices[key]??null)).join('')}</div><div class="enhance-item-row">${field('taxRate',text('市场税率 (%)','Market tax rate (%)'),0,100,'any')}${field('profitRate',text('期望利润率 (%)','Expected profit margin (%)'),0,100,'any')}</div></section></section><div id="enhance-results" aria-live="polite"></div></div>`;
+ <div class="enhance-item-row enhance-level-row">${field('current',text('当前强化值','Current enhancement'),0,game.maxEnhancement)}${field('target',text('目标强化值','Target enhancement'),0,Math.max(itemLimit(),state.current??0))}${field('protectFrom',text('保护卷轴起始等级','Protection scroll starting level'),game.protectionMin,game.maxEnhancement,1,state.protect?state.protectFrom:null,unusedPlaceholder)}${field('coreFrom',text('巨像核心起始等级','Colossus core starting level'),0,game.maxEnhancement,1,state.useCore?state.coreFrom:null,unusedPlaceholder)}</div>
+ <section class="config-detail" id="enhance-price-settings"><h3>${text('价格与收费设置','Prices and fees')}</h3><div class="enhance-item-row enhance-price-row">${Object.entries(priceLabels).map(([key,labels])=>field(key,text(...labels),0,Number.MAX_SAFE_INTEGER,'any',state.priceModes[key]==='owned'?0:state.priceModes[key]==='manual'?state[key]:null,pricePlaceholder)).join('')}</div><div class="enhance-item-row">${field('taxRate',text('市场税率 (%)','Market tax rate (%)'),0,100,'any')}${field('profitRate',text('期望利润率 (%)','Expected profit margin (%)'),0,100,'any')}</div></section></section><div id="enhance-results" aria-live="polite"></div></div>`;
 
- bindSimulationPanel('enhance',refreshPricing);
+ bindSimulationPanel('enhance',renderResults);
  host.querySelectorAll('[data-enhance-field]').forEach(el=>{
-  const update=()=>{const key=el.dataset.enhanceField;state[key]=key==='useCore'?el.checked:key==='protect'?el.value==='true':el.value===''?null:Number(el.value)/(key==='mastery'?0.25:1);if(key==='mastery'&&Number(el.value)>game.enhanceMasteryBonusCap*100)state.mastery=NaN;if(Object.hasOwn(state.priceModes,key)){state.priceModes[key]='manual';if(key==='basePrice')state.basePriceItem=game.encode(game.withRarity(state.itemId,state.tier),state.current);}if(['current','tier'].includes(key))resetBaseOverride();save();if(['current','tier'].includes(key)&&Number.isInteger(state.current)&&state.current>=0&&state.current<=game.maxEnhancement)renderEnhancement(language);else renderResults();};
+  const update=()=>{
+   const key=el.dataset.enhanceField;
+   if(key==='protectFrom'||key==='coreFrom'){
+    const enabled=el.value!==''||el.validity.badInput;
+    state[key==='protectFrom'?'protect':'useCore']=enabled;
+    state[key]=enabled?el.valueAsNumber:enhancementDefaults()[key];
+   }else state[key]=el.value===''?null:Number(el.value)/(key==='mastery'?0.25:1);
+   if(key==='mastery'&&Number(el.value)>game.enhanceMasteryBonusCap*100)state.mastery=NaN;
+   if(Object.hasOwn(state.priceModes,key)){
+    if(el.validity.badInput)state[key]=NaN;
+    const manual=state[key]!==null;
+    state.priceModes[key]=manual?'manual':'global';
+    if(key==='basePrice')state.basePriceItem=manual?game.encode(game.withRarity(state.itemId,state.tier),state.current):null;
+   }
+   const itemChanged=key==='current'||key==='tier';
+   if(itemChanged)resetBaseOverride();
+   save();
+   if(itemChanged&&Number.isInteger(state.current)&&state.current>=0&&state.current<=game.maxEnhancement)renderEnhancement(language);
+   else renderResults();
+  };
   if(el.type==='number'&&el.dataset.enhanceField!=='current')el.oninput=update;else el.onchange=update;
  });
  const itemOptions=()=>enhanceableItems.map(x=>({value:x.id,label:name(x.name),search:`${x.name} ${translatedName(x.name,'zh')}`}));
@@ -134,21 +161,10 @@ export function renderEnhancement(nextLanguage){
  document.getElementById('enhance-equipment-reset').onclick=()=>{const {guild,level,lectern,mastery}=state;state={...enhancementDefaults(),guild,level,lectern,mastery};save();renderEnhancement(language);};
  document.getElementById('enhance-import').onclick=()=>enhancementUpdater.read();
  if(!probeStarted){probeStarted=true;probeCharacter().then(()=>{if(!status&&!busy){status={ready:true};renderStatus();}}).catch(error=>{if(!status&&!busy){status={error:error.message};renderStatus();}});}
- renderStatus();refreshPricing();for(const [id,open]of openDetails){const el=document.getElementById(id);if(el)el.open=open;}
+ renderStatus();renderResults();for(const [id,open]of openDetails){const el=document.getElementById(id);if(el)el.open=open;}
 }
 
-function refreshPricing(){
- const host=document.getElementById('enhance-content');if(!host)return;
- const priced=previewPrices(),free=pagePriceSettings('enhance').values.materials==='none';
- for(const key of Object.keys(priceLabels)){
-  const input=host.querySelector(`[data-enhance-field="${key}"]`);
-  if(!input)continue;
-  input.disabled=key!=='basePrice'&&free;
-  input.value=priced[key]??'';
- }
- renderResults();
-}
-subscribe(change=>{if(change.prices||change.market)refreshPricing();});
+subscribe(change=>{if(change.prices||change.market)renderResults();});
 
 const enhancementUpdater=registerCharacterUpdates('enhance',{
  busy:()=>busy,revision:()=>JSON.stringify(state),

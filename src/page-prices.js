@@ -5,7 +5,7 @@ const groups={
  combat:{drops:['掉落','Drops'],consumables:['消耗品','Consumables'],monsterRare:['怪物的稀有掉落','Monster rare drops']},
  gather:{products:['产物','Products'],consumables:['消耗品','Consumables']},
  craft:{products:['产物','Products'],materials:['材料','Materials']},
- enhance:{materials:['材料','Materials']},
+ enhance:{materials:['材料与底装','Materials and base item']},
  'boss-feed':{materials:['材料','Materials']}
 };
 const sourceLabels={avg7d:['成交价（7天）','7-day trade average'],sellPrice:['卖单','Ask'],buyPrice:['买单','Bid'],vendorPrice:['商人价','Vendor price'],none:['无价值','No value']};
@@ -15,6 +15,7 @@ const defaults={drops:'avg7d',consumables:'avg7d',monsterRare:'vendorPrice',prod
 const settings=new Map();
 const storageKey=page=>'dvi-page-prices-'+page;
 const optionLabels=key=>key==='missing'?missingLabels:sourceLabels;
+const defaultPriceSource=(page,key)=>page==='enhance'&&key==='materials'?'sellPrice':defaults[key];
 
 export function pagePriceSettings(page){
  if(settings.has(page))return settings.get(page);
@@ -22,7 +23,7 @@ export function pagePriceSettings(page){
  try{saved=JSON.parse(localStorage.getItem(storageKey(page)));}catch{error=true;}
  const keys=Object.keys(groups[page]);
  if(missingPricePages.has(page))keys.push('missing');
- const values=Object.fromEntries(keys.map(key=>[key,Object.hasOwn(optionLabels(key),saved?.[key])?saved[key]:defaults[key]]));
+ const values=Object.fromEntries(keys.map(key=>[key,Object.hasOwn(optionLabels(key),saved?.[key])?saved[key]:defaultPriceSource(page,key)]));
  const result={values,error};
  settings.set(page,result);
  return result;
@@ -84,7 +85,7 @@ export function bindSimulationPanel(page,onChange,onReset=onChange){
  document.getElementById(page+'-simulation-defaults').onclick=()=>{
   for(const input of root.querySelectorAll('[data-page-price]')){
    const key=input.dataset.pagePrice;
-   input.value=record.values[key]=defaults[key];
+   input.value=record.values[key]=defaultPriceSource(page,key);
   }
   save();onReset();
  };

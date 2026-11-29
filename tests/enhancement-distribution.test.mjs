@@ -14,7 +14,7 @@ test('high-step quantiles include changing pity chances and all per-attempt mate
 });
 
 test('direct sticky-step quantiles retain an exact crossing close to the target probability',()=>{
- const s={...enhancementDefaults(),itemId:853,tier:0,current:20,target:21,level:154,lectern:30,mastery:105,shardPrice:0,scrollPrice:0,essencePrice:0};
+ const s={...enhancementDefaults(),itemId:853,tier:0,current:20,target:21,level:154,lectern:30,mastery:105,useCore:false,shardPrice:0,scrollPrice:0,essencePrice:0};
  const result=calculateEnhancement(s),q=enhancementDistribution(s,result).quantiles[0];
  assert.equal(q.minPrice,56490000);
  assert.equal(q.lowerPrice,56490000);

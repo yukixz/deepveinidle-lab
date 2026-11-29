@@ -46,7 +46,7 @@ test('existing valuation fallback and enhancement local overrides work with prot
  let enhancement=enhancementDefaults();assert.equal(resolveEnhancementPrices(enhancement,snapshot).shardPrice,8);
  enhancement={...enhancement,shardPrice:0,priceModes:{...enhancement.priceModes,shardPrice:'manual'}};
  assert.equal(resolveEnhancementPrices(enhancement,snapshot).shardPrice,0);
- enhancement.shardPrice=null;assert.equal(resolveEnhancementPrices(enhancement,snapshot).shardPrice,null);
+ enhancement.shardPrice=null;assert.equal(resolveEnhancementPrices(enhancement,snapshot).shardPrice,8);
 });
 
 test('average prices are independent immutable fields with persisted status and generation time',()=>{

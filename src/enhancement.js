@@ -9,7 +9,7 @@ export const enhanceableItems=[...new Set([...game.equipment,...game.tools].map(
 const priceFields=['shardPrice','scrollPrice','essencePrice','corePrice','basePrice'];
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
-export function enhancementDefaults(){return {guild:null,itemId:328,tier:4,current:0,target:10,level:1,lectern:0,mastery:0,protect:true,protectFrom:2,useCore:false,coreFrom:20,shardPrice:null,scrollPrice:null,essencePrice:null,corePrice:null,basePrice:null,taxRate:3,profitRate:10,priceModes:Object.fromEntries(priceFields.map(key=>[key,'global'])),basePriceItem:null};}
+export function enhancementDefaults(){return {guild:null,itemId:328,tier:4,current:0,target:10,level:1,lectern:0,mastery:0,protect:true,protectFrom:2,useCore:true,coreFrom:20,shardPrice:null,scrollPrice:null,essencePrice:null,corePrice:null,basePrice:null,taxRate:3,profitRate:10,priceModes:Object.fromEntries(priceFields.map(key=>[key,'global'])),basePriceItem:null};}
 export function validateEnhancement(input,{allowUnsupportedTarget=false}={}){
  if(!record(input))throw Error('invalidConfiguration');
  const s={useCore:false,coreFrom:20,essencePrice:null,corePrice:null,...input,guild:readGuild(input.guild),lectern:Object.hasOwn(input,'lectern')?input.lectern:0,taxRate:Object.hasOwn(input,'taxRate')?input.taxRate:3,profitRate:Object.hasOwn(input,'profitRate')?input.profitRate:10};
@@ -22,10 +22,12 @@ export function validateEnhancement(input,{allowUnsupportedTarget=false}={}){
  const priceModes={essencePrice:'global',corePrice:'global',...input.priceModes};
  s.priceModes=Object.fromEntries(priceFields.map(key=>[key,priceModes[key]]));
  for(const [key,mode]of Object.entries(s.priceModes))if(!['global','manual',...(key==='basePrice'?['owned']:[])].includes(mode))throw Error('invalidPrice');
+ for(const key of priceFields)if(s.priceModes[key]==='manual'&&s[key]===null)s.priceModes[key]='global';
  const baseId=game.encode(game.withRarity(s.itemId,s.tier),s.current);
  s.basePriceItem=input.basePriceItem;
  if(s.basePriceItem!==null&&!integer(s.basePriceItem,0,Number.MAX_SAFE_INTEGER))throw Error('invalidPrice');
- if(s.priceModes.basePrice!=='global'&&s.basePriceItem!==baseId){s.priceModes.basePrice='global';s.basePrice=null;s.basePriceItem=null;}
+ if(s.priceModes.basePrice==='global')s.basePriceItem=null;
+ else if(s.basePriceItem!==baseId){s.priceModes.basePrice='global';s.basePrice=null;s.basePriceItem=null;}
  if(s.target<s.current)throw Error('targetBelowCurrent');
  if(!allowUnsupportedTarget&&s.target>game.itemEnhancementLimit(baseId)&&s.target!==s.current)throw Error('targetAboveLimit');
  return s;
