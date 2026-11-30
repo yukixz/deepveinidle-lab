@@ -137,22 +137,27 @@ try{
    }
 
    const character=page.locator(`#${route}-character-panel`),simulation=page.locator(`#${route}-simulation-panel`);
-   if(route!=='boss-feed'){
-    await character.locator('summary').first().click();assert.equal(await character.getAttribute('open'),null);
+   if(roleOnRight){
+    await simulation.locator('h2').first().click();
+    assert.equal(await open.isVisible(),true);
+   }else{
+    if(route!=='boss-feed'){
+     await character.locator('summary').first().click();assert.equal(await character.getAttribute('open'),null);
+    }
+    assert.notEqual(await simulation.getAttribute('open'),null);
+    await simulation.locator('summary').first().click();assert.equal(await open.isVisible(),false);
    }
-   assert.notEqual(await simulation.getAttribute('open'),null);
-   await simulation.locator('summary').first().click();assert.equal(await open.isVisible(),false);
    await checkPanelWidths();
    await page.reload();
    await open.waitFor();
-   if(route!=='boss-feed')assert.notEqual(await character.getAttribute('open'),null);
+   if(!roleOnRight&&route!=='boss-feed')assert.notEqual(await character.getAttribute('open'),null);
   }
   await page.locator('#mastery-nav').click();
   const mastery=page.locator('#mastery-character-panel');
   await mastery.locator('summary').first().press('Space');assert.equal(await mastery.getAttribute('open'),null);
   await page.locator('#forecast-nav').click();await page.locator('#mastery-nav').click();assert.equal(await mastery.getAttribute('open'),null);
   await mastery.locator('summary').first().press('Enter');assert.notEqual(await mastery.getAttribute('open'),null);
-  results.cases.push(`${language}/${width}: quotes and totals, enhancement override/blank, price row alignment, per-page defaults/persistence, shared dialog, focus return, panel folding and reset isolation`);await context.close();
+  results.cases.push(`${language}/${width}: quotes and totals, enhancement override/blank, price row alignment, per-page defaults/persistence, shared dialog, focus return, panel visibility and reset isolation`);await context.close();
  }
  assert.deepEqual(results.errors,[]);
 }catch(error){results.failure=String(error.stack??error);throw error;}

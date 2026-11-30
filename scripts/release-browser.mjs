@@ -85,8 +85,9 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
        sidebar:leftBounds.right<=results.left&&Math.abs(leftBounds.top-results.top)<1,
        stacked:results.top>=leftBounds.bottom&&Math.abs(leftBounds.right-panel.right)<1&&Math.abs(results.left-panel.left)<1,
        connectionAbove:rect('.script-connection').bottom<=simulation.top&&left.querySelectorAll('[data-script-connection]').length===1,
+       fixedPanels:[build,...left.children].every(element=>!element.matches('details')&&!element.querySelector(':scope > summary')),
        importOrder:rect('.character-build .character-update-options').right<rect('.character-import-action').left,
-       resetOnRight:Math.abs(rect('.character-build-reset').right-rect('.configuration-disclosure').right)<1,
+       resetOnRight:Math.abs(rect('.character-build-reset').right-rect('.character-build-heading').right)<1,
        equipment:build.querySelectorAll('.character-equipment .gear-row').length,
        pairs:[...build.querySelectorAll('.character-skill')].every(pair=>pair.querySelector('button').getBoundingClientRect().right<pair.querySelector('input').getBoundingClientRect().left)
       };
@@ -100,7 +101,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     else assert.equal(layout.split,false,`${id} should use normal scrolling`);
     if(['combat','gather','craft'].includes(id)){
      const build=layout.characterLayout;
-     assert.ok(build.ordered&&build.fillsResults&&build.connectionAbove&&build.importOrder&&build.resetOnRight&&build.pairs,`${id}: character configuration alignment`);
+     assert.ok(build.ordered&&build.fillsResults&&build.connectionAbove&&build.fixedPanels&&build.importOrder&&build.resetOnRight&&build.pairs,`${id}: character configuration alignment`);
      assert.ok(width>740?build.sidebar:build.stacked,`${id}: simulation configuration placement`);
      assert.equal(build.equipment,{combat:9,gather:11,craft:10}[id]);
     }

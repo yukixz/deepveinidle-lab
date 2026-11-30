@@ -55,6 +55,15 @@ try{
   assert.match(await connection.locator('[data-script-connection]').textContent(),language==='zh'?/脚本已连接/:/Script connected/);
   assert.equal(await status(p).textContent(),'');
   const panel=page.locator(`#${p}-character-panel`);
+  const [connectionTitle,simulationTitle]=await page.locator(`#${p}-script-connection-title,#${p}-simulation-title`).evaluateAll(titles=>titles.map(title=>{
+   const {font,color,letterSpacing,margin}=getComputedStyle(title);
+   const {height,marginBottom}=getComputedStyle(title.parentElement);
+   return {font,color,letterSpacing,margin,height,marginBottom};
+  }));
+  assert.deepEqual(connectionTitle,simulationTitle,`${p} ${language} ${width}: sidebar panel headings`);
+  for(const id of [`${p}-script-connection`,`${p}-simulation-panel`,`${p}-character-panel`]){
+   assert.equal(await page.locator(`details[id="${id}"],[id="${id}"] > summary`).count(),0);
+  }
   const layout=await panel.evaluate((element,{extraSections,perkLimits})=>{
    const rect=el=>el.getBoundingClientRect();
    const near=(a,b)=>Math.abs(a-b)<.1;
@@ -280,9 +289,8 @@ try{
     assert.equal(await note.textContent(),'Base healing 4 HP · Actual healing 8 HP');
     await page.selectOption('#language','zh');
    }
-   const summary=panel.locator(':scope > summary'),action=panel.locator('.character-import-action');
-   await summary.press('Enter');assert.equal(await action.isVisible(),false);
-   await summary.press('Enter');assert.equal(await action.isVisible(),true);
+   await panel.locator('h1').click();
+   assert.equal(await panel.locator('.character-import-action').isVisible(),true);
    const skillButtons=panel.locator('.character-skill button[aria-pressed]');
    const selected=await skillButtons.evaluateAll(buttons=>buttons.findIndex(button=>button.getAttribute('aria-pressed')==='true'));
    const pair=panel.locator('.character-skill:has(button[aria-pressed])').last(),level=pair.locator('input'),skill=pair.locator('button');

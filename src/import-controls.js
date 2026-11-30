@@ -37,7 +37,7 @@ function updateConnection(request,status){
 }
 export function scriptConnectionPanel(language,page){
  return `<section id="${page}-script-connection" class="panel config script-connection" aria-labelledby="${page}-script-connection-title">
- <h2 id="${page}-script-connection-title">${language==='zh'?'脚本连接':'Script connection'}</h2>
+ <div class="panel-heading configuration-heading"><h2 id="${page}-script-connection-title">${language==='zh'?'脚本连接':'Script connection'}</h2></div>
  ${scriptInstallLink(language)}
  <p class="micro import-status" data-script-connection="${language}" role="status">${connectionText(language)}</p>
  </section>`;
@@ -51,9 +51,9 @@ export function characterImportPanel(language,{id,statusId,buttons=[],extra=''})
 export function characterBuildPanel(language,{page,importId,statusId,content}){
  const zh=language==='zh';
  const combat=page==='combat';
- return `<aside class="panel config character-build"><details id="${page}-character-panel" class="configuration-disclosure" open>
- <summary><h1>${zh?'角色配置':'Character build'}</h1></summary>
- <div class="character-build-actions">
+ return `<aside id="${page}-character-panel" class="panel config character-build" aria-labelledby="${page}-character-title">
+ <div class="character-build-heading">
+  <h1 id="${page}-character-title">${zh?'角色配置':'Character build'}</h1>
   <div class="character-import-tools">
    ${characterUpdateOptions(page,language,{compact:true})}
    <button type="button" id="${importId}" class="character-import-action">${zh?'导入游戏角色':'Import game character'}</button>
@@ -63,7 +63,7 @@ export function characterBuildPanel(language,{page,importId,statusId,content}){
  ${characterUpdateStatus(page,language)}
  <p class="micro import-status" id="${statusId}" role="status"></p>
  <div class="character-build-fields">${content}</div>
- </details></aside>`;
+ </aside>`;
 }
 
 const importErrors={savedGatheringInvalid:['已保存的采集配置无法读取，当前使用默认配置。','Saved gathering settings could not be read; defaults are shown.'],savedInvalid:['已保存的强化配置无法读取，当前使用默认配置。','Saved enhancement settings could not be read; defaults are shown.'],scriptOutdated:['请更新至 2.4 脚本并刷新游戏。','Update to script 2.4 and refresh the game.'],incompleteSnapshot:['角色数据不完整或缺少必要字段，请更新脚本、刷新游戏并重新读取。','Character data is incomplete or missing required fields. Update the script, refresh the game and recapture.'],scriptMissing:['未连接到脚本，请安装或更新至最新版本，确认此网址已启用脚本后刷新模拟器。','Script not connected. Install or update it, enable it on this URL, then refresh the simulator.'],scriptReadFailed:['脚本存储读取失败，请检查脚本管理器。','Script storage could not be read. Check your userscript manager.'],noSnapshot:['没有角色数据，请安装脚本后刷新游戏并等待“角色配置已读取”。','No character data. Refresh the game after installing the script and wait for “Character captured”.'],invalidSnapshot:['角色数据格式不兼容，已有配置保留。','Incompatible character data; existing configuration was kept.']};

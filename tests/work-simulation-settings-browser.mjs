@@ -99,18 +99,18 @@ try{
   assert.equal(await page.evaluate(()=>window.runs.length),simulationRuns);
   await hours.fill('');await hours.blur();assert.equal(await hours.inputValue(),'24');
   const runCount=await page.evaluate(()=>window.runs.length);
-  const rolePanel=page.locator(`#${kind}-character-panel`),simulationPanel=page.locator(`#${kind}-simulation-panel`);
-  await rolePanel.locator('summary').first().press('Space');assert.equal(await rolePanel.getAttribute('open'),null);
-  await simulationPanel.locator('summary').first().click();assert.equal(await hours.isVisible(),false);
+  const other=page.locator(`#${kind}-other`);
+  await other.locator(':scope > summary').press('Space');assert.equal(await other.getAttribute('open'),null);
+  await page.locator(`#${kind}-simulation-title`).click();assert.equal(await hours.isVisible(),true);
   await page.selectOption('#language',language==='zh'?'en':'zh');
-  assert.equal(await rolePanel.getAttribute('open'),null);assert.equal(await simulationPanel.getAttribute('open'),null);
+  assert.equal(await other.getAttribute('open'),null);assert.equal(await hours.isVisible(),true);
   await page.locator('#forecast-nav').click();await page.locator(`#${kind}-nav`).click();
-  assert.equal(await simulationPanel.getAttribute('open'),null);
-  await simulationPanel.locator('summary').first().press('Enter');assert.equal(await hours.isVisible(),true);
-  assert.equal(await rolePanel.getAttribute('open'),null);
+  assert.equal(await other.getAttribute('open'),null);
+  await other.locator(':scope > summary').press('Enter');assert.notEqual(await other.getAttribute('open'),null);
+  assert.equal(await hours.isVisible(),true);
   assert.equal(await page.evaluate(()=>window.runs.length),runCount);
   assert.ok(await page.evaluate(()=>window.runs.slice(0,-1).every(r=>r.terminated)));
-  results.cases.push(`${kind}/${language}/${width}: migration, normalization, real window/daily values, hot modes, manual/auto import, reload, separate role/simulation resets, panel folding and Worker cancellation`);
+  results.cases.push(`${kind}/${language}/${width}: migration, normalization, real window/daily values, hot modes, manual/auto import, reload, resets, fixed outer panels, subgroup folding and Worker cancellation`);
   await context.close();
  }
  assert.deepEqual(results.errors,[]);

@@ -353,6 +353,8 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 .boss-row-detail .boss-materials :is(th,td){padding:5px;position:static;white-space:normal}
 .config-column{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0}
 .simulation-config h2{font-size:18px}
+.configuration-heading{min-height:24px;margin-bottom:12px}
+.configuration-heading h2{font-size:18px;margin:0}
 .simulation-prices{margin-top:14px}
 .simulation-prices .panel-heading{gap:8px;flex-wrap:wrap}
 .simulation-prices h3{font-size:13px;margin:0}
@@ -374,15 +376,16 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 :is(#combat-section,#gather-content,#craft-content)>.results{min-width:0}
 :is(#combat-section,#gather-section,#craft-section){padding-block-start:16px}
 .character-build{container:character-build / inline-size;margin-bottom:18px;padding:12px 16px}
-.character-build>.configuration-disclosure[open]>summary{margin:0 0 6px;min-height:32px;align-items:center;padding-inline-end:300px}
-.character-build-actions,.character-import-tools{display:flex;align-items:center;gap:8px 12px}
-.character-build-actions{position:absolute;inset-block-start:0;inset-inline-end:0}
+.character-build-heading{
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 12px;margin-bottom:6px
+}
+.character-build-heading h1{margin:0}
+.character-import-tools{display:flex;align-items:center;gap:12px}
 .character-build .character-import-action{font-size:12px;min-height:32px;padding-block:4px}
 .character-build .character-import-action:disabled{opacity:.65}
 .character-build .character-update-options .check{margin:0;font-size:12px;white-space:nowrap}
-.character-build>.configuration-disclosure>.import-status{margin:0 0 6px}
-.character-build>.configuration-disclosure>.import-status:empty{display:none}
-.script-connection h2{margin:0 0 12px}
+.character-build>.import-status{margin:0 0 6px}
+.character-build>.import-status:empty{display:none}
 .script-connection .import-status{margin:8px 0 0;overflow-wrap:anywhere}
 .character-build-fields,.character-loadout{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
 .character-build-fields .config-detail{min-width:0;margin:0;padding:6px 0 0}
@@ -483,9 +486,9 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
  .character-potions{grid-template-columns:minmax(0,1fr)}
 }
 @container character-build (width <= 650px){
- .character-build>.configuration-disclosure[open]>summary{padding-inline-end:100px}
- .character-build-actions{position:static;justify-content:flex-end;margin-block-end:6px}
- .character-build-reset{position:absolute;inset-block-start:4px;inset-inline-end:0}
+ .character-build-heading{grid-template-columns:minmax(0,1fr) auto}
+ .character-import-tools{grid-column:1/-1;grid-row:2;justify-self:end}
+ .character-build-reset{grid-column:2;grid-row:1}
  .character-build .character-skills{grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr))}
 }
 @media(max-width:650px){
