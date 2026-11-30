@@ -89,13 +89,13 @@ try{
      const simulation=el.closest('.simulation-config');
      const column=el.closest('.config-column');
      const results=column.nextElementSibling;
-     const panels=roleOnRight?[results.querySelector('.character-build'),simulation,results]:[...column.children,column.nextElementSibling];
+     const panels=roleOnRight?[column.firstElementChild,results.querySelector('.character-build'),simulation,results]:[...column.children,results];
      return panels.map(panel=>{
       const {left,right}=panel.getBoundingClientRect();
       return [left,right];
      });
     },roleOnRight);
-    assert.deepEqual(bounds.slice(0,2),[bounds[2],bounds[2]],`${route} ${language}: mobile panel edges`);
+    assert.ok(bounds.every(([left,right])=>left===bounds[0][0]&&right===bounds[0][1]),`${route} ${language}: mobile panel edges`);
    };
    await checkPanelWidths();
    await open.click();

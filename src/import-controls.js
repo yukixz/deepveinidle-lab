@@ -24,9 +24,6 @@ export function requestCharacter(action){
   updateConnection(request,{error:error.message});throw error;
  });
 }
-function scriptInstallLink(language){
- return `<div class="import-actions"><a class="secondary" href="/src/character-import.user.js" target="_blank" rel="noopener">${language==='zh'?'安装 / 更新 userscript':'Install / update userscript'} ↗</a></div>`;
-}
 function connectionText(language){
  return connectionStatus?importStatusText(language,connectionStatus):language==='zh'?'正在检测脚本连接…':'Checking script connection…';
 }
@@ -38,7 +35,7 @@ function updateConnection(request,status){
 export function scriptConnectionPanel(language,page){
  return `<section id="${page}-script-connection" class="panel config script-connection" aria-labelledby="${page}-script-connection-title">
  <div class="panel-heading configuration-heading"><h2 id="${page}-script-connection-title">${language==='zh'?'脚本连接':'Script connection'}</h2></div>
- ${scriptInstallLink(language)}
+ <div class="import-actions"><a class="secondary" href="/src/character-import.user.js" target="_blank" rel="noopener">${language==='zh'?'安装 / 更新 userscript':'Install / update userscript'} ↗</a></div>
  <p class="micro import-status" data-script-connection="${language}" role="status">${connectionText(language)}</p>
  </section>`;
 }
@@ -46,7 +43,7 @@ export function characterImportPanel(language,{id,statusId,buttons=[],extra=''})
  const zh=language==='zh',page=panelPages[id];
  const actions=buttons.length?`<div class="import-actions">${buttons.map(button=>`<button id="${button.id}" class="secondary">${button.label}</button>`).join('')}</div>`:'';
  const status=statusId?`<p class="micro import-status" id="${statusId}" role="status"></p>`:'';
- return `<details class="config-detail character-import" id="${id}" open><summary>${zh?'导入游戏角色':'Import game character'}</summary><div class="import-body">${scriptInstallLink(language)}${actions}${extra}${page?characterUpdateOptions(page,language)+characterUpdateStatus(page,language):''}${status}</div></details>`;
+ return `<details class="config-detail character-import" id="${id}" open><summary>${zh?'导入游戏角色':'Import game character'}</summary><div class="import-body">${actions}${extra}${page?characterUpdateOptions(page,language)+characterUpdateStatus(page,language):''}${status}</div></details>`;
 }
 export function characterBuildPanel(language,{page,importId,statusId,content}){
  const zh=language==='zh';

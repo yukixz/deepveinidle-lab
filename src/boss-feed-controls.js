@@ -5,7 +5,7 @@ import {bossText,escape,option} from './boss-feed-copy.js';
 import {categoryLabel,renderBossFuelRanking,renderBossResults} from './boss-feed-results.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {bindSimulationPanel,pagePriceSettings,simulationPanel} from './page-prices.js';
-import {characterImportPanel,importStatusText,probeCharacter,registerCharacterUpdates} from './import-controls.js';
+import {characterImportFeedbackText,characterImportPanel,registerCharacterUpdates,scriptConnectionPanel} from './import-controls.js';
 import {worldBuffWarningText} from './world-buffs.js';
 
 const storageKey = 'dvi-boss-feed-v1';
@@ -186,7 +186,7 @@ function paintImport() {
   const copy = bossText(language), {text:t} = copy;
   find('import').disabled = importBusy;
   const status = find('import-status');
-  status.textContent = importStatusText(language,importStatus,importBusy);
+  status.textContent = characterImportFeedbackText(language,importStatus,importBusy);
   if (importBusy || !importStatus?.warnings?.length) return;
   const lines = [];
   const world = importStatus.warnings.find(key => ['worldBuffs.upgrade','weeklyXp.reset'].includes(key));
@@ -216,9 +216,6 @@ const updater = registerCharacterUpdates('boss-feed',{
     return save();
   },
 });
-probeCharacter().then(() => { importStatus ??= {ready:true}; }).catch(error => {
-  importStatus ??= {error:error.message};
-}).finally(paintImport);
 
 function paintCategoryFilter(filters) {
   const {text:t} = bossText(language);
@@ -405,7 +402,7 @@ export function renderBossFeed(nextLanguage) {
   host = target;
   language = nextLanguage;
   const copy = bossText(language), {text:t,named} = copy;
-  host.innerHTML = `<div class="config-column"><aside class="panel config gather-config">
+  host.innerHTML = `<div class="config-column">${scriptConnectionPanel(language,'boss-feed')}<aside class="panel config gather-config">
     <div class="panel-heading"><h1>${t('角色配置','Character build')}</h1><button class="text-button" type="button" id="boss-feed-reset">${t('清空配置','Reset settings')}</button></div>
     <p class="muted intro">${t('配置角色，对比技能首领投喂物品的性价比','Configure your character and compare feeding items for skilling bosses.')}</p>
     ${characterImportPanel(language,{id:'boss-feed-import-settings',statusId:'boss-feed-import-status',buttons:[{id:'boss-feed-import',label:t('导入配置','Import configuration')}]})}

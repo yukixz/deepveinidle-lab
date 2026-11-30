@@ -4,11 +4,10 @@ import {searchSelectMarkup,bindSearchSelect} from './search-select.js';
 import * as game from './upstream.js';
 import {translatedName} from './i18n.js';
 import {enhancementPercentiles} from './enhancement-distribution.js';
-import {registerCharacterUpdates,characterImportPanel,probeCharacter,importStatusText} from './import-controls.js';
+import {registerCharacterUpdates,characterImportPanel,scriptConnectionPanel,characterImportFeedbackText} from './import-controls.js';
 import {enhancementStorageKey,enhancementDefaults,enhanceableItems,validateEnhancement,calculateEnhancement,enhancementMinimum,enhancementFee,importEnhancement,resolveEnhancementPrices} from './enhancement.js';
 
 let distributionWorker=null,distributionTimer=null,distributionRevision=0;
-let probeStarted=false;
 let state=enhancementDefaults(),language='zh',busy=false,status=null,saveOK=true;
 try{const saved=localStorage.getItem(enhancementStorageKey);if(saved)state=validateEnhancement(JSON.parse(saved),{allowUnsupportedTarget:true});}catch{status={error:'savedInvalid'};}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,7 +38,7 @@ function currentPrices(){
 }
 function save(){try{localStorage.setItem(enhancementStorageKey,JSON.stringify(validateEnhancement(state)));saveOK=true;}catch(error){saveOK=false;}}
 function renderStatus(){const el=document.getElementById('enhance-import-status');if(!el)return;
- el.textContent=importStatusText(language,status,busy);
+ el.textContent=characterImportFeedbackText(language,status,busy);
  document.getElementById('enhance-import').disabled=busy;
 }
 function cancelDistribution(){
@@ -120,7 +119,7 @@ export function renderEnhancement(nextLanguage){
  language=nextLanguage;const host=document.getElementById('enhance-content');if(!host)return;
  const pricePlaceholder=missingPricePlaceholder();
  const unusedPlaceholder=text('留空不使用','Leave blank to skip');
- host.innerHTML=`<div class="config-column"><aside class="panel config enhance-config"><details id="enhance-character-panel" class="configuration-disclosure" open><summary><h1>${text('角色配置','Character build')}</h1></summary><button id="enhance-reset" class="text-button">${text('清空配置','Reset settings')}</button><p class="muted intro">${text('配置角色的强化技能与成功率加成。','Configure enhancing skill and success chance bonuses.')}</p>
+ host.innerHTML=`<div class="config-column">${scriptConnectionPanel(language,'enhance')}<aside class="panel config enhance-config"><details id="enhance-character-panel" class="configuration-disclosure" open><summary><h1>${text('角色配置','Character build')}</h1></summary><button id="enhance-reset" class="text-button">${text('清空配置','Reset settings')}</button><p class="muted intro">${text('配置角色的强化技能与成功率加成。','Configure enhancing skill and success chance bonuses.')}</p>
  ${characterImportPanel(language,{id:'enhance-import-settings',statusId:'enhance-import-status',buttons:[{id:'enhance-import',label:text('导入配置','Import configuration')}]})}
  <details class="config-detail" id="enhance-skill-settings"><summary>${text('技能','Skills')}</summary><div class="skill-grid">${field('level',text('强化技能等级','Enhancing skill level'),1,game.maxLevel)}</div><p class="micro">${text('强化技能每比 1 级高一级，成功率倍率增加 0.2%。','Each enhancing level above level 1 adds 0.2% to the success chance multiplier.')}</p></details>
  <details class="config-detail" id="enhance-home-settings"><summary>${text('家园','Home')}</summary><div class="skill-grid">${field('lectern',text('符文书台等级','Rune lectern level'),0,game.houseLevelLimit)}</div><p class="micro">${text('符文书台只计已放置的等级，每级将成功率乘以额外 1%。','Only placed rune lectern levels apply; +1% of the chance per level.')}</p></details>
@@ -160,7 +159,6 @@ export function renderEnhancement(nextLanguage){
  document.getElementById('enhance-reset').onclick=()=>{enhancementUpdater.reset();const {guild,level,lectern,mastery}=enhancementDefaults();state={...state,guild,level,lectern,mastery};status=null;save();renderEnhancement(language);};
  document.getElementById('enhance-equipment-reset').onclick=()=>{const {guild,level,lectern,mastery}=state;state={...enhancementDefaults(),guild,level,lectern,mastery};save();renderEnhancement(language);};
  document.getElementById('enhance-import').onclick=()=>enhancementUpdater.read();
- if(!probeStarted){probeStarted=true;probeCharacter().then(()=>{if(!status&&!busy){status={ready:true};renderStatus();}}).catch(error=>{if(!status&&!busy){status={error:error.message};renderStatus();}});}
  renderStatus();renderResults();for(const [id,open]of openDetails){const el=document.getElementById(id);if(el)el.open=open;}
 }
 

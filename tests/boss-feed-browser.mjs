@@ -103,6 +103,7 @@ try {
  assert.equal(await find('box-basis').textContent(),'每100箱');
  assert.equal(await find('section').locator('.panel-heading + .intro').textContent(),'配置角色，对比技能首领投喂物品的性价比');
  assert.equal(await find('import-settings').evaluate(node=>node.previousElementSibling?.classList.contains('intro')),true);
+ assert.match(await find('script-connection').getByRole('status').textContent(),/脚本已连接/);
  assert.equal(await find('reset').textContent(),'清空配置');
  assert.equal(await find('storage').textContent(),'● 技能首领配置独立保存在此浏览器');
  assert.equal(await find('picker').evaluate(node=>Boolean(node.nextElementSibling?.querySelector('#boss-feed-daily-profit'))),true);

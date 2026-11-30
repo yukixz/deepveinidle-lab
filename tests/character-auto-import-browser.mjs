@@ -338,6 +338,7 @@ try{
  result.cases.push('three pages scroll in independent desktop columns and put character configuration between stats and results, with a 1064px two-column threshold');
  for(const p of ['combat','gather','enhance','mastery','craft']){
   await page.goto(`http://127.0.0.1:${port}/${p==='combat'?'combat':p}`);await wait(p);
+  assert.match(await page.locator(`#${p}-script-connection [data-script-connection]`).textContent(),/脚本已连接/);
   await showSettings(p);
   assert.equal(await flag(p,'config').isChecked(),false);assert.equal(await flag(p,'inventory').count(),0);
 
