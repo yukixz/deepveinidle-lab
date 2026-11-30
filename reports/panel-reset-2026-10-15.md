@@ -14,7 +14,7 @@
 ## 本轮实际验证
 
 - `node --test tests/crafting*.test.mjs tests/enhancement*.test.mjs`：43 项通过，无失败、取消或跳过。日志：tests.log（`.test-artifacts/panel-reset/tests.log`）。
-- 新增可复用专项：`node scripts/check-panel-reset-browser.mjs`，默认目标 `http://127.0.0.1:4173`，可传入目标和证据目录。结果：results.json（`.test-artifacts/panel-reset/results.json`），日志：browser.log（`.test-artifacts/panel-reset/browser.log`）。
+- 当时运行的重置专项已归档。当前使用 [制造模拟配置专项](../tests/work-simulation-settings-browser.mjs) 和 [强化配置及价格专项](../tests/price-refactor-browser.mjs)。历史结果为 `.test-artifacts/panel-reset/results.json`，日志为 `.test-artifacts/panel-reset/browser.log`。
 - 四组浏览器场景：中文／英文 × 1280／390px；各组覆盖制造与强化两页、左右范围隔离、制造跨技能／品质计划及隐藏库存、两处清空入口一致、分类／搜索／品质／只看已填写保留、迁移提示保留和清除、强化角色候选保留与清除、三项覆盖恢复全局价格、全局价格与锁定状态不变、保存和刷新、强化标题与按钮不重叠及页面无横向溢出。无页面脚本异常。
 - 已审阅两页双语桌面／窄屏截图，按钮可见；表格保留既有内部横向滚动。八张截图位于 `.test-artifacts/panel-reset/`。
 
