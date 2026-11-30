@@ -28,9 +28,9 @@ export function slotItems(slot){
 }
 export const gatheringGear=(slot,id)=>workGearSlots.includes(slot)?game.gear(id):game.tool(id);
 export const workEnhancementLimit=id=>id&&game.canEnhance(id)?game.itemEnhancementLimit(id):0;
-export function normalizeWorkGear(slot,value){
+export function normalizeWorkGear(slot,value,choices=slotItems(slot)){
  const id=Number(value?.id);
- if(!slotItems(slot).some(g=>g.itemId===id))return {id:0,tier:0,plus:0};
+ if(!choices.some(g=>g.itemId===id))return {id:0,tier:0,plus:0};
  return {id,tier:game.itemSupportsRarity(id)?integer(value.tier??0,0,4):0,plus:integer(value.plus??0,0,workEnhancementLimit(id))};
 }
 const sitesForJob=job=>game.world.sites.filter(s=>s.jobIds.includes(job.id));

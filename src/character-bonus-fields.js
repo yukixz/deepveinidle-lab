@@ -7,6 +7,7 @@ const houseEffects={
  rareChance:['稀有发现','Rare finds'],
  gatherSpeed:['采集速度','Gather speed'],
  craftSpeed:['制造速度','Craft speed'],
+ alchemyYield:['炼金产量','Alchemy yield'],
  melee:['近战伤害','Melee damage'],
  ranged:['远程伤害','Ranged damage'],
  magic:['魔法伤害','Magic damage'],
@@ -59,10 +60,9 @@ function bonusNote(page,path,level,language){
  return houseEffects[key][index]+' '+bonusPercent(houseBonus(room,level),language);
 }
 
-export function characterBonusField(page,path,label,level,language){
+export function characterBonusField(page,path,label,level,language,{inputPath=path}={}){
  const [group,id]=path.split('.');
  const field=page==='combat'?'data-path':`data-${page}-field`;
- let inputPath=path;
  if(page==='combat'&&group==='perks')inputPath=id==='meals'?'meals':`manual.${path}`;
  const noteId=`${page}-bonus-${path.replace('.','-')}`;
  const max=group==='perks'?perks.find(perk=>perk.id===id).ranks:group==='masteries'?masteryRankLimit:houseLevelLimit;

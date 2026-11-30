@@ -1,0 +1,460 @@
+import {randomSimulationSeed} from './simulation-seed.js';
+import * as game from './upstream.js';
+import {characterGearRow,characterGroup,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
+import {characterBuildPanel,importStatusText,probeCharacter,requestCharacter,scriptConnectionPanel} from './import-controls.js';
+import {importDungeonParty} from './dungeon-import.js';
+import {dungeonObservationMarkup} from './dungeon-results.js';
+import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fields.js';
+import {potionEffectNote} from './potion-effects.js';
+import {translatedName} from './i18n.js';
+import {equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
+import {campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
+
+const pathNames={
+ quartermaster:['厨师','Chef'],smith:['铁匠','Smith'],carpenter:['制箭师','Fletcher'],
+ herbalist:['酿药师','Brewer'],thief:['盗贼','Thief'],alchemist:['炼金师','Alchemist']
+};
+const labels={
+ melee:'Melee',ranged:'Ranged',magic:'Magic',defence:'Defence',hitpoints:'Hitpoints',
+ mining:'Mining',fishing:'Fishing',woodcutting:'Woodcutting',farming:'Farming',thieving:'Thieving',
+ cooking:'Cooking',smithing:'Smithing',fletching:'Fletching',herblore:'Herblore',crafting:'Crafting',alchemy:'Alchemy',
+ pickaxe:'Pickaxe',rod:'Fishing rod',axe:'Axe',gloves:'Gloves',hoe:'Hoe',flask:'Flask',
+ pan:'Pan',hammer:'Hammer',knife:'Knife',mortar:'Mortar',needle:'Needle',
+ weapon:'Weapon',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',ring:'Ring',amulet:'Amulet',earring:'Earring',mount:'Mount'
+};
+const details=new Map();
+let state,language='zh',activeMember=0,storageStatus='',worker=null,job=0,outcome=null;
+let importBusy=false,importResult='',importGeneration=0;
+let seedDraft='',runsDraft=null;
+const text=(zh,en)=>language==='zh'?zh:en;
+const name=value=>translatedName(value,language);
+const named=key=>name(labels[key]);
+const itemName=id=>name(game.item(id).name);
+const empty=()=>text('无','None');
+const title=(zone)=>text(`地下城 ${zone.id}`,`Dungeon ${zone.id}`);
+const getZone=()=>game.dungeonZones.find(zone=>zone.id===state.zone);
+const rarityOptions=()=>characterRarities(language).map((label,id)=>[id,label]);
+
+function load(){
+ if(state)return;
+ try{state=normalizeDungeon(JSON.parse(localStorage.getItem(dungeonStorageKey)));}
+ catch{state=normalizeDungeon();storageStatus='read';}
+}
+
+function save(){
+ try{localStorage.setItem(dungeonStorageKey,JSON.stringify(state));storageStatus='';}
+ catch{storageStatus='write';}
+}
+
+const select=(path,label,choices,value,disabled=false)=>`<label class="potion"><span>${esc(label)}</span><select data-dungeon-field="${path}" ${disabled?'disabled':''}>${characterOptions(choices,value)}</select></label>`;
+const levelField=(skill,value)=>`<label class="number-field"><span>${esc(named(skill))}</span><input type="number" min="1" max="${game.maxLevel}" step="1" value="${value}" data-dungeon-field="build.levels.${skill}"></label>`;
+const grid=(content,extra='')=>`<div class="character-field-grid${extra?' '+extra:''}">${content}</div>`;
+const group=(id,label,content)=>characterGroup(`dungeon-member-${activeMember}-${id}`,label,content);
+const storageText=()=>storageStatus==='read'?text('已保存的地牢配置无法读取，当前使用默认配置。','Saved dungeon settings could not be read. Default settings are shown.')
+ :storageStatus==='write'?text('浏览器存储不可用，配置无法保存。','Browser storage is unavailable. Settings could not be saved.')
+ :text('● 队伍配置独立保存在此浏览器','● Party settings saved separately in this browser');
+
+function roleControls(member){
+ if(member.role!=='camp')return select('role',text('站位','Position'),[['front',text('前排','Front')],['back',text('后排','Back')]],member.role);
+ const otherPath=state.members[activeMember===3?4:3].path;
+ const options=dungeonPaths.map(path=>{
+  const label=`${text(...pathNames[path])} (${campSkillTypes(path).map(named).join(' + ')})`;
+  return `<option value="${path}" ${path===member.path?'selected':''} ${path===otherPath&&path!==member.path?'disabled':''}>${esc(label)}</option>`;
+ });
+ return `<label class="potion"><span>${text('后勤路线','Camp path')}</span><select data-dungeon-field="path">${options.join('')}</select></label>`;
+}
+
+function gearNote(member,slot){
+ const value=member.build.gear[slot];
+ if(!value.id)return '—';
+ const encoded=equippedItemId(value);
+ const tool=member.role==='camp'&&campSkillTypes(member.path).some(skill=>game.dungeonToolSlot(skill)===slot);
+ const gear=tool?game.tool(encoded):gearDetails(slot,encoded);
+ if(!gear)return '—';
+ return [
+  [gear.bonus===undefined?null:`${Number((gear.bonus*100).toFixed(2))}%`,slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')],
+  [gear.accuracy,text('命中','Accuracy')],[gear.strength,text('力量','Strength')],[gear.defence,text('防御','Defence')],[gear.luck,text('幸运','Luck')]
+ ].filter(([value])=>value).map(([value,label])=>`${label} +${value}`).join(' · ')||'—';
+}
+
+function gearRow(member,slot){
+ const camp=member.role==='camp',value=member.build.gear[slot],{id}=value;
+ const source=camp?campGearChoices(slot):gearForStyle(slot,member.build.style).sort((a,b)=>a.levelReq-b.levelReq);
+ const choices=source.map(gear=>[gear.itemId,`${itemName(gear.itemId)}${!camp&&slot!=='mount'?` · ${gear.levelReq}`:''}`]);
+ const noGear=slot==='weapon'?text('空手','Unarmed'):empty();
+ if(slot!=='weapon'||member.build.style==='melee')choices.unshift([0,noGear]);
+ return characterGearRow({language,attribute:'data-dungeon-gear',slot,label:named(slot),value,choices,
+  selectionTitle:id?itemName(id):noGear,maxPlus:gearEnhancementLimit(id),canEnhance:game.canEnhance(id),
+  hasRarity:game.itemSupportsRarity(id),relicLimit:camp?0:gearRelicLimit(id),note:gearNote(member,slot)});
+}
+
+function foodGroup(member){
+ const camp=member.role==='camp',label=camp?text('给战斗成员的食物','Food for fighters'):text('食物','Food');
+ const fields=select('food.id',label,[[0,empty()],...dungeonFoods.map(({id})=>[id,itemName(id)])],member.food?.id??0)
+  +select('food.tier',text('食物稀有度','Food rarity'),rarityOptions(),member.food?.tier??0,!member.food||!game.itemSupportsRarity(member.food.id))
+  +(camp?'':select('build.eatAt',text('进食阈值','Eat at'),[25,50,75].map(value=>[value,`${value}%`]),member.build.eatAt,!member.food));
+ return group('food',label,grid(fields));
+}
+
+function fighterConsumables(member){
+ const zone=getZone(),gear=member.build.gear.weapon;
+ const item=game.dungeonSupplyItem({depths:{gearSet:null},equipment:{weapon:gear.id?equippedItemId(gear):null}},zone.id);
+ const inactive=text('未启用','Inactive');
+ const brews=dungeonBrews.map(({kind,itemId})=>{
+  const tier=member.build.brews[kind];
+  return `<div>${select(`build.brews.${kind}`,itemName(itemId),[[-1,inactive],...rarityOptions()],tier)}
+  <p class="micro">${esc(potionEffectNote(kind,tier,language))}</p></div>`;
+ }).join('');
+ return group('potions',text('药剂','Potions'),grid(brews,'character-potions'))
+  +group('supplies',text('地牢补给','Dungeon supplies'),grid(
+   select(`supply.${zone.id}`,item?itemName(item):text('招牌技补给','Signature supply'),[[-1,empty()],...rarityOptions()],member.supply[zone.id],!item)
+   +select(`zonePotion.${zone.id}`,itemName(zone.potion),[[0,inactive],[1,text('启用','Enabled')]],Number(member.zonePotion[zone.id]))
+   +select('dust',text('粉尘','Dust'),[['',empty()],...Object.entries(game.dungeonDust).map(([key,id])=>[key,itemName(id)])],member.dust??'')
+  ));
+}
+
+function bonusGroup(id,label,entries,values){
+ const fields=entries.map(entry=>{
+  const path=`${id}.${entry.id}`;
+  return characterBonusField('dungeon',path,name(entry.name),values[entry.id],language,{inputPath:`build.${path}`});
+ }).join('');
+ return group(id,label,grid(fields));
+}
+
+function memberFields(member){
+ const camp=member.role==='camp',build=member.build;
+ const skillList=camp?campSkillTypes(member.path):skills;
+ const levels=characterSkills(text('技能与等级','Skills and levels'),skillList.map(skill=>({
+  button:`<button type="button" ${camp||!['melee','ranged','magic'].includes(skill)?'disabled':`data-dungeon-style="${skill}" aria-pressed="${build.style===skill}" class="${build.style===skill?'selected':''}"`}>${esc(named(skill))}</button>`,
+  field:levelField(skill,build.levels[skill])
+ })),{work:camp});
+ const equipment=group('equipment',camp?text('工具与装备','Tools & equipment'):text('装备','Equipment'),
+  `<div class="character-equipment">${(camp?campSlots(member.path):slots).map(slot=>gearRow(member,slot)).join('')}</div>`);
+ const masteries=camp?game.masteries.filter(({id})=>Object.hasOwn(build.masteries,id)):dungeonMasteries;
+ const perks=camp?game.perks.filter(({id})=>Object.hasOwn(build.perks,id)):fighterPerks;
+ const perkFields=perks.map(perk=>{
+  const id=perk.id,path=camp?`build.perks.${id}`:id==='meals'?'build.meals':`build.manual.perks.${id}`;
+  const value=camp?build.perks[id]:id==='meals'?build.meals:build.manual.perks[id];
+  return characterBonusField('dungeon',`perks.${id}`,name(perk.name),value,language,{inputPath:path});
+ }).join('');
+ const groups=foodGroup(member)+(camp?'':fighterConsumables(member))
+  +bonusGroup('masteries',text('精通','Masteries'),masteries,build.masteries)
+  +bonusGroup('house',text('家园','Home'),camp?campRooms(member.path):dungeonRooms,build.house)
+  +group('perks',text('特权','Perks'),grid(perkFields));
+ return roleControls(member)+characterLoadout(levels,equipment,groups);
+}
+
+function rememberDetails(host){
+ for(const element of host.querySelectorAll('details[id]'))details.set(element.id,element.open);
+}
+
+const partyImportMessages={
+ dungeonScriptOutdated:['请更新实验室助手并刷新游戏和实验室。','Update the Lab Assistant and refresh the game and the Lab.'],
+ noDungeonParty:['请先在游戏里打开当前队伍的模拟窗口。','Open the current party’s simulator in the game first.'],
+ incompleteDungeonParty:['队伍资料未齐或已变化，请在游戏里重新打开当前队伍的模拟窗口。','Party data is incomplete or has changed. Reopen the current party’s simulator in the game.'],
+ wrongDungeonLineup:['需要三名战斗成员及两名不同路线的后勤成员。','The party needs three fighters and two skillers on different paths.'],
+ hiddenDungeonMember:['有队友未向队伍共享装备。','A party member has hidden their equipment from the party.'],
+ invalidDungeonParty:['队伍资料格式不兼容。','The party data format is incompatible.'],
+ dungeonCaptureFailed:['脚本保存队伍资料失败，请在游戏里重新打开模拟窗口。','The script could not save the party data. Reopen the simulator in the game.'],
+ dungeonSaveFailed:['浏览器存储不可用，当前配置已保留。','Browser storage is unavailable. Your current configuration was kept.'],
+ dungeonEditConflict:['读取期间配置已修改，请重新导入。','The configuration changed during the import. Try again.'],
+ imported:['已导入全部五名成员。','Imported all five party members.']
+};
+const bridgeErrors=['scriptMissing','scriptOutdated','scriptReadFailed'];
+
+function renderPartyImport(){
+ const button=document.getElementById('dungeon-import'),status=document.getElementById('dungeon-import-status');
+ if(!button||!status)return;
+ button.disabled=importBusy;
+ const message=partyImportMessages[importResult];
+ status.textContent=importBusy?text('正在读取队伍资料…','Reading party data…')
+  :message?text(...message):importResult?importStatusText(language,{error:importResult})
+   :text('在游戏里打开队伍的模拟窗口，再导入。','Open the party simulator in the game, then import.');
+}
+
+async function readParty(){
+ if(importBusy)return;
+ const generation=++importGeneration,initial=state;
+ importBusy=true;importResult='';
+ renderPartyImport();
+ try{
+  if((await probeCharacter()).dungeonPartyVersion!==1)throw Error('dungeonScriptOutdated');
+  if(generation!==importGeneration)return;
+  const {party}=await requestCharacter('readDungeonParty');
+  if(generation!==importGeneration)return;
+  if(state!==initial)throw Error('dungeonEditConflict');
+  const next=importDungeonParty(state,party);
+  try{localStorage.setItem(dungeonStorageKey,JSON.stringify(next));}
+  catch{throw Error('dungeonSaveFailed');}
+  storageStatus='';
+  commit(document.getElementById('dungeon-content'),()=>{state=next;},{persist:false});
+  importResult='imported';
+ }catch(error){
+  if(generation===importGeneration){
+   importResult=Object.hasOwn(partyImportMessages,error.message)||bridgeErrors.includes(error.message)
+    ?error.message:'invalidDungeonParty';
+   if(importResult!==error.message)console.error('[Dungeon party import]',error);
+  }
+ }finally{
+  if(generation===importGeneration){importBusy=false;renderPartyImport();}
+ }
+}
+
+function memberLabel({name},index){
+ return name??(index<3?text(`战斗 ${index+1}`,`Fighter ${index+1}`):text(`后勤 ${index-2}`,`Skiller ${index-2}`));
+}
+
+function renderMember(){
+ const host=document.getElementById('dungeon-member');
+ rememberDetails(host);
+ const member=state.members[activeMember];
+ const buttons=state.members.map((member,i)=>{
+  const label=memberLabel(member,i);
+  return `<button type="button" data-dungeon-member="${i}" aria-pressed="${i===activeMember}" class="${i===activeMember?'selected':''}">${esc(label)}</button>`;
+ }).join('');
+ host.innerHTML=characterBuildPanel(language,{page:'dungeon',importId:'dungeon-import',statusId:'dungeon-import-status',
+  importLabel:text('导入游戏队伍','Import game party'),automatic:false,content:`
+  <div class="presets dungeon-roles" role="group" aria-label="${text('队伍成员','Party members')}">${buttons}</div>
+  ${memberFields(member)}
+  <p id="dungeon-save" class="save-note" role="status">${storageText()}</p>`});
+ for(const element of host.querySelectorAll('details[id]')){
+  if(details.has(element.id))element.open=details.get(element.id);
+  element.ontoggle=()=>{if(element.isConnected)details.set(element.id,element.open);};
+ }
+ renderPartyImport();
+}
+
+function stat(label,value){
+ return `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`;
+}
+
+function clearTime(ticks){
+ if(ticks===null)return text('未通关','No clears');
+ const seconds=Math.round(ticks*game.tickMs/1000);
+ const minutes=Math.floor(seconds/60),remainder=seconds%60;
+ return text(`${minutes}分${remainder}秒`,`${minutes} min ${remainder} s`);
+}
+
+function renderOutcome(){
+ const host=document.getElementById('dungeon-outcome');
+ if(!host)return;
+ const session=outcome,tally=session?.tally,summary=tally?.runs?game.summarizeDungeon(tally):null;
+ const status=session?.status, count=session?` · ${tally?.runs??0} / ${session.runs}`:'';
+ const duplicate=!validDungeonLineup(state);
+ const message=duplicate?text('两名后勤须选择不同路线。','Choose a different path for each skiller.'):({
+  running:text('正在模拟','Simulating')+count,stopped:text('已停止','Stopped')+count,
+  done:text('已完成','Complete')+count,error:text('地牢模拟失败。','Dungeon simulation failed.'),
+  rejected:text('原版模拟未能让队伍入场。','The original simulator could not admit the party.')
+ }[status]??'');
+ document.getElementById('dungeon-start').disabled=runsDraft!==null||enteredSeed()===null||duplicate||status==='running';
+ document.getElementById('dungeon-stop').disabled=status!=='running';
+ document.getElementById('dungeon-progress-text').textContent=message;
+ const progress=document.getElementById('dungeon-progress');
+ progress.hidden=status!=='running';
+ progress.max=session?.runs??1;
+ progress.value=tally?.runs??0;
+ const members=(session?.members??[]).map((member,index)=>({
+  ...member,label:memberLabel(member,index),route:member.path?text(...pathNames[member.path]):null
+ }));
+ host.innerHTML=`
+  ${session?.stale?`<p class="table-note">${text('结果来自修改前的配置。','These results use the previous configuration.')}</p>`:''}
+  <div class="stats dungeon-stats">
+   ${stat(text('通关率','Clear chance'),summary?`${summary.pct}% (±${summary.plus})`:'—')}
+   ${stat(text('最常团灭的层','Most wipes on level'),summary?(summary.wipeLevel??text('没有团灭','No wipes')):'—')}
+   ${stat(text('平均通关用时','Average clear time'),summary?clearTime(summary.clearTicks):'—')}
+  </div>
+  ${dungeonObservationMarkup(session?.observation,members,language)}`;
+}
+
+function finish(status){
+ worker?.terminate();
+ worker=null;
+ if(outcome)outcome.status=status;
+ renderOutcome();
+}
+
+function invalidateOutcome(){
+ if(outcome)outcome.stale=true;
+ if(worker)finish('stopped');
+}
+
+export function leaveDungeon(){
+ importGeneration++;importBusy=false;
+ renderPartyImport();
+ if(worker)finish('stopped');
+}
+
+function start(){
+ const requestedSeed=enteredSeed();
+ if(worker||runsDraft!==null||requestedSeed===null||!validDungeonLineup(state))return;
+ const current=++job;
+ outcome={runs:state.runs,status:'running',tally:null,stale:false,
+  members:state.members.map(({name,role,path})=>({name,role,path}))};
+ try{
+  const seed=requestedSeed??randomSimulationSeed();
+  if(requestedSeed===undefined){
+   seedDraft=String(seed);
+   document.getElementById('dungeon-seed').value=seedDraft;
+  }
+  outcome.seed=seed;
+  const input=createDungeonJob(state,{job:current,seed});
+  const task=new Worker(dungeonWorkerUrl);
+  worker=task;
+  task.onmessage=({data})=>{
+   if(task!==worker||data.job!==current)return;
+   outcome.tally=data.tally;
+   outcome.observation=data.observation;
+   if(data.done)finish(data.tally.runs===input.runs&&data.tally.seats===input.runs*5?'done':'rejected');
+   else renderOutcome();
+  };
+  task.onerror=task.onmessageerror=()=>{if(task===worker)finish('error');};
+  task.postMessage(input);
+ }catch(error){console.error(error);finish('error');}
+ renderOutcome();
+}
+
+function commit(host,edit,{refresh=true,persist=true}={}){
+ edit();
+ state=normalizeDungeon(state);
+ if(persist)save();
+ invalidateOutcome();
+ if(refresh){
+  const focused=document.activeElement;
+  const selector=focused?.dataset.dungeonField? `[data-dungeon-field="${focused.dataset.dungeonField}"]`
+   :focused?.dataset.dungeonGear?`[data-dungeon-gear="${focused.dataset.dungeonGear}"]`
+   :focused?.dataset.dungeonStyle?`[data-dungeon-style="${focused.dataset.dungeonStyle}"]`
+   :['dungeon-reset','dungeon-import'].includes(focused?.id)?'#'+focused.id:null;
+  renderMember();
+  if(selector)host.querySelector(selector)?.focus({preventScroll:true});
+ }else document.getElementById('dungeon-save').textContent=storageText();
+ renderOutcome();
+}
+
+function setMemberField(input){
+ const member=state.members[activeMember],path=input.dataset.dungeonField??`build.${input.dataset.dungeonGear}`;
+ const value=input.value;
+ if(path==='food.id'){member.food=Number(value)?{id:Number(value),tier:member.food?.tier??0}:null;return;}
+ const keys=path.split('.'),key=keys.pop(),owner=keys.reduce((target,part)=>target[part],member);
+ if(['role','path','dust'].includes(key)){owner[key]=value||null;return;}
+ owner[key]=path.startsWith('zonePotion.')?value==='1':Number(value);
+ if(input.dataset.dungeonGear&&key==='id'&&member.role!=='camp'){
+  if(gearRelicLimit(owner.id))owner.relics=1;
+  else delete owner.relics;
+ }
+}
+
+function numberEdit(host,input,normalizeInput){
+ const key=input.dataset.dungeonField,gear=input.dataset.dungeonGear;
+ if(!key&&!gear)return;
+ const path=key??`build.${gear}`;
+ const value=()=>path.split('.').reduce((current,part)=>current?.[part],state.members[activeMember]);
+ if(input.value!==''&&input.checkValidity()&&Number(input.value)!==value()){
+  commit(host,()=>setMemberField(input),{refresh:false});
+  if(gear){
+   const slot=gear.split('.')[1];
+   input.closest('.gear-row').querySelector('.gear-stats').textContent=gearNote(state.members[activeMember],slot);
+  }else if(input.closest('.character-bonus-field')){
+   const bonusPath=path==='build.meals'?'perks.meals':path.replace(/^build\.(?:manual\.)?/,'');
+   updateCharacterBonusNote(input,'dungeon',bonusPath,value(),language);
+  }
+ }
+ if(normalizeInput)input.value=value()??'';
+}
+
+function editRuns(host,input){
+ const valid=input.checkValidity();
+ runsDraft=valid?null:input.value;
+ input.setAttribute('aria-invalid',String(!valid));
+ document.getElementById('dungeon-runs-error').hidden=valid;
+ if(valid&&input.valueAsNumber!==state.runs)commit(host,()=>{state.runs=input.valueAsNumber;},{refresh:false});
+ else renderOutcome();
+}
+
+function enteredSeed(){
+ const value=seedDraft.trim();
+ if(!value)return undefined;
+ const seed=Number(value);
+ return /^\d+$/.test(value)&&seed<=0xffffffff?seed:null;
+}
+
+function editSeed(input){
+ seedDraft=input.value;
+ const seed=enteredSeed();
+ input.setAttribute('aria-invalid',String(seed===null));
+ document.getElementById('dungeon-seed-error').hidden=seed!==null;
+ if(seed!=null&&outcome&&seed!==outcome.seed)invalidateOutcome();
+ renderOutcome();
+}
+
+function renderSettings(){
+ const host=document.getElementById('dungeon-settings');
+ host.innerHTML=`
+ <div class="panel-heading configuration-heading"><h2 id="dungeon-title">${text('地牢模拟','Dungeon simulation')}</h2></div>
+ ${select('zone',text('地下城','Dungeon'),game.dungeonZones.map(zone=>[zone.id,title(zone)]),state.zone)}
+ <label class="potion"><span>${text('模拟次数','Runs')}</span>
+  <input id="dungeon-runs" data-dungeon-field="runs" type="number" required min="1" max="${dungeonMaxRuns}" step="1"
+   value="${esc(runsDraft??state.runs)}" aria-invalid="${runsDraft!==null}" aria-describedby="dungeon-runs-error">
+ </label>
+ <p id="dungeon-runs-error" class="micro" role="status" ${runsDraft===null?'hidden':''}>${text(`请输入 1 至 ${dungeonMaxRuns} 的整数。`,`Enter an integer from 1 to ${dungeonMaxRuns}.`)}</p>
+ <label class="potion"><span>${text('随机种子','Random seed')}</span>
+  <input id="dungeon-seed" type="text" inputmode="numeric" autocomplete="off" value="${esc(seedDraft)}"
+   placeholder="${text('自动生成','Auto')}" aria-invalid="${enteredSeed()===null}" aria-describedby="dungeon-seed-error">
+ </label>
+ <p id="dungeon-seed-error" class="micro" role="status" ${enteredSeed()===null?'':'hidden'}>${text('请输入 0 至 4294967295 的整数。','Enter an integer from 0 to 4294967295.')}</p>
+ <div class="import-actions">
+  <button type="button" id="dungeon-start" class="secondary">${text('开始模拟','Simulate')}</button>
+  <button type="button" id="dungeon-stop" class="secondary">${text('停止','Stop')}</button>
+ </div>
+ <progress id="dungeon-progress" aria-label="${text('地牢模拟进度','Dungeon simulation progress')}" hidden></progress>
+ <p id="dungeon-progress-text" class="micro" role="status"></p>`;
+}
+
+export function renderDungeon(nextLanguage){
+ language=nextLanguage;
+ load();
+ const host=document.getElementById('dungeon-content');
+ if(!host)return;
+ host.innerHTML=`<div class="config-column">${scriptConnectionPanel(language,'dungeon')}<section id="dungeon-settings" class="panel config simulation-config" aria-labelledby="dungeon-title"></section></div>
+ <div class="results scroll-information"><div id="dungeon-member"></div>
+  <section class="panel enemies" aria-labelledby="dungeon-result-title">
+   <div class="enemies-heading"><h2 id="dungeon-result-title">${text('模拟结果','Simulation results')}</h2></div>
+   <div id="dungeon-outcome"></div>
+  </section>
+ </div>`;
+ renderSettings();
+ renderMember();
+ renderOutcome();
+ host.onclick=event=>{
+  const el=event.target.closest('button');
+  if(!el)return;
+  if(el.id==='dungeon-import')void readParty();
+  if(el.id==='dungeon-start')start();
+  if(el.id==='dungeon-stop')finish('stopped');
+  if(el.dataset.dungeonMember!==undefined){
+   activeMember=Number(el.dataset.dungeonMember);
+   renderMember();
+   host.querySelector(`[data-dungeon-member="${activeMember}"]`).focus({preventScroll:true});
+  }
+  if(el.dataset.dungeonStyle)commit(host,()=>{const member=state.members[activeMember];member.build=selectStyle(member.build,el.dataset.dungeonStyle,{switchMasteries:false});});
+  if(el.id==='dungeon-reset')commit(host,()=>{const {role,path,name}=state.members[activeMember];state.members[activeMember]={...resetDungeonMember(role,path),name};});
+ };
+ host.oninput=({target})=>{
+  if(target.id==='dungeon-seed')editSeed(target);
+  else if(target.id==='dungeon-runs')editRuns(host,target);
+  else if(target.type==='number')numberEdit(host,target,false);
+ };
+ host.onchange=({target})=>{
+  const key=target.dataset.dungeonField;
+  if(key==='runs'){
+   if(runsDraft===null)target.value=state.runs;
+   return;
+  }
+  if(key==='zone'){
+   if(state.zone!==Number(target.value))commit(host,()=>{state.zone=Number(target.value);});
+   return;
+  }
+  if(!key&&!target.dataset.dungeonGear)return;
+  if(target.type==='number')numberEdit(host,target,true);
+  else commit(host,()=>setMemberField(target));
+ };
+}

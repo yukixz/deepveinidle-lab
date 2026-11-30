@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {parse} from 'acorn';
 import {analyze} from 'eslint-scope';
+import {instrumentDungeonWorker} from './dungeon-observation.mjs';
 
 // Reviewed symbol mappings for the exact public bundles identified by SHA-256.
 const current = {
@@ -165,6 +166,19 @@ const current = {
     "itemEnhancementLimit": "pi",
     "rollPlayerDamage": "bVo",
     "createPlayer": "Deo",
+    "dungeonZones": "Jo",
+    "dungeonFoeNames": "Xde",
+    "dungeonPaths": "Ov",
+    "enabledDungeonPaths": "dr",
+    "dungeonDust": "ph",
+    "dungeonToolSlot": "DU",
+    "dungeonSupplyItem": "Ebo",
+    "dungeonSupplyDefinition": "sD",
+    "dungeonActiveMasteries": "EH",
+    "activeBrewTier": "Bzo",
+    "applyDungeonPicks": "aBo",
+    "summarizeDungeon": "xde",
+    "dungeonBrewKinds": "eG",
     "unfinishedGear": "El",
     "encodeRelics": "CS",
     "itemRelics": "pc",
@@ -316,8 +330,21 @@ const manifest=JSON.stringify({...sourceInfo,exports:exportsMap,exportGroups,dec
 return {moduleCode,manifest,count:ordered.length};
 }
 
+const dungeonWorker = {
+  path:'vendor/depthssim.worker-CIBu93jZ.js',
+  sourceUrl:'https://deepveinidle.com/assets/depthssim.worker-CIBu93jZ.js',
+  sha256:'0a4ca09d7d7de2b27afbd97a606df7c7b8db59b5d584924c370d3538149e9be0'
+};
+const workerSource=fs.readFileSync(dungeonWorker.path,'utf8');
+if(hash(workerSource)!==dungeonWorker.sha256)
+ throw Error('Unreviewed dungeon Worker snapshot');
+if(!fs.readFileSync('vendor/game-original.js','utf8').includes('/assets/'+dungeonWorker.path.split('/').at(-1)))
+ throw Error('Dungeon Worker does not match the client snapshot');
+const observedWorker=instrumentDungeonWorker(workerSource);
+dungeonWorker.observed={path:'src/dungeon-observed-worker.js',sha256:hash(observedWorker)};
 const output = extractSnapshot('vendor/game-original.js', current.sourceInfo, current.exportsMap, current.exportGroups);
 fs.mkdirSync('src',{recursive:true});
 fs.writeFileSync('src/upstream.js', output.moduleCode);
-fs.writeFileSync('vendor/manifest.json', output.manifest);
+fs.writeFileSync(dungeonWorker.observed.path,observedWorker);
+fs.writeFileSync('vendor/manifest.json', JSON.stringify({...JSON.parse(output.manifest), dungeonWorker},null,2));
 console.log(`Extracted ${output.count} original declarations into src/upstream.js.`);

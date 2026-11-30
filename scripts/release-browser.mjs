@@ -5,6 +5,7 @@ import {chromium} from 'playwright-core';
 import {pages,json,browserPath} from './release-common.mjs';
 import {game,preset} from '../src/model.js';
 import {priceDefaults} from '../src/item-prices.js';
+import {verifyDungeonChinese,verifyDungeonEmptyResults,verifyDungeonLifecycle,verifyDungeonPartyImport} from './release-dungeon-browser.mjs';
 import {analyticsMode,configureAnalytics} from './release-analytics.mjs';
 
 export async function verifyBrowser(base,version,directory,{analytics='live'}={}){
@@ -45,13 +46,35 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
   for(const width of [1280,390])for(const language of ['zh','en']){
    await page.setViewportSize({width,height:900});await page.selectOption('#language',language);
    for(const id of pages){
-    if(['debug','usage'].includes(id)){await page.goto(new URL('/'+id,base).href,{waitUntil:'networkidle'});await page.selectOption('#language',language);}
+    if(['debug','dungeon','usage'].includes(id)){await page.goto(new URL('/'+id,base).href,{waitUntil:'networkidle'});await page.selectOption('#language',language);}
     else await page.locator(`#${id}-nav`).click();
     await page.locator(`#${id}-section`).waitFor({state:'visible'});
     if(id==='boss-feed')await page.locator('#boss-feed-comparison-title').waitFor();
     if(id==='debug'){
      await page.locator('#debug-export-config').waitFor();
      assert.equal(await page.locator('#debug-section input[type=file]').count(),0);
+    }
+    if(id==='dungeon'){
+     assert.equal(await page.locator('.section-nav a[href="/dungeon"]').count(),0);
+     await verifyDungeonEmptyResults(page,language);
+     if(width===1280&&language==='zh')assert.equal(await page.locator('#dungeon-runs').inputValue(),'100');
+     assert.equal(await page.locator('[data-dungeon-member]').count(),5);
+     if(language==='zh')await verifyDungeonChinese(page);
+     await page.locator('[data-dungeon-member="3"]').click();
+     assert.equal(await page.locator('[data-dungeon-field="path"] option[value="smith"]').evaluate(option=>option.disabled),true);
+     await page.selectOption('[data-dungeon-field="path"]','alchemist');
+     assert.equal(await page.locator('[data-dungeon-gear="gear.flask.id"]').count(),1);
+     await page.selectOption('[data-dungeon-field="path"]','quartermaster');
+     await page.fill('[data-dungeon-field="runs"]','10');
+     await page.locator('#dungeon-start').click();
+     await page.locator('#dungeon-outcome .stat').first().waitFor();
+     await page.waitForFunction(()=>document.querySelector('#dungeon-progress-text').textContent.includes('10 / 10'));
+     assert.equal(await page.locator('#dungeon-outcome .stat').count(),3);
+     assert.equal(await page.locator('.dungeon-observation-table').count(),3);
+     assert.equal(await page.getByRole('table',{name:language==='zh'?'战斗贡献':'Fighter contributions'}).locator('tbody tr').count(),3);
+     assert.equal(await page.getByRole('table',{name:language==='zh'?'后勤贡献':'Skiller contributions'}).locator('tbody tr').count(),2);
+     await page.getByText(language==='zh'?'战斗成员全倒':'All fighters down',{exact:true}).first().waitFor();
+     if(language==='zh')assert.doesNotMatch(await page.locator('#dungeon-outcome').innerText(),/[A-Za-z]/);
     }
     if(id==='usage'){
      assert.equal(await page.locator('.section-nav a[href="/usage"]').count(),0);
@@ -74,7 +97,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      const left=section.querySelector('[data-scroll-column$="-config"]'),right=section.querySelector('[data-scroll-column$="-information"]');
      const build=section.querySelector('.character-build');
      let characterLayout=null;
-     if(build){
+     if(build&&['combat','gather','craft'].includes(id)){
       const rect=selector=>section.querySelector(selector).getBoundingClientRect();
       const panel=build.getBoundingClientRect();
       const simulation=rect('.simulation-config'),results=rect('.results');
@@ -95,7 +118,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      return {width:root.scrollWidth,viewport:innerWidth,split:document.getElementById('app').classList.contains('split-scroll'),bodyHeight:root.scrollHeight,height:innerHeight,leftOverflow:left?getComputedStyle(left).overflowY:null,rightOverflow:right?getComputedStyle(right).overflowY:null,rightBelow:left&&right?right.getBoundingClientRect().top>=left.getBoundingClientRect().bottom-1:null,footerInRight:right?right.contains(document.querySelector('.project-footer')):false,characterLayout};
     },id);
     assert.ok(layout.width<=width,`${id} ${language} ${width}: horizontal overflow`);
-    const configured=['combat','gather','craft','boss-feed','enhance','mastery'].includes(id);
+    const configured=['combat','gather','craft','boss-feed','enhance','mastery','dungeon'].includes(id);
     if(configured&&width>740){assert.equal(layout.split,true);assert.equal(layout.leftOverflow,'auto');assert.equal(layout.rightOverflow,'auto');assert.equal(layout.footerInRight,true);assert.ok(layout.bodyHeight<=layout.height+1,'Desktop body should not scroll');}
     else if(configured){assert.notEqual(layout.leftOverflow,'auto');assert.notEqual(layout.rightOverflow,'auto');assert.equal(layout.rightBelow,true,'Mobile columns overlap');}
     else assert.equal(layout.split,false,`${id} should use normal scrolling`);
@@ -143,7 +166,9 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      await page.waitForFunction(({id,target})=>{const e=document.querySelector(`[data-scroll-column="${id}-information"]`);return e.dataset.releaseScrollEnded==='true'&&Math.abs(e.scrollTop-target)<=1;},{id,target:requestedTop});
      await right.evaluate(e=>{delete e.dataset.releaseScrollEnded;});await settle();
      const before=await right.evaluate(e=>e.scrollTop);const other=id==='combat'?'enhance':'combat';
-     await page.locator(`#${other}-nav`).click();await page.locator(`#${id}-nav`).click();await settle();
+     await page.locator(`#${other}-nav`).click();
+     if(id==='dungeon')await page.goBack();else await page.locator(`#${id}-nav`).click();
+     await settle();
      assert.ok(Math.abs(await right.evaluate(e=>e.scrollTop)-before)<=1,`Page switch lost scroll position: ${id}, before ${before}, after ${await right.evaluate(e=>e.scrollTop)}`);
      await page.selectOption('#language',language==='zh'?'en':'zh');await page.selectOption('#language',language);await settle();
      assert.ok(Math.abs(await right.evaluate(e=>e.scrollTop)-before)<=1,'Language redraw lost scroll position');
@@ -158,6 +183,10 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    assert.equal(await page.locator('#rows tr[data-enemy]').count(),game.monsters.length);
    results.combat.push({language,width,targets:game.monsters.length,status:'passed'});
   }
+  await verifyDungeonLifecycle(page,base);
+  results.dungeonLifecycle='passed';
+  await verifyDungeonPartyImport(page,base);
+  results.dungeonPartyImport='passed';
   await page.goto(new URL('/usage/',base).href,{waitUntil:'networkidle'});
   assert.equal(new URL(page.url()).pathname,'/usage/');
   assert.ok(await page.locator('#usage-data').isHidden());

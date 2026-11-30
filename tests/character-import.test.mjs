@@ -97,6 +97,17 @@ test('shared DOM bridge works across different windows and awaits asynchronous s
  assert.notEqual(page.window,sandbox.window);
  const response=await page.requestCharacter('read');assert.equal(response.snapshot.version,2);assert.equal(response.version,'2.4');
 });
+test('userscript adds the independent dungeon bridge without changing ordinary reads',async()=>{
+ const doc=new EventTarget(),page=simulatorWorld(doc),keys=[];
+ const party={version:1,group:{value:{future:{nested:[1]}}},cards:{value:[{future:true}]}};
+ userscriptWorld(doc,async key=>{keys.push(key);return key==='dvi-dungeon-party-v1'?party:fixture();});
+ const probe=await page.requestCharacter('probe');
+ assert.equal(probe.version,'2.4');assert.equal(probe.dungeonPartyVersion,1);
+ const result=await page.requestCharacter('readDungeonParty');
+ assert.deepEqual(JSON.parse(JSON.stringify(result.party)),party);
+ assert.equal((await page.requestCharacter('read')).snapshot.version,2);
+ assert.deepEqual(keys,['dvi-dungeon-party-v1','dvi-character-snapshot-v2']);
+});
 test('bridge ignores malformed requests and reports asynchronous storage rejection',async()=>{
  const doc=new EventTarget(),page=simulatorWorld(doc);let reads=0;
  userscriptWorld(doc,async()=>{reads++;throw new Error('storage blocked');});
@@ -140,7 +151,7 @@ test('success badge hides after five seconds without reappearing on redraws or l
  g.frame(socket,fixture().player);await new Promise(resolve=>setImmediate(resolve));
  assert.equal(g.stored.length,2);assert.equal(g.badge(),null);
  new g.page.WebSocket('wss://deepveinidle.com/ws');assert.equal(g.badge().textContent,'等待游戏数据 / Waiting for game data');
- assert.match(script,/^\/\/ @version\s+2\.10\.1$/m);
+ assert.match(script,/^\/\/ @version\s+2\.11\.0$/m);
 });
 
 const weeklyWindow=(label='Weekly goal: gathered',fromTick=100,toTick=200,xpMult=1.1)=>({label,fromTick,toTick,xpMult});

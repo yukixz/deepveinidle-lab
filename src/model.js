@@ -80,7 +80,7 @@ export function chooseLanguage(saved,languages){return ['zh','en'].includes(save
 
 function matchesStyle(gear,style){return gear.slot==='weapon'?(gear.magic?'magic':gear.ranged?'ranged':'melee')===style:!gear.style||gear.style===style;}
 export function gearForStyle(slot,style){return baseGear.filter(gear=>gear.slot===slot&&matchesStyle(gear,style));}
-export function selectStyle(raw,style){const s=normalize(raw);switchSkillMasteries(s,s.style,style);s.style=style;for(const slot of slots){const choices=gearForStyle(slot,style);if(s.gear[slot].id&&!choices.some(g=>g.itemId===s.gear[slot].id))s.gear[slot]={id:0,tier:0,plus:0};if(slot==='weapon'&&!s.gear[slot].id&&style!=='melee')s.gear[slot]={id:choices[0].itemId,tier:0,plus:0};}return s;}
+export function selectStyle(raw,style,{switchMasteries=true}={}){const s=normalize(raw);if(switchMasteries)switchSkillMasteries(s,s.style,style);s.style=style;for(const slot of slots){const choices=gearForStyle(slot,style);if(s.gear[slot].id&&!choices.some(g=>g.itemId===s.gear[slot].id))s.gear[slot]={id:0,tier:0,plus:0};if(slot==='weapon'&&!s.gear[slot].id&&style!=='melee')s.gear[slot]={id:choices[0].itemId,tier:0,plus:0};}return s;}
 export function sortEnemies(rows,key,direction=key==='level'?'asc':'desc',value=row=>row[key]){
  const sign=direction==='asc'?1:-1;
  return [...rows].sort((a,b)=>{

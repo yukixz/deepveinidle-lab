@@ -50,20 +50,19 @@ export function characterImportPanel(language,page){
   <p class="micro import-status" id="${page}-import-status" role="status"></p>
  </div></details>`;
 }
-export function characterBuildPanel(language,{page,importId,statusId,content}){
+export function characterBuildPanel(language,{page,importId,statusId,content,importLabel,automatic=true}){
  const zh=language==='zh';
- const combat=page==='combat';
  return `<aside id="${page}-character-panel" class="panel config character-build" aria-labelledby="${page}-character-title">
  <div class="character-build-heading">
   <h1 id="${page}-character-title">${zh?'角色配置':'Character build'}</h1>
-  <div class="character-import-tools">
-   ${characterUpdateOptions(page,language,{compact:true})}
-   <button type="button" id="${importId}" class="character-import-action">${zh?'导入游戏角色':'Import game character'}</button>
-  </div>
-  <button type="button" id="${combat?'reset':`${page}-reset`}" class="text-button character-build-reset">${zh?'清空配置':'Reset settings'}</button>
+  ${importId?`<div class="character-import-tools">
+   ${automatic?characterUpdateOptions(page,language,{compact:true}):''}
+   <button type="button" id="${importId}" class="character-import-action">${importLabel??(zh?'导入游戏角色':'Import game character')}</button>
+  </div>`:''}
+  <button type="button" id="${page==='combat'?'reset':`${page}-reset`}" class="text-button character-build-reset">${zh?'清空配置':'Reset settings'}</button>
  </div>
- ${characterUpdateStatus(page,language)}
- <p class="micro import-status" id="${statusId}" role="status"></p>
+ ${importId&&automatic?characterUpdateStatus(page,language):''}
+ ${statusId?`<p class="micro import-status" id="${statusId}" role="status"></p>`:''}
  <div class="character-build-fields">${content}</div>
  </aside>`;
 }
