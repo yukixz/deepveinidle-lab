@@ -194,20 +194,21 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 
 /* Viewport workspace for configuration and results. */
 .scroll-information{min-width:0}
-.scroll-information .project-footer{width:100%;padding:22px 0 0;margin-top:24px}
+:is(.scroll-information,[data-scroll-column$="-information"])>.project-footer{width:100%;padding:22px 0 0;margin-top:24px}
 @media(min-width:741px){
  body:has(#app.split-scroll){overflow:hidden}
  #app.split-scroll{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
  #app.split-scroll>header{flex:0 0 auto}
- #app.split-scroll>:is(#boss-feed-section,#enhance-section,#mastery-section){flex:1;min-height:0;width:100%;margin:0 auto;overflow:hidden}
- #app.split-scroll :is(#boss-feed-content,#enhance-content,#mastery-content){height:100%;min-height:0;align-items:stretch}
+ #app.split-scroll>:is(#combat-section,#gather-section,#craft-section,#boss-feed-section,#enhance-section,#mastery-section){flex:1;min-height:0;width:100%;margin:0 auto;overflow:hidden}
+ #app.split-scroll #combat-section{align-items:stretch}
+ #app.split-scroll :is(#gather-content,#craft-content,#boss-feed-content,#enhance-content,#mastery-content){height:100%;min-height:0;align-items:stretch}
  #app.split-scroll [data-scroll-column]{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
  #app.split-scroll .scroll-information{padding:2px 4px 4px}
 }
 @media(max-width:740px){
  #combat-section > .config-column{align-self:stretch}
  .scroll-information{width:100%}
- .scroll-information .project-footer{padding-bottom:24px}
+ :is(.scroll-information,[data-scroll-column$="-information"])>.project-footer{padding-bottom:24px}
  .gear-row{--gear-control-height:32px;grid-template-columns:minmax(0,1fr);row-gap:4px;margin-bottom:12px}
  .gear-name>span{margin-bottom:4px}
  .gear-mods{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
@@ -368,10 +369,11 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 .configuration-disclosure[open]:has(>summary+.text-button)>summary{padding-inline-end:96px}
 .configuration-disclosure>summary+.text-button{position:absolute;inset-block-start:0;inset-inline-end:0}
 
-/* Full-width character configuration on the three simulation pages. */
-:is(#combat-section,#gather-content,#craft-content){grid-template-columns:minmax(0,1fr);gap:18px}
+/* Character configuration between the overview and result table. */
+:is(#combat-section,#gather-content,#craft-content){row-gap:18px}
+:is(#combat-section,#gather-content,#craft-content)>.results{min-width:0}
 :is(#combat-section,#gather-section,#craft-section){padding-block-start:16px}
-.character-build{padding:12px 16px}
+.character-build{container:character-build / inline-size;margin-bottom:18px;padding:12px 16px}
 .character-build>.configuration-disclosure[open]>summary{margin:0 0 6px;min-height:32px;align-items:center;padding-inline-end:340px}
 .character-build-actions,.character-import-tools{display:flex;align-items:center;gap:8px 12px}
 .character-build-actions{position:absolute;inset-block-start:0;inset-inline-end:0}
@@ -386,7 +388,6 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
  border-radius:8px;background:#17252b;box-shadow:0 8px 18px #0007
 }
 .character-build .import-actions>.secondary{min-height:32px}
-.character-build-fields{container:character-build / inline-size}
 .character-build-fields,.character-loadout{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
 .character-build-fields .config-detail{min-width:0;margin:0;padding:6px 0 0}
 .character-build-fields .config-detail summary{margin:0 0 6px}
@@ -411,11 +412,10 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 .character-skill .number-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .character-skill .number-field input{min-height:36px}
 .character-skill:has(button.selected) input{border-color:var(--teal);background:#223d38}
-.character-equipment{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px}
-#equipment-settings .character-equipment{grid-template-columns:repeat(3,minmax(0,1fr))}
+.character-equipment{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:4px 12px}
 .character-build .gear-row{
  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
- gap:2px 4px;min-width:0;margin:0
+ container:character-gear / inline-size;gap:2px 4px;min-width:0;margin:0
 }
 .character-build :is(.gear-name,.gear-relic-progress){display:contents}
 .character-build .gear-name>span{grid-column:1;grid-row:1;margin:0;overflow-wrap:anywhere}
@@ -425,6 +425,28 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 .character-build .gear-name select{grid-column:2/span 2;grid-row:1}
 .character-build .gear-mods{
  grid-column:4/span 2;grid-row:1;grid-template-columns:subgrid;column-gap:inherit;align-self:center;margin:0
+}
+.character-build .gear-mods>select{grid-column:1;grid-row:1}
+.character-build .gear-mods>.enhance{grid-column:2;grid-row:1}
+.compact-food-select{container:character-food-control / inline-size;display:grid;grid-template-columns:minmax(0,1fr)}
+.compact-food-select>select{grid-area:1/1}
+.compact-select-label{
+ display:none;grid-area:1/1;align-items:center;justify-content:space-between;gap:2px;
+ padding-inline:5px;z-index:1;pointer-events:none;font-size:11px;color:#dde6e7;white-space:nowrap
+}
+.compact-select-label::after{
+ content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;
+ rotate:45deg;translate:0 -1px;flex:none
+}
+.character-build select:disabled+.compact-select-label{opacity:.4}
+.character-build :is(.gear-mods,.compact-food-select)>select option{color:#dde6e7}
+@container character-gear (width < 400px){
+ .gear-mods>select:has(+.compact-select-label){appearance:none;color:transparent}
+ .gear-mods>.compact-select-label{display:flex}
+}
+@container character-food-control (width < 90px){
+ .compact-food-select>select:has(+.compact-select-label){appearance:none;color:transparent}
+ .compact-food-select>.compact-select-label{display:flex}
 }
 .character-build :is(.gear-name select,.gear-mods select,.gear-relic-progress input){
  min-width:0;min-height:27px;height:27px;padding:2px 5px
@@ -436,8 +458,7 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 .character-build .gear-stats{grid-column:1/-1;margin:0;min-width:0;font-size:11px;line-height:1.2}
 .character-build .gear-relic-progress span{grid-column:2/span 2;grid-row:2;overflow-wrap:anywhere}
 .character-build .gear-relic-progress input{grid-column:4;grid-row:2;width:100%;appearance:textfield}
-.character-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px}
-.combat-character-groups{grid-template-columns:repeat(4,minmax(0,1fr))}
+.character-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px 14px}
 .character-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;align-items:start}
 .character-field-grid>*{min-width:0}
 .character-build-fields .check{margin-block:6px}
@@ -465,23 +486,21 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 @container character-potion-group (width < 280px){
  .character-potions{grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:1050px){
- .combat-character-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
- .character-equipment,#equipment-settings .character-equipment{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:650px){
- .character-build{padding:10px}
+@container character-build (width <= 650px){
  .character-build>.configuration-disclosure[open]>summary{padding-inline-end:100px}
  .character-build-actions{position:static;justify-content:flex-end;margin-block-end:6px}
  .character-build-reset{position:absolute;inset-block-start:4px;inset-inline-end:0}
- .character-build .character-skills{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
- .character-equipment,#equipment-settings .character-equipment,.character-groups{grid-template-columns:minmax(0,1fr)}
+ .character-build .character-skills{grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr))}
+}
+@media(max-width:650px){
+ .character-build{padding:10px}
+ .character-equipment,.character-groups{grid-template-columns:minmax(0,1fr)}
  .character-build :is(.gear-name select,.gear-mods select,.gear-relic-progress input){height:32px;min-height:32px}
  .character-build .gear-mods .enhance input{height:30px;min-height:30px}
 }
-@container character-build (min-width:1240px){
+@container character-build (min-width:1064px){
  .character-loadout{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
- .character-equipment,#equipment-settings .character-equipment,
+ .character-equipment,
  .character-loadout .character-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
  .character-loadout .character-groups{align-items:start}
 }

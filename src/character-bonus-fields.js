@@ -17,6 +17,16 @@ export function characterFieldWithNote(field,note){
  return `<div>${field}<p class="micro">${escapeLabel(note)}</p></div>`;
 }
 
+export function compactSelectLabel(label){
+ return `<span class="compact-select-label" aria-hidden="true">${escapeLabel(label)}</span>`;
+}
+
+export function compactRarity(tier,language){
+ if(language!=='en')return '';
+ const labels=['Norm.','Unc.','Rare','Epic','Leg.'];
+ return compactSelectLabel(labels[tier]);
+}
+
 function perkNote(page,id,level,language){
  const zh=language==='zh';
  const gathering=page==='gather';

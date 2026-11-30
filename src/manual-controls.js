@@ -1,15 +1,20 @@
 import {monsterKey} from './enemy-selection.js';
 import {combatPerks} from './combat-options.js';
 import {simulationHoursField} from './simulation-hours-control.js';
-import {characterBonusField,characterFieldWithNote} from './character-bonus-fields.js';
+import {characterBonusField,characterFieldWithNote,compactSelectLabel} from './character-bonus-fields.js';
 import {game} from './model.js';
 export function manualControls(state,{language,number,options,esc,name}){
  const m=state.manual,zh=language==='zh',label=(a,b)=>zh?a:b;
  const n=(path,a,b,max=1e7,min=0,step=1)=>number('manual.'+path,label(a,b),path.split('.').reduce((v,k)=>v[k],m),max,min,step);
  const check=(path,a,b)=>`<label class="check"><span>${esc(label(a,b))}</span><input type="checkbox" data-path="manual.${path}" ${path.split('.').reduce((v,k)=>v[k],m)?'checked':''}></label>`;
- const select=(path,a,b,choices)=>`<label class="potion"><span>${label(a,b)}</span><select data-path="manual.${path}" aria-label="${label(a,b)}">${options(choices,m[path])}</select></label>`;
+ const select=(path,a,b,choices,compactLabel)=>{
+  const field=`<select data-path="manual.${path}" aria-label="${label(a,b)}">${options(choices,m[path])}</select>`;
+  return `<label class="potion"><span>${label(a,b)}</span>${compactLabel?`<span class="compact-food-select">${field}${compactSelectLabel(compactLabel)}</span>`:field}</label>`;
+ };
  const section=(id,a,b,html)=>`<details class="config-detail" id="${id}" open><summary>${label(a,b)}</summary>${html}</details>`;
- const food=select('foodPerTrip','每趟携带','Food per trip',[[5,'5'],[10,'10'],[20,'20'],[-2,label('留一格','Leave one slot')],[-1,label('满包','Full inventory')]])+`<label class="potion"><span>${label('自动进食阈值','Auto-eat threshold')}</span><select data-path="eatAt">${options([25,50,75].map(value=>[value,value+'%']),state.eatAt)}</select></label>`;
+ const food=select('foodPerTrip','每趟携带','Food per trip',[[5,'5'],[10,'10'],[20,'20'],[-2,label('留一格','Leave one slot')],[-1,label('满包','Full inventory')]],
+  zh?'':({'-2':'Keep 1','-1':'Full'}[m.foodPerTrip]??String(m.foodPerTrip)))+
+  `<label class="potion"><span>${label('自动进食阈值','Auto-eat threshold')}</span><select data-path="eatAt">${options([25,50,75].map(value=>[value,value+'%']),state.eatAt)}</select></label>`;
  const perks=section('perk-settings','特权','Perks',`<div class="character-field-grid">${combatPerks.map(p=>
   characterBonusField('combat',`perks.${p.id}`,name(p.name),p.id==='meals'?state.meals:m.perks[p.id],language)
  ).join('')}</div>`);

@@ -1,5 +1,5 @@
 // Keep scroll containers outside each page's replaceable result markup.
-const pages=['boss-feed','enhance','mastery'];
+const pages=['combat','gather','craft','boss-feed','enhance','mastery'];
 const positions=new Map();
 const columns=new Map();
 export function rememberScrollLayout(){
@@ -14,9 +14,9 @@ export function mountScrollLayout(){
   const active=pages.find(id=>!document.getElementById(`${id}-section`).hidden);
   app.classList.toggle('split-scroll',Boolean(active));
   for(const id of pages){
-   const grid=document.getElementById(`${id}-content`);
+   const grid=document.getElementById(id==='combat'?'combat-section':`${id}-content`);
    if(grid.children.length<2)continue;
-   let right=grid.querySelector(':scope > .scroll-information');
+   let right=grid.querySelector(':scope > .scroll-information, :scope > .results:has(> .character-build)');
    if(!right){
     right=document.createElement('div');right.className='scroll-information';
     grid.children[1].before(right);right.append(grid.children[2]);

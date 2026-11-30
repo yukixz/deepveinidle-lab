@@ -67,7 +67,12 @@ try{
     assert.deepEqual(row,{sideBySide:true,rightAligned:true,width:priceRows[0].width},`${route} ${language}: item price row alignment`);
    }
    if(route==='combat'&&width===390)await config.screenshot({path:path.join(directory,`price-options-${language}-${width}.png`)});
-   assert.equal(await config.evaluate(el=>el.closest('.simulation-config').previousElementSibling.classList.contains('config')),true);
+   const roleOnRight=['combat','gather','craft'].includes(route);
+   assert.equal(await config.evaluate((el,roleOnRight)=>{
+    const simulation=el.closest('.simulation-config');
+    return roleOnRight?Boolean(el.closest('.config-column').nextElementSibling.querySelector('.character-build'))
+     :simulation.previousElementSibling.classList.contains('config');
+   },roleOnRight),true);
    assert.equal(await page.locator('header [data-open-global-prices], #item-prices-open').count(),0);
    const layout=await page.evaluate(()=>{
     const width=document.documentElement.scrollWidth;
@@ -80,13 +85,16 @@ try{
    assert.ok(layout.width<=layout.viewport,`${route} ${language} ${JSON.stringify(layout)}`);
    const checkPanelWidths=async()=>{
     if(width>740)return;
-    const bounds=await config.evaluate(el=>{
+    const bounds=await config.evaluate((el,roleOnRight)=>{
+     const simulation=el.closest('.simulation-config');
      const column=el.closest('.config-column');
-     return [...column.children,column.nextElementSibling].map(panel=>{
+     const results=column.nextElementSibling;
+     const panels=roleOnRight?[results.querySelector('.character-build'),simulation,results]:[...column.children,column.nextElementSibling];
+     return panels.map(panel=>{
       const {left,right}=panel.getBoundingClientRect();
       return [left,right];
      });
-    });
+    },roleOnRight);
     assert.deepEqual(bounds.slice(0,2),[bounds[2],bounds[2]],`${route} ${language}: mobile panel edges`);
    };
    await checkPanelWidths();
@@ -144,7 +152,7 @@ try{
   await mastery.locator('summary').first().press('Space');assert.equal(await mastery.getAttribute('open'),null);
   await page.locator('#forecast-nav').click();await page.locator('#mastery-nav').click();assert.equal(await mastery.getAttribute('open'),null);
   await mastery.locator('summary').first().press('Enter');assert.notEqual(await mastery.getAttribute('open'),null);
-  results.cases.push(`${language}/${width}: quotes and totals, enhancement override/blank, five split panels, price row alignment, per-page defaults/persistence, shared dialog, focus return, panel folding and reset isolation`);await context.close();
+  results.cases.push(`${language}/${width}: quotes and totals, enhancement override/blank, price row alignment, per-page defaults/persistence, shared dialog, focus return, panel folding and reset isolation`);await context.close();
  }
  assert.deepEqual(results.errors,[]);
 }catch(error){results.failure=String(error.stack??error);throw error;}

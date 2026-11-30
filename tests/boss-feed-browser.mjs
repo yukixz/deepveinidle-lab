@@ -401,7 +401,7 @@ try {
    scrollWidth:node.scrollWidth-node.clientWidth,
    levels:[...node.querySelectorAll('.stat.primary strong')].map(value=>value.textContent.trim()),
    headingSize:getComputedStyle(document.getElementById('boss-feed-title')).fontSize,
-   gatheringHeadingSize:getComputedStyle(document.querySelector('#gather-results .result-heading h2')).fontSize,
+   gatheringHeadingSize:getComputedStyle(document.querySelector('#gather-overview .result-heading h2')).fontSize,
    values:[...node.querySelectorAll('.stat strong')].map(value=>parseFloat(getComputedStyle(value).fontSize)),
   }));
   assert.deepEqual(attributes.groups,[5,5]);

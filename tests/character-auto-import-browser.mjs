@@ -45,7 +45,7 @@ try{
  const combatButtonSizes=new Map();
  const extraSections='#perk-settings,#other-settings,#gather-perks,#gather-other,#craft-perks,#craft-other';
  const perkLimits=Object.fromEntries(game.perks.map(({id,ranks})=>[id,ranks]));
- for(const width of [1366,1280,1100,800,390])for(const language of ['zh','en'])for(const p of ['combat','gather','craft']){
+ for(const width of [1600,1535,1534,1366,800,741,740,650,390])for(const language of ['zh','en'])for(const p of ['combat','gather','craft']){
   await page.setViewportSize({width,height:768});
   await page.goto(`http://127.0.0.1:${port}/${p}`);
   await page.selectOption('#language',language);
@@ -61,8 +61,6 @@ try{
    };
    const pairs=[...element.querySelectorAll('.character-skill')];
    const buttons=pairs.map(pair=>pair.querySelector('button'));
-   const controls=[...element.querySelectorAll('.character-levels input,.character-equipment :is(input,select),.character-groups :is(input,select)')]
-    .filter(control=>!control.closest(extraSections));
    const action=rect(element.querySelector('.character-import-action')),settings=rect(element.querySelector('.character-import>summary'));
    const home=element.querySelector('[id$="-home"],#home-settings');
    const bonuses=[...element.querySelectorAll('.character-bonus-field')];
@@ -76,6 +74,10 @@ try{
    const gear=element.querySelector('.character-equipment');
    const groupGrid=element.querySelector('.character-groups');
    const equipment=rect(gear.parentElement),groups=rect(groupGrid);
+   const build=element.closest('.character-build'),panel=rect(build);
+   const results=rect(build.parentElement),left=build.parentElement.previousElementSibling;
+   const sidebar=rect(left);
+   const stats=rect(build.parentElement.querySelector('.stats')),table=rect(build.parentElement.querySelector('.enemies'));
    const available=rect(element.querySelector('.character-loadout')).width;
    const labelStyle=label=>{
     const {color,fontSize,fontFamily,fontWeight,lineHeight}=getComputedStyle(label);
@@ -98,7 +100,6 @@ try{
    const labels=[...element.querySelectorAll('.gear-name>span,.character-bonus-field label>span')];
    const levelInputs=pairs.map(pair=>pair.querySelector('input'));
    return {
-    fits:controls.every(control=>rect(control).bottom<=innerHeight&&rect(control).top>=0),
     pairs:pairs.length,
     aligned:pairs.every(pair=>rect(pair.querySelector('button')).right<rect(pair.querySelector('input')).left),
     buttonSizes:buttons.map(button=>({width:rect(button).width,height:rect(button).height})),
@@ -127,6 +128,7 @@ try{
     equalColumns:equalTracks(groupGrid)&&[...groupGrid.querySelectorAll('.character-field-grid')].every(equalTracks),
     groupColumns:tracks(groupGrid).length,
     potionColumns:tracks(potions).length,
+    potionWidth:rect(potions).width,
     foodRow:foodRow===null||(foodRow.length===3&&foodRow.every((field,index)=>
      field.bottom>foodRow[0].top&&field.top<foodRow[0].bottom&&(index===0||field.left>=foodRow[index-1].right))
      &&foodRow[1].left===rect(foodPerTrip).left&&foodRow[1].right>rect(foodPerTrip).right
@@ -166,15 +168,40 @@ try{
      beside:groups.left>=equipment.right&&Math.abs(groups.top-equipment.top)<1,
      below:groups.top>=equipment.bottom&&Math.abs(groups.left-equipment.left)<1,
      equipmentWidth:equipment.width,available,
+     nameWidth:rect(gear.querySelector('.gear-name select')).width,
      equipmentColumns:getComputedStyle(gear).gridTemplateColumns.split(' ').length
+    },
+    simulationLayout:{
+     ordered:panel.top>=stats.bottom&&table.top>=panel.bottom,
+     inResults:near(results.left,panel.left)&&near(build.parentElement.clientWidth,panel.width),
+     sidebar:sidebar.right<=results.left&&near(sidebar.top,results.top),
+     stacked:results.top>=sidebar.bottom&&near(sidebar.right,panel.right)&&near(results.left,panel.left),
+     width:sidebar.width,panelWidth:panel.width,
+     leftOverflow:getComputedStyle(left).overflowY,
+     rightOverflow:getComputedStyle(build.parentElement).overflowY,
+     viewportFixed:document.documentElement.scrollHeight<=innerHeight+1,
     },
     overflow:document.documentElement.scrollWidth>innerWidth
    };
   },{extraSections,perkLimits});
-  const {fits,buttonSizes,loadout,combatLevels,groupColumns,potionColumns,...rest}=layout;
+  const {buttonSizes,loadout,combatLevels,groupColumns,potionColumns,potionWidth,simulationLayout,...rest}=layout;
   assert.deepEqual(rest,{pairs:{combat:5,gather:4,craft:5}[p],aligned:true,buttonLabelsFit:true,importOrder:true,importFolded:true,extraOpen:2,depotSelectors:0,home:true,homeNotes:p==='combat'?6:5,matchingFieldLabels:true,inlineFields:true,equalColumns:true,foodRow:true,bonusRows:true,gearRows:true,allGear:0,overflow:false},`${p} ${language} ${width}`);
-  assert.equal(groupColumns,width===390?1:width===1366?2:p==='combat'?(width===800?2:4):3);
-  assert.equal(potionColumns,(width===1100&&p==='combat')||(width===800&&p!=='combat')?1:2);
+  const wide=loadout.available>=1064;
+  assert.equal(groupColumns,wide?2:width<=650?1:Math.max(1,Math.floor((loadout.available+14)/294)));
+  assert.equal(potionColumns,potionWidth<280?1:2);
+  assert.ok(simulationLayout.ordered&&simulationLayout.inResults,`${p} ${language} ${width}: character panel between stats and results`);
+  if(width>740){
+   assert.ok(simulationLayout.sidebar,`${p} ${language} ${width}: simulation sidebar`);
+   assert.equal(simulationLayout.width,width>1050?345:300);
+   assert.equal(simulationLayout.leftOverflow,'auto');
+   assert.equal(simulationLayout.rightOverflow,'auto');
+   assert.ok(simulationLayout.viewportFixed);
+  }else {
+   assert.ok(simulationLayout.stacked,`${p} ${language} ${width}: stacked simulation and results`);
+   assert.equal(simulationLayout.width,simulationLayout.panelWidth);
+   assert.notEqual(simulationLayout.leftOverflow,'auto');
+   assert.notEqual(simulationLayout.rightOverflow,'auto');
+  }
   const ironman=panel.getByRole('checkbox',{name:language==='zh'?'铁人模式':'Ironman',exact:true});
   assert.equal(await ironman.locator('xpath=../following-sibling::p').textContent(),language==='zh'?'不掉落坐骑':'No mount drops');
   if(p==='combat'){
@@ -189,14 +216,15 @@ try{
   const viewport=`${language} ${width}`;
   if(p==='combat')assert.deepEqual(combatLevels,{
    order:['melee','ranged','magic','defence','hitpoints'].map(skill=>`levels.${skill}`),
-   buttonsDisabled:[false,false,false,true,true],editableLevels:true,rowCount:width===390?3:width===800?2:1,adjacent:true
+   buttonsDisabled:[false,false,false,true,true],editableLevels:true,
+   rowCount:Math.ceil(5/Math.max(1,Math.floor((loadout.available+7)/(loadout.available<=650?159:(490-14)/3+7)))),adjacent:true
   },`${viewport}: combat levels`);
   if(p==='combat')combatButtonSizes.set(viewport,buttonSizes[0]);
   const baseline=combatButtonSizes.get(viewport);
   assert.ok(buttonSizes.every(size=>Math.abs(size.width-baseline.width)<1&&size.height===baseline.height),`${p} ${viewport}: skill button sizes ${JSON.stringify(buttonSizes)}`);
-  if(width===1366){
-   assert.ok(fits,`${p} ${language}: character controls extend below the desktop viewport`);
+  if(wide){
    assert.ok(loadout.beside&&loadout.equipmentWidth<=loadout.available/2&&loadout.equipmentColumns===2,`${p} ${language}: wide layout ${JSON.stringify(loadout)}`);
+   assert.ok(loadout.nameWidth>=100);
   }else{
    assert.ok(loadout.below&&Math.abs(loadout.equipmentWidth-loadout.available)<1,`${p} ${viewport}: stacked layout ${JSON.stringify(loadout)}`);
   }
@@ -294,7 +322,7 @@ try{
  }
  await page.setViewportSize({width:1440,height:1000});
  await page.selectOption('#language','zh');
- result.cases.push('three pages have matching skill-button dimensions, five-column equipment slots, equal group and field columns, responsive potion rows, live effects, and a bilingual 1366×768 first screen');
+ result.cases.push('three pages scroll in independent desktop columns and put character configuration between stats and results, with a 1064px two-column threshold');
  for(const p of ['combat','gather','enhance','mastery','craft']){
   await page.goto(`http://127.0.0.1:${port}/${p==='combat'?'combat':p}`);await wait(p);
   await showSettings(p);
