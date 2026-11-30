@@ -14,12 +14,12 @@ export function manualDefaults(){return {
  enemySelection:'all',guildXp:0,weeklyXp:0,worldRarity:0,simulationHours:DEFAULT_SIMULATION_HOURS,vendorValues:true,valuationMode:'custom',customSimulation:false,hotSetting:DEFAULT_HOT_SETTING,blessing:false,
  foodRule:0,foodMaxTier:4,foodPerTrip:-1,
  bankSlotsBought:0,unlimitedBank:true,ironman:false,coins:0,
- allGear:false,playerId:1,seed:0,currentTick:game.predictionStartTick,
+ playerId:1,seed:0,currentTick:game.predictionStartTick,
 };}
 export function normalizeManual(raw={}, {wholeHours=true,fractionalWorldXp=false}={}){
  const s=manualDefaults();raw=raw??{};
  for(const p of game.perks)if(p.id!=='meals')s.perks[p.id]=int(raw.perks?.[p.id]??0,0,p.ranks,0);
- for(const key of ['blessing','ironman','allGear','customSimulation'])s[key]=raw[key]===undefined?s[key]:raw[key]===true;
+ for(const key of ['blessing','ironman','customSimulation'])s[key]=raw[key]===undefined?s[key]:raw[key]===true;
  for(const key of ['guildXp'])s[key]=limit(raw[key]??s[key],0,1e7,s[key]);
  for(const key of ['coins'])s[key]=int(raw[key]??s[key],0,Number.MAX_SAFE_INTEGER,s[key]);
  for(const key of ['foodRule','foodMaxTier'])s[key]=int(raw[key]??s[key],0,key==='foodMaxTier'?4:3,s[key]);

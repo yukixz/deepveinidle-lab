@@ -1,0 +1,78 @@
+import {houseBonus,houseLevelLimit,masteryMultiplier,masteryRankLimit,perks,rooms,tickMs} from './upstream.js';
+import {bonusPercent} from './number-format.js';
+
+const houseEffects={
+ combatXp:['战斗经验','Combat XP'],
+ skillXp:['防御经验','Defence XP'],
+ rareChance:['稀有发现','Rare finds'],
+ gatherSpeed:['采集速度','Gather speed'],
+ craftSpeed:['制造速度','Craft speed'],
+ melee:['近战伤害','Melee damage'],
+ ranged:['远程伤害','Ranged damage'],
+ magic:['魔法伤害','Magic damage'],
+};
+const escapeLabel=value=>value.replace(/[&<>]/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[character]);
+
+export function characterFieldWithNote(field,note){
+ return `<div>${field}<p class="micro">${escapeLabel(note)}</p></div>`;
+}
+
+export function compactSelectLabel(label){
+ return `<span class="compact-select-label" aria-hidden="true">${escapeLabel(label)}</span>`;
+}
+
+export function compactRarity(tier,language){
+ if(language!=='en')return '';
+ const labels=['Norm.','Unc.','Rare','Epic','Leg.'];
+ return compactSelectLabel(labels[tier]);
+}
+
+function perkNote(page,id,level,language){
+ const zh=language==='zh';
+ const gathering=page==='gather';
+ switch(id){
+  case 'pockets':return zh?`背包容量 +${level} 格`:`Pack slots +${level}`;
+  case 'meals':return (zh?'食物恢复 ':'Food healing ')+bonusPercent(level*.025,language);
+  case 'quick':return (gathering?(zh?'采集速度 ':'Gathering speed '):(zh?'制造速度 ':'Crafting speed '))+bonusPercent(level*.005,language);
+  case 'hands':{
+   const effect=gathering?(zh?'偷窃被抓概率':'Chance of being caught'):(zh?'烹饪烧焦概率':'Burn chance');
+   return zh?`${effect}相对降低 ${level*3}%`:`${effect} reduced by ${level*3}% (relative)`;
+  }
+  case 'rest':{
+   const seconds=(level*tickMs/1000).toLocaleString(language,{maximumFractionDigits:2});
+   return zh?`泉水每点恢复时间缩短 ${seconds} 秒`:`Fountain healing interval reduced by ${seconds} s`;
+  }
+  default:throw Error('Unknown perk: '+id);
+ }
+}
+
+function bonusNote(page,path,level,language){
+ const [group,id]=path.split('.');
+ const index=language==='zh'?0:1;
+ if(group==='perks')return perkNote(page,id,level,language);
+ if(group==='masteries'){
+  const bonus=masteryMultiplier({[id]:level},id)-1;
+  return (index===0?'当前加成':'Current bonus')+' '+bonusPercent(bonus,language);
+ }
+ const room=rooms.find(room=>room.id===id);
+ const key=room.bonus.kind==='dmg'?room.bonus.skill:room.bonus.kind;
+ return houseEffects[key][index]+' '+bonusPercent(houseBonus(room,level),language);
+}
+
+export function characterBonusField(page,path,label,level,language){
+ const [group,id]=path.split('.');
+ const field=page==='combat'?'data-path':`data-${page}-field`;
+ let inputPath=path;
+ if(page==='combat'&&group==='perks')inputPath=id==='meals'?'meals':`manual.${path}`;
+ const noteId=`${page}-bonus-${path.replace('.','-')}`;
+ const max=group==='perks'?perks.find(perk=>perk.id===id).ranks:group==='masteries'?masteryRankLimit:houseLevelLimit;
+ return `<div class="character-bonus-field">
+  <label class="number-field"><span>${escapeLabel(label)}</span><input type="number" ${field}="${inputPath}" value="${level}" min="0" max="${max}" step="1" aria-describedby="${noteId}"></label>
+  <p class="micro character-bonus-note" id="${noteId}">${bonusNote(page,path,level,language)}</p>
+ </div>`;
+}
+
+export function updateCharacterBonusNote(input,page,path,level,language){
+ const note=input.closest('.character-bonus-field')?.querySelector('.character-bonus-note');
+ if(note)note.textContent=bonusNote(page,path,level,language);
+}

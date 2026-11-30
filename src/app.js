@@ -3,6 +3,7 @@ import {bindSimulationHours} from './simulation-hours-control.js';
 import {bindSimulationPanel,pageValuation,simulationPanel} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {potionEffectNote} from './potion-effects.js';
+import {characterBonusField,compactRarity,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {mountAppreciation} from './appreciation-controls.js';
 import {mountUsageDashboard} from './usage-dashboard.js';
 import {compactNumber,formatOneDecimal,formatUnitPrice} from './number-format.js';
@@ -24,11 +25,11 @@ import {randomSimulationSeed} from './simulation-seed.js';
 import {renderForecast,updateForecast} from './forecast-controls.js';
 import {importCharacter,importWarningText} from './character-import.js';
 import {rememberSkillMasteries} from './character-masteries.js';
-import {registerCharacterUpdates,setCharacterImportPage,importControls,probeCharacter,importStatusText} from './import-controls.js';
+import {registerCharacterUpdates,setCharacterImportPage,characterBuildPanel,scriptConnectionPanel,probeCharacter,characterImportFeedbackText} from './import-controls.js';
 import {combatPotions,combatRooms,combatMasteries} from './combat-options.js';
 import {manualControls} from './manual-controls.js';
 import {dictionary,translatedName} from './i18n.js';
-import {gearEnhancementLimit,gearRelicLimit,equippedItemId,gearDetails,slots,skills,foods,baseGear,defaults,normalize,calculate,preset,chooseLanguage,gearForStyle,selectStyle,sortEnemies,masteryValue,masteryRank} from './model.js';
+import {gearEnhancementLimit,gearRelicLimit,equippedItemId,gearDetails,slots,skills,foods,defaults,normalize,calculate,preset,chooseLanguage,gearForStyle,selectStyle,sortEnemies} from './model.js';
 const $=s=>document.querySelector(s),storageKey='dvi-simulator-v1';
 const gameInviteUrl='https://deepveinidle.com/?ref=Alice';
 let saved;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
@@ -38,7 +39,7 @@ setMasteryCombatSource(()=>state);
 setMasteryGatheringSource(getGatheringConfig);
 setMasteryCraftingSource(getCraftingConfig);
 let importBusy=false,importStatus=null;
-const copy={zh:{title:'Alice’s 实验室',browserTitle:"Alice’s 实验室 · Deep Vein Idle",sub:'配好装备，看看每一场战斗。',beta:'1.17.2',config:'角色配置',melee:'近战',ranged:'远程',magic:'魔法',defence:'防御',hitpoints:"生命值",levels:'技能',equipment:'装备',weapon:'武器',shield:'副手',helmet:'头部',body:'胸部',legs:"护腿",ring:'戒指',amulet:'护符',earring:'耳环',mount:'坐骑',moveSpeed:'移动速度',empty:"无",unarmed:'空手',rarity:['普通','罕见','稀有','史诗','传说'],food:'食物',fed:'食物伤害增益生效 +25%',rooted:'作物减伤增益生效 −20%',potions:'药水',off:'未启用',home:'家园',masteries:'精通',depot:'模拟仓库',accuracy:"命中",maxhit:'最大伤害',hp:"生命上限",mastery:'精通等级',house:'家园设施等级（已放置）',reset:'清空配置',resetConfirm:'重置技能、装备与增益？',stats:'战斗属性',evasion:'闪避',strength:'装备力量',speed:'攻击间隔',second:'秒',targets:'普通战斗',search:'搜索怪物名称（中 / 英）',level:'等级',enemy:'敌人',rounding:'手动及导入配置模拟未保留实际库存、队列、技能等级内的经验进度、家园升级进度、增益到期时间及账号随机种子等。',saved:'配置自动保存在此浏览器',saveFail:'浏览器存储不可用，配置无法保存',emptyResults:'没有匹配的敌人',warnings:'配装提示',levelIssue:'等级不足，仍计入：需要',styleIssue:'流派不匹配，未计入战斗',twoHanded:'大剑占用双手，副手未计入',missing:'该稀有度不存在，本件未计入',acc:'命中',str:'力量',def:'防御',},en:{title:'Alice’s Lab',browserTitle:"Alice's Lab for Deep Vein Idle",sub:'Build your loadout. Know every matchup.',beta:'1.17.2',config:'Character build',melee:'Melee',ranged:'Ranged',magic:'Magic',defence:'Defence',hitpoints:'Hitpoints',levels:'Skills',equipment:'Equipment',weapon:'Weapon',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',ring:'Ring',amulet:'Amulet',earring:'Earring',mount:'Mount',moveSpeed:'Movement speed',empty:'None',unarmed:'Unarmed',rarity:['Normal','Uncommon','Rare','Epic','Legendary'],food:'Food',fed:'Food damage buff active +25%',rooted:'Crop protection active −20%',potions:'Potions',off:'Inactive',home:'Home',masteries:'Masteries',depot:'Simulated depot',accuracy:'Accuracy',maxhit:'Max hit',hp:'Max HP',mastery:'Mastery ranks',house:'Placed home station levels',reset:'Reset build',resetConfirm:'Reset all skills, equipment and buffs?',stats:'Character stats',evasion:'Evasion',strength:'Gear strength',speed:'Attack interval',second:'s',targets:'Normal combat',search:'Search enemies in English or Chinese',level:'Level',enemy:'Enemy',rounding:'Manual and imported build simulations do not preserve actual inventory, queued tasks, progress within skill levels, home upgrade progress, buff expiry times, or account random seeds.',saved:'Build saved automatically in this browser',saveFail:'Browser storage unavailable; build cannot be saved',emptyResults:'No matching enemies',warnings:'Loadout notes',levelIssue:'Level too low; included: requires',styleIssue:'Wrong combat style; excluded from combat',twoHanded:'Greatsword uses both hands; off-hand excluded',missing:'This rarity is unavailable; item excluded',acc:'Accuracy',str:'Strength',def:'Defence',}};
+const copy={zh:{title:'Alice’s 实验室',browserTitle:"Alice’s 实验室 · Deep Vein Idle",sub:'配好装备，看看每一场战斗。',beta:'1.17.2',config:'角色配置',melee:'近战',ranged:'远程',magic:'魔法',defence:'防御',hitpoints:"生命值",levels:'技能',equipment:'装备',weapon:'武器',shield:'副手',helmet:'头部',body:'胸部',legs:"护腿",ring:'戒指',amulet:'护符',earring:'耳环',mount:'坐骑',moveSpeed:'移动速度',empty:"无",unarmed:'空手',rarity:['普通','罕见','稀有','史诗','传说'],food:'食物',fed:'饱食',fedEffect:'伤害 +25%',rooted:'扎根',rootedEffect:'受到伤害 -20%',potions:'药水',off:'未启用',home:'家园',masteries:'精通',depot:'模拟仓库',accuracy:"命中",maxhit:'最大伤害',hp:"生命上限",mastery:'精通等级',house:'家园设施等级（已放置）',reset:'清空配置',resetConfirm:'重置技能、装备与增益？',stats:'战斗属性',evasion:'闪避',strength:'装备力量',speed:'攻击间隔',second:'秒',targets:'普通战斗',search:'搜索怪物名称（中 / 英）',level:'等级',enemy:'敌人',rounding:'手动及导入配置模拟未保留实际库存、队列、技能等级内的经验进度、家园升级进度、增益到期时间及账号随机种子等。',saved:'配置自动保存在此浏览器',saveFail:'浏览器存储不可用，配置无法保存',emptyResults:'没有匹配的敌人',warnings:'配装提示',levelIssue:'等级不足，仍计入：需要',styleIssue:'流派不匹配，未计入战斗',twoHanded:'大剑占用双手，副手未计入',missing:'该稀有度不存在，本件未计入',acc:'命中',str:'力量',def:'防御',},en:{title:'Alice’s Lab',browserTitle:"Alice's Lab for Deep Vein Idle",sub:'Build your loadout. Know every matchup.',beta:'1.17.2',config:'Character build',melee:'Melee',ranged:'Ranged',magic:'Magic',defence:'Defence',hitpoints:'Hitpoints',levels:'Skills',equipment:'Equipment',weapon:'Weapon',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',ring:'Ring',amulet:'Amulet',earring:'Earring',mount:'Mount',moveSpeed:'Movement speed',empty:'None',unarmed:'Unarmed',rarity:['Normal','Uncommon','Rare','Epic','Legendary'],food:'Food',fed:'Fed',fedEffect:'Damage +25%',rooted:'Rooted',rootedEffect:'Damage taken -20%',potions:'Potions',off:'Inactive',home:'Home',masteries:'Masteries',depot:'Simulated depot',accuracy:'Accuracy',maxhit:'Max hit',hp:'Max HP',mastery:'Mastery ranks',house:'Placed home station levels',reset:'Reset build',resetConfirm:'Reset all skills, equipment and buffs?',stats:'Character stats',evasion:'Evasion',strength:'Gear strength',speed:'Attack interval',second:'s',targets:'Normal combat',search:'Search enemies in English or Chinese',level:'Level',enemy:'Enemy',rounding:'Manual and imported build simulations do not preserve actual inventory, queued tasks, progress within skill levels, home upgrade progress, buff expiry times, or account random seeds.',saved:'Build saved automatically in this browser',saveFail:'Browser storage unavailable; build cannot be saved',emptyResults:'No matching enemies',warnings:'Loadout notes',levelIssue:'Level too low; included: requires',styleIssue:'Wrong combat style; excluded from combat',twoHanded:'Greatsword uses both hands; off-hand excluded',missing:'This rarity is unavailable; item excluded',acc:'Accuracy',str:'Strength',def:'Defence',}};
 Object.assign(copy.zh,{projectAuthor:'项目作者：',copyright:'Deep Vein Idle 的名称、标识、相关设计、游戏代码，以及美术素材、截图、角色、世界设定和其他可识别的游戏资源，其知识产权归原游戏作者或相应权利人所有，保留所有权利。其他商标归各自权利人所有。',projectNotice:'本项目为玩家制作的非官方模拟工具，仅用于信息展示与交流，不代表原游戏官方立场或认可，也不声称已获得官方授权。工具的内容与运行由本项目作者独立维护。'});
 Object.assign(copy.en,{projectAuthor:'Project author: ',copyright:'The Deep Vein Idle name, logos, associated designs, game code, artwork, screenshots, characters, world settings and other recognizable game resources are the intellectual property of the original game creator or their respective rights holders. All rights reserved. All other trademarks belong to their respective owners.',projectNotice:'This is an unofficial, player-created simulator for information and community discussion. It does not represent the game’s official views or endorsement, and makes no claim of official authorization. The project author independently maintains the content and operation of this tool.'});
 Object.assign(copy.zh,{combat:'战斗',gather:'采集',craft:'制造','boss-feed':'技能首领',enhance:'强化',mastery:'精通',forecast:'预报',sections:'主要板块'});
@@ -62,8 +63,7 @@ function gearSummary(slot,g){
  ];
  return attributes.filter(([value])=>Number.isFinite(value)&&value!==0).map(([value,label,format])=>`${label} ${format?format(value):value}`).join(' · ')||'—';
 }
-function equipRow(slot){const v=state.gear[slot],relicLimit=gearRelicLimit(v.id),g=v.id?gearDetails(slot,equippedItemId(v)):null;return `<div class="gear-row"><label class="gear-name"><span>${t(slot)}</span><select data-path="gear.${slot}.id" aria-label="${t(slot)}">${options([...(slot==='weapon'&&state.style!=='melee'?[]:[[0,slot==='weapon'?t('unarmed'):t('empty')]]),...(state.manual.allGear&&slot!=='weapon'?baseGear.filter(g=>g.slot===slot):gearForStyle(slot,state.style)).sort((a,b)=>a.levelReq-b.levelReq).map(x=>[x.itemId,`${name(game.item(x.itemId).name)}${slot==='mount'?'':` · ${x.levelReq}`}`])],v.id)}</select></label><div class="gear-mods"><select data-path="gear.${slot}.tier" aria-label="${t(slot)} ${language==='zh'?'稀有度':'Rarity'}" ${!v.id||!game.itemSupportsRarity(v.id)?'disabled':''}>${tiers(v.tier)}</select><label class="enhance"><span>+</span><input type="number" min="0" max="${gearEnhancementLimit(v.id)}" step="1" data-path="gear.${slot}.plus" value="${v.plus}" aria-label="${t(slot)} ${language==='zh'?'强化':'Enhance'}" ${!v.id||!game.canEnhance(v.id)?'disabled':''}></label></div>${relicLimit?`<label class="gear-stats number-field">${language==='zh'?'已投入遗物':'Relics invested'}<input type="number" min="1" max="${relicLimit}" step="1" data-path="gear.${slot}.relics" value="${v.relics??0}"></label>`:''}<small class="gear-stats">${gearSummary(slot,g)}</small></div>`;}
-function houseDescription(r){const labels=language==='zh'?{gatherSpeed:'采集速度',craftSpeed:'制作速度',combatXp:'战斗经验',skillXp:'技能经验',enhanceChance:'强化成功率',dmg:'伤害',rareChance:'稀有掉落概率',bankSlots:'仓库容量'}:{gatherSpeed:'Gather speed',craftSpeed:'Craft speed',combatXp:'Combat XP',skillXp:'Skill XP',enhanceChance:'Enhance odds',dmg:'Damage',rareChance:'Rare-find',bankSlots:'Storage slots'};return labels[r.bonus.kind]+(r.bonus.kind==='dmg'?(language==='zh'?' · 每级 +0.5%，50 级最高 +25%':' · +0.5% per level, +25% at level 50'):['combatXp','skillXp','rareChance'].includes(r.bonus.kind)?(language==='zh'?' · 参与小时利润':' · affects hourly rewards'):(language==='zh'?' · 原始效果为仓库容量；当前无限仓库，不影响模拟':' · native storage capacity; no effect with unlimited storage'));}
+function equipRow(slot){const v=state.gear[slot],relicLimit=gearRelicLimit(v.id),g=v.id?gearDetails(slot,equippedItemId(v)):null;return `<div class="gear-row"><label class="gear-name"><span>${t(slot)}</span><select title="${esc(v.id?name(game.item(v.id).name):t(slot==='weapon'?'unarmed':'empty'))}" data-path="gear.${slot}.id" aria-label="${t(slot)}">${options([...(slot==='weapon'&&state.style!=='melee'?[]:[[0,slot==='weapon'?t('unarmed'):t('empty')]]),...gearForStyle(slot,state.style).sort((a,b)=>a.levelReq-b.levelReq).map(x=>[x.itemId,`${name(game.item(x.itemId).name)}${slot==='mount'?'':` · ${x.levelReq}`}`])],v.id)}</select></label><div class="gear-mods"><select data-path="gear.${slot}.tier" aria-label="${t(slot)} ${language==='zh'?'稀有度':'Rarity'}" ${!v.id||!game.itemSupportsRarity(v.id)?'disabled':''}>${tiers(v.tier)}</select>${compactRarity(v.tier,language)}<label class="enhance"><span>+</span><input type="number" min="0" max="${gearEnhancementLimit(v.id)}" step="1" data-path="gear.${slot}.plus" value="${v.plus}" aria-label="${t(slot)} ${language==='zh'?'强化':'Enhance'}" ${!v.id||!game.canEnhance(v.id)?'disabled':''}></label></div>${relicLimit?`<label class="gear-relic-progress"><span>${language==='zh'?'已投入遗物':'Relics invested'}</span><input type="number" min="1" max="${relicLimit}" step="1" data-path="gear.${slot}.relics" value="${v.relics??0}"></label>`:''}<small class="gear-stats">${gearSummary(slot,g)}</small></div>`;}
 const enemyColumns=[['enemy','level'],['xpHour','xp'],['totalIncomeHour','totalIncome'],['profitHour','profit'],['movingShare','movingRatio'],['killsHour','kills'],['coinsHour','coins'],['normalHour','normalValue'],['rareHour','rareValue'],['foodHour','consumableCost']];
 const simulationSortKeys=new Set(['homeBank','kills','xp','coins','normal','rare','normalValue','rareValue','totalIncome','profit','consumableCost']);
 function visibleEnemyColumns(){return enemyColumns;}
@@ -97,13 +97,67 @@ function showSection(section){
  });
 }
 window.addEventListener('popstate',()=>showSection(sectionForPath()));
+function combatCharacterPanel(controls){
+ const section=(id,title,content)=>`<details class="config-detail" id="${id}" open><summary>${title}</summary>${content}</details>`;
+ const level=(skill)=>number(`levels.${skill}`,t(skill),state.levels[skill],game.maxLevel,1);
+ const styleOptions=['melee','ranged','magic'].map((skill,i)=>`<div class="character-skill">
+  <button type="button" data-preset="${skill}" aria-pressed="${state.style===skill}" class="${state.style===skill?'selected':''}"><span aria-hidden="true">${['⚔','➶','✧'][i]}</span>${t(skill)}</button>
+  ${level(skill)}
+ </div>`).join('');
+ const skills=`<div class="character-levels">
+  <div class="presets character-skills" role="group" aria-label="${language==='zh'?'战斗风格与等级':'Combat styles and levels'}">
+   ${styleOptions}
+   ${['defence','hitpoints'].map(skill=>`<div class="character-skill">
+    <button type="button" disabled>${t(skill)}</button>
+    ${level(skill)}
+   </div>`).join('')}
+  </div>
+ </div>`;
+ const equipment=section('equipment-settings',t('equipment'),`
+  <div class="character-equipment">${slots.map(equipRow).join('')}</div>`);
+ const food=section('food-settings',t('food'),`
+  <div class="character-field-grid character-food-fields">
+   <div class="character-food-selection">
+    <div class="character-food-choice">
+     <label for="combat-food">${t('food')}</label>
+     <select id="combat-food" title="${esc(name(game.item(state.food.id).name))}" data-path="food.id" aria-describedby="combat-food-healing">${options(foods.map(x=>[x.id,name(x.name)]),state.food.id)}</select>
+     <span class="compact-food-select">
+      <select data-path="food.tier" aria-label="${language==='zh'?'食物稀有度':'Food rarity'}" aria-describedby="combat-food-healing">${options(t('rarity').map((rarity,tier)=>[tier,rarity]),state.food.tier)}</select>
+      ${compactRarity(state.food.tier,language)}
+     </span>
+    </div>
+    <p class="micro" id="combat-food-healing"></p>
+   </div>
+   ${controls.food}
+   ${['fed','rooted'].map(key=>`<div class="character-food-buff">
+    <label class="check"><span>${t(key)}</span><input type="checkbox" data-path="${key}" aria-describedby="combat-food-${key}-note" ${state[key]?'checked':''}></label>
+    <p class="micro" id="combat-food-${key}-note">${t(key+'Effect')}</p>
+   </div>`).join('')}
+  </div>`);
+ const potions=section('potion-settings',t('potions'),`<div class="character-field-grid character-potions">${combatPotions.map(({kind,itemId})=>`
+  <div><label class="potion"><span>${esc(name(game.item(itemId).name))}</span><select data-path="brews.${kind}">${options([[-1,t('off')],...t('rarity').map((value,i)=>[i,value])],state.brews[kind])}</select></label>
+  <p class="micro">${esc(potionEffectNote(kind,state.brews[kind],language))}</p></div>`).join('')}</div>`);
+ const masteries=section('mastery-settings',t('masteries'),`
+  <div class="character-field-grid">${combatMasteries.map(m=>
+   characterBonusField('combat',`masteries.${m.id}`,name(m.name),state.masteries[m.id],language)).join('')}</div>`);
+ const home=section('home-settings',t('home'),`
+  <div class="character-field-grid">${combatRooms.map(r=>
+   characterBonusField('combat',`house.${r.id}`,name(r.name),state.house[r.id],language)).join('')}</div>`);
+ return characterBuildPanel(language,{page:'combat',importId:'import-character',statusId:'import-status',content:`
+  ${skills}
+  <div class="character-loadout">
+   ${equipment}
+   <div class="character-groups">${food}${potions}${masteries}${home}${controls.other}</div>
+  </div>
+  <p class="save-note" id="save-note">● ${t(saveOK?'saved':'saveFail')}</p>`});
+}
 let unmountScrollLayout;
 function render(){
  unmountScrollLayout?.();
- const controls=manualControls(state,{language,number,options,esc,name,tiers});
+ const controls=manualControls(state,{language,number,options,esc,name});
  const openDetails=new Map([...document.querySelectorAll('details[id]')].map(el=>[el.id,el.open]));
  document.documentElement.lang=language==='zh'?'zh-CN':'en';document.title=t('browserTitle');
-$('#app').innerHTML=`<header><div class="brand"><a class="brand-home" href="/"><img class="brand-icon" src="/src/assets/lab.svg" alt="" width="40" height="40">${t('title')}</a><a class="brand-game" href="${gameInviteUrl}" target="_blank" rel="noopener noreferrer">Deep Vein Idle</a></div><nav class="section-nav" aria-label="${t('sections')}">${['combat','gather','craft','enhance','mastery','boss-feed','forecast'].map(id=>`<a id="${id}-nav" href="/${id}" data-section="${id}" aria-controls="${id}-section" ${activeSection===id?'aria-current="page"':''}>${t(id)}</a>`).join('')}</nav><div class="header-right"><button id="appreciation-open" class="secondary"><span aria-hidden="true">👍</span> ${language==='zh'?'打赏一下':'Support'}</button><span class="beta">${t('beta')}</span><span class="language-switch" title="Language / 语言"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M9 3v2M5 5c1 5 4 8 8 10M13 5c-1 5-4 8-8 10M14 21l4-10 4 10M15.5 17h5"/></svg><select id="language" aria-label="Language / 语言"><option value="zh" ${language==='zh'?'selected':''}>简体中文</option><option value="en" ${language==='en'?'selected':''}>English</option></select></span></div></header><main id="combat-section" aria-labelledby="combat-nav" ${activeSection!=='combat'?'hidden':''}><div class="config-column"><aside class="panel config"><details id="combat-character-panel" class="configuration-disclosure" open><summary><h1>${t('config')}</h1></summary><button id="reset" class="text-button">${t('reset')}</button><p class="muted intro">${t('sub')}</p>${importControls(language)}<div class="presets">${['melee','ranged','magic'].map((k,i)=>`<button data-preset="${k}" aria-pressed="${state.style===k}" class="${state.style===k?'selected':''}"><span>${['⚔','➶','✧'][i]}</span>${t(k)}</button>`).join('')}</div><p class="micro">${language==='zh'?'战斗风格 · 仅显示对应装备，防御与生命通用':'Combat style · matching gear only; defence and HP are shared'}</p><details class="config-detail" id="skills-settings"><summary>${t('levels')}</summary><div class="skill-grid">${skills.map(k=>number(`levels.${k}`,t(k),state.levels[k],game.maxLevel,1)).join('')}</div></details><details class="config-detail" id="equipment-settings"><summary>${t('equipment')}</summary><label class="check"><input type="checkbox" data-path="manual.allGear" ${state.manual.allGear?'checked':''}>${language==='zh'?'显示全部装备':'Show all gear'}</label>${slots.map(equipRow).join('')}</details><details class="config-detail" id="food-settings"><summary>${t('food')}</summary><label class="potion"><span>${t('food')}</span><select data-path="food.id" aria-label="${t('food')}">${options(foods.map(x=>[x.id,name(x.name)]),state.food.id)}</select></label>${controls.food}<label class="check"><input type="checkbox" data-path="fed" ${state.fed?'checked':''}>${t('fed')}</label><label class="check"><input type="checkbox" data-path="rooted" ${state.rooted?'checked':''}>${t('rooted')}</label></details><details class="config-detail" id="potion-settings"><summary>${t('potions')}</summary>${combatPotions.map(p=>{const k=p.kind;return `<label class="potion"><span>${esc(name(game.item(p.itemId).name))}</span><select data-path="brews.${k}">${options([[-1,t('off')],...t('rarity').map((v,i)=>[i,v])],state.brews[k])}</select></label><p class="micro">${esc(potionEffectNote(k,state.brews[k],language))}</p>`;}).join('')}</details><details class="config-detail" id="home-settings"><summary>${t('home')}</summary><p class="micro">${t('house')}</p><div class="skill-grid">${combatRooms.map(r=>`<div>${number(`house.${r.id}`,name(r.name),state.house[r.id],game.houseLevelLimit)}<p class="micro">${houseDescription(r)}</p></div>`).join('')}</div></details><details class="config-detail" id="mastery-settings"><summary>${t('masteries')}</summary><p class="micro">${language==='zh'?'精通实际加成（命中每级 1%，其余每级 0.5%）':'Effective mastery bonuses (accuracy: 1% per rank; others: 0.5%)'}</p><div class="skill-grid">${combatMasteries.map(m=>`<div>${number(`masteries.${m.id}`,name(m.name)+(m.unit==='percent'?' (%)':(language==='zh'?'（小时）':' (hours)')),masteryValue(m.id,state.masteries[m.id]),masteryValue(m.id,game.masteryRankLimit),0,masteryValue(m.id,1))}<p class="micro">${esc(name(m.blurb))}</p></div>`).join('')}</div></details>${controls.other}<p class="save-note" id="save-note">● ${t(saveOK?'saved':'saveFail')}</p></details></aside>${simulationPanel('combat',language,controls.simulation)}</div><div class="results"><div class="result-heading"><div><span class="eyebrow">COMBAT OVERVIEW</span><h2>${t('stats')}</h2></div><span id="style-badge" class="style-badge"></span></div><div id="stats" class="stats"></div><div id="issues" aria-live="polite"></div><section class="panel enemies"><div class="enemies-heading simulation-heading"><div><h2>${t('targets')}</h2></div><p id="simulation-status" class="simulation-progress" aria-live="polite"></p></div><div class="toolbar"><div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="search" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(query)}"></div><button id="rerun-combat" class="secondary">${language==='zh'?'重新模拟':'Rerun simulation'}</button></div><div class="table-scroll"><table><thead><tr>${enemyHeaders()}</tr></thead><tbody id="rows"></tbody></table></div><p id="combat-method-note" class="table-note">${t('rounding')} <strong class="simulation-caveat">${language==='zh'?'结果可能与游戏内的预测值和实际情况不同。':'Results may differ from in-game predictions and actual gameplay.'}</strong><br>${t('combatMethodNote')}</p></section></div></main><section id="gather-section" aria-labelledby="gather-nav" ${activeSection!=='gather'?'hidden':''}><div id="gather-content"></div></section><section id="craft-section" aria-labelledby="craft-nav" ${activeSection!=='craft'?'hidden':''}><div id="craft-content"></div></section><section id="boss-feed-section" aria-labelledby="boss-feed-nav" ${activeSection!=='boss-feed'?'hidden':''}><div id="boss-feed-content"></div></section><section id="enhance-section" aria-labelledby="enhance-nav" ${activeSection!=='enhance'?'hidden':''}><div id="enhance-content"></div></section><section id="mastery-section" aria-labelledby="mastery-nav" ${activeSection!=='mastery'?'hidden':''}><div id="mastery-content"></div></section><section id="forecast-section" class="forecast-section" aria-labelledby="forecast-nav" ${activeSection!=='forecast'?'hidden':''}><div id="forecast-content"></div></section><section id="debug-section" class="forecast-section" aria-labelledby="debug-title" ${activeSection!=='debug'?'hidden':''}><div id="debug-content"></div></section><section id="usage-section" class="forecast-section usage-dashboard" aria-labelledby="usage-title" ${activeSection!=='usage'?'hidden':''}></section><footer class="project-footer"><div class="footer-contact"><span>${t('projectAuthor')}<strong>Alice</strong></span><a href="${gameInviteUrl}" target="_blank" rel="noopener noreferrer">Deep Vein Idle ↗</a></div><p>${t('copyright')}</p><p>${t('projectNotice')}</p></footer>`;
+$('#app').innerHTML=`<header><div class="brand"><a class="brand-home" href="/"><img class="brand-icon" src="/src/assets/lab.svg" alt="" width="40" height="40">${t('title')}</a><a class="brand-game" href="${gameInviteUrl}" target="_blank" rel="noopener noreferrer">Deep Vein Idle</a></div><nav class="section-nav" aria-label="${t('sections')}">${['combat','gather','craft','enhance','mastery','boss-feed','forecast'].map(id=>`<a id="${id}-nav" href="/${id}" data-section="${id}" aria-controls="${id}-section" ${activeSection===id?'aria-current="page"':''}>${t(id)}</a>`).join('')}</nav><div class="header-right"><button id="appreciation-open" class="secondary"><span aria-hidden="true">👍</span> ${language==='zh'?'打赏一下':'Support'}</button><span class="beta">${t('beta')}</span><span class="language-switch" title="Language / 语言"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M9 3v2M5 5c1 5 4 8 8 10M13 5c-1 5-4 8-8 10M14 21l4-10 4 10M15.5 17h5"/></svg><select id="language" aria-label="Language / 语言"><option value="zh" ${language==='zh'?'selected':''}>简体中文</option><option value="en" ${language==='en'?'selected':''}>English</option></select></span></div></header><main id="combat-section" aria-labelledby="combat-nav" ${activeSection!=='combat'?'hidden':''}><div class="config-column">${scriptConnectionPanel(language,'combat')}${simulationPanel('combat',language,controls.simulation)}</div><div class="results"><div class="result-heading"><div><span class="eyebrow">COMBAT OVERVIEW</span><h2>${t('stats')}</h2></div><span id="style-badge" class="style-badge"></span></div><div id="stats" class="stats"></div><div id="issues" aria-live="polite"></div>${combatCharacterPanel(controls)}<section class="panel enemies"><div class="enemies-heading simulation-heading"><div><h2>${t('targets')}</h2></div><p id="simulation-status" class="simulation-progress" aria-live="polite"></p></div><div class="toolbar"><div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="search" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(query)}"></div><button id="rerun-combat" class="secondary">${language==='zh'?'重新模拟':'Rerun simulation'}</button></div><div class="table-scroll"><table><thead><tr>${enemyHeaders()}</tr></thead><tbody id="rows"></tbody></table></div><p id="combat-method-note" class="table-note">${t('rounding')} <strong class="simulation-caveat">${language==='zh'?'结果可能与游戏内的预测值和实际情况不同。':'Results may differ from in-game predictions and actual gameplay.'}</strong><br>${t('combatMethodNote')}</p></section></div></main><section id="gather-section" aria-labelledby="gather-nav" ${activeSection!=='gather'?'hidden':''}><div id="gather-content"></div></section><section id="craft-section" aria-labelledby="craft-nav" ${activeSection!=='craft'?'hidden':''}><div id="craft-content"></div></section><section id="boss-feed-section" aria-labelledby="boss-feed-nav" ${activeSection!=='boss-feed'?'hidden':''}><div id="boss-feed-content"></div></section><section id="enhance-section" aria-labelledby="enhance-nav" ${activeSection!=='enhance'?'hidden':''}><div id="enhance-content"></div></section><section id="mastery-section" aria-labelledby="mastery-nav" ${activeSection!=='mastery'?'hidden':''}><div id="mastery-content"></div></section><section id="forecast-section" class="forecast-section" aria-labelledby="forecast-nav" ${activeSection!=='forecast'?'hidden':''}><div id="forecast-content"></div></section><section id="debug-section" class="forecast-section" aria-labelledby="debug-title" ${activeSection!=='debug'?'hidden':''}><div id="debug-content"></div></section><section id="usage-section" class="forecast-section usage-dashboard" aria-labelledby="usage-title" ${activeSection!=='usage'?'hidden':''}></section><footer class="project-footer"><div class="footer-contact"><span>${t('projectAuthor')}<strong>Alice</strong></span><a href="${gameInviteUrl}" target="_blank" rel="noopener noreferrer">Deep Vein Idle ↗</a></div><p>${t('copyright')}</p><p>${t('projectNotice')}</p></footer>`;
  document.querySelectorAll('[data-section]').forEach(link=>link.onclick=event=>{
   if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
@@ -128,10 +182,11 @@ $('#app').innerHTML=`<header><div class="brand"><a class="brand-home" href="/"><
  });
  document.querySelectorAll('[data-path]:not([data-simulation-hours])').forEach(el=>{
   const keys=el.dataset.path.split('.'),field=keys.at(-1),relicField=keys[0]==='gear'&&field==='relics';
+  const bonusField=el.closest('.character-bonus-field');
+  const bonusPath=el.dataset.path==='meals'?'perks.meals':el.dataset.path.replace(/^manual\./,'');
   const update=()=>{
    const owner=keys.slice(0,-1).reduce((value,key)=>value[key],state);
-   if(keys[0]==='masteries')owner[field]=masteryRank(keys[1],el.value);
-   else if(el.type==='checkbox')owner[field]=el.checked;
+   if(el.type==='checkbox')owner[field]=el.checked;
    else if(['manual.hotSetting','manual.enemySelection'].includes(el.dataset.path))owner[field]=el.value;
    else owner[field]=relicField?Math.max(1,Number(el.value)):Number(el.value);
    if(keys[0]==='gear'&&field==='id'){
@@ -140,6 +195,7 @@ $('#app').innerHTML=`<header><div class="brand"><a class="brand-home" href="/"><
    }
    state=normalize(state);
    if(keys[0]==='masteries')rememberSkillMasteries(state,state.style);
+   if(bonusField)updateCharacterBonusNote(el,'combat',bonusPath,keys.reduce((value,key)=>value[key],state),language);
    save();
   };
   if(el.type==='number'){
@@ -154,7 +210,7 @@ $('#app').innerHTML=`<header><div class="brand"><a class="brand-home" href="/"><
    el.onblur=()=>{
     if(!relicField||el.value!=='')update();
     const value=keys.reduce((owner,key)=>owner[key],state);
-    el.value=keys[0]==='masteries'?masteryValue(keys[1],value):value;
+    el.value=value;
     renderResults();
    };
   }else el.onchange=()=>{update();render();document.querySelector(`[data-path="${el.dataset.path}"]`)?.focus();};
@@ -184,6 +240,10 @@ $('#app').innerHTML=`<header><div class="brand"><a class="brand-home" href="/"><
  for(const [id,open]of openDetails){const el=document.getElementById(id);if(el)el.open=open;}
 }
 function renderResults(){const openLevels=new Set([...document.querySelectorAll('#rows details.level-detail[open]')].map(el=>el.closest('tr').dataset.enemy));$('thead tr').innerHTML=enemyHeaders();scheduleSimulation();const r=calculate(state),stats=r.stats;
+ const {heals,healing}=r.food;
+ $('#combat-food-healing').textContent=language==='zh'
+  ?`基础恢复 ${heals} 点生命值 · 实际恢复 ${healing} 点生命值`
+  :`Base healing ${heals} HP · Actual healing ${healing} HP`;
  $('#style-badge').textContent=t(stats.style);$('#stats').innerHTML=[['maxhit',stats.hit],['accuracy',stats.accuracy],['evasion',stats.evasion],['hp',stats.hp],['strength',stats.strength],['speed',`${stats.seconds.toFixed(2)} <small>${t('second')}</small>`]].map(([k,v])=>`<div class="stat ${k==='maxhit'?'primary':''}"><span>${t(k)}</span><strong>${v}</strong></div>`).join('');
  $('#issues').innerHTML=r.issues.length?`<div class="issue-box"><strong>${t('warnings')}</strong>${r.issues.map(i=>`<p>${t(i.slot)}: ${i.kind==='level'?`${t('levelIssue')} ${t(i.skill)} ${i.level}`:t(i.kind==='style'?'styleIssue':i.kind==='twoHanded'?'twoHanded':'missing')}</p>`).join('')}</div>`:'';
  const q=query.trim().toLocaleLowerCase();let rows=r.rows.filter(m=>(!q||`${m.name} ${dict[m.name]||''}`.toLocaleLowerCase().includes(q)));
@@ -237,7 +297,7 @@ function scheduleSimulation(force=false){
  const status=$('#simulation-status');
  if(status){
   status.hidden=!simulationError&&hourly.size===monsters.length;
-  status.textContent=status.hidden?'':simulationError?t('simulationError')+' · '+simulationError:t('simulating')+' · '+hourly.size+'/'+monsters.length+' · '+state.manual.simulationHours+'h · '+(language==='zh'?'按设置选择仓库 · 食物充足':'Configured depot · plentiful food')+' · '+(state.manual.hotSetting==='current'?(language==='zh'?'按当前时间':'Current-time hot bonuses'):state.manual.hotSetting==='game'?(language==='zh'?'沿用游戏设置':'Game hot settings'):(language==='zh'?'不计入热门':'Hot bonuses excluded'));
+  status.textContent=status.hidden?'':simulationError?t('simulationError')+' · '+simulationError:t('simulating')+' · '+hourly.size+'/'+monsters.length+' · '+state.manual.simulationHours+'h · '+(language==='zh'?'自动选择仓库 · 食物充足':'Automatic depot · plentiful food')+' · '+(state.manual.hotSetting==='current'?(language==='zh'?'按当前时间':'Current-time hot bonuses'):state.manual.hotSetting==='game'?(language==='zh'?'沿用游戏设置':'Game hot settings'):(language==='zh'?'不计入热门':'Hot bonuses excluded'));
  }
 
 }
@@ -271,8 +331,8 @@ function hourlyCells(monster){
 function updateImportStatus(){
  const button=$('#import-character'),status=$('#import-status');if(!button||!status)return;
  button.disabled=importBusy;
- status.textContent=importStatusText(language,importStatus,importBusy);
- if(importBusy||!importStatus||importStatus.error||importStatus.ready)return;
+ status.textContent=characterImportFeedbackText(language,importStatus,importBusy);
+ if(importBusy||!importStatus||importStatus.error)return;
  const warnings=importStatus.warnings??[];
  if(warnings.length){const warning=document.createElement('span');warning.className='import-warning';warning.textContent=importWarningText(language,warnings);status.append(warning);}
  if(!saveOK)status.append(document.createTextNode(' · '+t('saveFail')));
@@ -291,7 +351,7 @@ const combatUpdater=registerCharacterUpdates('combat',{
 });
 render();
 setInterval(()=>updateForecast(esc),1000);
-probeCharacter().then(()=>{if(!importStatus){importStatus={ready:true};updateImportStatus();}}).catch(error=>{if(!importStatus){importStatus={error:error.message};updateImportStatus();}});
+probeCharacter().catch(()=>{});
 
 subscribe(change=>{if(change.prices||change.market)renderResults();});
 

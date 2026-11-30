@@ -19,7 +19,7 @@ try{
  const {player}=createScenario({});for(const skill of [...craftingSkills,...gatheringSkills,'melee','ranged','magic','defence','hitpoints','enhancing'])player.skills[skill]=game.levelXp(55);for(const slot of [...craftingSlots,...gatheringSlots])player.equipment[slot]=null;
  Object.assign(player,{id:123456,name:'Alice',house:{},houseFurniture:{},masteries:{},
   masteryPage:1,masteryAway:{2:{xp:7,enhance:8}},masterySkills:{melee:2,mining:2,smithing:2,enhancing:2},
-  perks:{},ironman:false,homeBank:null,bank:{1:5},pack:[{itemId:1,qty:2}],overflow:{},collections:{40:9}});
+  perks:{pockets:2},ironman:false,homeBank:2,bank:{1:5},pack:[{itemId:1,qty:2}],overflow:{},collections:{40:9}});
  const snapshot=JSON.parse(JSON.stringify({version:2,capturedAt:Date.now(),worldBuffsVersion:1,worldTick:player.lastTick,worldBuffs:[],guild:null,player}));
  const build=preset('ranged');build.manual.simulationHours=1;build.manual.enemySelection='monster-1';const prices=priceDefaults();prices.preferences.autoImport=false;
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
@@ -34,18 +34,319 @@ try{
  await context.route('https://deepveinidle.com/api/market/prices.json',route=>{return route.fulfill({contentType:'application/json',body:JSON.stringify({game:'Deep Vein Idle',generatedAt:new Date().toISOString(),refreshSeconds:60,items:{40:{lowestSell:20,highestBuy:10}}})});});
  page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>result.errors.push(e.message));
  const flag=(p,k)=>page.locator(`[data-character-page="${p}"][data-character-update="${k}"]`);
+ const showSettings=async p=>{
+  const config=flag(p,'config');
+  if(!await config.isVisible())await config.locator('xpath=ancestor::details[1]/summary').click();
+ };
  const status=p=>page.locator(p==='combat'?'#import-status':`#${p}-import-status`);
  const wait=async p=>{const button=p==='combat'?'import-character':`${p}-import`;await page.waitForFunction(id=>!document.getElementById(id)?.disabled,button);};
  const focus=()=>page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  const stock=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-crafting-config-v1')));
+ const combatButtonSizes=new Map();
+ const extraSections='#perk-settings,#other-settings,#gather-perks,#gather-other,#craft-perks,#craft-other';
+ const perkLimits=Object.fromEntries(game.perks.map(({id,ranks})=>[id,ranks]));
+ for(const width of [1600,1535,1534,1366,800,741,740,650,390,350,320])for(const language of ['zh','en'])for(const p of ['combat','gather','craft']){
+  await page.setViewportSize({width,height:768});
+  await page.goto(`http://127.0.0.1:${port}/${p}`);
+  await page.selectOption('#language',language);
+  const connection=page.locator(`#${p}-script-connection`);
+  await connection.locator('[data-script-connection]').waitFor();
+  assert.equal(await connection.locator('a[href="/src/character-import.user.js"]').count(),1);
+  assert.match(await connection.locator('[data-script-connection]').textContent(),language==='zh'?/脚本已连接/:/Script connected/);
+  assert.equal(await status(p).textContent(),'');
+  const panel=page.locator(`#${p}-character-panel`);
+  const [connectionTitle,simulationTitle]=await page.locator(`#${p}-script-connection-title,#${p}-simulation-title`).evaluateAll(titles=>titles.map(title=>{
+   const {font,color,letterSpacing,margin}=getComputedStyle(title);
+   const {height,marginBottom}=getComputedStyle(title.parentElement);
+   return {font,color,letterSpacing,margin,height,marginBottom};
+  }));
+  assert.deepEqual(connectionTitle,simulationTitle,`${p} ${language} ${width}: sidebar panel headings`);
+  for(const id of [`${p}-script-connection`,`${p}-simulation-panel`,`${p}-character-panel`]){
+   assert.equal(await page.locator(`details[id="${id}"],[id="${id}"] > summary`).count(),0);
+  }
+  const layout=await panel.evaluate((element,{extraSections,perkLimits})=>{
+   const rect=el=>el.getBoundingClientRect();
+   const near=(a,b)=>Math.abs(a-b)<.1;
+   const tracks=grid=>getComputedStyle(grid).gridTemplateColumns.split(' ').map(parseFloat);
+   const equalTracks=grid=>{
+    const widths=tracks(grid);
+    return widths.every(width=>near(width,widths[0]));
+   };
+   const pairs=[...element.querySelectorAll('.character-skill')];
+   const buttons=pairs.map(pair=>pair.querySelector('button'));
+   const action=rect(element.querySelector('.character-import-action')),automatic=rect(element.querySelector('.character-update-options'));
+   const home=element.querySelector('[id$="-home"],#home-settings');
+   const bonuses=[...element.querySelectorAll('.character-bonus-field')];
+   const inlineField=field=>{
+    const label=rect(field.querySelector('span')),input=field.querySelector('input,select'),control=rect(input);
+    const gap=parseFloat(getComputedStyle(field).columnGap);
+    return label.right<=control.left&&label.top<control.bottom&&label.bottom>control.top
+     &&near(2*label.width+gap,rect(field).width)&&near(control.right,rect(field).right)
+     &&(input.type==='checkbox'||near(label.width,control.width));
+   };
+   const gear=element.querySelector('.character-equipment');
+   const groupGrid=element.querySelector('.character-groups');
+   const equipment=rect(gear.parentElement),groups=rect(groupGrid);
+   const build=element.closest('.character-build'),panel=rect(build);
+   const results=rect(build.parentElement),left=build.parentElement.previousElementSibling;
+   const sidebar=rect(left),simulation=rect(left.querySelector('.simulation-config'));
+   const stats=rect(build.parentElement.querySelector('.stats')),table=rect(build.parentElement.querySelector('.enemies'));
+   const available=rect(element.querySelector('.character-loadout')).width;
+   const labelStyle=label=>{
+    const {color,fontSize,fontFamily,fontWeight,lineHeight}=getComputedStyle(label);
+    return [color,fontSize,fontFamily,fontWeight,lineHeight].join('|');
+   };
+   const referenceLabelStyle=labelStyle(document.querySelector('.character-food-choice label'));
+   const foodChoice=element.querySelector('.character-food-choice');
+   const foodRow=foodChoice?[...foodChoice.children].map(rect):null;
+   const foodNote=element.querySelector('#combat-food-healing');
+   const foodPerTrip=element.querySelector('[data-path="manual.foodPerTrip"]');
+   const eatAt=element.querySelector('[data-path="eatAt"]');
+   const foodBuffs=[...element.querySelectorAll('.character-food-fields .check')];
+   const selectStyle=select=>{
+    const {fontSize,height,padding}=getComputedStyle(select);
+    return [fontSize,height,padding].join('|');
+   };
+   const potionSelect=element.querySelector('.character-potions select');
+   const potionNote=element.querySelector('.character-potions .micro');
+   const potions=potionSelect.closest('.character-potions');
+   const labels=[...element.querySelectorAll('.gear-name>span,.character-bonus-field label>span')];
+   const levelInputs=pairs.map(pair=>pair.querySelector('input'));
+   return {
+    pairs:pairs.length,
+    aligned:pairs.every(pair=>rect(pair.querySelector('button')).right<rect(pair.querySelector('input')).left),
+    buttonSizes:buttons.map(button=>({width:rect(button).width,height:rect(button).height})),
+    buttonLabelsFit:buttons.every(button=>{
+     const text=[...button.childNodes].find(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim());
+     const range=document.createRange();
+     range.selectNodeContents(text);
+     const label=range.getBoundingClientRect(),bounds=rect(button);
+     return label.left>=bounds.left&&label.right<=bounds.right;
+    }),
+    combatLevels:element.id==='combat-character-panel'?{
+     order:levelInputs.map(input=>input.dataset.path),
+     buttonsDisabled:buttons.map(button=>button.disabled),
+     editableLevels:levelInputs.every(input=>!input.disabled&&!input.readOnly),
+     rowCount:new Set(pairs.map(pair=>rect(pair).top)).size,
+     adjacent:pairs.slice(1).every((pair,index)=>rect(pair).top!==rect(pairs[index]).top||Math.abs(rect(pair).left-rect(pairs[index]).right-7)<1)
+    }:null,
+    importOrder:automatic.right<action.left&&action.top<automatic.bottom&&automatic.top<action.bottom,
+    importToolsMoved:!element.querySelector('.character-import,[data-script-connection],a[href="/src/character-import.user.js"]')
+     &&rect(left.querySelector('.script-connection')).bottom<=simulation.top,
+    extraOpen:[...element.querySelectorAll(extraSections)].filter(details=>details.open&&details.parentElement.matches('.character-groups')).length,
+    depotSelectors:element.querySelectorAll('[data-path="homeBank"],[data-gather-field="homeBank"],[data-craft-field="homeBank"]').length,
+    home:home.open,
+    homeNotes:home.querySelectorAll('.character-bonus-note').length,
+    matchingFieldLabels:labels.length>0&&labels.every(label=>labelStyle(label)===referenceLabelStyle),
+    inlineFields:[...groupGrid.querySelectorAll('.character-field-grid :is(.number-field,.potion,.check)')].every(inlineField),
+    equalColumns:equalTracks(groupGrid)&&[...groupGrid.querySelectorAll('.character-field-grid')].every(equalTracks),
+    groupColumns:tracks(groupGrid).length,
+    potionColumns:tracks(potions).length,
+    potionWidth:rect(potions).width,
+    foodRow:foodRow===null||(foodRow.length===3&&foodRow.every((field,index)=>
+     field.bottom>foodRow[0].top&&field.top<foodRow[0].bottom&&(index===0||field.left>=foodRow[index-1].right))
+     &&foodRow[1].left===rect(foodPerTrip).left&&foodRow[1].right>rect(foodPerTrip).right
+     &&foodRow[2].left===rect(eatAt).left&&foodRow[2].right===rect(eatAt).right
+     &&near(foodRow[0].width,foodRow[2].width)&&near(foodRow[1].width,2*foodRow[0].width+4)
+     &&foodBuffs.length===2&&foodBuffs.every((buff,index)=>{
+      const note=buff.nextElementSibling;
+      return near(rect(buff).left,rect([foodPerTrip,eatAt][index].closest('label')).left)
+       &&rect(note).top>=rect(buff).bottom&&near(rect(note).width,rect(buff).width)
+       &&buff.querySelector('input').getAttribute('aria-describedby')===note.id;
+     })
+     &&rect(foodNote).top>=rect(foodChoice).bottom&&rect(foodNote).width===rect(foodChoice).width
+     &&[...foodChoice.querySelectorAll('select')].every(select=>selectStyle(select)===selectStyle(potionSelect))
+     &&labelStyle(foodNote)===labelStyle(potionNote)),
+    bonusRows:bonuses.every(field=>{
+     const input=field.querySelector('input'),note=field.querySelector('.character-bonus-note');
+     const perk=note.id.match(/-perks-(\w+)$/)?.[1];
+     const max=perk?perkLimits[perk]:input.closest('details')===home?50:200;
+     const label=input.closest('label');
+     return input.min==='0'&&input.max===String(max)&&input.step==='1'&&rect(note).top>=rect(label).bottom
+      &&rect(note).width===rect(label).width&&input.getAttribute('aria-describedby')===note.id;
+    }),
+    gearRows:[...gear.children].every(row=>{
+     const label=rect(row.querySelector('.gear-name span')),item=rect(row.querySelector('.gear-name select'));
+     const rarity=rect(row.querySelector('.gear-mods select')),enhance=rect(row.querySelector('.enhance'));
+     const effect=rect(row.querySelector('small.gear-stats')),bounds=rect(row);
+     const gap=parseFloat(getComputedStyle(row).columnGap);
+     return near(label.left,bounds.left)&&near(enhance.right,bounds.right)
+      &&[item.left-label.right,rarity.left-item.right,enhance.left-rarity.right].every(space=>near(space,gap))
+      &&[rarity,enhance].every(control=>near(control.width,label.width))
+      &&near(item.width,2*label.width+gap)
+      &&[label,rarity,enhance].every(control=>near(control.top+control.bottom,item.top+item.bottom))
+      &&effect.top>=Math.max(label.bottom,item.bottom,rarity.bottom,enhance.bottom)&&near(effect.width,bounds.width);
+    }),
+    allGear:element.querySelectorAll('[data-path="manual.allGear"]').length,
+    loadout:{
+     beside:groups.left>=equipment.right&&Math.abs(groups.top-equipment.top)<1,
+     below:groups.top>=equipment.bottom&&Math.abs(groups.left-equipment.left)<1,
+     equipmentWidth:equipment.width,available,
+     nameWidth:rect(gear.querySelector('.gear-name select')).width,
+     equipmentColumns:getComputedStyle(gear).gridTemplateColumns.split(' ').length
+    },
+    simulationLayout:{
+     ordered:panel.top>=stats.bottom&&table.top>=panel.bottom,
+     inResults:near(results.left,panel.left)&&near(build.parentElement.clientWidth,panel.width),
+     sidebar:sidebar.right<=results.left&&near(sidebar.top,results.top),
+     stacked:results.top>=sidebar.bottom&&near(sidebar.right,panel.right)&&near(results.left,panel.left),
+     width:sidebar.width,panelWidth:panel.width,
+     leftOverflow:getComputedStyle(left).overflowY,
+     rightOverflow:getComputedStyle(build.parentElement).overflowY,
+     viewportFixed:document.documentElement.scrollHeight<=innerHeight+1,
+    },
+    overflow:document.documentElement.scrollWidth>innerWidth
+   };
+  },{extraSections,perkLimits});
+  const {buttonSizes,loadout,combatLevels,groupColumns,potionColumns,potionWidth,simulationLayout,...rest}=layout;
+  assert.deepEqual(rest,{pairs:{combat:5,gather:4,craft:5}[p],aligned:true,buttonLabelsFit:true,importOrder:true,importToolsMoved:true,extraOpen:2,depotSelectors:0,home:true,homeNotes:p==='combat'?6:5,matchingFieldLabels:true,inlineFields:true,equalColumns:true,foodRow:true,bonusRows:true,gearRows:true,allGear:0,overflow:false},`${p} ${language} ${width}`);
+  const wide=loadout.available>=1064;
+  assert.equal(groupColumns,wide?2:width<=650?1:Math.max(1,Math.floor((loadout.available+14)/294)));
+  assert.equal(potionColumns,potionWidth<280?1:2);
+  assert.ok(simulationLayout.ordered&&simulationLayout.inResults,`${p} ${language} ${width}: character panel between stats and results`);
+  if(width>740){
+   assert.ok(simulationLayout.sidebar,`${p} ${language} ${width}: simulation sidebar`);
+   assert.equal(simulationLayout.width,width>1050?345:300);
+   assert.equal(simulationLayout.leftOverflow,'auto');
+   assert.equal(simulationLayout.rightOverflow,'auto');
+   assert.ok(simulationLayout.viewportFixed);
+  }else {
+   assert.ok(simulationLayout.stacked,`${p} ${language} ${width}: stacked simulation and results`);
+   assert.equal(simulationLayout.width,simulationLayout.panelWidth);
+   assert.notEqual(simulationLayout.leftOverflow,'auto');
+   assert.notEqual(simulationLayout.rightOverflow,'auto');
+  }
+  const ironman=panel.getByRole('checkbox',{name:language==='zh'?'铁人模式':'Ironman',exact:true});
+  assert.equal(await ironman.locator('xpath=../following-sibling::p').textContent(),language==='zh'?'不掉落坐骑':'No mount drops');
+  if(p==='combat'){
+   const [fed,rooted,damage,protection]=language==='zh'
+    ?['饱食','扎根','伤害 +25%','受到伤害 -20%']
+    :['Fed','Rooted','Damage +25%','Damage taken -20%'];
+   assert.equal(await panel.getByRole('checkbox',{name:fed,exact:true}).count(),1);
+   assert.equal(await panel.getByRole('checkbox',{name:rooted,exact:true}).count(),1);
+   assert.equal(await panel.locator('#combat-food-fed-note').textContent(),damage);
+   assert.equal(await panel.locator('#combat-food-rooted-note').textContent(),protection);
+  }
+  const viewport=`${language} ${width}`;
+  if(p==='combat')assert.deepEqual(combatLevels,{
+   order:['melee','ranged','magic','defence','hitpoints'].map(skill=>`levels.${skill}`),
+   buttonsDisabled:[false,false,false,true,true],editableLevels:true,
+   rowCount:Math.ceil(5/Math.max(1,Math.floor((loadout.available+7)/(loadout.available<=650?159:(490-14)/3+7)))),adjacent:true
+  },`${viewport}: combat levels`);
+  if(p==='combat')combatButtonSizes.set(viewport,buttonSizes[0]);
+  const baseline=combatButtonSizes.get(viewport);
+  assert.ok(buttonSizes.every(size=>Math.abs(size.width-baseline.width)<1&&size.height===baseline.height),`${p} ${viewport}: skill button sizes ${JSON.stringify(buttonSizes)}`);
+  if(wide){
+   assert.ok(loadout.beside&&loadout.equipmentWidth<=loadout.available/2&&loadout.equipmentColumns===2,`${p} ${language}: wide layout ${JSON.stringify(loadout)}`);
+   assert.ok(loadout.nameWidth>=100);
+  }else{
+   assert.ok(loadout.below&&Math.abs(loadout.equipmentWidth-loadout.available)<1,`${p} ${viewport}: stacked layout ${JSON.stringify(loadout)}`);
+  }
+  const extraLayouts=await panel.evaluate((element,extraSections)=>{
+   const bounds=node=>node.getBoundingClientRect();
+   const mastery=element.querySelector('.character-bonus-field label');
+   const masteryStyle=getComputedStyle(mastery);
+   return [...element.querySelectorAll(extraSections)].map(details=>{
+    const grid=details.querySelector(':scope > .character-field-grid');
+    const cells=[...grid.children];
+    const columns=new Set(cells.map(cell=>bounds(cell).left)).size;
+    const fields=cells.every(cell=>{
+     const label=cell.matches('label')?cell:cell.querySelector('label');
+     const span=label.querySelector('span'),control=label.querySelector('input,select');
+     const style=getComputedStyle(label);
+     return bounds(span).right<bounds(control).left
+      &&style.color===masteryStyle.color&&style.fontSize===masteryStyle.fontSize&&style.columnGap===masteryStyle.columnGap;
+    });
+    const notes=[...grid.querySelectorAll('.micro')];
+    const notesMatch=notes.every(note=>{
+     const label=bounds(note.previousElementSibling);
+     return bounds(note).top>=label.bottom&&bounds(note).width===label.width;
+    });
+    const overflow=document.documentElement.scrollWidth>innerWidth;
+    return {columns,fields,notes:notes.length,notesMatch,overflow};
+   });
+  },extraSections);
+  assert.deepEqual(extraLayouts,[3,p==='craft'?1:2].map(notes=>({
+   columns:2,fields:true,notes,notesMatch:true,overflow:false
+  })),`${p} ${viewport}: perks and other match the mastery grid`);
+  if(width===1366&&language==='zh'){
+   if(p==='combat'){
+    const food=panel.getByLabel('食物',{exact:true}),rarity=panel.getByLabel('食物稀有度',{exact:true});
+    const note=panel.locator('#combat-food-healing');
+    await food.selectOption('170');
+    assert.equal(await note.textContent(),'基础恢复 3 点生命值 · 实际恢复 3 点生命值');
+    await rarity.selectOption('1');
+    assert.equal(await note.textContent(),'基础恢复 4 点生命值 · 实际恢复 4 点生命值');
+    await panel.locator('[data-path="meals"]').fill('10');
+    assert.equal(await note.textContent(),'基础恢复 4 点生命值 · 实际恢复 5 点生命值');
+    await panel.locator('[data-path="brews.nourish"]').selectOption('4');
+    assert.equal(await note.textContent(),'基础恢复 4 点生命值 · 实际恢复 8 点生命值');
+    await page.reload();
+    assert.equal(await food.inputValue(),'170');
+    assert.equal(await rarity.inputValue(),'1');
+    assert.equal(await note.textContent(),'基础恢复 4 点生命值 · 实际恢复 8 点生命值');
+    await page.selectOption('#language','en');
+    assert.equal(await note.textContent(),'Base healing 4 HP · Actual healing 8 HP');
+    await page.selectOption('#language','zh');
+   }
+   await panel.locator('h1').click();
+   assert.equal(await panel.locator('.character-import-action').isVisible(),true);
+   const skillButtons=panel.locator('.character-skill button[aria-pressed]');
+   const selected=await skillButtons.evaluateAll(buttons=>buttons.findIndex(button=>button.getAttribute('aria-pressed')==='true'));
+   const pair=panel.locator('.character-skill:has(button[aria-pressed])').last(),level=pair.locator('input'),skill=pair.locator('button');
+   const visibleFields=panel.locator('.character-equipment .gear-row:visible, .character-groups input:visible');
+   const fieldCount=await visibleFields.count();
+   assert.equal(await skill.getAttribute('aria-pressed'),'false');
+   await level.fill('42');await skill.click();
+   assert.equal(await skill.getAttribute('aria-pressed'),'true');
+   assert.equal(await level.inputValue(),'42');
+   assert.equal(await visibleFields.count(),fieldCount);
+   await skillButtons.nth(selected).click();
+   const dataField=p==='combat'?'data-path':`data-${p}-field`;
+   const mastery=panel.locator(`[${dataField}="masteries.xp"]`);
+   const room={combat:'target',gather:'mine',craft:'forge'}[p];
+   const homeLevel=panel.locator(`[${dataField}="house.${room}"]`);
+   await mastery.fill('13');
+   assert.equal(await panel.locator(`#${p}-bonus-masteries-xp`).textContent(),'当前加成 +6.5%');
+   await mastery.blur();
+   assert.equal(await mastery.inputValue(),'13');
+   await homeLevel.fill('7');
+   assert.match(await panel.locator(`#${p}-bonus-house-${room}`).textContent(),p==='combat'?/\+3\.5%$/:/\+7%$/);
+   await homeLevel.blur();
+   assert.equal(await homeLevel.inputValue(),'7');
+   const perkEffects={
+    combat:[['pockets','3','背包容量 +3 格'],['meals','7','食物恢复 +17.5%'],['rest','4','泉水每点恢复时间缩短 2.4 秒']],
+    gather:[['pockets','3','背包容量 +3 格'],['quick','5','采集速度 +2.5%'],['hands','7','偷窃被抓概率相对降低 21%']],
+    craft:[['pockets','3','背包容量 +3 格'],['quick','5','制造速度 +2.5%'],['hands','7','烹饪烧焦概率相对降低 21%']],
+   }[p];
+   assert.equal(await panel.locator(`#${p}-bonus-perks-pockets`).textContent(),'背包容量 +0 格');
+   for(const [id,rank,expected]of perkEffects){
+    const noteId=`${p}-bonus-perks-${id}`;
+    const input=panel.locator(`[aria-describedby="${noteId}"]`);
+    await input.fill(rank);
+    assert.equal(await panel.locator(`#${noteId}`).textContent(),expected);
+    await input.blur();
+   }
+   await page.reload();
+   await page.selectOption('#language','en');
+   assert.equal(await panel.locator(`#${p}-bonus-perks-pockets`).textContent(),'Pack slots +3');
+   await page.selectOption('#language','zh');
+  }
+ }
+ await page.setViewportSize({width:1440,height:1000});
+ await page.selectOption('#language','zh');
+ result.cases.push('three pages scroll in independent desktop columns and put character configuration between stats and results, with a 1064px two-column threshold');
  for(const p of ['combat','gather','enhance','mastery','craft']){
   await page.goto(`http://127.0.0.1:${port}/${p==='combat'?'combat':p}`);await wait(p);
+  assert.match(await page.locator(`#${p}-script-connection [data-script-connection]`).textContent(),/脚本已连接/);
+  await showSettings(p);
   assert.equal(await flag(p,'config').isChecked(),false);assert.equal(await flag(p,'inventory').count(),0);
 
   const before=await page.evaluate(()=>window.bridge.reads);await flag(p,'config').check();await wait(p);assert.equal(await page.evaluate(()=>window.bridge.reads),before+1);
   const settings=await page.evaluate(p=>JSON.parse(localStorage.getItem(`dvi-character-auto-import-${p}-v1`)),p);assert.equal(settings.config,true);assert.equal(settings.inventory,undefined);
   const imported=await status(p).innerText();
   assert.match(imported,/已导入/);
+  if(['combat','gather','craft'].includes(p))assert.equal(await page.locator(`#${p}-bonus-perks-pockets`).textContent(),'背包容量 +2 格');
   if(p==='craft')await page.evaluate(xp=>window.bridge.snapshot.player.skills.smithing=xp,game.levelXp(56));
   if(p==='craft'){
    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await wait(p);
@@ -120,12 +421,13 @@ try{
   const imported=await status('craft').innerText();
   assert.match(imported,lang==='zh'?/已导入/:/Imported/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await page.locator('#craft-import-settings').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,`craft-${lang}-${width}.png`)});
+  await flag('craft','config').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,`craft-${lang}-${width}.png`)});
  }
- await flag('craft','config').uncheck();
+ await showSettings('craft');await flag('craft','config').uncheck();
  const craftXp=page.locator('[data-craft-field="masteries.xp"]');
  await craftXp.evaluate(input=>input.closest('details').open=true);
- await craftXp.fill('6.5');
+ await craftXp.fill('13');
+ assert.equal(await page.locator('#craft-bonus-masteries-xp').textContent(),'Current bonus +6.5%');
  await craftXp.blur();
  assert.equal((await stock()).build.masteries.xp,13);
  await selectCraftSkill('cooking');
@@ -165,7 +467,7 @@ try{
  assert.deepEqual(first.postDataJSON(),{id:'313233343536',name:'416c696365'});
  const session=first.headers()['x-session-id'];
  assert.match(session,/^[0-9a-f-]{36}$/);
- await flag('combat','config').check();await wait('combat');
+ await showSettings('combat');await flag('combat','config').check();await wait('combat');
  await page.locator('#gather-nav').click();await wait('gather');
  await page.locator('#gather-import').click();await wait('gather');
  assert.equal(usageRequests.length,1);

@@ -20,10 +20,9 @@ export function createCraftingScenario(raw,job,tier,count,{now=Date.now(),maxTic
  const routeJobId=job.upgrade?game.upgradeSiteJob(job.upgrade):job.id;
  const siteId=game.nearestWorkSite(context,routeJobId,prepared.x,prepared.y),site=game.world.siteById.get(siteId);
  if(!site||!site.jobIds.includes(routeJobId))throw Error('noSites');
- const bank=s.homeBank?game.world.bankById.get(s.homeBank):game.homeBank(context,site);
+ const bank=game.homeBank(context,site);
  if(!bank)throw Error('unreachable');
- // Reinitialize from the chosen depot so automatic and manual starts use the
- // same upstream predictor initialization as gathering.
+ // Initialize at the depot selected by the upstream routing rule.
  p.homeBank=bank.id;game.predict(p,context,player=>{prepared=player;return false;});
  prepared.offlineCapTicks=maxTicks*2;
  // At most one recipe can complete per tick. Supply the whole achievable

@@ -117,6 +117,7 @@ try {
  assert.equal(await find('box-basis').textContent(),'每100箱');
  assert.equal(await find('section').locator('.panel-heading + .intro').textContent(),'配置角色，对比技能首领投喂物品的性价比');
  assert.equal(await find('import-settings').evaluate(node=>node.previousElementSibling?.classList.contains('intro')),true);
+ assert.match(await find('script-connection').getByRole('status').textContent(),/脚本已连接/);
  assert.equal(await find('reset').textContent(),'清空配置');
  assert.equal(await find('storage').textContent(),'● 技能首领配置独立保存在此浏览器');
  assert.equal(await find('picker').evaluate(node=>Boolean(node.nextElementSibling?.querySelector('#boss-feed-daily-profit'))),true);
@@ -243,9 +244,8 @@ try {
  assert.equal(await materialSource.inputValue(),'avg7d');
  assert.deepEqual(await materialSource.locator('option').evaluateAll(rows=>rows.map(row=>row.value)),
   ['avg7d','sellPrice','buyPrice','vendorPrice','none']);
- await simulationPanel.locator('summary').press('Space');
- assert.equal(await materialSource.isVisible(),false);
- await simulationPanel.locator('summary').press('Enter');
+ await find('simulation-title').click();
+ assert.equal(await materialSource.isVisible(),true);
  await materialSource.selectOption('none');
  await page.waitForFunction(()=>document.querySelector('[data-boss-feed-row="1008:buy"] .column-highlight')?.textContent==='0');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-page-prices-boss-feed')).materials),'none');
@@ -417,7 +417,7 @@ try {
    scrollWidth:node.scrollWidth-node.clientWidth,
    levels:[...node.querySelectorAll('.stat.primary strong')].map(value=>value.textContent.trim()),
    headingSize:getComputedStyle(document.getElementById('boss-feed-title')).fontSize,
-   gatheringHeadingSize:getComputedStyle(document.querySelector('#gather-results .result-heading h2')).fontSize,
+   gatheringHeadingSize:getComputedStyle(document.querySelector('#gather-overview .result-heading h2')).fontSize,
    values:[...node.querySelectorAll('.stat strong')].map(value=>parseFloat(getComputedStyle(value).fontSize)),
   }));
   assert.deepEqual(attributes.groups,[5,5]);
@@ -493,33 +493,24 @@ try {
  await find('character-equipment').locator('summary').click();
  const offHand=find('character-equipment').locator('.gear-name').filter({has:page.getByText('Off-hand',{exact:true})});
  await offHand.locator('select').selectOption({label:'Blightroot Seed Satchel'});
- const gearLayout=row=>row.evaluate(node=>{
-  const bounds=node.getBoundingClientRect();
-  const boxes=[...node.querySelectorAll('.gear-name select,.gear-mods > select,.enhance input')].map(control=>{
-   const box=control.getBoundingClientRect();
-   return [box.x-bounds.x,box.y-bounds.y,box.width,box.height];
-  });
-  return {columns:getComputedStyle(node).gridTemplateColumns,boxes};
- });
- async function offHandLayouts(row){
-  const layouts=[];
-  for(const width of [1440,390]){
-   await page.setViewportSize({width,height:950});
-   layouts.push(await gearLayout(row));
-  }
-  return layouts;
- }
- const bossOffHandLayouts=await offHandLayouts(offHand.locator('..'));
+ await page.setViewportSize({width:390,height:950});
  async function checkNarrowGear(equipment){
-  const rows=await equipment.locator('.gear-row').evaluateAll(elements=>elements.map(row=>{
+  const inline=await equipment.evaluate(element=>Boolean(element.closest('.character-build')));
+  const rows=await equipment.locator('.gear-row').evaluateAll((elements,inline)=>elements.map(row=>{
    const bounds=selector=>row.querySelector(selector).getBoundingClientRect().toJSON();
    return {
     row:row.getBoundingClientRect().toJSON(),label:bounds('.gear-name span'),item:bounds('.gear-name select'),
-    rarity:bounds('.gear-mods > select'),enhance:bounds('.enhance input'),note:bounds('.gear-stats'),
+    rarity:bounds('.gear-mods > select'),enhance:bounds(inline?'.enhance':'.enhance input'),note:bounds('.gear-stats'),
    };
-  }));
+  }),inline);
   assert.ok(rows.length>0);
   for(const {row,label,item,rarity,enhance,note} of rows){
+   if(inline){
+    assert.ok(label.right<=item.left && item.right<=rarity.left && rarity.right<=enhance.left);
+    assert.ok(label.top<item.bottom && label.bottom>item.top && Math.abs(item.top-rarity.top)<1 && Math.abs(rarity.top-enhance.top)<1);
+    assert.ok(note.top>=Math.max(label.bottom,item.bottom,rarity.bottom,enhance.bottom) && enhance.right<=row.right+.1);
+    continue;
+   }
    assert.ok(item.top>=label.bottom);
    assert.ok(Math.abs(item.left-row.left)<1 && Math.abs(item.right-row.right)<1);
    assert.ok(rarity.top>=item.bottom && note.top>=enhance.bottom);
@@ -565,10 +556,6 @@ try {
   await page.locator(`[data-${section}-skill="${skill}"]`).click();
   const equipment=page.locator(`#${section}-equipment`);
   await equipment.evaluate(node=>{node.open=true;});
-  if(section==='craft'){
-   const offHand=equipment.locator('[data-craft-field="gear.shield.id"]');
-   assert.deepEqual(await offHandLayouts(offHand.locator('../..')),bossOffHandLayouts);
-  }
   await checkNarrowGear(equipment);
   for(const [slot,id] of [['helmet','741'],['body','742'],['legs','743']]){
    const item=equipment.locator(`[data-${section}-field="gear.${slot}.id"]`);

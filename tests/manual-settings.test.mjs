@@ -62,13 +62,17 @@ test('full manual scenario matches native predictor across 20 monsters without a
  for(const monster of game.monsters){const {player,context}=createScenario(s,monster),zone=game.world.zones.find(z=>z.monsterId===monster.id),expected=nativeDay(player,context,p=>startCombat(p,context,zone.id)),actual=simulateMonster(s,monster);assert.equal(actual.xp,expected.xpPerHour,monster.name);assert.equal(actual.deaths,expected.deaths);assert.deepEqual(actual.bySkill,expected.bySkill);}
  assert.equal(JSON.stringify(s),before);
 });
-test('mixed equipment toggle preserves cross-style choices',()=>{
- const s=preset('ranged');s.manual.allGear=true;const helmet=s.gear.helmet.id;assert.equal(selectStyle(s,'magic').gear.helmet.id,helmet);
+test('switching combat styles clears incompatible gear despite the retired preference',()=>{
+ const s=preset('ranged');s.manual.allGear=true;
+ const switched=selectStyle(s,'magic');
+ assert.equal(switched.gear.helmet.id,0);
+ assert.deepEqual(switched.gear.amulet,s.gear.amulet);
+ assert.equal(Object.hasOwn(switched.manual,'allGear'),false);
 });
 
 test('removed inventory and event overrides cannot affect manual simulation',()=>{
- const s=preset('ranged');Object.assign(s.manual,{actualInventory:true,bank:[{id:999,tier:4,plus:0,qty:1}],pack:[{id:64,qty:999}],overflow:[{id:64,qty:10}],unlimitedBank:false,bankSlotsBought:900,windows:[{start:0,minutes:999,xp:999,rare:999}],hotMode:2,hotMinutes:0});s.homeBank=0;
- const n=normalize(s);assert.equal(n.homeBank,0);assert.equal(n.manual.actualInventory,undefined);assert.equal(n.manual.unlimitedBank,true);assert.equal(n.manual.bankSlotsBought,0);for(const key of ['bank','pack','overflow','windows','hotMode','hotMinutes','brewMinutes','blessingMinutes','fedMinutes','rootedMinutes','placed','upgradeMinutes'])assert.equal(Object.hasOwn(n.manual,key),false,key);
+ const s=preset('ranged');Object.assign(s.manual,{actualInventory:true,bank:[{id:999,tier:4,plus:0,qty:1}],pack:[{id:64,qty:999}],overflow:[{id:64,qty:10}],unlimitedBank:false,bankSlotsBought:900,windows:[{start:0,minutes:999,xp:999,rare:999}],hotMode:2,hotMinutes:0});s.homeBank=2;s.house.storeroom=20;
+ const n=normalize(s);assert.ok(!Object.hasOwn(n,'homeBank')&&!Object.hasOwn(n.house,'storeroom'));assert.equal(n.manual.actualInventory,undefined);assert.equal(n.manual.unlimitedBank,true);assert.equal(n.manual.bankSlotsBought,0);for(const key of ['bank','pack','overflow','windows','hotMode','hotMinutes','brewMinutes','blessingMinutes','fedMinutes','rootedMinutes','placed','upgradeMinutes'])assert.equal(Object.hasOwn(n.manual,key),false,key);
  for(const monster of game.monsters)assert.deepEqual(simulateMonster(s,monster),simulateMonster(preset('ranged'),monster),monster.name);
 });
 test('removed snapshot inputs fail explicitly',()=>{

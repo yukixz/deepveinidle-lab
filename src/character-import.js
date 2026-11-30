@@ -1,7 +1,7 @@
 import * as game from './upstream.js';
 import {readGuild} from './guild.js';
 import {readWorldBuffs,worldBuffWarningText} from './world-buffs.js';
-import {defaults,normalize,slots,skills,combatStyles,foods,gearDetails,gearEnhancementLimit,gearRelicLimit,equippedItemId} from './model.js';
+import {defaults,normalize,slots,skills,combatStyles,foods,gearDetails,gearEnhancementLimit,gearRelicLimit} from './model.js';
 import {combatRooms,combatMasteries,combatPerks,combatPotions} from './combat-options.js';
 import {characterMasteries} from './character-masteries.js';
 const importTypes=[['skills','技能','Skills'],['equipment','装备','Equipment'],['food','食物','Food'],['potions','药水','Potions'],['home','家园','Home'],['masteries','精通','Masteries'],['guild','公会与祝福','Guild & blessing'],['supplies','补给','Supplies'],['perks','特权','Perks']];
@@ -67,8 +67,6 @@ export function importCharacter(current,snapshot){
      combatSkill=weapon?.magic?'magic':weapon?.ranged?'ranged':'melee';
     }
    }
-   if(combatSkill)state.style=combatSkill;
-   if(slots.some(slot=>{const g=gearDetails(slot,equippedItemId(state.gear[slot]));return g?.style&&g.style!==state.style;}))state.manual.allGear=true;
   }
   if(category==='food'){
    const id=p.foodItemId;
@@ -105,7 +103,7 @@ export function importCharacter(current,snapshot){
   }
   if(category==='home'){
    if(!record(p.house)||!record(p.houseFurniture)){warn('house / houseFurniture');continue;}
-   for(const r of combatRooms)put(`house.${r.id}`,Object.hasOwn(p.house,r.id)?p.house[r.id]:0,v=>int(v,0,game.houseLevelLimit),v=>state.house[r.id]=r.bonus.kind==='bankSlots'||record(p.houseFurniture[r.id])?v:0);
+   for(const r of combatRooms)put(`house.${r.id}`,Object.hasOwn(p.house,r.id)?p.house[r.id]:0,v=>int(v,0,game.houseLevelLimit),v=>state.house[r.id]=record(p.houseFurniture[r.id])?v:0);
   }
   if(category==='masteries'){
    let hasRanks=false;
@@ -134,7 +132,6 @@ export function importCharacter(current,snapshot){
    if(world.warning)warn(world.warning);else applied.add(category);
   }
   if(category==='supplies'){
-   put('homeBank',p.homeBank,v=>v===null||game.world.banks.some(b=>b.id===v),v=>state.homeBank=v??0);
    put('ironman',p.ironman,v=>typeof v==='boolean',v=>state.manual.ironman=v);
   }
   if(category==='perks'){
@@ -142,5 +139,7 @@ export function importCharacter(current,snapshot){
    for(const perk of combatPerks)put(`perks.${perk.id}`,Object.hasOwn(p.perks,perk.id)?p.perks[perk.id]:0,v=>int(v,0,perk.ranks),v=>{if(perk.id==='meals')state.meals=v;else state.manual.perks[perk.id]=v;});
   }
  }
- return {state:normalize(state),applied:[...applied],warnings:[...new Set(warnings)],masterySource,masteryFallback};
+ const normalized=normalize(state);
+ for(const slot of slots)if(state.gear[slot].id&&!normalized.gear[slot].id)warnings.push(`equipment: equipment.${slot}`);
+ return {state:normalized,applied:[...applied],warnings:[...new Set(warnings)],masterySource,masteryFallback};
 }

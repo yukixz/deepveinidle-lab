@@ -5,7 +5,7 @@ import {gatheringJobs} from './gathering-model.js';
 
 export const masteryResultStorageKey='dvi-mastery-results-v1';
 // Bump when simulation, search, valuation, or upstream rules change incompatibly.
-export const masteryResultEngine='mastery-1/game-1.0.1231';
+export const masteryResultEngine='mastery-2/game-1.0.1231';
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
 const number=v=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')?Number(v):NaN;
@@ -32,7 +32,7 @@ export function optimizerTaskKey(raw){
  const scenario={...pick(source,['levels','gear','brews','house']),
   perks:work?source.perks:{...settings.perks,meals:source.meals},
   buffs:pick(settings,['guildXp','weeklyXp','worldRarity','blessing','hotSetting']),
-  supplies:{homeBank:source.homeBank,ironman:settings.ironman,...(gathering?{discardGathered:source.discardGathered}:{coins:settings.coins,bankSlotsBought:settings.bankSlotsBought,unlimitedBank:settings.unlimitedBank})},
+  supplies:{ironman:settings.ironman,...(gathering?{discardGathered:source.discardGathered}:{coins:settings.coins,bankSlotsBought:settings.bankSlotsBought,unlimitedBank:settings.unlimitedBank})},
   ...(!work?{style:source.style,food:{...pick(source,['food','eatAt','fed','rooted']),...pick(settings,['foodRule','foodMaxTier','foodPerTrip'])}}:{})};
  return JSON.stringify(stable({...pick(context,['objective','allocationMode','totalPoints','current']),...(work?{workMode:optimizerWorkMode(policy,context.workMode)}:{}),...(policy.crafting?{recipeId:context.recipeId,tier:context.tier}:gathering?{jobId:context.jobId}:{monsterId:context.monsterId}),scenario}));
 }

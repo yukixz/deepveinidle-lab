@@ -56,9 +56,14 @@ test('burns award no XP; safe cooking levels remove burns; per-craft rounding pr
  s.levels.cooking=26;assert.equal(simulateCrafting(s,j,4,100).burnt,0);
  s.guildXp=10;const smith=simulateCrafting(s,first('smithing'),0,10);assert.equal(smith.xp,70);
 });
-test('manual depot, partial time limit and invalid simulation inputs preserve trustworthy results',()=>{
- const s=craftingDefaults();s.hotSetting='off';s.homeBank=game.world.banks.at(-1).id;s.levels.smithing=30;
- const scenario=createCraftingScenario(s,first('smithing'),0,20);assert.equal(scenario.bank.id,s.homeBank);assert.equal(scenario.player.homeBank,s.homeBank);
+test('automatic depot ignores legacy settings and preserves time limits and input checks',()=>{
+ const s=craftingDefaults();s.hotSetting='off';s.levels.smithing=30;
+ const job=first('smithing'),legacy={...s,homeBank:game.world.banks.at(-1).id};
+ const scenario=createCraftingScenario(s,job,0,20);
+ const fromLegacy=createCraftingScenario(legacy,job,0,20);
+ assert.equal(fromLegacy.site.id,scenario.site.id);
+ assert.equal(fromLegacy.bank.id,game.homeBank(scenario.context,scenario.site).id);
+ assert.equal(fromLegacy.player.homeBank,scenario.bank.id);
  const r=simulateCrafting(s,first('smithing'),0,100,{maxTicks:200});assert.equal(r.complete,false);assert.equal(r.error,'timeLimit');assert.equal(r.elapsedTicks,200);assert.ok(r.completed<100);
  assert.throws(()=>simulateCrafting(s,first('smithing'),0,0),/invalidQuantity/);assert.throws(()=>simulateCrafting(s,first('smithing'),0,1,{maxTicks:MAX_CRAFT_TICKS+1}),/invalidDuration/);
  s.levels.smithing=1;assert.throws(()=>simulateCrafting(s,craftingJobs.find(j=>j.skill==='smithing'&&j.levelReq>1),0,10),/levelTooLow/);
@@ -70,8 +75,9 @@ test('current-time hot windows are mapped to the crafting skill and change no ma
 });
 test('character import uses shared protocol and retains failures and independent settings',()=>{
  const s=craftingDefaults();const p=craftingPlayer(s).player;p.skills.cooking=game.levelXp(40);p.equipment.pan=game.withRarity(360,2);p.house.range=8;p.houseFurniture.range={cell:0,slot:0};p.brews.elixir=p.lastTick+100;p.brewTier.elixir=2;
+ p.homeBank=2;
  const snapshot={version:2,capturedAt:Date.now(),player:p,worldTick:p.lastTick,worldBuffs:[]},result=importCrafting(s,snapshot);
- assert.equal(result.state.levels.cooking,40);assert.equal(result.state.gear.pan.id,360);assert.equal(result.state.gear.pan.tier,2);assert.equal(result.state.house.range,8);assert.equal(result.state.brews.elixir,2);assert.equal(result.state.hotSetting,'current');assert.equal(result.state.homeBank,0);
+ assert.equal(result.state.levels.cooking,40);assert.equal(result.state.gear.pan.id,360);assert.equal(result.state.gear.pan.tier,2);assert.equal(result.state.house.range,8);assert.equal(result.state.brews.elixir,2);assert.equal(result.state.hotSetting,'current');assert.ok(!Object.hasOwn(result.state,'homeBank'));
  delete p.skills.smithing;const partial=importCrafting(result.state,snapshot);assert.ok(partial.warnings.includes('skills.smithing'));assert.equal(partial.state.levels.smithing,result.state.levels.smithing);
  assert.throws(()=>importCrafting(s,{...snapshot,version:1}),/invalidSnapshot/);
 });

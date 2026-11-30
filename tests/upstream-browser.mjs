@@ -29,7 +29,8 @@ async function serve(script){
 try{
  const base=option('--url')??await serve('scripts/serve.mjs');result.target=base;
  browser=await chromium.launch({headless:true,executablePath:await browserPath()});
- for(const language of ['zh','en'])for(const width of [1280,390]){
+ const viewports=args.includes('--combat-1225')?[1366,1280,390]:[1280,390];
+ for(const language of ['zh','en'])for(const width of viewports){
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();page.setDefaultTimeout(20000);
   page.on('pageerror',error=>result.errors.push(error.message));
   const state=preset('ranged');state.manual.simulationHours=1;state.manual.enemySelection='monster-11';state.manual.hotSetting='off';
@@ -52,6 +53,17 @@ try{
    await field('body.id').selectOption('924');
    assert.equal(await field('body.relics').getAttribute('min'),'1');
    assert.equal(await field('body.relics').getAttribute('max'),'5000');
+   assert.equal(await field('body.relics').evaluate(input=>{
+    const rect=element=>element.getBoundingClientRect();
+    const row=input.closest('.gear-row');
+    const label=rect(input.labels[0].querySelector('span')),progress=rect(input);
+    const item=rect(row.querySelector('.gear-name select')),rarity=rect(row.querySelector('.gear-mods select'));
+    const stats=rect(row.querySelector('small.gear-stats'));
+    const aligned=(first,second)=>Math.abs(first.left-second.left)<.1&&Math.abs(first.width-second.width)<.1;
+    return aligned(label,item)&&aligned(progress,rarity)
+     &&Math.min(label.top,progress.top)>=Math.max(item.bottom,rarity.bottom)
+     &&stats.top>=Math.max(label.bottom,progress.bottom);
+   }),true,`Relic progress follows gear columns above stats in ${language} at ${width}px`);
    for(const value of ['0','']){
     await field('body.relics').fill(value);
     await field('body.relics').press('Tab');
@@ -68,9 +80,11 @@ try{
    assert.equal(await field('earring.id').inputValue(),'980');
    assert.equal(await field('body.relics').inputValue(),'2200');
    await page.locator('#equipment-settings').evaluate(el=>el.open=true);
-   await page.locator('[data-path="manual.allGear"]').check();
+   assert.equal(await page.locator('[data-path="manual.allGear"]').count(),0);
+   assert.equal(await field('body.id').locator('option[value="129"]').count(),0);
+   await page.locator('[data-preset="melee"]').click();
+   assert.equal(await field('body.id').inputValue(),'0');
    await field('body.id').selectOption('129');
-   await page.locator('#issues').getByText(language==='zh'?/流派不匹配/:/Wrong combat style/).waitFor();
    assert.equal(await field('body.relics').count(),0);
    assert.equal(await field('body.plus').getAttribute('max'),'20');
    await page.waitForFunction(()=>document.querySelector('#rows tr[data-enemy]')&&!document.querySelector('#rows td.hourly-muted'));

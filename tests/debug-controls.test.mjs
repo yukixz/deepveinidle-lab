@@ -9,7 +9,7 @@ test('debug configuration download preserves captured fields and reports errors'
  const elements=new Map();
  const host={innerHTML:'',querySelector:id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id);}};
  let blob,download,clicked=false;
- class Document extends EventTarget{getElementById(){return host;}body={append(){}};createElement(){return {click(){clicked=true;download=this.download;},remove(){}};}}
+ class Document extends EventTarget{getElementById(){return host;}querySelectorAll(){return [];}body={append(){}};createElement(){return {click(){clicked=true;download=this.download;},remove(){}};}}
  globalThis.document=new Document();globalThis.CustomEvent=class extends Event{constructor(type,args){super(type);this.detail=args.detail;}};
  URL.createObjectURL=value=>{blob=value;return 'blob:test';};URL.revokeObjectURL=()=>{};
  const player=createScenario(preset('ranged')).player,capturedAt=Date.now();

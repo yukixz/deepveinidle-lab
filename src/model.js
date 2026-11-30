@@ -19,7 +19,7 @@ export const gearDetails=(slot,id)=>slot==='mount'?game.tool(id):game.gear(id);
 export const gearRelicLimit=id=>game.unfinishedGear(id)?.relics??0;
 export const equippedItemId=({id,tier,plus,relics=0})=>game.encodeRelics(game.encode(game.withRarity(id,tier),plus),relics);
 export const gearEnhancementLimit=id=>game.canEnhance(id)?game.itemEnhancementLimit(id):0;
-export function defaults(){return {guild:null,manual:manualDefaults(),levels:{melee:1,ranged:1,magic:1,defence:1,hitpoints:10},gear:Object.fromEntries(slots.map(s=>[s,{id:0,tier:0,plus:0}])),food:{id:64,tier:0},eatAt:50,homeBank:0,fed:false,rooted:false,brews:Object.fromEntries(playerPotions.map(p=>[p.kind,-1])),masteries:Object.fromEntries(game.masteries.map(x=>[x.id,0])),house:Object.fromEntries(game.rooms.map(x=>[x.id,0])),meals:0};}
+export function defaults(){return {guild:null,manual:manualDefaults(),levels:{melee:1,ranged:1,magic:1,defence:1,hitpoints:10},gear:Object.fromEntries(slots.map(s=>[s,{id:0,tier:0,plus:0}])),food:{id:64,tier:0},eatAt:50,fed:false,rooted:false,brews:Object.fromEntries(playerPotions.map(p=>[p.kind,-1])),masteries:Object.fromEntries(game.masteries.map(x=>[x.id,0])),house:Object.fromEntries(game.rooms.filter(room=>room.bonus.kind!=='bankSlots').map(room=>[room.id,0])),meals:0};}
 const integer=(v,min,max,fallback=min)=>Number.isFinite(Number(v))?Math.min(max,Math.max(min,Math.floor(Number(v)))):fallback;
 export function normalize(raw){
  const s=defaults(); if(!raw||typeof raw!=='object')return s;
@@ -42,10 +42,13 @@ export function normalize(raw){
  restoreSkillMasteries(s,raw.masteriesBySkill,combatStyles,game.masteryRankLimit);
  for(const k of Object.keys(s.house))s.house[k]=integer(raw.house?.[k]??0,0,game.houseLevelLimit);
  const weapon=game.gear(s.gear.weapon.id);
- s.style=weapon?(weapon.magic?'magic':weapon.ranged?'ranged':'melee'):combatStyles.includes(raw.style)?raw.style:'melee';
+ s.style=weapon?.magic?'magic':weapon?.ranged?'ranged':'melee';
+ for(const slot of slots){
+  const gear=s.gear[slot].id&&gearDetails(slot,s.gear[slot].id);
+  if(gear&&!matchesStyle(gear,s.style))s.gear[slot]={id:0,tier:0,plus:0};
+ }
 
  s.eatAt=[25,50,75].includes(Number(raw.eatAt))?Number(raw.eatAt):50;
- s.homeBank=game.world.banks.some(b=>b.id===Number(raw.homeBank))?Number(raw.homeBank):0;
  s.meals=integer(raw.meals??0,0,10);s.fed=raw.fed===true;s.rooted=raw.rooted===true;return s;
 }
 export function makePlayer(raw){
@@ -75,8 +78,9 @@ export function preset(style){const s=defaults();for(const k of skills)s.levels[
  slots.filter(slot=>slot!=='mount').forEach(slot=>{const candidates=baseGear.filter(g=>g.slot===slot&&!g.offhand&&g.slot!=='earring'&&!game.skillOutfits.some(o=>o.id===g.itemId)&&g.levelReq<=85&&(slot==='weapon'?(style==='magic'?g.magic:style==='ranged'?g.ranged&&!g.magic:!g.magic&&!g.ranged&&!g.twoHanded):!g.style||g.style===style)).sort((a,b)=>b.levelReq-a.levelReq);if(candidates[0])s.gear[slot]={id:candidates[0].itemId,tier:2,plus:5};});s.style=style;return s;}
 export function chooseLanguage(saved,languages){return ['zh','en'].includes(saved)?saved:languages.some(x=>/^zh(?:-|$)/i.test(x))?'zh':'en';}
 
-export function gearForStyle(slot,style){return baseGear.filter(g=>g.slot===slot&&(slot==='weapon'?(g.magic?'magic':g.ranged?'ranged':'melee')===style:!g.style||g.style===style));}
-export function selectStyle(raw,style){const s=normalize(raw);switchSkillMasteries(s,s.style,style);s.style=style;for(const slot of slots){const choices=s.manual.allGear&&slot!=='weapon'?baseGear.filter(g=>g.slot===slot):gearForStyle(slot,style);if(s.gear[slot].id&&!choices.some(g=>g.itemId===s.gear[slot].id))s.gear[slot]={id:0,tier:0,plus:0};if(slot==='weapon'&&!s.gear[slot].id&&style!=='melee')s.gear[slot]={id:choices[0].itemId,tier:0,plus:0};}return s;}
+function matchesStyle(gear,style){return gear.slot==='weapon'?(gear.magic?'magic':gear.ranged?'ranged':'melee')===style:!gear.style||gear.style===style;}
+export function gearForStyle(slot,style){return baseGear.filter(gear=>gear.slot===slot&&matchesStyle(gear,style));}
+export function selectStyle(raw,style){const s=normalize(raw);switchSkillMasteries(s,s.style,style);s.style=style;for(const slot of slots){const choices=gearForStyle(slot,style);if(s.gear[slot].id&&!choices.some(g=>g.itemId===s.gear[slot].id))s.gear[slot]={id:0,tier:0,plus:0};if(slot==='weapon'&&!s.gear[slot].id&&style!=='melee')s.gear[slot]={id:choices[0].itemId,tier:0,plus:0};}return s;}
 export function sortEnemies(rows,key,direction=key==='level'?'asc':'desc',value=row=>row[key]){
  const sign=direction==='asc'?1:-1;
  return [...rows].sort((a,b)=>{

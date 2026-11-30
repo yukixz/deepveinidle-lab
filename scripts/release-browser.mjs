@@ -72,13 +72,39 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     const layout=await page.evaluate(id=>{
      const root=document.documentElement,section=document.getElementById(id+'-section');
      const left=section.querySelector('[data-scroll-column$="-config"]'),right=section.querySelector('[data-scroll-column$="-information"]');
-     return {width:root.scrollWidth,viewport:innerWidth,split:document.getElementById('app').classList.contains('split-scroll'),bodyHeight:root.scrollHeight,height:innerHeight,leftOverflow:left?getComputedStyle(left).overflowY:null,rightOverflow:right?getComputedStyle(right).overflowY:null,rightBelow:left&&right?right.getBoundingClientRect().top>=left.getBoundingClientRect().bottom-1:null,footerInRight:right?right.contains(document.querySelector('.project-footer')):false};
+     const build=section.querySelector('.character-build');
+     let characterLayout=null;
+     if(build){
+      const rect=selector=>section.querySelector(selector).getBoundingClientRect();
+      const panel=build.getBoundingClientRect();
+      const simulation=rect('.simulation-config'),results=rect('.results');
+      const leftBounds=left.getBoundingClientRect();
+      characterLayout={
+       ordered:rect('.stats').bottom<=panel.top&&panel.bottom<=rect('.enemies').top,
+       fillsResults:Math.abs(panel.left-results.left)<1&&Math.abs(panel.width-build.parentElement.clientWidth)<1,
+       sidebar:leftBounds.right<=results.left&&Math.abs(leftBounds.top-results.top)<1,
+       stacked:results.top>=leftBounds.bottom&&Math.abs(leftBounds.right-panel.right)<1&&Math.abs(results.left-panel.left)<1,
+       connectionAbove:rect('.script-connection').bottom<=simulation.top&&left.querySelectorAll('[data-script-connection]').length===1,
+       fixedPanels:[build,...left.children].every(element=>!element.matches('details')&&!element.querySelector(':scope > summary')),
+       importOrder:rect('.character-build .character-update-options').right<rect('.character-import-action').left,
+       resetOnRight:Math.abs(rect('.character-build-reset').right-rect('.character-build-heading').right)<1,
+       equipment:build.querySelectorAll('.character-equipment .gear-row').length,
+       pairs:[...build.querySelectorAll('.character-skill')].every(pair=>pair.querySelector('button').getBoundingClientRect().right<pair.querySelector('input').getBoundingClientRect().left)
+      };
+     }
+     return {width:root.scrollWidth,viewport:innerWidth,split:document.getElementById('app').classList.contains('split-scroll'),bodyHeight:root.scrollHeight,height:innerHeight,leftOverflow:left?getComputedStyle(left).overflowY:null,rightOverflow:right?getComputedStyle(right).overflowY:null,rightBelow:left&&right?right.getBoundingClientRect().top>=left.getBoundingClientRect().bottom-1:null,footerInRight:right?right.contains(document.querySelector('.project-footer')):false,characterLayout};
     },id);
     assert.ok(layout.width<=width,`${id} ${language} ${width}: horizontal overflow`);
     const configured=['combat','gather','craft','boss-feed','enhance','mastery'].includes(id);
     if(configured&&width>740){assert.equal(layout.split,true);assert.equal(layout.leftOverflow,'auto');assert.equal(layout.rightOverflow,'auto');assert.equal(layout.footerInRight,true);assert.ok(layout.bodyHeight<=layout.height+1,'Desktop body should not scroll');}
     else if(configured){assert.notEqual(layout.leftOverflow,'auto');assert.notEqual(layout.rightOverflow,'auto');assert.equal(layout.rightBelow,true,'Mobile columns overlap');}
-    else assert.equal(layout.split,false,'Forecast/debug should use normal scrolling');
+    else assert.equal(layout.split,false,`${id} should use normal scrolling`);
+    if(['combat','gather','craft'].includes(id)){
+     const build=layout.characterLayout;
+     assert.ok(build.ordered&&build.fillsResults&&build.connectionAbove&&build.fixedPanels&&build.importOrder&&build.resetOnRight&&build.pairs,`${id}: character configuration alignment`);
+     assert.ok(width>740?build.sidebar:build.stacked,`${id}: simulation configuration placement`);
+     assert.equal(build.equipment,{combat:9,gather:11,craft:10}[id]);
+    }
     if(configured&&width>740){
      const left=page.locator(`[data-scroll-column="${id}-config"]`),right=page.locator(`[data-scroll-column="${id}-information"]`);
      await left.locator('details').evaluateAll(es=>es.forEach(e=>e.open=true));await settle();

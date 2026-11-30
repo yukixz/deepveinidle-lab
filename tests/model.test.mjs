@@ -28,15 +28,16 @@ test('two-handed excludes off-hand even when the weapon is underlevel',()=>{
  assert.equal(r.player.equipment.weapon,394);assert.equal(r.player.equipment.shield,null);
  assert.equal(createScenario(s).player.equipment.shield,null);
 });
-test('wrong-style armour and off-hand are excluded but retained in the saved build',()=>{
+test('wrong-style armour and off-hand are removed from a legacy build',()=>{
  const state=defaults();state.gear.weapon={id:140,tier:0,plus:0};
  const bare=calculate(state);
- state.gear.helmet={id:120,tier:0,plus:0};state.gear.shield={id:115,tier:0,plus:0};
+ state.gear.helmet={id:120,tier:0,plus:0};state.gear.shield={id:115,tier:0,plus:0};state.manual.allGear=true;
  const mixed=calculate(state);
  assert.deepEqual(mixed.stats,bare.stats);
- assert.deepEqual(mixed.issues,[{kind:'style',slot:'shield'},{kind:'style',slot:'helmet'}]);
- assert.equal(mixed.state.gear.helmet.id,120);
- assert.equal(mixed.state.gear.shield.id,115);
+ assert.deepEqual(mixed.issues,bare.issues);
+ assert.equal(mixed.state.gear.helmet.id,0);
+ assert.equal(mixed.state.gear.shield.id,0);
+ assert.equal(Object.hasOwn(mixed.state.manual,'allGear'),false);
 });
 test('rare crops have both food buffs, healing includes additive bonuses',()=>{const s=defaults();s.food={id:170,tier:1};s.brews.nourish=0;s.meals=10;const r=calculate(s);assert.equal(r.food.healing,6);assert.equal(r.food.fedSeconds,120);assert.equal(r.food.rootSeconds,120);});
 test('all normal targets share max hit; incoming protection reduces max',()=>{const s=preset('ranged');s.rooted=true;const r=calculate(s);assert.ok(r.rows.every(x=>x.max===r.stats.hit));assert.equal(r.rows.find(x=>x.name==='Ice wight').enemyMax,27);});
@@ -66,7 +67,17 @@ test('combat random samples include the upstream integer mixing step',()=>{
 test('style change keeps shared stats and removes incompatible gear',async()=>{const {selectStyle,gearForStyle}=await import('../src/model.js');const s=selectStyle(preset('ranged'),'magic');assert.equal(s.style,'magic');assert.equal(s.levels.ranged,85);assert.ok(game.gear(s.gear.weapon.id).magic);for(const slot of slots)assert.ok(!s.gear[slot].id||gearForStyle(slot,'magic').some(g=>g.itemId===s.gear[slot].id));});
 test('all ordinary battle potions survive normalization',()=>{const s=defaults();for(const p of game.potions)if(p.kind!=='bosskeeper')s.brews[p.kind]=4;assert.deepEqual(normalize(s).brews,s.brews);assert.ok(!Object.hasOwn(s.brews,'bosskeeper'));});
 
-test('complete home and mastery configuration round trips',()=>{const s=defaults();assert.deepEqual(Object.keys(s.house),game.rooms.map(x=>x.id));assert.deepEqual(Object.keys(s.masteries),game.masteries.map(x=>x.id));for(const r of game.rooms)s.house[r.id]=50;for(const m of game.masteries)s.masteries[m.id]=123;const restored=normalize(JSON.parse(JSON.stringify(s)));assert.deepEqual(restored.house,s.house);assert.deepEqual(restored.masteries,s.masteries);});
+test('supported home and mastery configuration round trips',()=>{
+ const state=defaults();
+ const roomIds=game.rooms.filter(room=>room.id!=='storeroom').map(room=>room.id);
+ assert.deepEqual(Object.keys(state.house),roomIds);
+ assert.deepEqual(Object.keys(state.masteries),game.masteries.map(mastery=>mastery.id));
+ for(const id of roomIds)state.house[id]=50;
+ for(const mastery of game.masteries)state.masteries[mastery.id]=123;
+ const restored=normalize(JSON.parse(JSON.stringify(state)));
+ assert.deepEqual(restored.house,state.house);
+ assert.deepEqual(restored.masteries,state.masteries);
+});
 test('home damage follows the level 50 station cap',()=>{const s=preset('ranged'),base=calculate(s).stats.hit;s.house.target=100;assert.equal(calculate(s).stats.hit,Math.ceil(base*1.25));s.house.target=150;assert.equal(calculate(s).stats.hit,Math.ceil(base*1.25));});
 test('non-combat options do not invent combat effects',()=>{const s=preset('magic'),base=calculate(s).stats;for(const r of game.rooms)if(r.bonus.kind!=='dmg')s.house[r.id]=100;for(const m of game.masteries)if(!['hp','accuracy','maxhit'].includes(m.id))s.masteries[m.id]=100;assert.deepEqual(calculate(s).stats,base);});
 test('all potion home and mastery labels have Chinese translations',async()=>{const {translatedName}=await import('../src/i18n.js');for(const label of [...game.potions.map(p=>game.item(p.itemId).name),...game.rooms.map(r=>r.name),...game.masteries.flatMap(m=>[m.name,m.blurb])]){assert.notEqual(translatedName(label,'zh'),label);assert.equal(translatedName(label,'en'),label);}});
