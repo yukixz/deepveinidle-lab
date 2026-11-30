@@ -70,7 +70,7 @@ try{
    const roleOnRight=['combat','gather','craft'].includes(route);
    assert.equal(await config.evaluate((el,roleOnRight)=>{
     const simulation=el.closest('.simulation-config');
-    return roleOnRight?Boolean(el.closest('.config-column').nextElementSibling.querySelector('.character-build'))
+    return roleOnRight?Boolean(simulation.previousElementSibling.matches('.script-connection')&&el.closest('.config-column').nextElementSibling.querySelector('.character-build'))
      :simulation.previousElementSibling.classList.contains('config');
    },roleOnRight),true);
    assert.equal(await page.locator('header [data-open-global-prices], #item-prices-open').count(),0);

@@ -374,20 +374,16 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 :is(#combat-section,#gather-content,#craft-content)>.results{min-width:0}
 :is(#combat-section,#gather-section,#craft-section){padding-block-start:16px}
 .character-build{container:character-build / inline-size;margin-bottom:18px;padding:12px 16px}
-.character-build>.configuration-disclosure[open]>summary{margin:0 0 6px;min-height:32px;align-items:center;padding-inline-end:340px}
+.character-build>.configuration-disclosure[open]>summary{margin:0 0 6px;min-height:32px;align-items:center;padding-inline-end:300px}
 .character-build-actions,.character-import-tools{display:flex;align-items:center;gap:8px 12px}
 .character-build-actions{position:absolute;inset-block-start:0;inset-inline-end:0}
 .character-build .character-import-action{font-size:12px;min-height:32px;padding-block:4px}
 .character-build .character-import-action:disabled{opacity:.65}
+.character-build .character-update-options .check{margin:0;font-size:12px;white-space:nowrap}
 .character-build>.configuration-disclosure>.import-status{margin:0 0 6px}
-.character-build .character-import{position:relative;margin:0;padding:0;border:0;background:transparent}
-.character-build .character-import>summary{color:#a1b2b5;font-weight:500}
-.character-build .import-body{
- position:absolute;z-index:4;inset-inline-end:0;inset-block-start:calc(100% + 6px);
- width:min(270px,calc(100vw - 52px));padding:12px;gap:8px;border:1px solid var(--line);
- border-radius:8px;background:#17252b;box-shadow:0 8px 18px #0007
-}
-.character-build .import-actions>.secondary{min-height:32px}
+.character-build>.configuration-disclosure>.import-status:empty{display:none}
+.script-connection h2{margin:0 0 12px}
+.script-connection .import-status{margin:8px 0 0;overflow-wrap:anywhere}
 .character-build-fields,.character-loadout{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
 .character-build-fields .config-detail{min-width:0;margin:0;padding:6px 0 0}
 .character-build-fields .config-detail summary{margin:0 0 6px}

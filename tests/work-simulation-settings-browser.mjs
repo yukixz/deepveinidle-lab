@@ -62,17 +62,13 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await settings.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${kind}-${language}-${width}.png`)});
   await hot.selectOption('game');await ready(1);assert.match(await page.locator(`#${kind}-hot-schedule`).innerText(),language==='zh'?/内置预测/:/in-game predictor/);
   await hot.selectOption('off');await ready(1);assert.equal(await page.locator(`#${kind}-hot-schedule`).innerText(),'');
-  await page.locator(`#${kind}-import-settings`).evaluate(el=>el.open=true);await page.locator(`#${kind}-import`).click();await ready(1);assert.equal(await hours.inputValue(),'1');
+  await page.locator(`#${kind}-import`).click();await ready(1);assert.equal(await hours.inputValue(),'1');
   const automatic=page.locator(`[data-character-page="${kind}"][data-character-update="config"]`);
-  const importSettings=page.locator(`#${kind}-import-settings>summary`);
-  if(!await automatic.isVisible())await importSettings.click();
   await automatic.check();
   await page.evaluate(()=>{window.snapshot={...window.snapshot,capturedAt:Date.now(),worldBuffs:[{fromTick:0,toTick:200,xpMult:1.15}]};window.dispatchEvent(new Event('focus'));});
   await page.waitForFunction(kind=>Number(document.querySelector(`[data-${kind}-field="weeklyXp"]`).value)>14,kind);await ready(1);assert.equal(await hours.inputValue(),'1');
   await page.reload();await ready(1);assert.equal(await hours.inputValue(),'1');
-  if(!await automatic.isVisible())await importSettings.click();
   await automatic.uncheck();
-  await importSettings.click();
   await hot.selectOption('off');
   const priceOptions=page.locator(`[data-page-prices="${kind}"] select`);
   await priceOptions.first().selectOption('none');

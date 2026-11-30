@@ -7,7 +7,7 @@ test('mastery controls import and apply plans atomically, preserving valid setti
  const elements=new Map(),storage=new Map([['dvi-simulator-v1','combat sentinel']]);let failStorage=false;
  const initial=masteryDefaults();initial.mode='unlimited';initial.budget=500;initial.target.xp=8;storage.set(masteryStorageKey,JSON.stringify(initial));
  class Element{setAttribute(){}removeAttribute(){}scrollIntoView(){}innerHTML='';textContent='';open=false;disabled=false;value='';hidden=false;dataset={};children=new Map();querySelector(selector){if(!this.children.has(selector))this.children.set(selector,new Element());return this.children.get(selector);}querySelectorAll(selector){return selector==='details[id]'?[this.querySelector('#mastery-import-settings')]:[];}}
- class Document extends EventTarget{getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id);}}
+ class Document extends EventTarget{getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id);}querySelectorAll(){return [];}}
  const document=new Document();globalThis.document=document;globalThis.CustomEvent=class extends Event{constructor(type,args){super(type);this.detail=args.detail;}};
  globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>{if(failStorage)throw Error('quota');storage.set(key,value);}};
  let snapshot={version:2,capturedAt:Date.now(),player:{masteries:{xp:7,enhance:3,offline:2},collections:{64:1},forgeLog:{29:1073741823},bank:{64:99}}};let reads=0;

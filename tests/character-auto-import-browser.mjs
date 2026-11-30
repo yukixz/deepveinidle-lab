@@ -45,11 +45,15 @@ try{
  const combatButtonSizes=new Map();
  const extraSections='#perk-settings,#other-settings,#gather-perks,#gather-other,#craft-perks,#craft-other';
  const perkLimits=Object.fromEntries(game.perks.map(({id,ranks})=>[id,ranks]));
- for(const width of [1600,1535,1534,1366,800,741,740,650,390])for(const language of ['zh','en'])for(const p of ['combat','gather','craft']){
+ for(const width of [1600,1535,1534,1366,800,741,740,650,390,350,320])for(const language of ['zh','en'])for(const p of ['combat','gather','craft']){
   await page.setViewportSize({width,height:768});
   await page.goto(`http://127.0.0.1:${port}/${p}`);
   await page.selectOption('#language',language);
-  await status(p).waitFor();
+  const connection=page.locator(`#${p}-script-connection`);
+  await connection.locator('[data-script-connection]').waitFor();
+  assert.equal(await connection.locator('a[href="/src/character-import.user.js"]').count(),1);
+  assert.match(await connection.locator('[data-script-connection]').textContent(),language==='zh'?/脚本已连接/:/Script connected/);
+  assert.equal(await status(p).textContent(),'');
   const panel=page.locator(`#${p}-character-panel`);
   const layout=await panel.evaluate((element,{extraSections,perkLimits})=>{
    const rect=el=>el.getBoundingClientRect();
@@ -61,7 +65,7 @@ try{
    };
    const pairs=[...element.querySelectorAll('.character-skill')];
    const buttons=pairs.map(pair=>pair.querySelector('button'));
-   const action=rect(element.querySelector('.character-import-action')),settings=rect(element.querySelector('.character-import>summary'));
+   const action=rect(element.querySelector('.character-import-action')),automatic=rect(element.querySelector('.character-update-options'));
    const home=element.querySelector('[id$="-home"],#home-settings');
    const bonuses=[...element.querySelectorAll('.character-bonus-field')];
    const inlineField=field=>{
@@ -76,7 +80,7 @@ try{
    const equipment=rect(gear.parentElement),groups=rect(groupGrid);
    const build=element.closest('.character-build'),panel=rect(build);
    const results=rect(build.parentElement),left=build.parentElement.previousElementSibling;
-   const sidebar=rect(left);
+   const sidebar=rect(left),simulation=rect(left.querySelector('.simulation-config'));
    const stats=rect(build.parentElement.querySelector('.stats')),table=rect(build.parentElement.querySelector('.enemies'));
    const available=rect(element.querySelector('.character-loadout')).width;
    const labelStyle=label=>{
@@ -117,8 +121,9 @@ try{
      rowCount:new Set(pairs.map(pair=>rect(pair).top)).size,
      adjacent:pairs.slice(1).every((pair,index)=>rect(pair).top!==rect(pairs[index]).top||Math.abs(rect(pair).left-rect(pairs[index]).right-7)<1)
     }:null,
-    importOrder:action.right<settings.left&&action.top<settings.bottom&&settings.top<action.bottom,
-    importFolded:!element.querySelector('.character-import').open,
+    importOrder:automatic.right<action.left&&action.top<automatic.bottom&&automatic.top<action.bottom,
+    importToolsMoved:!element.querySelector('.character-import,[data-script-connection],a[href="/src/character-import.user.js"]')
+     &&rect(left.querySelector('.script-connection')).bottom<=simulation.top,
     extraOpen:[...element.querySelectorAll(extraSections)].filter(details=>details.open&&details.parentElement.matches('.character-groups')).length,
     depotSelectors:element.querySelectorAll('[data-path="homeBank"],[data-gather-field="homeBank"],[data-craft-field="homeBank"]').length,
     home:home.open,
@@ -185,7 +190,7 @@ try{
    };
   },{extraSections,perkLimits});
   const {buttonSizes,loadout,combatLevels,groupColumns,potionColumns,potionWidth,simulationLayout,...rest}=layout;
-  assert.deepEqual(rest,{pairs:{combat:5,gather:4,craft:5}[p],aligned:true,buttonLabelsFit:true,importOrder:true,importFolded:true,extraOpen:2,depotSelectors:0,home:true,homeNotes:p==='combat'?6:5,matchingFieldLabels:true,inlineFields:true,equalColumns:true,foodRow:true,bonusRows:true,gearRows:true,allGear:0,overflow:false},`${p} ${language} ${width}`);
+  assert.deepEqual(rest,{pairs:{combat:5,gather:4,craft:5}[p],aligned:true,buttonLabelsFit:true,importOrder:true,importToolsMoved:true,extraOpen:2,depotSelectors:0,home:true,homeNotes:p==='combat'?6:5,matchingFieldLabels:true,inlineFields:true,equalColumns:true,foodRow:true,bonusRows:true,gearRows:true,allGear:0,overflow:false},`${p} ${language} ${width}`);
   const wide=loadout.available>=1064;
   assert.equal(groupColumns,wide?2:width<=650?1:Math.max(1,Math.floor((loadout.available+14)/294)));
   assert.equal(potionColumns,potionWidth<280?1:2);
@@ -407,7 +412,7 @@ try{
   const imported=await status('craft').innerText();
   assert.match(imported,lang==='zh'?/已导入/:/Imported/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await page.locator('#craft-import-settings').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,`craft-${lang}-${width}.png`)});
+  await flag('craft','config').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,`craft-${lang}-${width}.png`)});
  }
  await showSettings('craft');await flag('craft','config').uncheck();
  const craftXp=page.locator('[data-craft-field="masteries.xp"]');

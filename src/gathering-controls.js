@@ -14,10 +14,10 @@ import {simulationHotMarkup,rewardAmount} from './combat-hot.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
 import {worldBuffWarningText} from './world-buffs.js';
-import {registerCharacterUpdates,characterBuildPanel,probeCharacter,importStatusText} from './import-controls.js';
+import {registerCharacterUpdates,characterBuildPanel,scriptConnectionPanel,characterImportFeedbackText} from './import-controls.js';
 import {workEnhancementLimit,workEquipmentSlots,gatheringStorageKey,gatheringDefaults,normalizeGathering,gatheringSkills,gatheringSlots,slotItems,gatheringGear,gatheringPotions,gatheringRooms,gatheringMasteries,gatheringPerks,selectedGatheringJobs,gatheringStats,gatheringJobStats,importGathering} from './gathering-model.js';
 
-let state=gatheringDefaults(),language='zh',query='',sort='levelReq',direction='desc',saveOK=true,status=null,busy=false,probeStarted=false,active=false;
+let state=gatheringDefaults(),language='zh',query='',sort='levelReq',direction='desc',saveOK=true,status=null,busy=false,active=false;
 let worker=null,timer=null,signature='',current=null;
 export const getGatheringConfig=()=>structuredClone(state);
 const detailState=new Map();
@@ -78,7 +78,7 @@ const periodSuffix=()=>text('/天','/day');
 function headers(){const suffix=periodSuffix(),entries=[[text('任务','Task'),'levelReq'],[text('经验','XP')+suffix,'xp'],[text('收入','Income')+suffix,'totalIncome'],[text('利润','Profit')+suffix,'profit'],[text('额外耗时','Extra time'),'movingRatio'],[text('采集次数','Gathering')+suffix,'completed'],[text('金币','Coins')+suffix,'coins'],[text('主要产物','Main items')+suffix,'normalValue'],[text('额外掉落','Extra drops')+suffix,'rareValue'],[text('消耗品','Consumables')+suffix,'potionCost']];
  return entries.map(([label,key])=>`<th aria-sort="${sort===key?(direction==='asc'?'ascending':'descending'):'none'}"><button class="sort-header" data-gather-sort="${key}">${label} <span class="sort-arrow">${sort===key?(direction==='asc'?'↑':'↓'):'↕'}</span></button></th>`).join('');
 }
-function renderStatus(){const worldWarnings=(status?.warnings??[]).filter(w=>w==='worldBuffs.upgrade'||w==='weeklyXp.reset'),warnings=(status?.warnings??[]).filter(w=>!worldWarnings.includes(w));const el=document.getElementById('gather-import-status');if(el){el.textContent=importStatusText(language,status,busy)+(warnings.length?`\n${text('以下字段未导入，已保留原值：','These fields were not imported; previous values were kept: ')}${[...new Set(warnings.map(field=>({skills:text('技能','Skills'),equipment:text('工具与装备','Tools & equipment'),brews:text('药水','Potions'),brewBuckets:text('药水','Potions'),brewTier:text('药水','Potions'),house:text('家园','Home'),masteries:text('精通','Masteries'),perks:text('特权','Perks'),guildBonus:text('公会经验','Guild XP'),guild:text('公会','Guild'),blessing:text('祝福','Blessing'),weeklyXp:text('世界增益经验','World buff XP'),ironman:text('铁人模式','Ironman')}[field.split('.')[0]]??text('角色配置','Character build'))))].join(text('、',', '))}`:'')+worldWarnings.map(w=>'\n'+worldBuffWarningText(language,w)).join('');document.getElementById('gather-import').disabled=busy;}}
+function renderStatus(){const worldWarnings=(status?.warnings??[]).filter(w=>w==='worldBuffs.upgrade'||w==='weeklyXp.reset'),warnings=(status?.warnings??[]).filter(w=>!worldWarnings.includes(w));const el=document.getElementById('gather-import-status');if(el){el.textContent=characterImportFeedbackText(language,status,busy)+(warnings.length?`\n${text('以下字段未导入，已保留原值：','These fields were not imported; previous values were kept: ')}${[...new Set(warnings.map(field=>({skills:text('技能','Skills'),equipment:text('工具与装备','Tools & equipment'),brews:text('药水','Potions'),brewBuckets:text('药水','Potions'),brewTier:text('药水','Potions'),house:text('家园','Home'),masteries:text('精通','Masteries'),perks:text('特权','Perks'),guildBonus:text('公会经验','Guild XP'),guild:text('公会','Guild'),blessing:text('祝福','Blessing'),weeklyXp:text('世界增益经验','World buff XP'),ironman:text('铁人模式','Ironman')}[field.split('.')[0]]??text('角色配置','Character build'))))].join(text('、',', '))}`:'')+worldWarnings.map(w=>'\n'+worldBuffWarningText(language,w)).join('');document.getElementById('gather-import').disabled=busy;}}
 function valuedResult(result){try{const snapshot=getSnapshot(),price=pageValuation('gather',snapshot);return valueCombatRewards(result,snapshot,{rewards:id=>price(id,'products'),consumables:id=>price(id,'consumables')});}catch(error){return result?{...result,normalValue:null,rareValue:null,totalIncome:null,profit:null,potionCost:null,valuationError:error.message}:result;}}
 function renderResults({tableOnly=false}={}){const host=document.getElementById('gather-results');if(!host)return;rememberDetails('#gather-results');
  const jobs=selectedGatheringJobs(state).filter(j=>`${j.name} ${translatedName(j.name,'zh')}`.toLowerCase().includes(query.toLowerCase()));
@@ -173,7 +173,7 @@ function characterPanel(){
 export function renderGathering(nextLanguage,{isActive=active}={}){
  language=nextLanguage;active=isActive;const host=document.getElementById('gather-content');if(!host)return;rememberDetails();
  const simulation=select('jobSelection',text('任务','Task'),[['all',text('全部','All')],...selectedGatheringJobs({...state,jobSelection:'all'}).sort((a,b)=>b.levelReq-a.levelReq).map(j=>[j.id,name(j.name)])])+`<p class="micro">${text('按初始位置选择最近采集点，与游戏客户端规则一致。','Selects the nearest gathering site from the starting position, following the game client.')}</p>`+simulationHoursField(language,state.simulationHours,'data-gather-field','simulationHours')+select('hotSetting',text('热门加成','Hot bonuses'),[['game',text('沿用游戏设置','Use game settings')],['current',text('按照当前时间','Use current time')],['off',text('不计入','Exclude')]])+'<div id="gather-hot-schedule"></div>';
- host.innerHTML=`<div class="config-column">${simulationPanel('gather',language,`<div id="gather-simulation">${simulation}</div>`)}</div><div class="results"><div id="gather-overview"></div>${characterPanel()}<div id="gather-results"></div></div>`;
+ host.innerHTML=`<div class="config-column">${scriptConnectionPanel(language,'gather')}${simulationPanel('gather',language,`<div id="gather-simulation">${simulation}</div>`)}</div><div class="results"><div id="gather-overview"></div>${characterPanel()}<div id="gather-results"></div></div>`;
  bindSimulationPanel('gather',renderResults,()=>{
   const {jobSelection,simulationHours,hotSetting}=gatheringDefaults();
   Object.assign(state,{jobSelection,simulationHours,hotSetting});
@@ -224,7 +224,6 @@ export function renderGathering(nextLanguage,{isActive=active}={}){
   status=null;save();renderGathering(language,{isActive:active});
  };
  document.getElementById('gather-import').onclick=()=>gatheringUpdater.read();
- if(!probeStarted){probeStarted=true;probeCharacter().then(()=>{if(!status&&!busy){status={ready:true};renderStatus();}}).catch(error=>{if(!status&&!busy){status={error:error.message};renderStatus();}});}
  if(active)startSimulation();else renderResults();
  renderHot();
  renderStatus();restoreDetails();

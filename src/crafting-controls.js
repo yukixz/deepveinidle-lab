@@ -11,13 +11,13 @@ import {translatedName,translatedItemName} from './i18n.js';
 import {slotItems,gatheringGear,workEnhancementLimit} from './gathering-model.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {compactNumber,formatOneDecimal,formatUnitPrice} from './number-format.js';
-import {registerCharacterUpdates,characterBuildPanel,probeCharacter,importStatusText} from './import-controls.js';
+import {registerCharacterUpdates,characterBuildPanel,scriptConnectionPanel,characterImportFeedbackText} from './import-controls.js';
 import {worldBuffWarningText} from './world-buffs.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
 import {craftingDefaults,craftingTiers,normalizeCrafting,craftingSkills,craftingSlots,craftingToolSlots,craftingJobs,craftingPotions,craftingRooms,craftingMasteries,craftingPerks,recipeKey,craftingMaterials,priceItems,craftingJobStats,craftingStats,importCrafting} from './crafting-model.js';
 
-let state=craftingDefaults(),language='zh',query='',group='',sort='levelReq',direction='desc',notice='',importStatus=null,importBusy=false,saveOK=true,active=false,probeStarted=false;
+let state=craftingDefaults(),language='zh',query='',group='',sort='levelReq',direction='desc',notice='',importStatus=null,importBusy=false,saveOK=true,active=false;
 let worker=null,timer=null,renderTimer=null,generation=0,running=false,progress=null,workerError=null,clock=Date.now(),roundSeed=null;
 let storageBlocked=false;
 const selectedTiers=new Set([0]);
@@ -177,7 +177,7 @@ function workEquipmentNote(slot){
   :workOutfitNote(equipment,state.skill,language,slot);
 }
 function gearRow(slot){const v=state.gear[slot],label=name({pan:'Pan',hammer:'Hammer',knife:'Knife',mortar:'Mortar',needle:'Needle',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs'}[slot]),g=v.id?gatheringGear(slot,game.encode(game.withRarity(v.id,v.tier),v.plus)):null;return `<div class="gear-row"><label class="gear-name"><span>${esc(label)}</span><select title="${esc(v.id?name(game.item(v.id).name):text('无','None'))}" data-craft-field="gear.${slot}.id" aria-label="${esc(label)}">${options([[0,text("无",'None')],...slotItems(slot).map(i=>[i.itemId,name(game.item(i.itemId).name)])],v.id)}</select></label><div class="gear-mods"><select data-craft-field="gear.${slot}.tier" aria-label="${esc(label+' '+text('稀有度','Rarity'))}" ${!v.id||!game.itemSupportsRarity(v.id)?'disabled':''}>${options(rarities().map((r,i)=>[i,r]),v.tier)}</select>${compactRarity(v.tier,language)}<label class="enhance"><span>+</span><input type="number" data-craft-field="gear.${slot}.plus" min="0" max="${workEnhancementLimit(v.id)}" step="1" value="${v.plus}" aria-label="${esc(label+' '+text('强化','Enhance'))}" ${!v.id||!game.canEnhance(v.id)?'disabled':''}></label></div><small class="gear-stats">${g?(['shield','helmet','body','legs'].includes(slot)?workEquipmentNote(slot):text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' +'+format(g.bonus*100,2)+'%'):'—'}</small></div>`;}
-function renderImport(){const worldWarnings=(importStatus?.warnings??[]).filter(w=>w==='worldBuffs.upgrade'||w==='weeklyXp.reset'),warnings=(importStatus?.warnings??[]).filter(w=>!worldWarnings.includes(w));const el=document.getElementById('craft-import-status');if(!el)return;const categories={skills:text('技能','Skills'),equipment:text('工具与装备','Tools & equipment'),brews:text('药水','Potions'),brewBuckets:text('药水','Potions'),brewTier:text('药水','Potions'),house:text('家园','Home'),masteries:text('精通','Masteries'),perks:text('特权','Perks'),guildBonus:text('公会经验','Guild XP'),guild:text('公会','Guild'),weeklyXp:text('世界增益经验','World buff XP'),blessing:text('祝福','Blessing'),ironman:text('铁人模式','Ironman')};el.textContent=importStatusText(language,importStatus,importBusy)+(warnings.length?'\n'+text('部分配置未导入，已保留原值：','Some settings could not be imported; previous values kept: ')+[...new Set(warnings.map(w=>categories[w.split('.')[0]]??text('角色配置','Character build')))].join(text('、',', ')):'')+worldWarnings.map(w=>'\n'+worldBuffWarningText(language,w,{rarity:false})).join('');document.getElementById('craft-import').disabled=importBusy;}
+function renderImport(){const worldWarnings=(importStatus?.warnings??[]).filter(w=>w==='worldBuffs.upgrade'||w==='weeklyXp.reset'),warnings=(importStatus?.warnings??[]).filter(w=>!worldWarnings.includes(w));const el=document.getElementById('craft-import-status');if(!el)return;const categories={skills:text('技能','Skills'),equipment:text('工具与装备','Tools & equipment'),brews:text('药水','Potions'),brewBuckets:text('药水','Potions'),brewTier:text('药水','Potions'),house:text('家园','Home'),masteries:text('精通','Masteries'),perks:text('特权','Perks'),guildBonus:text('公会经验','Guild XP'),guild:text('公会','Guild'),weeklyXp:text('世界增益经验','World buff XP'),blessing:text('祝福','Blessing'),ironman:text('铁人模式','Ironman')};el.textContent=characterImportFeedbackText(language,importStatus,importBusy)+(warnings.length?'\n'+text('部分配置未导入，已保留原值：','Some settings could not be imported; previous values kept: ')+[...new Set(warnings.map(w=>categories[w.split('.')[0]]??text('角色配置','Character build')))].join(text('、',', ')):'')+worldWarnings.map(w=>'\n'+worldBuffWarningText(language,w,{rarity:false})).join('');document.getElementById('craft-import').disabled=importBusy;}
 function characterPanel(){
  const skills=`<div class="character-levels">
   <div class="presets gather-skills character-skills" role="group" aria-label="${text('技能与等级','Skills and levels')}">
@@ -219,7 +219,7 @@ export function renderCrafting(lang,{isActive=false}={}){
  language=lang;active=isActive;const host=document.getElementById('craft-content');if(!host)return;
  rememberDetails(host);
  const simulation=simulationHoursField(language,state.simulationHours,'data-craft-field','simulationHours')+select('hotSetting',text('热门加成','Hot bonuses'),[['game',text('沿用游戏设置','Use game settings')],['current',text('按照当前时间','Use current time')],['off',text('不计入','Exclude')]],state.hotSetting)+'<div id="craft-hot-schedule"></div>'+`<p class="micro">${text('按原始距离规则选择最近制造点；各配方从相同初始配置独立模拟。','Uses the nearest crafting site by upstream distance rules; each recipe starts independently.')}</p>`;
- host.innerHTML=`<div class="config-column">${simulationPanel('craft',language,`<div id="craft-settings">${simulation}</div>`)}</div><div class="results"><div id="craft-overview"></div>${characterPanel()}<div id="craft-results"></div></div>`;
+ host.innerHTML=`<div class="config-column">${scriptConnectionPanel(language,'craft')}${simulationPanel('craft',language,`<div id="craft-settings">${simulation}</div>`)}</div><div class="results"><div id="craft-overview"></div>${characterPanel()}<div id="craft-results"></div></div>`;
  bindSimulationPanel('craft',()=>renderResults({keepToolbar:true}),()=>{
   const {simulationHours,hotSetting}=craftingDefaults();
   const changed=state.simulationHours!==simulationHours||state.hotSetting!==hotSetting;
@@ -268,7 +268,6 @@ export function renderCrafting(lang,{isActive=false}={}){
  };
  document.getElementById('craft-import').onclick=()=>craftingUpdater.read();
  const reset=document.getElementById('craft-reset-storage');if(reset)reset.onclick=()=>{if(!confirm(text('删除制造存档并恢复默认配置？','Delete crafting storage and restore defaults?')))return;try{resetCraftingConfig(localStorage);}catch{notice='savedInvalid';renderNotice();return;}craftingUpdater.reset();state=craftingDefaults();storageBlocked=false;notice='';importStatus=null;save();schedule();renderCrafting(language,{isActive:active});};
- if(active&&!probeStarted){probeStarted=true;probeCharacter().then(()=>{if(!importStatus)importStatus={ready:true};renderImport();}).catch(error=>{if(!importStatus)importStatus={error:error.message};renderImport();});}
  renderHot();
  renderResults();renderImport();renderNotice();if(active&&!running)startSimulation();
 }

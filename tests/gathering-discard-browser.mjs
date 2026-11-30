@@ -35,7 +35,7 @@ try{
   return run?.done&&run.input.state.discardGathered===(saved.discardGathered===true)&&run.input.state.skill===saved.skill&&run.input.state.simulationHours===saved.simulationHours;
  });
  await completed();assert.equal(await checkbox().isChecked(),false);
- assert.equal(await checkbox().locator('xpath=ancestor::details').getAttribute('id'),'gather-other');
+ assert.equal(await checkbox().locator('xpath=ancestor::details[1]').getAttribute('id'),'gather-other');
  await checkbox().check();await completed();
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-gathering-v1')).discardGathered),true);
  const current=await page.evaluate(()=>window.gatherRuns.at(-1));
@@ -56,7 +56,7 @@ try{
  results.cases.push('Chinese/English desktop and 390px layouts');
  // A successful character import resets this simulation policy, independent of the live route.
  await page.evaluate(()=>{document.addEventListener('dvi-character-request',async event=>{const request=JSON.parse(event.detail);if(request.action!=='read')return;const {gatheringDefaults,gatheringPlayer}=await import('/src/gathering-model.js');const {player}=gatheringPlayer(gatheringDefaults());document.dispatchEvent(new CustomEvent('dvi-character-response',{detail:JSON.stringify({source:'dvi-character-script',version:'2.4',id:request.id,snapshot:{version:2,capturedAt:Date.now(),player,worldTick:player.lastTick,worldBuffs:[]}})}));});});
- await page.locator('#gather-import-settings').evaluate(el=>el.open=true);await page.locator('#gather-import').click();
+ await page.locator('#gather-import').click();
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('dvi-gathering-v1')).discardGathered===false);await completed();assert.equal(await checkbox().isChecked(),false);
  await page.locator('#gather-other').evaluate(el=>el.open=true);await checkbox().check();await completed();await page.locator('#gather-reset').click();await completed();
  assert.equal(await checkbox().isChecked(),false);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-gathering-v1')).discardGathered),false);

@@ -77,14 +77,15 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      if(build){
       const rect=selector=>section.querySelector(selector).getBoundingClientRect();
       const panel=build.getBoundingClientRect();
-      const results=rect('.results');
+      const simulation=rect('.simulation-config'),results=rect('.results');
       const leftBounds=left.getBoundingClientRect();
       characterLayout={
        ordered:rect('.stats').bottom<=panel.top&&panel.bottom<=rect('.enemies').top,
        fillsResults:Math.abs(panel.left-results.left)<1&&Math.abs(panel.width-build.parentElement.clientWidth)<1,
        sidebar:leftBounds.right<=results.left&&Math.abs(leftBounds.top-results.top)<1,
        stacked:results.top>=leftBounds.bottom&&Math.abs(leftBounds.right-panel.right)<1&&Math.abs(results.left-panel.left)<1,
-       importOrder:rect('.character-import-action').right<rect('.character-import>summary').left,
+       connectionAbove:rect('.script-connection').bottom<=simulation.top&&left.querySelectorAll('[data-script-connection]').length===1,
+       importOrder:rect('.character-build .character-update-options').right<rect('.character-import-action').left,
        resetOnRight:Math.abs(rect('.character-build-reset').right-rect('.configuration-disclosure').right)<1,
        equipment:build.querySelectorAll('.character-equipment .gear-row').length,
        pairs:[...build.querySelectorAll('.character-skill')].every(pair=>pair.querySelector('button').getBoundingClientRect().right<pair.querySelector('input').getBoundingClientRect().left)
@@ -99,7 +100,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     else assert.equal(layout.split,false,`${id} should use normal scrolling`);
     if(['combat','gather','craft'].includes(id)){
      const build=layout.characterLayout;
-     assert.ok(build.ordered&&build.fillsResults&&build.importOrder&&build.resetOnRight&&build.pairs,`${id}: character configuration alignment`);
+     assert.ok(build.ordered&&build.fillsResults&&build.connectionAbove&&build.importOrder&&build.resetOnRight&&build.pairs,`${id}: character configuration alignment`);
      assert.ok(width>740?build.sidebar:build.stacked,`${id}: simulation configuration placement`);
      assert.equal(build.equipment,{combat:9,gather:11,craft:10}[id]);
     }

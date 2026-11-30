@@ -51,7 +51,7 @@ try{
   await page.reload();await completed();await page.locator('#craft-other').evaluate(element=>element.open=true);assert.equal(await xp.inputValue(),'20.75');assert.equal(await ironman.isChecked(),false);
   await page.locator('[data-craft-skill="herblore"]').click();await completed();assert.equal(await xp.inputValue(),'20.75');
   const workers=await page.evaluate(()=>window.craftRuns.length);await page.selectOption('#language',language==='zh'?'en':'zh');assert.equal(await page.evaluate(()=>window.craftRuns.length),workers);await page.selectOption('#language',language);
-  await page.evaluate(()=>delete window.worldSnapshot.worldBuffsVersion);await page.locator('#craft-import-settings').evaluate(element=>element.open=true);await page.locator('#craft-import').click();
+  await page.evaluate(()=>delete window.worldSnapshot.worldBuffsVersion);await page.locator('#craft-import').click();
   await page.waitForFunction(()=>document.querySelector('#craft-import-status').textContent.includes('2.8.0'));await completed();assert.equal(await xp.inputValue(),'0');
   assert.doesNotMatch(await page.locator('#craft-import-status').innerText(),/已保留原值|previous values were kept|稀有度|rarity/);
   await page.evaluate(()=>{window.worldSnapshot.worldBuffsVersion=1;window.worldSnapshot.worldBuffs=[{fromTick:0,toTick:200,xpMult:.5}];});await page.locator('#craft-import').click();
