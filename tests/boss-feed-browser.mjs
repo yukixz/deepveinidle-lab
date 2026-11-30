@@ -228,9 +228,8 @@ try {
  assert.equal(await materialSource.inputValue(),'avg7d');
  assert.deepEqual(await materialSource.locator('option').evaluateAll(rows=>rows.map(row=>row.value)),
   ['avg7d','sellPrice','buyPrice','vendorPrice','none']);
- await simulationPanel.locator('summary').press('Space');
- assert.equal(await materialSource.isVisible(),false);
- await simulationPanel.locator('summary').press('Enter');
+ await find('simulation-title').click();
+ assert.equal(await materialSource.isVisible(),true);
  await materialSource.selectOption('none');
  await page.waitForFunction(()=>document.querySelector('[data-boss-feed-row="1008:buy"] .column-highlight')?.textContent==='0');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-page-prices-boss-feed')).materials),'none');

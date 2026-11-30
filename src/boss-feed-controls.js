@@ -402,8 +402,8 @@ export function renderBossFeed(nextLanguage) {
   host = target;
   language = nextLanguage;
   const copy = bossText(language), {text:t,named} = copy;
-  host.innerHTML = `<div class="config-column">${scriptConnectionPanel(language,'boss-feed')}<aside class="panel config gather-config">
-    <div class="panel-heading"><h1>${t('角色配置','Character build')}</h1><button class="text-button" type="button" id="boss-feed-reset">${t('清空配置','Reset settings')}</button></div>
+  host.innerHTML = `<div class="config-column">${scriptConnectionPanel(language,'boss-feed')}<aside id="boss-feed-character-panel" class="panel config gather-config" aria-labelledby="boss-feed-character-title">
+    <div class="panel-heading configuration-heading"><h1 id="boss-feed-character-title">${t('角色配置','Character build')}</h1><button class="text-button" type="button" id="boss-feed-reset">${t('清空配置','Reset settings')}</button></div>
     <p class="muted intro">${t('配置角色，对比技能首领投喂物品的性价比','Configure your character and compare feeding items for skilling bosses.')}</p>
     ${characterImportPanel(language,{id:'boss-feed-import-settings',statusId:'boss-feed-import-status',buttons:[{id:'boss-feed-import',label:t('导入配置','Import configuration')}]})}
     <div class="presets gather-skills" id="boss-feed-picker" role="group" aria-label="${t('首领','Boss')}">

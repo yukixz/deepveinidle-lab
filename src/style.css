@@ -354,22 +354,12 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 .config-column{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0}
 .simulation-config h2{font-size:18px}
 .configuration-heading{min-height:24px;margin-bottom:12px}
-.configuration-heading h2{font-size:18px;margin:0}
+.configuration-heading :is(h1,h2){font-size:18px;margin:0}
 .simulation-prices{margin-top:14px}
 .simulation-prices .panel-heading{gap:8px;flex-wrap:wrap}
 .simulation-prices h3{font-size:13px;margin:0}
 .simulation-prices .secondary{width:auto;margin:0}
 .simulation-prices .potion select{width:150px;max-width:55%;flex:none}
-
-.configuration-disclosure{position:relative;min-width:0}
-.configuration-disclosure>summary{display:flex;align-items:baseline;gap:7px;cursor:pointer;list-style:none}
-.configuration-disclosure>summary::-webkit-details-marker{display:none}
-.configuration-disclosure>summary::before{content:"";display:inline-block;width:0;height:0;border-block:4px solid transparent;border-inline-start:5px solid currentColor;flex:none}
-.configuration-disclosure[open]>summary::before{transform:rotate(90deg)}
-.configuration-disclosure>summary :is(h1,h2){margin:0}
-.configuration-disclosure[open]>summary{margin-bottom:12px}
-.configuration-disclosure[open]:has(>summary+.text-button)>summary{padding-inline-end:96px}
-.configuration-disclosure>summary+.text-button{position:absolute;inset-block-start:0;inset-inline-end:0}
 
 /* Character configuration between the overview and result table. */
 :is(#combat-section,#gather-content,#craft-content){row-gap:18px}

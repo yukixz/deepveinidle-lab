@@ -69,10 +69,7 @@ export function simulationPanel(page,language,content=''){
  <section class="simulation-prices" data-page-prices="${page}"><div class="panel-heading"><h3>${index===0?'物品价格':'Item prices'}</h3><button type="button" class="secondary" data-open-global-prices>${index===0?'全局行情与锁定':'Global quotes & locks'}</button></div>
  ${Object.entries(labels).map(([key,label])=>`<label class="potion"><span>${label[index]}</span><select data-page-price="${key}" aria-label="${label[index]}">${Object.entries(optionLabels(key)).map(([value,name])=>`<option value="${value}" ${values[key]===value?'selected':''}>${name[index]}</option>`).join('')}</select></label>`).join('')}
  <p class="save-note" role="status" data-page-price-status ${error?'':'hidden'}>${storageWarning(language)}</p></section>`;
- if(['combat','gather','craft'].includes(page)){
-  return `<section id="${page}-simulation-panel" class="panel config simulation-config" aria-labelledby="${page}-simulation-title"><div class="panel-heading configuration-heading">${title}${reset}</div>${body}</section>`;
- }
- return `<section class="panel config simulation-config"><details id="${page}-simulation-panel" class="configuration-disclosure" open><summary>${title}</summary>${reset}${body}</details></section>`;
+ return `<section id="${page}-simulation-panel" class="panel config simulation-config" aria-labelledby="${page}-simulation-title"><div class="panel-heading configuration-heading">${title}${reset}</div>${body}</section>`;
 }
 
 export function bindSimulationPanel(page,onChange,onReset=onChange){

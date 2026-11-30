@@ -15,6 +15,26 @@ try{
  const base=`http://127.0.0.1:${port}`;browser=await chromium.launch({headless:true,executablePath:await browserPath()});
  for(const language of ['zh','en'])for(const width of [1280,390]){
   const context=await browser.newContext({viewport:{width,height:960}}),page=await context.newPage();page.on('pageerror',e=>results.errors.push(e.message));
+  const checkConfiguration=async route=>{
+   const connection=page.locator(`#${route}-script-connection`);
+   const character=page.locator(`#${route}-character-panel`);
+   assert.equal(await connection.evaluate(el=>el===el.parentElement.firstElementChild),true);
+   assert.equal(await connection.locator('a[href="/src/character-import.user.js"]').count(),1);
+   assert.equal(await character.locator('a[href="/src/character-import.user.js"]').count(),0);
+   const panels=page.locator(`#${route}-script-connection,#${route}-character-panel,#${route}-simulation-panel`);
+   assert.equal(await panels.count(),route==='mastery'?2:3);
+   assert.ok(await panels.evaluateAll(elements=>elements.every(el=>!el.matches('details')&&!el.querySelector(':scope > summary'))));
+   await character.locator('h1').click();
+   assert.equal(await character.locator(route==='combat'?'#reset':`#${route}-reset`).isVisible(),true);
+   if(route!=='mastery'){
+    const [first,second]=await page.locator(`#${route}-script-connection-title,#${route}-simulation-title`).evaluateAll(titles=>titles.map(title=>{
+     const {font,color,letterSpacing}=getComputedStyle(title);
+     const {height,marginBottom}=getComputedStyle(title.parentElement);
+     return {font,color,letterSpacing,height,marginBottom};
+    }));
+    assert.deepEqual(first,second);
+   }
+  };
   const prices=priceDefaults();prices.preferences.autoImport=false;
   await context.addInitScript(({language,prices})=>{if(!localStorage.getItem('dvi-simulator-v1'))localStorage.setItem('dvi-simulator-v1',JSON.stringify({language}));if(!localStorage.getItem('dvi-item-prices-v1'))localStorage.setItem('dvi-item-prices-v1',JSON.stringify(prices));},{language,prices});
   let requests=0;
@@ -136,27 +156,19 @@ try{
     assert.equal(await page.locator('[data-path="manual.enemySelection"]').inputValue(),'all');
    }
 
-   const character=page.locator(`#${route}-character-panel`),simulation=page.locator(`#${route}-simulation-panel`);
-   if(roleOnRight){
-    await simulation.locator('h2').first().click();
-    assert.equal(await open.isVisible(),true);
-   }else{
-    if(route!=='boss-feed'){
-     await character.locator('summary').first().click();assert.equal(await character.getAttribute('open'),null);
-    }
-    assert.notEqual(await simulation.getAttribute('open'),null);
-    await simulation.locator('summary').first().click();assert.equal(await open.isVisible(),false);
-   }
+   await checkConfiguration(route);
+   await page.locator(`#${route}-simulation-title`).click();
+   assert.equal(await open.isVisible(),true);
    await checkPanelWidths();
    await page.reload();
    await open.waitFor();
-   if(!roleOnRight&&route!=='boss-feed')assert.notEqual(await character.getAttribute('open'),null);
   }
   await page.locator('#mastery-nav').click();
-  const mastery=page.locator('#mastery-character-panel');
-  await mastery.locator('summary').first().press('Space');assert.equal(await mastery.getAttribute('open'),null);
-  await page.locator('#forecast-nav').click();await page.locator('#mastery-nav').click();assert.equal(await mastery.getAttribute('open'),null);
-  await mastery.locator('summary').first().press('Enter');assert.notEqual(await mastery.getAttribute('open'),null);
+  await checkConfiguration('mastery');
+  const importSettings=page.locator('#mastery-import-settings');
+  await importSettings.locator(':scope > summary').press('Space');assert.equal(await importSettings.getAttribute('open'),null);
+  await page.locator('#forecast-nav').click();await page.locator('#mastery-nav').click();assert.equal(await importSettings.getAttribute('open'),null);
+  await importSettings.locator(':scope > summary').press('Enter');assert.notEqual(await importSettings.getAttribute('open'),null);
   results.cases.push(`${language}/${width}: quotes and totals, enhancement override/blank, price row alignment, per-page defaults/persistence, shared dialog, focus return, panel visibility and reset isolation`);await context.close();
  }
  assert.deepEqual(results.errors,[]);
