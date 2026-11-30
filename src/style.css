@@ -140,7 +140,7 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 
 .simulation-caveat{color:var(--gold);font-weight:650}
 
-#gather-section,#craft-section,#boss-feed-section{max-width:1600px;margin:0 auto;padding:28px 32px}#gather-section[hidden],#craft-section[hidden]{display:none}#gather-content,#craft-content,#boss-feed-content{display:grid;grid-template-columns:345px minmax(0,1fr);gap:28px;align-items:start;min-width:0}.gather-config,.gather-config .skill-grid>*{min-width:0}.gather-skills{grid-template-columns:repeat(2,minmax(0,1fr))}.gather-skills svg{display:block;width:20px;height:20px}.gather-skills .selected{border-color:var(--gold);color:var(--gold)}.gather-config .number-field{margin:10px 0}.gather-config .potion select{width:150px}:is(.gather-stats,.boss-attribute-grid){--work-stat-min-width:128px}.gather-stats{grid-template-columns:repeat(5,minmax(var(--work-stat-min-width),1fr));overflow-x:auto}.gather-table th:not(:first-child),.gather-table td:not(:first-child){text-align:right}.gather-table .reward-detail>div{max-width:280px}#gather-results .gather-table .reward-detail>div,#craft-results .craft-table .reward-detail>div{max-width:230px}.gather-item{display:flex;justify-content:space-between;gap:12px}.gather-item span:first-child{text-align:left}.gather-config .import-status{white-space:pre-line;overflow-wrap:anywhere}@media(max-width:1050px){#gather-section,#craft-section,#boss-feed-section{padding:20px 18px}#gather-content,#craft-content,#boss-feed-content{grid-template-columns:300px minmax(0,1fr);gap:18px}}@media(max-width:740px){#gather-section,#craft-section,#boss-feed-section{padding:17px 12px}#gather-content,#craft-content,#boss-feed-content{grid-template-columns:minmax(0,1fr);gap:18px}.section-nav{flex-wrap:wrap}.section-nav a{min-width:0;flex:1;padding:9px 12px}}
+#gather-section,#craft-section,#boss-feed-section,#dungeon-section{max-width:1600px;margin:0 auto;padding:28px 32px}#gather-section[hidden],#craft-section[hidden]{display:none}#gather-content,#craft-content,#boss-feed-content,#dungeon-content{display:grid;grid-template-columns:345px minmax(0,1fr);gap:28px;align-items:start;min-width:0}.gather-config,.gather-config .skill-grid>*{min-width:0}.gather-skills{grid-template-columns:repeat(2,minmax(0,1fr))}.gather-skills svg{display:block;width:20px;height:20px}.gather-skills .selected{border-color:var(--gold);color:var(--gold)}.gather-config .number-field{margin:10px 0}.gather-config .potion select{width:150px}:is(.gather-stats,.boss-attribute-grid){--work-stat-min-width:128px}.gather-stats{grid-template-columns:repeat(5,minmax(var(--work-stat-min-width),1fr));overflow-x:auto}.gather-table th:not(:first-child),.gather-table td:not(:first-child){text-align:right}.gather-table .reward-detail>div{max-width:280px}#gather-results .gather-table .reward-detail>div,#craft-results .craft-table .reward-detail>div{max-width:230px}.gather-item{display:flex;justify-content:space-between;gap:12px}.gather-item span:first-child{text-align:left}.gather-config .import-status{white-space:pre-line;overflow-wrap:anywhere}@media(max-width:1050px){#gather-section,#craft-section,#boss-feed-section,#dungeon-section{padding:20px 18px}#gather-content,#craft-content,#boss-feed-content,#dungeon-content{grid-template-columns:300px minmax(0,1fr);gap:18px}}@media(max-width:740px){#gather-section,#craft-section,#boss-feed-section,#dungeon-section{padding:17px 12px}#gather-content,#craft-content,#boss-feed-content,#dungeon-content{grid-template-columns:minmax(0,1fr);gap:18px}.section-nav{flex-wrap:wrap}.section-nav a{min-width:0;flex:1;padding:9px 12px}}
 
 /* Mastery planner */
 #mastery-section{max-width:1800px;margin:0 auto;padding:28px 32px;min-width:0}
@@ -199,9 +199,9 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
  body:has(#app.split-scroll){overflow:hidden}
  #app.split-scroll{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
  #app.split-scroll>header{flex:0 0 auto}
- #app.split-scroll>:is(#combat-section,#gather-section,#craft-section,#boss-feed-section,#enhance-section,#mastery-section){flex:1;min-height:0;width:100%;margin:0 auto;overflow:hidden}
+ #app.split-scroll>:is(#combat-section,#gather-section,#craft-section,#boss-feed-section,#dungeon-section,#enhance-section,#mastery-section){flex:1;min-height:0;width:100%;margin:0 auto;overflow:hidden}
  #app.split-scroll #combat-section{align-items:stretch}
- #app.split-scroll :is(#gather-content,#craft-content,#boss-feed-content,#enhance-content,#mastery-content){height:100%;min-height:0;align-items:stretch}
+ #app.split-scroll :is(#gather-content,#craft-content,#boss-feed-content,#dungeon-content,#enhance-content,#mastery-content){height:100%;min-height:0;align-items:stretch}
  #app.split-scroll [data-scroll-column]{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
  #app.split-scroll .scroll-information{padding:2px 4px 4px}
 }
@@ -362,9 +362,9 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 .simulation-prices .potion select{width:150px;max-width:55%;flex:none}
 
 /* Character configuration between the overview and result table. */
-:is(#combat-section,#gather-content,#craft-content){row-gap:18px}
-:is(#combat-section,#gather-content,#craft-content)>.results{min-width:0}
-:is(#combat-section,#gather-section,#craft-section){padding-block-start:16px}
+:is(#combat-section,#gather-content,#craft-content,#dungeon-content){row-gap:18px}
+:is(#combat-section,#gather-content,#craft-content,#dungeon-content)>.results{min-width:0}
+:is(#combat-section,#gather-section,#craft-section,#dungeon-section){padding-block-start:16px}
 .character-build{container:character-build / inline-size;margin-bottom:18px;padding:12px 16px}
 .character-build-heading{
  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 12px;margin-bottom:6px
@@ -492,3 +492,27 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
  .character-loadout .character-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
  .character-loadout .character-groups{align-items:start}
 }
+
+.dungeon-roles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dungeon-roles button{width:auto;min-width:0;padding-inline:4px;white-space:normal;overflow-wrap:anywhere}
+@container character-build (width <= 420px){
+ .dungeon-roles{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .dungeon-roles button{grid-column:span 2}
+ .dungeon-roles button:nth-child(n+4){grid-column:span 3}
+}
+#dungeon-member .character-build-fields>.potion select{width:auto;max-width:70%}
+#dungeon-settings .import-actions{margin-top:12px}
+:is(#dungeon-seed,#dungeon-runs){width:120px;min-width:0;max-width:55%;font-size:11px}
+#dungeon-progress{width:100%;margin-top:8px}
+#dungeon-progress-text{margin:8px 0 0}
+#dungeon-progress-text:empty{display:none}
+#dungeon-outcome:not(:empty){padding:0 16px 16px}
+#dungeon-section .dungeon-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));margin:0}
+#dungeon-outcome .table-note{padding-inline:0}
+
+.dungeon-observation h3{font-size:14px;margin:16px 0 8px}
+.dungeon-observation .table-scroll{max-width:100%}
+.dungeon-observation-table{min-width:max-content}
+.dungeon-observation-table :is(th,td){padding:7px 10px;text-align:left}
+.dungeon-observation-table tbody th{position:static;background:transparent}
+.dungeon-observation-table .empty-results{padding-block:14px;text-align:center;color:var(--muted)}

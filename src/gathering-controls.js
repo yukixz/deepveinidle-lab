@@ -1,8 +1,9 @@
+import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
 import {bindSimulationPanel,pageValuation,simulationPanel} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
-import {characterBonusField,characterFieldWithNote,compactRarity,updateCharacterBonusNote} from './character-bonus-fields.js';
+import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {bonusPercent,compactNumber,formatOneDecimal,formatUnitPrice} from './number-format.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {valueCombatRewards} from './item-prices.js';
@@ -42,7 +43,7 @@ const validNumberInput=el=>['weeklyXp','worldRarity'].includes(el.dataset.gather
  ?el.value===''||Number.isFinite(el.valueAsNumber)&&el.valueAsNumber>=0&&el.valueAsNumber<=1e7
  :el.checkValidity();
 const check=(key,label)=>`<label class="check"><span>${esc(label)}</span><input type="checkbox" data-gather-field="${key}" ${state[key]?'checked':''}></label>`;
-const section=(id,label,html,open=false)=>`<details class="config-detail" id="gather-${id}" ${open?'open':''}><summary>${esc(label)}</summary>${html}</details>`;
+const section=(id,label,html,open=false)=>characterGroup(`gather-${id}`,label,html,open);
 const format=(value,digits=1)=>value.toLocaleString(language==='zh'?'zh-CN':'en',{minimumFractionDigits:digits,maximumFractionDigits:digits});
 const amount=(value,metric='count')=>{if(value===null)return text('未完整定价','Incomplete pricing');const scaled=rewardAmount(value,'day',state.simulationHours);const compact=['xp','coins','value'].includes(metric)?compactNumber(scaled):null;return compact??format(scaled,['xp','coins','value'].includes(metric)?0:1);};
 const minutes=ticks=>format(ticks*game.tickMs/60000,2);
@@ -62,8 +63,14 @@ function workEquipmentNote(slot){
  return slot==='shield'?text('当前技能速度','Current skill speed')+' +'+format(game.skillOffhandBonus(equipment,state.skill)*100,2)+'%'
   :workOutfitNote(equipment,state.skill,language,slot);
 }
-function gearRow(slot){const v=state.gear[slot],label=name({pickaxe:'Pickaxe',rod:'Fishing rod',axe:'Axe',gloves:'Gloves',amulet:'Amulet',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',earring:'Earring'}[slot]);const g=v.id?gatheringGear(slot,game.encode(game.withRarity(v.id,v.tier),v.plus)):null;
- return `<div class="gear-row"><label class="gear-name"><span>${esc(label)}</span><select title="${esc(v.id?name(game.item(v.id).name):text('无','None'))}" data-gather-field="gear.${slot}.id" aria-label="${esc(label)}">${options([[0,text("无",'None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],v.id)}</select></label><div class="gear-mods"><select data-gather-field="gear.${slot}.tier" aria-label="${esc(label)} ${text('稀有度','Rarity')}" ${!v.id||!game.itemSupportsRarity(v.id)?'disabled':''}>${options(rarities().map((x,i)=>[i,x]),v.tier)}</select>${compactRarity(v.tier,language)}<label class="enhance"><span>+</span><input data-gather-field="gear.${slot}.plus" type="number" min="0" max="${workEnhancementLimit(v.id)}" step="1" value="${v.plus}" aria-label="${esc(label)} ${text('强化','Enhance')}" ${!v.id||!game.canEnhance(v.id)?'disabled':''}></label></div><small class="gear-stats">${g?esc((workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} +${format(g.luck??0,2)}`:`${slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')} +${format((g.bonus??0)*100,2)}%`):'—'}</small></div>`;
+function gearRow(slot){
+ const value=state.gear[slot],{id,tier,plus}=value,label=name({pickaxe:'Pickaxe',rod:'Fishing rod',axe:'Axe',gloves:'Gloves',amulet:'Amulet',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',earring:'Earring'}[slot]);
+ const g=id?gatheringGear(slot,game.encode(game.withRarity(id,tier),plus)):null;
+ return characterGearRow({language,attribute:'data-gather-field',slot,label,value,
+  choices:[[0,text('无','None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
+  selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
+  canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
+  note:g?(workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} +${format(g.luck??0,2)}`:`${slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')} +${format((g.bonus??0)*100,2)}%`:'—'});
 }
 const detailLine=(label,value)=>`<div class="loot-line"><span>${label}</span><span>${value}</span></div>`;
 function detail(id,summary,html){return `<details class="reward-detail" id="gather-${id}"><summary>${summary}</summary><div>${html}</div></details>`;}
@@ -132,14 +139,10 @@ function startSimulation(force=false){
  renderResults();
 }
 function characterPanel(){
- const skills=`<div class="character-levels">
-  <div class="presets gather-skills character-skills" role="group" aria-label="${text('技能与等级','Skills and levels')}">
-   ${gatheringSkills.map(k=>`<div class="character-skill">
-    <button type="button" data-gather-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}">${skillIcon(k)}${skillName(k)}</button>
-    ${field(`levels.${k}`,skillName(k),state.levels[k],1,game.maxLevel)}
-   </div>`).join('')}
-  </div>
- </div>`;
+ const skills=characterSkills(text('技能与等级','Skills and levels'),gatheringSkills.map(k=>({
+  button:`<button type="button" data-gather-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}">${skillIcon(k)}${skillName(k)}</button>`,
+  field:field(`levels.${k}`,skillName(k),state.levels[k],1,game.maxLevel)
+ })),{work:true});
  const equipment=section('equipment',text('工具与装备','Tools & equipment'),`
   <div class="character-equipment">${gatheringSlots.map(gearRow).join('')}</div>
   <p class="micro work-outfit-total">${esc(workEquipmentNote())}</p>`,true);
@@ -163,11 +166,7 @@ function characterPanel(){
   ${characterFieldWithNote(check('ironman',text('铁人模式','Ironman')),text('不掉落坐骑','No mount drops'))}
  </div>`,true);
  return characterBuildPanel(language,{page:'gather',importId:'gather-import',statusId:'gather-import-status',content:`
-  ${skills}
-  <div class="character-loadout">
-   ${equipment}
-   <div class="character-groups">${potions}${masteries}${home}${perks}${other}</div>
-  </div>
+  ${characterLoadout(skills,equipment,potions+masteries+home+perks+other)}
   <p class="save-note">${saveOK?text('● 采集配置独立保存在此浏览器','● Gathering settings saved separately in this browser'):text('浏览器存储不可用，配置无法保存','Browser storage unavailable; settings could not be saved')}</p>`});
 }
 export function renderGathering(nextLanguage,{isActive=active}={}){

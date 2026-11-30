@@ -1,0 +1,176 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import * as game from '../src/upstream.js';
+import {createDungeonObservation} from '../scripts/dungeon-observation.mjs';
+import {gearForStyle,selectStyle,slots} from '../src/model.js';
+import {campSkillTypes,campSlots,createDungeonJob,dungeonWorkerUrl,normalizeDungeon,resetDungeonMember} from '../src/dungeon-model.js';
+
+const manifest=JSON.parse(fs.readFileSync(new URL('../vendor/manifest.json',import.meta.url),'utf8'));
+const original=fs.readFileSync(new URL('../'+manifest.dungeonWorker.path,import.meta.url),'utf8');
+const observed=fs.readFileSync(dungeonWorkerUrl,'utf8');
+
+function runWorker(input,source){
+ return new Promise((resolve,reject)=>{
+  const reports=[];
+  const self={postMessage(report){
+   reports.push(structuredClone(report));
+   if(report.done)resolve(reports);
+  }};
+  vm.runInNewContext(source,{self,setTimeout,Promise});
+  const capture=self.onmessage;
+  try{capture({data:structuredClone(input)});}catch(error){reject(error);}
+ });
+}
+
+async function compareWorkers(input){
+ const base=await runWorker(input,original);
+ const reports=await runWorker(input,observed);
+ assert.deepEqual(reports.map(({observation,...report})=>report),base);
+ return reports.at(-1);
+}
+
+test('five dungeon profiles stay independent and camp skills form a deduplicated union',()=>{
+ const state=normalizeDungeon();
+ assert.deepEqual(state.members.map(({role,path})=>path??role),['front','back','back','quartermaster','smith']);
+ const chef=state.members[3];
+ const rod=game.tools.find(({slot})=>slot==='rod').itemId;
+ chef.build.gear.rod={id:rod,tier:2,plus:3};
+ chef.build.levels.fishing=99;
+ chef.path='herbalist';
+ const restored=normalizeDungeon(JSON.parse(JSON.stringify(state)));
+ assert.deepEqual(campSkillTypes('herbalist'),['farming','herblore']);
+ assert.deepEqual(campSkillTypes('alchemist'),['alchemy']);
+ assert.equal(campSlots('alchemist').filter(slot=>slot==='flask').length,1);
+ assert.equal(createDungeonJob(restored).members[3].p.equipment.rod,null);
+ restored.members[3].path='quartermaster';
+ const member=createDungeonJob(restored).members[3].p;
+ assert.equal(member.equipment.rod,game.encode(game.withRarity(rod,2),3));
+ assert.equal(member.skills.fishing,game.levelXp(99));
+ assert.equal(restored.members[4].build.levels.fishing,1);
+ restored.members[3]=resetDungeonMember('camp','quartermaster');
+ assert.equal(restored.members[3].build.levels.fishing,1);
+ assert.equal(restored.members[4].path,'smith');
+ restored.members[3].path='smith';
+ assert.throws(()=>createDungeonJob(restored),/duplicateCampPath/);
+});
+
+test('dungeon run counts default to 100 and accept any integer from 1 through 10000',()=>{
+ assert.equal(normalizeDungeon().runs,100);
+ for(const runs of [1,10,25,50,73,100,10000])assert.equal(createDungeonJob({runs}).runs,runs);
+ for(const runs of [0,-1,10001,1.5,NaN,'50'])assert.equal(normalizeDungeon({runs}).runs,100);
+});
+
+test('native Worker receives five valid seats and reports deterministic wipes and full clears',async()=>{
+ const state=normalizeDungeon({runs:10});
+ const input=createDungeonJob(state);
+ const {tally:initial,observation}=await compareWorkers(input);
+ assert.equal(observation.failures.reduce((count,row)=>count+row.count,0),10);
+ assert.ok(observation.failures.every(row=>row.reason==='allFightersDown'&&row.level===1&&row.foe));
+ assert.ok(observation.failures.every(row=>row.latest.firstDown!==null));
+ assert.ok(Object.values(observation.members).some(member=>member.taken>0));
+ assert.ok(observation.elapsedTicks>=observation.fightTicks);
+ assert.deepEqual(initial,{runs:10,cleared:0,wipes:{1:10},chests:0,seats:50,clearTicks:0});
+ assert.deepEqual(game.summarizeDungeon(initial),{runs:10,pct:0,plus:28,wipeLevel:1,chestsPer:0,clearTicks:null});
+
+ for(const [i,style] of ['melee','ranged','magic'].entries()){
+  const member=state.members[i],build=member.build=selectStyle(member.build,style);
+  for(const skill of Object.keys(build.levels))build.levels[skill]=game.maxLevel;
+  for(const mastery of ['maxhit','accuracy','hp'])build.masteries[mastery]=game.masteryRankLimit;
+  for(const slot of slots){
+   const item=gearForStyle(slot,style).filter(x=>!game.unfinishedGear(x.itemId))
+    .sort((a,b)=>b.levelReq-a.levelReq||(b.strength??0)-(a.strength??0))[0];
+   if(item)build.gear[slot]={id:item.itemId,tier:4,plus:game.itemEnhancementLimit(item.itemId)};
+  }
+  member.food={id:67,tier:4};
+  member.supply[1]=4;
+  member.zonePotion[1]=true;
+  member.dust=['sunder','blinding','drowse'][i];
+  for(const kind of game.dungeonBrewKinds)build.brews[kind]=4;
+ }
+ for(const member of state.members.slice(3)){
+  for(const skill of Object.keys(member.build.levels))member.build.levels[skill]=120;
+  member.food={id:67,tier:4};
+ }
+ const full=createDungeonJob(state);
+ assert.deepEqual(full.members.map(({p})=>p.id),[1,2,3,4,5]);
+ assert.equal(full.members[0].p.bank[game.dungeonZones[0].potion],10000);
+ assert.equal(full.members[0].p.depths.supplies.length,1);
+ assert.equal(full.members[0].p.depths.dust,'sunder');
+ assert.ok(full.members[3].p.bank[game.withRarity(67,4)]>0);
+ const completed=await compareWorkers(full);
+ assert.deepEqual(completed.observation.failures,[]);
+ assert.ok(Object.values(completed.observation.members).some(member=>member.dealt>0));
+ assert.ok(Object.values(completed.observation.members).some(member=>member.effective>0&&member.permanent>0));
+ const summary=game.summarizeDungeon(completed.tally);
+ assert.deepEqual({...summary,chestsPer:Number(summary.chestsPer.toFixed(2))},
+  {runs:10,pct:100,plus:28,wipeLevel:null,chestsPer:2.62,clearTicks:1330.9});
+});
+
+test('a dungeon seed reproduces a batch and changing it changes the simulated events',async()=>{
+ const state=normalizeDungeon({runs:10});
+ const baseline=await runWorker(createDungeonJob(state,{seed:0}),observed);
+ const seeded=await runWorker(createDungeonJob(state,{seed:125425}),observed);
+ const again=await runWorker(createDungeonJob(state,{job:2,seed:125425}),observed);
+ assert.deepEqual(again.map(({job,...report})=>report),seeded.map(({job,...report})=>report));
+ assert.notDeepEqual(seeded.at(-1).observation,baseline.at(-1).observation);
+ assert.throws(()=>createDungeonJob(state,{seed:4294967296}),/Invalid simulation seed/);
+});
+
+test('dungeon observations count actual consumption, accepted boosts and latest failure diagnostics',()=>{
+ const job=createDungeonJob(normalizeDungeon({members:[{},{},{},{path:'alchemist'},{path:'smith'}]}));
+ const report=createDungeonObservation(job.members);
+ report.begin();
+ report.food(1,[{kind:'ate'},{kind:'ate',kept:true},{kind:'hit'}],0);
+ report.events([
+  {kind:'campMade',id:4,path:'alchemist',did:'boost'},
+  {kind:'campMade',id:4,path:'alchemist',did:'wasted'},
+  {kind:'campMade',id:5,path:'smith',did:'start'},
+  {kind:'campMade',id:5,path:'smith',did:'refresh'},
+  {kind:'campMade',id:5,path:'smith',did:'upgrade'},
+  {kind:'campMade',id:5,path:'smith',did:'wasted'},
+  {kind:'partyGave',from:5,n:3}
+ ]);
+ report.alchemy(1,2);
+ report.alchemy(4,4);
+ report.down(1,3,true);
+ report.down(2,2,false);
+ report.down(2,1,true);
+ report.fail('allFightersDown',2,'Foe',8);
+ report.finish({tally:{dealt:{1:90},taken:{1:10},fought:40}},75);
+ const first=structuredClone(report.result());
+ assert.equal(first.members[1].meals,2);
+ assert.equal(first.members[1].foodUsed,1);
+ assert.equal(first.members[4].rolls,2);
+ assert.equal(first.members[4].effective,1);
+ assert.equal(first.members[5].rolls,4);
+ assert.equal(first.members[5].effective,3);
+ assert.equal(first.members[5].foodGiven,3);
+ assert.deepEqual(first.failures[0].latest,{foeHp:8,firstDown:2,noFood:[1]});
+ report.begin();
+ report.down(2,3,true);
+ report.fail('allFightersDown',2,'Foe',2);
+ report.finish({tally:{dealt:{1:10},taken:{1:12},fought:20}},40);
+ const final=report.result();
+ assert.equal(final.members[1].dealt,100);
+ assert.equal(final.members[1].taken,22);
+ assert.equal(final.fightTicks,60);
+ assert.equal(final.elapsedTicks,115);
+ assert.deepEqual(final.failures,[{reason:'allFightersDown',level:2,foe:'Foe',count:2,
+  latest:{foeHp:2,firstDown:3,noFood:[3]}}]);
+});
+
+test('the original single-fight and total simulation limits report distinct failures',async()=>{
+ const input=createDungeonJob(normalizeDungeon({runs:10}));
+ for(const [from,to,reason] of [
+  ['const nk=2400,R2','const nk=0,R2','fightTimeout'],
+  ['u<a+2e6','u<a+2','simulationLimit']
+ ]){
+  assert.ok(observed.includes(from));
+  const end=(await runWorker(input,observed.replace(from,to))).at(-1);
+  assert.equal(end.observation.failures.reduce((count,row)=>count+row.count,0),10);
+  assert.ok(end.observation.failures.every(row=>row.reason===reason));
+  if(reason==='fightTimeout')assert.ok(end.observation.failures.every(row=>row.foe&&row.latest.foeHp>0));
+ }
+});

@@ -1,0 +1,277 @@
+import assert from 'node:assert/strict';
+import {tickMs} from '../src/upstream.js';
+import {dungeonPartyFixture} from '../tests/helpers/dungeon-party.mjs';
+
+export async function verifyDungeonChinese(page){
+ const panel=page.locator('#dungeon-section');
+ const field=key=>panel.locator(`[data-dungeon-field="${key}"]`);
+ const assertChinese=async scenario=>{
+  const untranslated=await panel.evaluate(root=>{
+   const content=root.cloneNode(true);
+   content.querySelector('.project-footer')?.remove();
+   content.querySelector('.script-connection')?.remove();
+   const strings=[content.textContent,...[...content.querySelectorAll('[aria-label],[title]')].flatMap(el=>[el.getAttribute('aria-label'),el.getAttribute('title')])];
+   return strings.flatMap(value=>value?.match(/[A-Za-z]+(?:[ -][A-Za-z]+)*/g)??[]);
+  });
+  assert.deepEqual(untranslated,[],`Untranslated Chinese dungeon text: ${scenario}`);
+ };
+ await panel.locator('[data-dungeon-member="0"]').click();
+ assert.equal(await panel.locator('[data-dungeon-gear="gear.weapon.id"]').getAttribute('aria-label'),'武器');
+ assert.equal(await panel.locator('[data-dungeon-gear="gear.ring.id"]').getAttribute('aria-label'),'戒指');
+ const initialZone=await field('zone').inputValue();
+ for(const style of ['melee','ranged','magic']){
+  await panel.locator(`[data-dungeon-style="${style}"]`).click();
+  for(const zone of ['1','2','3']){
+   await field('zone').selectOption(zone);
+   await assertChinese(`${style}, dungeon ${zone}`);
+  }
+ }
+ await field('zone').selectOption(initialZone);
+ await panel.locator('[data-dungeon-style="melee"]').click();
+ await panel.locator('[data-dungeon-member="3"]').click();
+ for(const path of ['quartermaster','carpenter','herbalist','thief','alchemist']){
+  await field('path').selectOption(path);
+  await assertChinese(path);
+ }
+ await field('path').selectOption('quartermaster');
+ await panel.locator('[data-dungeon-member="4"]').click();
+ await assertChinese('smith');
+}
+
+export async function verifyDungeonEmptyResults(page,language){
+ const results=page.locator('#dungeon-outcome');
+ assert.deepEqual(await results.locator('.stat strong').allTextContents(),['—','—','—']);
+ const tables=results.locator('.dungeon-observation-table');
+ assert.equal(await tables.count(),3);
+ assert.deepEqual(await tables.locator('thead th').evaluateAll(cells=>{
+  const counts=new Map();
+  for(const cell of cells){
+   const table=cell.closest('table');
+   counts.set(table,(counts.get(table)??0)+1);
+  }
+  return [...counts.values()];
+ }),[6,8,5]);
+ const message=language==='zh'?'暂无模拟结果':'No simulation results yet';
+ assert.deepEqual(await tables.locator('tbody td.empty-results').allTextContents(),[message,message,message]);
+}
+
+export async function verifyDungeonLifecycle(page,base){
+ await page.addInitScript(()=>{
+  const native=crypto.getRandomValues.bind(crypto);
+  crypto.getRandomValues=target=>{
+   if(!(target instanceof Uint32Array)||target.length!==1)return native(target);
+   const number=Number(sessionStorage.getItem('dungeon-test-seed-draw')??1000)+1;
+   sessionStorage.setItem('dungeon-test-seed-draw',String(number));
+   target[0]=number;
+   return target;
+  };
+ });
+ await page.goto(new URL('/dungeon/',base).href,{waitUntil:'networkidle'});
+ await page.selectOption('#language','en');
+ const member=index=>page.locator(`[data-dungeon-member="${index}"]`);
+ const field=key=>page.locator(`[data-dungeon-field="${key}"]`);
+ const start=page.locator('#dungeon-start'),stop=page.locator('#dungeon-stop');
+ const status=page.locator('#dungeon-progress-text'),cards=page.locator('#dungeon-outcome .stat');
+ const seed=page.locator('#dungeon-seed');
+ const draws=()=>page.evaluate(()=>Number(sessionStorage.getItem('dungeon-test-seed-draw')??1000));
+ const initialDraws=await draws();
+ assert.equal(await seed.inputValue(),'');
+ assert.equal(await start.isEnabled(),true);
+ await seed.fill('42');
+ await page.selectOption('#language','zh');
+ await page.selectOption('#language','en');
+ assert.equal(await seed.inputValue(),'42');
+ await field('build.levels.melee').fill('51');
+ await field('build.masteries.hp').fill('12');
+ await page.locator('[data-dungeon-style="ranged"]').click();
+ assert.equal(await field('build.masteries.hp').inputValue(),'12');
+ await member(1).click();
+ assert.equal(await field('build.levels.melee').inputValue(),'1');
+ await member(3).click();
+ await field('build.levels.fishing').fill('47');
+ await field('path').selectOption('herbalist');
+ await field('build.levels.farming').fill('33');
+ await field('path').selectOption('quartermaster');
+ assert.equal(await field('build.levels.fishing').inputValue(),'47');
+
+ await page.reload({waitUntil:'networkidle'});
+ assert.equal(new URL(page.url()).pathname,'/dungeon/');
+ await page.selectOption('#language','en');
+ assert.equal(await seed.inputValue(),'');
+ assert.equal(await draws(),initialDraws);
+ assert.equal(await start.isEnabled(),true);
+ assert.equal(await page.locator('#dungeon-seed-error').isVisible(),false);
+ await seed.fill('invalid');
+ assert.equal(await start.isDisabled(),true);
+ assert.equal(await page.locator('#dungeon-seed-error').isVisible(),true);
+ await seed.fill('4294967296');
+ assert.equal(await start.isDisabled(),true);
+ await seed.fill('42');
+ assert.equal(await start.isEnabled(),true);
+ const runs=field('runs');
+ for(const invalid of ['', '0', '2.5', '10001']){
+  await runs.fill(invalid);
+  assert.equal(await start.isDisabled(),true);
+  assert.equal(await page.locator('#dungeon-runs-error').isVisible(),true);
+ }
+ await runs.fill('1');
+ assert.equal(await start.isEnabled(),true);
+ assert.equal(await field('build.levels.melee').inputValue(),'51');
+ await member(3).click();
+ assert.equal(await field('build.levels.fishing').inputValue(),'47');
+ await page.locator('#dungeon-reset').click();
+ assert.equal(await field('build.levels.fishing').inputValue(),'1');
+ await member(0).click();
+ assert.equal(await field('build.levels.melee').inputValue(),'51');
+
+ await page.evaluate(()=>{
+  const Native=window.Worker;
+  window.dungeonJobs=[];
+  window.Worker=class {
+   constructor(url,...args){
+    if(!String(url).includes('/src/dungeon-observed-worker.js'))return new Native(url,...args);
+    window.dungeonJobs.push(this);
+   }
+   postMessage(input){this.input=input;}
+   terminate(){this.stopped=true;}
+  };
+  window.finishDungeonSample=(index,runs,done,clearTicks=0)=>{
+   const task=window.dungeonJobs[index];
+   const cleared=clearTicks?2:0;
+   task.onmessage({data:{job:task.input.job,tally:{runs,cleared,wipes:{1:runs-cleared},chests:0,seats:runs*5,clearTicks},done}});
+  };
+ });
+ await field('runs').fill('10');
+ await start.click();
+ assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.seed),42);
+ await verifyDungeonEmptyResults(page,'en');
+ await page.evaluate(()=>window.finishDungeonSample(0,2,false));
+ assert.match(await status.textContent(),/2 \/ 10/);
+ await stop.click();
+ assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
+ await page.evaluate(()=>window.finishDungeonSample(0,10,true));
+ assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
+ assert.equal(await cards.count(),3);
+ await cards.getByText('No clears',{exact:true}).waitFor();
+ await field('build.levels.melee').fill('52');
+ await page.getByText('These results use the previous configuration.').waitFor();
+ await start.click();
+ await page.evaluate(()=>window.dungeonJobs[1].onerror());
+ assert.match(await status.textContent(),/simulation failed/i);
+ await start.click();
+ await page.evaluate(()=>window.finishDungeonSample(2,0,true));
+ assert.match(await status.textContent(),/could not admit/i);
+ await start.click();
+ await page.evaluate(()=>window.finishDungeonSample(3,1,false));
+ await field('build.levels.melee').fill('53');
+ assert.match(await status.textContent(),/Stopped.*1 \/ 10/);
+ assert.deepEqual(await page.evaluate(()=>window.dungeonJobs.map(task=>task.stopped)),[true,true,true,true]);
+ await start.click();
+ await page.evaluate(ticks=>window.finishDungeonSample(4,10,true,ticks),Math.round(239400/tickMs));
+ await cards.getByText('2 min 0 s',{exact:true}).waitFor();
+ await start.click();
+ await page.evaluate(ticks=>window.finishDungeonSample(5,10,true,ticks),Math.round(246600/tickMs));
+ await page.selectOption('#language','zh');
+ await cards.getByText('2分3秒',{exact:true}).waitFor();
+ await seed.fill('43');
+ await page.getByText('结果来自修改前的配置。',{exact:true}).waitFor();
+ assert.equal(await draws(),initialDraws);
+ await seed.fill('');
+ assert.equal(await start.isEnabled(),true);
+ await start.click();
+ const generated=String(initialDraws+1);
+ assert.equal(await seed.inputValue(),generated);
+ assert.equal(await page.evaluate(()=>window.dungeonJobs[6].input.seed),Number(generated));
+ await stop.click();
+ await start.click();
+ assert.equal(await page.evaluate(()=>window.dungeonJobs[7].input.seed),Number(generated));
+ assert.equal(await draws(),Number(generated));
+ await stop.click();
+ await runs.fill('10000');
+ await start.click();
+ assert.equal(await page.evaluate(()=>window.dungeonJobs[8].input.runs),10000);
+ await stop.click();
+ assert.equal(await page.evaluate(()=>Object.hasOwn(JSON.parse(localStorage.getItem('dvi-dungeon-v1')),'seed')),false);
+}
+
+export async function verifyDungeonPartyImport(page,base){
+ await page.addInitScript(party=>{
+  window.dungeonPartyFixture=party;
+  document.addEventListener('dvi-character-request',event=>{
+   const {id,action}=JSON.parse(event.detail);
+   const reply={id,source:'dvi-character-script',version:'2.4'};
+   if(action==='probe'){
+    reply.ready=true;
+    if(!sessionStorage.getItem('olderDungeonScript'))reply.dungeonPartyVersion=1;
+   }else if(action==='readDungeonParty')reply.party=window.dungeonPartyFixture;
+   else return;
+   document.dispatchEvent(new CustomEvent('dvi-character-response',{detail:JSON.stringify(reply)}));
+  });
+ },dungeonPartyFixture());
+ await page.goto(new URL('/dungeon/',base).href,{waitUntil:'networkidle'});
+ const field=key=>page.locator(`[data-dungeon-field="${key}"]`);
+ const button=page.locator('#dungeon-import'),status=page.locator('#dungeon-import-status');
+ await page.selectOption('#language','en');
+ assert.equal(await page.locator('#dungeon-section .character-update-options').count(),0);
+ assert.equal(await page.locator('#dungeon-section .character-import-action').count(),1);
+ await field('zone').selectOption('2');
+ await field('runs').fill('25');
+ await button.click();
+ await status.getByText('Imported all five party members.').waitFor();
+ const names=['Own fighter','<远程 & 盟友>','队友三','铁匠','VeryLongCharacterNameForNarrowView'];
+ assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),names);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+ assert.equal(await field('build.levels.melee').inputValue(),'70');
+ assert.equal(await field('zone').inputValue(),'2');
+ assert.equal(await field('runs').inputValue(),'25');
+ const saved=()=>page.evaluate(()=>localStorage.getItem('dvi-dungeon-v1'));
+ const imported=await saved();
+ assert.ok(!imported.includes('test-party-code'));
+ await page.locator('[data-dungeon-member="3"]').click();
+ assert.equal(await field('build.levels.smithing').inputValue(),'90');
+ assert.equal(await field('path').inputValue(),'smith');
+ await page.locator('#dungeon-start').click();
+ await page.getByText('Complete · 25 / 25',{exact:true}).waitFor();
+ const contributions=page.getByRole('table',{name:'Fighter contributions'});
+ await contributions.getByRole('rowheader',{name:'Own fighter',exact:true}).waitFor();
+ await page.evaluate(()=>{window.dungeonPartyFixture.player.name='Replacement fighter';});
+ await button.click();
+ await status.getByText('Imported all five party members.').waitFor();
+ await page.getByText('These results use the previous configuration.').waitFor();
+ await contributions.getByRole('rowheader',{name:'Own fighter',exact:true}).waitFor();
+ assert.equal(await contributions.getByRole('rowheader',{name:'Replacement fighter',exact:true}).count(),0);
+ await page.evaluate(()=>{window.dungeonPartyFixture.player.name='Own fighter';});
+ await button.click();
+ await status.getByText('Imported all five party members.').waitFor();
+
+ await page.evaluate(()=>{window.dungeonPartyFixture.cards.value[0].card={hidden:true};});
+ await button.click();
+ await status.getByText('A party member has hidden their equipment from the party.').waitFor();
+ assert.equal(await saved(),imported);
+
+ await page.reload({waitUntil:'networkidle'});
+ await page.selectOption('#language','en');
+ assert.equal(await field('build.levels.melee').inputValue(),'70');
+ assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),names);
+ await page.evaluate(()=>{
+  window.dungeonPartyFixture.player.skills.melee=0;
+  const write=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(key,value){
+   if(key==='dvi-dungeon-v1')throw new DOMException('Quota exceeded','QuotaExceededError');
+   return write.call(this,key,value);
+  };
+ });
+ await button.click();
+ await status.getByText('Browser storage is unavailable. Your current configuration was kept.').waitFor();
+ assert.equal(await field('build.levels.melee').inputValue(),'70');
+ assert.equal(await saved(),imported);
+
+ await page.evaluate(()=>sessionStorage.setItem('olderDungeonScript','1'));
+ await page.reload({waitUntil:'networkidle'});
+ await page.selectOption('#language','en');
+ await button.click();
+ await status.getByText('Update the Lab Assistant and refresh the game and the Lab.').waitFor();
+ assert.equal(await saved(),imported);
+ await page.locator('#dungeon-reset').click();
+ assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),names);
+}

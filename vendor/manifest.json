@@ -157,6 +157,19 @@
     "itemEnhancementLimit": "pi",
     "rollPlayerDamage": "bVo",
     "createPlayer": "Deo",
+    "dungeonZones": "Jo",
+    "dungeonFoeNames": "Xde",
+    "dungeonPaths": "Ov",
+    "enabledDungeonPaths": "dr",
+    "dungeonDust": "ph",
+    "dungeonToolSlot": "DU",
+    "dungeonSupplyItem": "Ebo",
+    "dungeonSupplyDefinition": "sD",
+    "dungeonActiveMasteries": "EH",
+    "activeBrewTier": "Bzo",
+    "applyDungeonPicks": "aBo",
+    "summarizeDungeon": "xde",
+    "dungeonBrewKinds": "eG",
     "unfinishedGear": "El",
     "encodeRelics": "CS",
     "itemRelics": "pc",
@@ -1982,6 +1995,12 @@
       "sha256": "eaf3881ad918cfe115de6d937be0ac13e5f5f79e90b8e3ed6f73e2e52c0771cb"
     },
     {
+      "name": "Tv",
+      "start": 48362,
+      "end": 48451,
+      "sha256": "725f98e37fdb784445006f06fddc9da7964aa62731e2847d6aed78a1f6544175"
+    },
+    {
       "name": "lf",
       "start": 48706,
       "end": 48711,
@@ -2004,6 +2023,24 @@
       "start": 48728,
       "end": 50162,
       "sha256": "2988485c8306abe2597294e1ffe3e668168ddee1cb1cee0f43f440a7ae7766b9"
+    },
+    {
+      "name": "gKo",
+      "start": 50163,
+      "end": 50199,
+      "sha256": "e1a1cc0cc22432cd5d26049469503a0ddb0c956ac44ce1a72ae5cfae6b2d3d3b"
+    },
+    {
+      "name": "sD",
+      "start": 50200,
+      "end": 50216,
+      "sha256": "697a10b2a60ade23510843baa60e36c3d5252f33a88d076be7781f6b05a4fa4f"
+    },
+    {
+      "name": "xH",
+      "start": 50217,
+      "end": 50280,
+      "sha256": "2fa5ae10363b242eef48354007ec00cce831c3a9aed5788b4a861c3715ce9ca3"
     },
     {
       "name": "bKo",
@@ -2328,6 +2365,12 @@
       "start": 92715,
       "end": 92902,
       "sha256": "9cb81657c0877b44c4a3ca4da4ff20af50e22a411a280d13fe2f1f37f1548823"
+    },
+    {
+      "name": "DU",
+      "start": 92903,
+      "end": 92972,
+      "sha256": "d8b4345aa86c0b62835a27e59d23a56a37e19fe46eea39efd1fa2858ac1d52c0"
     },
     {
       "name": "SH",
@@ -7826,6 +7869,12 @@
       "sha256": "028a5f5a0e5e795e4bfaa540e68357ac96b87f29c630bceb973425cce004342f"
     },
     {
+      "name": "r$o",
+      "start": 514933,
+      "end": 515038,
+      "sha256": "0da866bd8341b0ac7cd6a825805d36092f644ca93be8443545859c3d7d9cb4ee"
+    },
+    {
       "name": "Ieo",
       "start": 515539,
       "end": 515823,
@@ -11006,6 +11055,24 @@
       "sha256": "0d1c72c9d1bb257de3cff0abaec54d547d7e87d4c727c661644951ba346051ec"
     },
     {
+      "name": "Eto",
+      "start": 612429,
+      "end": 612502,
+      "sha256": "9e094b2011eb8e6db67a5352f49a44ca3170f2b4cead028e26b34cb7024cfdb7"
+    },
+    {
+      "name": "dr",
+      "start": 612503,
+      "end": 612548,
+      "sha256": "326a280522b32e5d7bf5bd229c7a57ac076a74841c02030d7d76e75b51024c9a"
+    },
+    {
+      "name": "Ov",
+      "start": 612724,
+      "end": 612997,
+      "sha256": "a35989038e05b1e37aad8d0b50c1a1f6a2e1833cac4cc7bc86cefe32fd97e207"
+    },
+    {
       "name": "UH",
       "start": 622675,
       "end": 622682,
@@ -13040,6 +13107,48 @@
       "sha256": "faeb39b5b84d89948a7627b8a675096be70d842e0522623fd4f8523660bc8612"
     },
     {
+      "name": "lY",
+      "start": 1053253,
+      "end": 1053344,
+      "sha256": "2cf6220a9c004ab83567460b8ad47709c6ce07fdaed133bc9ca7d991eaa63dcf"
+    },
+    {
+      "name": "mX",
+      "start": 1053925,
+      "end": 1054140,
+      "sha256": "640e4c2323362ffca82ffd02168d83c6a684ad79cffa7084802f0ccdd29ea9d3"
+    },
+    {
+      "name": "yde",
+      "start": 1070704,
+      "end": 1070813,
+      "sha256": "26af9c8f832e86e9e9ff3ffdc440eb04e3ab8010974f1f907276d06f77de29fc"
+    },
+    {
+      "name": "kde",
+      "start": 1070813,
+      "end": 1070962,
+      "sha256": "d8057caf28aad619ee05a3093b96746a37e080ca18db6257e89c7c2dfbdca85b"
+    },
+    {
+      "name": "vde",
+      "start": 1070962,
+      "end": 1071114,
+      "sha256": "9821e867318c6a7a3bd0b070d224a4617623c66c2d0cd358e072999100307436"
+    },
+    {
+      "name": "xde",
+      "start": 1071114,
+      "end": 1071431,
+      "sha256": "ccfa2f83a1d43537b9d27fb424efe3bfce132964816b0215a4eecb6e80267377"
+    },
+    {
+      "name": "Xde",
+      "start": 1084349,
+      "end": 1085439,
+      "sha256": "d814479cb07d23df348aff0917b63a8c5a298b0dd49fdecda58a3dd1dbc740d1"
+    },
+    {
       "name": "Zde",
       "start": 1144170,
       "end": 1332046,
@@ -13056,6 +13165,30 @@
       "start": 1622153,
       "end": 1624476,
       "sha256": "7852a559c575030e98c2083fe73f0a564c5b636e6c04daa81f877e784eeae7fe"
+    },
+    {
+      "name": "Pj",
+      "start": 4148802,
+      "end": 4148808,
+      "sha256": "b9908657ded9e1a3d7a8aec383b823bd32c121203bb32b4c6a9d89d14908bce6"
+    },
+    {
+      "name": "aBo",
+      "start": 4149774,
+      "end": 4150539,
+      "sha256": "9244b84be6e13cd944401318e73a8bfd6282c89e73942aa330aa6d8833d8a7ed"
+    },
+    {
+      "name": "Lso",
+      "start": 4150539,
+      "end": 4150761,
+      "sha256": "32c2bb8ac2a886cf36a7c29f7b82cbb6847025426a7ee1706f98ba5fe2d1022b"
+    },
+    {
+      "name": "Ebo",
+      "start": 4156258,
+      "end": 4156308,
+      "sha256": "9ee339fe42bfe6aaacef5fb7ba8d5f8b736c6b4ceb30f8c61960202c295f1c08"
     },
     {
       "name": "Af",
@@ -13082,5 +13215,14 @@
       "sha256": "320d202a8b527558e0152b4809727af609e2bc63f007bb9a881e093021d21806"
     }
   ],
-  "overrides": []
+  "overrides": [],
+  "dungeonWorker": {
+    "path": "vendor/depthssim.worker-CIBu93jZ.js",
+    "sourceUrl": "https://deepveinidle.com/assets/depthssim.worker-CIBu93jZ.js",
+    "sha256": "0a4ca09d7d7de2b27afbd97a606df7c7b8db59b5d584924c370d3538149e9be0",
+    "observed": {
+      "path": "src/dungeon-observed-worker.js",
+      "sha256": "686ebbb338a128d2d892e402756555030356b3da564207de45bc70bd67e252b0"
+    }
+  }
 }

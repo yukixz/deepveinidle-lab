@@ -19,6 +19,7 @@ export function captureHarness(write,{autoSave=true,origin='https://deepveinidle
  const context={window:hasUnsafeWindow?{...page,WebSocket:socketClass()}:page,document,location:{origin,host:new URL(origin).host,href:origin+'/'},URL,Date,console:{error(){}},
   setTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});if(ms===100&&autoSave)queueMicrotask(()=>{if(timers.delete(id))fn();});return id;},
   clearTimeout:id=>timers.delete(id),MutationObserver:class{constructor(fn){observer=fn;}observe(){observing=true;}disconnect(){observing=false;}},
+  GM_getValue:async(key,fallback)=>storage.has(key)?structuredClone(storage.get(key)):fallback,
   GM_setValue:async(key,value)=>{const copy=structuredClone(value);writes.push({key,value:copy});await write?.(key,copy);storage.set(key,copy);}
  };
  if(hasUnsafeWindow)context.unsafeWindow=page;
