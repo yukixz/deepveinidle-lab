@@ -7,6 +7,8 @@ import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {browserPath} from '../scripts/release-common.mjs';
 import {priceDefaults} from '../src/item-prices.js';
+import {enhancementDefaults,enhancementStorageKey} from '../src/enhancement.js';
+import {levelXp} from '../src/upstream.js';
 const directory=path.resolve(process.argv[2]??'.test-artifacts/price-refactor/protocol');await fs.mkdir(directory,{recursive:true});
 const results={cases:[],errors:[]};let server,browser;
 try{
@@ -53,6 +55,10 @@ try{
   const shard=page.locator('[data-enhance-field="shardPrice"]');
   const scrollFrom=page.locator('[data-enhance-field="protectFrom"]'),coreFrom=page.locator('[data-enhance-field="coreFrom"]');
   const materials=page.locator('[data-page-prices="enhance"] [data-page-price="materials"]');
+  assert.equal(await page.locator('#enhance-item-search').inputValue(),language==='zh'?'马':'Horse');
+  assert.equal(await page.locator('[data-enhance-field="tier"]').inputValue(),'4');
+  assert.equal(await page.locator('[data-enhance-field="current"]').inputValue(),'0');
+  assert.equal(await page.locator('[data-enhance-field="target"]').inputValue(),'10');
   assert.equal(await scrollFrom.inputValue(),'2');assert.equal(await coreFrom.inputValue(),'20');
   assert.equal(await materials.inputValue(),'sellPrice');
   assert.equal(await shard.inputValue(),'');assert.equal(await shard.getAttribute('placeholder'),'8');
@@ -69,6 +75,36 @@ try{
   await page.locator('#enhance-equipment-reset').click();
   assert.equal(await coreFrom.inputValue(),'20');assert.equal(await scrollFrom.inputValue(),'2');
   await page.screenshot({path:path.join(directory,`enhancement-${language}-${width}.png`)});
+  await page.evaluate(enhancing=>{
+   document.addEventListener('dvi-character-request',event=>{
+    const {id,action}=JSON.parse(event.detail);
+    if(action!=='read')return;
+    const snapshot={version:2,capturedAt:Date.now(),guild:{name:'Test',tag:'T'},player:{
+     skills:{enhancing},house:{lectern:8},houseFurniture:{lectern:{cell:1,slot:0}},masteries:{enhance:12},
+    }};
+    document.dispatchEvent(new CustomEvent('dvi-character-response',{detail:JSON.stringify({source:'dvi-character-script',id,version:'2.4',snapshot})}));
+   });
+  },levelXp(60));
+  const importRole=async()=>{
+   await page.locator('#enhance-import').click();
+   await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.level===60,enhancementStorageKey);
+  };
+  const readEnhancement=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),enhancementStorageKey);
+  const roleFields=({guild,level,lectern,mastery,...equipment})=>({role:{guild,level,lectern,mastery},equipment});
+  const resetDefaults=roleFields(enhancementDefaults());
+  await importRole();
+  await shard.fill('17');await shard.blur();
+  const beforeRoleReset=roleFields(await readEnhancement());
+  const globalPrices=await page.evaluate(()=>localStorage.getItem('dvi-item-prices-v1'));
+  await page.locator('#enhance-reset').click();
+  assert.deepEqual(roleFields(await readEnhancement()),{role:resetDefaults.role,equipment:beforeRoleReset.equipment});
+  await importRole();
+  const beforeEquipmentReset=roleFields(await readEnhancement());
+  await page.locator('#enhance-equipment-reset').click();
+  const resetEquipment={role:beforeEquipmentReset.role,equipment:resetDefaults.equipment};
+  assert.deepEqual(roleFields(await readEnhancement()),resetEquipment);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('dvi-item-prices-v1')),globalPrices);
+  await page.reload();assert.deepEqual(roleFields(await readEnhancement()),resetEquipment);
   const groups={combat:{drops:'avg7d',consumables:'avg7d',monsterRare:'vendorPrice',missing:'warn'},gather:{products:'avg7d',consumables:'avg7d',missing:'warn'},craft:{products:'avg7d',materials:'avg7d',missing:'warn'},enhance:{materials:'sellPrice'},'boss-feed':{materials:'avg7d'}};
   for(const [route,expected] of Object.entries(groups)){
    await page.locator(`#${route}-nav`).click();

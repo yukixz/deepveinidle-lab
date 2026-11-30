@@ -80,7 +80,21 @@ try{
    await page.locator('#gather-reset').click();
    assert.equal(await jobs.inputValue(),job);
    assert.equal(await page.locator('[data-gather-skill="fishing"]').getAttribute('aria-pressed'),'true');
-  }else await page.locator('#craft-reset').click();
+  }else{
+   const search=page.locator('#craft-search'),group=page.locator('#craft-group');
+   const rarity=page.locator('[data-craft-rarity="4"]');
+   const selectedGroup=await group.locator('option').nth(1).getAttribute('value');
+   await group.selectOption(selectedGroup);
+   await rarity.click();const selectedRarity=await rarity.getAttribute('aria-pressed');
+   await search.fill('Shrimp');
+   await page.locator('#craft-reset').click();
+   assert.equal(await search.inputValue(),'Shrimp');
+   assert.equal(await group.inputValue(),selectedGroup);
+   assert.equal(await rarity.getAttribute('aria-pressed'),selectedRarity);
+   await search.fill('');
+   await group.selectOption('');
+   await rarity.click();
+  }
   await ready(1);
   assert.equal(await hours.inputValue(),'1');assert.equal(await hot.inputValue(),'off');
   assert.equal(await priceOptions.first().inputValue(),'none');
