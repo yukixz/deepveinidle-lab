@@ -126,6 +126,8 @@ export function renderBossResults(host, {boss,language,rows,settings,sort,expand
     ];
     const notes = [
       reasonText(row),
+      row.essenceCategory ? t(`按${categoryLabel(row.essenceCategory,t)}栏持续投喂估算。`,
+        `Estimated for continuous feeding at the ${categoryLabel(row.essenceCategory,t)} station.`) : '',
       row.note === 'regularRecipe' ? t('常规配方估算，未折减首领工具免耗。','Standard recipe estimate before boss tool material savings.') : '',
     ].filter(Boolean);
     const feedXp = Number.isFinite(row.xpPerItem) && Number.isFinite(row.quantity) ? row.xpPerItem * row.quantity : null;

@@ -12,8 +12,8 @@ try{
  for(const sub of ['scripts','vendor','src'])await fs.mkdir(path.join(directory,sub));
  await fs.copyFile('scripts/extract.mjs',path.join(directory,'scripts/extract.mjs'));
  const snapshot='vendor/game-original.js';
- for(const input of [snapshot,'vendor/game-boss-feed-1228.js'])await fs.copyFile(input,path.join(directory,input));
- const outputs=['src/upstream.js','vendor/manifest.json','src/upstream-boss-feed.js','vendor/boss-feed-manifest.json'];
+ await fs.copyFile(snapshot,path.join(directory,snapshot));
+ const outputs=['src/upstream.js','vendor/manifest.json'];
  const execute=()=>spawnSync(process.execPath,['scripts/extract.mjs'],{cwd:directory,encoding:'utf8',timeout:120000,maxBuffer:1024*1024});
  const first=execute();assert.equal(first.status,0,first.error??first.stderr);
  const initial=await Promise.all(outputs.map(p=>fs.readFile(path.join(directory,p))));

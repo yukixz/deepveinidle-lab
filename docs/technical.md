@@ -39,7 +39,7 @@
 ### 6.2 原始代码复用
 
 - 游戏地址：<https://deepveinidle.com/>。
-- 战斗、采集、制造、强化、精通、热门与行情目录使用 [游戏 1.0.1231 公开资源](https://deepveinidle.com/assets/index-CPPQ2U3-.js)。技能首领页使用 [游戏 1.0.1228 公开资源](https://deepveinidle.com/assets/index-BiCDjiFc.js)。`vendor/manifest.json` 和 `vendor/boss-feed-manifest.json` 分别记录语义映射与 SHA-256，生成模块分别为 `src/upstream.js` 和 `src/upstream-boss-feed.js`。
+- 战斗、采集、制造、强化、精通、热门、技能首领及行情目录共用 [游戏 1.0.1231 公开资源](https://deepveinidle.com/assets/index-CPPQ2U3-.js)。`vendor/manifest.json` 记录语义映射与 SHA-256，生成模块为 `src/upstream.js`。技能首领与精通快速模式均使用该模块提供的游戏规则调用工时库。
 - 全局行情筛选的一级分类复用原始 `marketCategories`，剔除宝石快捷分类后将宝石纳入资源；上游同步时核对该导出、细分类归属与价格存档迁移。
 - 保存完整公开资源；`.gitattributes` 仅对 `vendor/game-original.js` 关闭行尾空格检查，保留上游模板字符串中的原始空格及完整摘要，其余空白检查保持。原样提取计算函数及数据依赖，不加载整个游戏应用，也不依赖游戏账号。函数体及数据字面量保持原样，每个提取声明可追溯并校验摘要；原始计算模块不依赖 DOM、网络或账号。压缩符号只是当前快照定位信息，不是稳定接口。
 - 1.0.1190 引入的物品 397 为满月礼盒（Moon box），定义价值 25，原始商人售价函数返回 10，归贵重物品分类；仅补齐物品定义、翻译、分类与价格导入，不增加现实活动利润模拟。新版活动 `box` 事件已携带实际 `itemId`，统计优先读取该字段，不把其他活动礼盒计成旧礼盒。

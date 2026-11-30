@@ -1,5 +1,5 @@
 import {createWorkTimeEngine} from '../vendor/work-time/index.js';
-import * as game from './upstream-boss-feed.js';
+import * as game from './upstream.js';
 import {translatedName} from './i18n.js';
 import {createCharacterContext} from './boss-feed-character.js';
 import {batchQuantity, goldCost, marketSellQuantity, marketSupply, procurementGold, quote} from './boss-feed-economics.js';
@@ -104,17 +104,29 @@ function essenceFeed(boss,character) {
   const points = feedPoints(boss,actor,itemId);
   const {quantity,chests} = batchQuantity(native.chestThreshold(boss),points);
   const unlocked = boss.skills.some(skill => native.level(actor.skills[skill]) >= gameFile.bossUnlockLevel);
-  const feedSecondsPerItem = unlocked ? gameFile.tickMs/1000/native.essenceItemsPerTick(actor,itemId) : null;
+  let essenceCategory = null;
+  let feedSeconds = null;
+  if (unlocked && quantity !== null) for (const {cls,skill} of boss.classes) {
+    const feeder = character.actorFor(skill);
+    const rate = native.essenceItemsPerTick(feeder,itemId,cls);
+    if (!Number.isFinite(rate) || rate <= 0) continue;
+    const batch = native.essenceBatchSize(feeder,cls);
+    const seconds = Math.ceil(quantity / batch) * gameFile.tickMs / 1000 / Math.min(1,rate / batch);
+    if (feedSeconds !== null && seconds >= feedSeconds) continue;
+    essenceCategory = cls;
+    feedSeconds = seconds;
+  }
+  const feedSecondsPerItem = feedSeconds === null ? null : feedSeconds / quantity;
   return {itemId,name:itemName(itemId),englishName:native.item(itemId).name,quality:0,skill:null,category:'essence',
-    bossSkills:boss.skills,points,quantity,chests,xpPerItem:0,feedSecondsPerItem,
-    feedWorkSecondsPerItem:feedSecondsPerItem,feedLogisticsSecondsPerItem:unlocked ? 0 : null,
-    feedSeconds:unlocked && quantity !== null ? feedSecondsPerItem * quantity : null,
-    status:unlocked ? 'ok' : 'levelTooLow',reason:unlocked ? null : 'bossLevel',requiredLevel:gameFile.bossUnlockLevel};
+    essenceCategory,bossSkills:boss.skills,points,quantity,chests,xpPerItem:null,feedSecondsPerItem,
+    feedWorkSecondsPerItem:feedSecondsPerItem,feedLogisticsSecondsPerItem:feedSeconds === null ? null : 0,
+    feedSeconds,status:!unlocked ? 'levelTooLow' : feedSeconds === null ? 'unknown' : 'ok',
+    reason:!unlocked ? 'bossLevel' : feedSeconds === null ? 'feedTime' : null,requiredLevel:gameFile.bossUnlockLevel};
 }
 
 function rowFor(baseRow, production) {
   const {materials, seconds:craftSeconds} = production;
-  const xpBySkill = Object.fromEntries(baseRow.bossSkills.map(skill => [skill, 0]));
+  const xpBySkill = Object.fromEntries(baseRow.bossSkills.map(skill => [skill, baseRow.skill === null ? null : 0]));
   if (baseRow.skill !== null) xpBySkill[baseRow.skill] = baseRow.xpPerItem !== null && baseRow.quantity !== null
     ? baseRow.xpPerItem * baseRow.quantity : null;
   if (production.skill) {

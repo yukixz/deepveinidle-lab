@@ -201,7 +201,7 @@ const current = {
       "outfitContribution": "pjo",
       "contributionBonus": "Uoe",
       "chestThreshold": "yd",
-      "feedXp": "HMo",
+      "feedXp": "SMo",
       "feedRecipe": "Wv",
       "fuelItemsPerBatch": "bD",
       "fuelBurnTicks": "MMo",
@@ -212,6 +212,7 @@ const current = {
       "swiftSpeedBonus": "LL",
       "essenceItemId": "cc",
       "essenceItemsPerTick": "N5",
+      "essenceBatchSize": "rMo",
       "item": "ie",
       "itemList": "wc",
       "gear": "cs",
@@ -278,112 +279,6 @@ const current = {
     }
   }
 };
-const bossFeed = {
-  "sourceInfo": {
-    "sourceUrl": "https://deepveinidle.com/assets/index-BiCDjiFc.js",
-    "retrieved": "2026-11-27",
-    "changelogVersion": "1.0.1228",
-    "sha256": "c600e5c33615ceb8c6c7f179e6e368b935ec09b36ca60d4c1815b3690f96343b"
-  },
-  "exportsMap": {
-    "houseBonus": "gm",
-    "item": "ie",
-    "potions": "bd",
-    "baseItemId": "io",
-    "bosskeeperTonicId": "hr",
-    "packmasterCoatId": "Ls",
-    "earringIds": "Wl",
-    "itemEnhancement": "Eo",
-    "itemEnhancementLimit": "li",
-    "worldEarringBonus": "fm"
-  },
-  "exportGroups": {
-    "bossFeedRules": {
-      "rawBosses": "jo",
-      "rooms": "Vxo",
-      "makePlayer": "Foo",
-      "pointsBase": "LM",
-      "markMultiplier": "eH",
-      "outfitContribution": "o9o",
-      "contributionBonus": "YQo",
-      "chestThreshold": "fd",
-      "feedXp": "KAo",
-      "feedRecipe": "rv",
-      "fuelItemsPerBatch": "qM",
-      "fuelBurnTicks": "_Ao",
-      "feedUsesFarmingSpeed": "qKo",
-      "productionXp": "Tae",
-      "equippedSkillTool": "kq",
-      "materialSavingSkill": "fae",
-      "swiftSpeedBonus": "Q8",
-      "essenceItemId": "hy",
-      "essenceItemsPerTick": "deo",
-      "item": "ie",
-      "itemList": "mc",
-      "gear": "as",
-      "tool": "Rr",
-      "decodeBase": "io",
-      "tier": "ee",
-      "withRarity": "Te",
-      "encode": "Un",
-      "level": "Ge",
-      "levelXp": "os",
-      "workSpeed": "JL",
-      "inventoryCapacity": "Es",
-      "mountStride": "dD",
-      "brewStrength": "In",
-      "masteryMultiplier": "an",
-      "sideSkillBonus": "$8",
-      "workXpMultiplier": "Hv",
-      "perkList": "zB",
-      "maxLevel": "dm",
-      "maxEnhancement": "sh",
-      "masteryRankLimit": "Xl",
-      "houseLevelLimit": "oH",
-      "canEnhance": "rc"
-    },
-    "bossWorkTimeGame": {
-      "tickMs": "kM",
-      "recipes": "xe",
-      "upgradeRecipes": "$m",
-      "items": "mc",
-      "item": "ie",
-      "coinItemId": "ks",
-      "recipeInputs": "tn",
-      "recipeOutput": "ry",
-      "itemSupportsRarity": "hb",
-      "rarityThresholds": "tr",
-      "hotRarityMultiplier": "P8",
-      "world": "X",
-      "siteEntrance": "Ts",
-      "walkPath": "NM",
-      "withRarity": "Te",
-      "baseItemId": "io",
-      "itemTier": "ee",
-      "upgradeMaterials": "bv",
-      "upgradeResult": "pb",
-      "levelSpeedCoefficient": "ZIo",
-      "upgradeBaseTicks": "Seo",
-      "bonusMinimumUncommon": "Ek",
-      "levelXp": "os",
-      "skillPet": "vZ",
-      "skillPetChance": "QO",
-      "dungeonKeyTier": "iZ",
-      "dungeonKeyBaseTicks": "jxo",
-      "dungeonKeyChance": "Nxo",
-      "bosses": "jo",
-      "bossUnlockLevel": "gc",
-      "bossFeedRecipe": "rv",
-      "bossFeedParts": "rSo",
-      "bossUsesFarmingSpeed": "qKo",
-      "bossHeartLayout": "xa",
-      "bossKrakenLayout": "Tn",
-      "bossColonyLayout": "Id",
-      "bossBlightLayout": "ti",
-      "bossSiegeLayout": "wl"
-    }
-  }
-};
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 
 function extractSnapshot(snapshot,sourceInfo,exportsMap,exportGroups={}) {
@@ -421,14 +316,8 @@ const manifest=JSON.stringify({...sourceInfo,exports:exportsMap,exportGroups,dec
 return {moduleCode,manifest,count:ordered.length};
 }
 
-const currentOutput = extractSnapshot('vendor/game-original.js', current.sourceInfo, current.exportsMap, current.exportGroups);
-const bossFeedOutput = extractSnapshot('vendor/game-boss-feed-1228.js', bossFeed.sourceInfo, bossFeed.exportsMap, bossFeed.exportGroups);
+const output = extractSnapshot('vendor/game-original.js', current.sourceInfo, current.exportsMap, current.exportGroups);
 fs.mkdirSync('src',{recursive:true});
-for (const [output, modulePath, manifestPath] of [
-  [currentOutput, 'src/upstream.js', 'vendor/manifest.json'],
-  [bossFeedOutput, 'src/upstream-boss-feed.js', 'vendor/boss-feed-manifest.json'],
-]) {
-  fs.writeFileSync(modulePath, output.moduleCode);
-  fs.writeFileSync(manifestPath, output.manifest);
-  console.log(`Extracted ${output.count} original declarations into ${modulePath}.`);
-}
+fs.writeFileSync('src/upstream.js', output.moduleCode);
+fs.writeFileSync('vendor/manifest.json', output.manifest);
+console.log(`Extracted ${output.count} original declarations into src/upstream.js.`);

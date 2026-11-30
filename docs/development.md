@@ -41,7 +41,7 @@ node scripts/extract.mjs
 
 运行 `node --test tests/boss-feed.test.mjs tests/routing.test.mjs` 检查计算、行情协议、精通投影和路由。运行 `node tests/boss-feed-browser.mjs` 使用本机 Chrome、合成行情和角色快照检查页面；截图保存于 `.test-artifacts/boss-feed/`。
 
-更新固定版本的 `@dvi-lab/work-time` 后，用 `pnpm vendor:work-time` 同步浏览器模块、许可证及文件摘要。静态检查验证所提交文件与已安装版本一致。运行 `node scripts/extract.mjs` 提取两套快照。技能首领页使用 `vendor/game-boss-feed-1228.js`，其他计算页使用 `vendor/game-original.js`。
+更新固定版本的 `@dvi-lab/work-time` 后，用 `pnpm vendor:work-time` 同步浏览器模块、许可证及文件摘要。静态检查验证所提交文件与已安装版本一致。运行 `pnpm extract` 从 `vendor/game-original.js` 生成各计算页共用的模块和清单。
 
 ## 强化页专项
 

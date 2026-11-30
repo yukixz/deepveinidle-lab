@@ -3,7 +3,7 @@ import {
   equipmentCanEnhance, equipmentEnhancementLimit, isGatheringSkill, masteryKeys, normalizeCharacter, potionKinds, roomsFor, sharedEquipmentSlots,
   toolSlots, validEquipmentTiers,
 } from './boss-feed-character.js';
-import * as game from './upstream-boss-feed.js';
+import * as game from './upstream.js';
 import {bossText, escape} from './boss-feed-copy.js';
 import {translatedName} from './i18n.js';
 import {bonusPercent} from './number-format.js';

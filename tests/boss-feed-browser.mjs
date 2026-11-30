@@ -79,8 +79,22 @@ try {
   await textIs('#price-status',status);
   await page.keyboard.press('Escape');
  }
+ await page.goto(base+'/craft');
+ assert.equal(await page.evaluate(()=>{
+  document.querySelector('#boss-feed-nav').click();
+  return Boolean(document.querySelector('#boss-feed-comparison-title'));
+ }),true,'Boss feeding content mounts during the navigation click');
+ await page.addInitScript(()=>{
+  const observer=new MutationObserver(()=>{
+   if(!document.querySelector('.section-nav'))return;
+   window.bossFeedMountedWithNavigation=Boolean(document.querySelector('#boss-feed-comparison-title'));
+   observer.disconnect();
+  });
+  observer.observe(document,{childList:true,subtree:true});
+ });
  await page.goto(base+'/boss-feed/');
- await find('comparison').waitFor();
+ assert.equal(await page.evaluate(()=>window.bossFeedMountedWithNavigation),true,
+  'Direct navigation mounts boss feeding content with the navigation');
  assert.equal(await page.locator('#boss-feed-nav').textContent(),'技能首领');
  assert.deepEqual(await page.locator('.section-nav a').evaluateAll(links=>links.map(link=>link.dataset.section)),
   ['combat','gather','craft','enhance','mastery','boss-feed','forecast']);
@@ -181,6 +195,8 @@ try {
  await find('category').selectOption('essence');
  await row('778:buy').waitFor();
  assert.equal(await row('778:buy').locator('td').first().textContent(),'任一栏');
+ await row('778:buy').locator('button').click();
+ assert.match(await page.locator('[id="boss-feed-detail-778:buy"]').textContent(),/按.+栏持续投喂估算/);
  await find('category').selectOption('');
  const potionPanel=find('character-potions');
  await potionPanel.locator('summary').click();

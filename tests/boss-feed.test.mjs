@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {bossList,calculateFuelRows,calculateRows,estimateRoutes,gameVersion,refreshRouteQuotes,valueRoutes} from '../src/boss-feed-model.js';
+import {bossList,calculateFuelRows,calculateRows,estimateRoutes,gameSource,gameVersion,refreshRouteQuotes,valueRoutes} from '../src/boss-feed-model.js';
 import {importLabCharacter,normalizeCharacter} from '../src/boss-feed-character.js';
 import {parseMarketPrices} from '../src/market-import.js';
 import {priceDefaults} from '../src/item-prices.js';
 import {createPriceSnapshot} from '../src/price-protocol.js';
 import {readFile} from 'node:fs/promises';
-import {bossWorkTimeGame} from '../src/upstream-boss-feed.js';
-import {levelXp} from '../src/upstream.js';
+import {bossWorkTimeGame,levelXp} from '../src/upstream.js';
+import {createWorkTimeEngine} from '../vendor/work-time/index.js';
 
 const priceSnapshot = createPriceSnapshot({
   ...priceDefaults(),
@@ -89,7 +89,8 @@ test('material source reprices direct purchases and recipe inputs without changi
 });
 
 test('uses the Lab upstream provenance and both work-time estimates', async () => {
-  const manifest = JSON.parse(await readFile(new URL('../vendor/boss-feed-manifest.json',import.meta.url),'utf8'));
+  const manifest = JSON.parse(await readFile(new URL('../vendor/manifest.json',import.meta.url),'utf8'));
+  assert.equal(gameSource,bossWorkTimeGame.source);
   assert.equal(gameVersion,manifest.changelogVersion);
   assert.equal(bossWorkTimeGame.source.sha256,manifest.sha256);
   assert.equal(bossWorkTimeGame.source.sourceUrl,manifest.sourceUrl);
@@ -97,10 +98,12 @@ test('uses the Lab upstream provenance and both work-time estimates', async () =
   const ore = find(rows,1008,'buy');
   const bar = find(rows,2044,'craft');
   assert.ok(ore.feedWorkSecondsPerItem > 0 && ore.feedLogisticsSecondsPerItem > 0);
+  assert.equal(ore.xpPerItem,102);
   assert.ok(bar.craftSeconds > 0 && bar.craftXp > 0);
   assert.ok(bar.chests >= 100);
   assert.ok(Math.abs(bar.totalGold - (bar.materialGold + bar.totalSeconds * (150_000_000 / 86400))) < 1e-7);
   const adjusted = find(compare({settings:{fire:false,chargeCraftTime:false}}),2044,'craft');
+  assert.equal(find(compare({settings:{fire:false}}),1008,'buy').xpPerItem,93);
   assert.equal(adjusted.feedSeconds,bar.feedSeconds);
   assert.equal(adjusted.countedSeconds,adjusted.feedSeconds);
   assert.equal(adjusted.craftSeconds,bar.craftSeconds);
@@ -130,6 +133,22 @@ test('revalues existing route estimates with current quotes and time charges', (
   assert.deepEqual(bar.xpBySkill,original.xpBySkill);
 });
 
+test('the shared snapshot supports all three raw fish feeding routes for Kraken', () => {
+  const boss = bossList.find(entry => entry.key === 'kraken');
+  const engine = createWorkTimeEngine(bossWorkTimeGame);
+  const rate = engine.estimateBossFeedRate({
+    character:{
+      skills:{fishing:{level:105,speedMultiplier:1},cooking:{level:105,speedMultiplier:1}},
+      movement:{strideSpeed:1,capacity:20},
+    },
+    task:{bossId:boss.id,itemId:20},
+  });
+  assert.equal(rate.status,'ok');
+  assert.equal(rate.secondsPerItemRange.routeCount,3);
+  assert.equal(rate.secondsPerItemRange.knownRoutes,3);
+  assert.ok(rate.logisticsSecondsPerItem > 0);
+});
+
 test('covers the five skill pairings, existing direct-buy variants and universal boss essence', () => {
   assert.equal(bossList.length,5);
   let count = 0;
@@ -138,13 +157,30 @@ test('covers the five skill pairings, existing direct-buy variants and universal
     assert.equal(new Set(rows.map(row => row.itemId)).size,rows.length);
     const essence = find(rows,778,'buy');
     assert.ok(essence);
-    assert.equal(essence.xpPerItem,0);
-    assert.equal(essence.feedSecondsPerItem,.51);
-    assert.deepEqual(new Set(rows.filter(row => row.itemId !== 778).map(row => row.skill)),new Set(boss.skills));
+    assert.equal(essence.points,.75);
+    assert.ok(boss.classes.some(category => category.cls === essence.essenceCategory));
+    assert.ok(Number.isFinite(essence.feedSeconds) && essence.feedSeconds > 0 && essence.chests >= 100);
+    assert.equal(essence.xpPerItem,null);
+    const ordinaryRows = rows.filter(row => row.skill !== null);
+    assert.deepEqual(new Set(ordinaryRows.map(row => row.skill)),new Set(boss.skills));
+    assert.ok(ordinaryRows.every(row => row.feedWorkSecondsPerItem > 0
+      && Number.isFinite(row.feedLogisticsSecondsPerItem) && row.feedLogisticsSecondsPerItem >= 0
+      && Number.isFinite(row.feedSeconds) && row.chests >= 100));
     assert.ok(rows.every(row => row.status === 'ok' && row.feedSecondsPerItem > 0));
     count += rows.length;
   }
   assert.equal(count,565);
+});
+
+test('estimates essence opening time using the fastest class for current skill settings', () => {
+  const essence = find(compare(),778,'buy');
+  assert.equal(essence.essenceCategory,'bars');
+  assert.equal(essence.quantity,669496);
+  assert.equal(essence.feedLogisticsSecondsPerItem,0);
+  assert.ok(Math.abs(essence.feedSeconds - 169344.96729393787) < 1e-7);
+  const locked = find(compare({config:{levels:{mining:89,smithing:89}}}),778,'buy');
+  assert.equal(locked.status,'levelTooLow');
+  assert.equal(locked.feedSeconds,null);
 });
 
 test('Bosskeeper effects stack and tonic doses enter purchase cost', () => {
