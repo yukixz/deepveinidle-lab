@@ -33,16 +33,54 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
  const screenshots=path.join(directory,'screenshots');await fs.mkdir(screenshots,{recursive:true});
  const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  try{
+  const routingPage=await context.newPage();
+  await routingPage.setViewportSize({width:390,height:900});
+  try{
+   const home=await routingPage.goto(new URL('/?unused=1#anchor',base).href);
+   assert.equal(home.status(),200);
+   assert.equal(routingPage.url(),new URL('/combat?unused=1#anchor',base).href);
+   await routingPage.locator('#combat-section').waitFor({state:'visible'});
+   await routingPage.locator('#search').fill('route-state');
+   assert.equal(await routingPage.locator('.brand-home').getAttribute('href'),'/combat');
+   await routingPage.locator('#gather-nav').click();
+   await routingPage.locator('#gather-section').waitFor({state:'visible'});
+   await routingPage.locator('.brand-home').click();
+   assert.equal(routingPage.url(),new URL('/combat',base).href);
+   assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
+   await routingPage.goBack();
+   await routingPage.locator('#gather-section').waitFor({state:'visible'});
+   await routingPage.goForward();
+   await routingPage.locator('#combat-section').waitFor({state:'visible'});
+   assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
+
+   const missing='/release-unknown-page/nested/?unused=1#anchor';
+   const response=await routingPage.goto(new URL(missing,base).href);
+   assert.equal(response.status(),404);
+   assert.equal(routingPage.url(),new URL(missing,base).href);
+   await routingPage.getByRole('heading',{name:'404 · 页面未找到'}).waitFor({state:'visible'});
+   assert.ok(await routingPage.evaluate(()=>document.documentElement.scrollWidth===innerWidth));
+   await routingPage.keyboard.press('Tab');
+   const recovery=routingPage.getByRole('link',{name:/返回实验室首页/});
+   assert.ok(await recovery.evaluate(link=>link===document.activeElement));
+   await routingPage.keyboard.press('Enter');
+   await routingPage.locator('#combat-section').waitFor({state:'visible'});
+   assert.equal(routingPage.url(),new URL('/combat',base).href);
+
+   const historyPath='/release-unknown-history?unused=1#anchor',historyUrl=new URL(historyPath,base).href;
+   await routingPage.evaluate(path=>{
+    history.pushState(null,'',path);
+    history.pushState(null,'','/combat');
+   },historyPath);
+   const historyResponse=routingPage.waitForResponse(response=>response.url()===historyUrl.split('#')[0]&&response.request().isNavigationRequest());
+   await routingPage.goBack();
+   assert.equal((await historyResponse).status(),404);
+   await routingPage.getByRole('heading',{name:'404 · 页面未找到'}).waitFor({state:'visible'});
+   assert.equal(routingPage.url(),historyUrl);
+   await routingPage.goForward();
+   await routingPage.locator('#combat-section').waitFor({state:'visible'});
+   results.routing={home:true,navigation:true,notFound:true,history:true};
+  }finally{await routingPage.close();}
   await page.goto(new URL('/combat',base).href,{waitUntil:'networkidle'});
-  for(const route of ['/release-unknown-page','/release-unknown-page/nested/?unused=1']){
-   await page.goto(new URL(route,base).href,{waitUntil:'networkidle'});
-   assert.equal(page.url(),new URL('/combat'+new URL(route,base).search,base).href);
-   await page.locator('#combat-section').waitFor({state:'visible'});
-  }
-  await page.evaluate(()=>{history.pushState(null,'','/release-unknown-history?unused=1');window.dispatchEvent(new PopStateEvent('popstate'));});
-  assert.equal(page.url(),new URL('/combat?unused=1',base).href);
-  await page.locator('#combat-section').waitFor({state:'visible'});
-  results.redirects=3;
   for(const width of [1280,390])for(const language of ['zh','en']){
    await page.setViewportSize({width,height:900});await page.selectOption('#language',language);
    for(const id of pages){
@@ -198,7 +236,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
   await page.locator('#usage-lock').click();
   assert.ok(await page.locator('#usage-data').isHidden());
   assert.equal(results.cases.length,pages.length*4);assert.deepEqual(results.errors,[],'Browser warnings/errors');
-  return {cases:results.cases.length,combatTargets:game.monsters.length,browser:results.browser,executablePath,analytics:results.analytics};
+  return {cases:results.cases.length,routing:results.routing,combatTargets:game.monsters.length,browser:results.browser,executablePath,analytics:results.analytics};
  }catch(error){results.failure=error.message;results.failureLayout=await page.evaluate(()=>({active:document.activeElement?.outerHTML.slice(0,300),columns:[...document.querySelectorAll('[data-scroll-column]')].filter(e=>!e.closest('[hidden]')).map(e=>({column:e.dataset.scrollColumn,top:e.scrollTop,height:e.scrollHeight,client:e.clientHeight}))})).catch(()=>null);await page.screenshot({path:path.join(directory,'browser-failure.png'),fullPage:true}).catch(e=>results.errors.push({type:'screenshot',message:e.message}));throw error;}
  finally{await json(path.join(directory,'browser.json'),results);await browser.close();}
 }

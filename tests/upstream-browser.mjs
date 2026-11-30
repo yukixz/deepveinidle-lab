@@ -135,7 +135,7 @@ try{
   const subtitle=brand.getByRole('link',{name:'Deep Vein Idle',exact:true});
   const footer=page.locator('.project-footer');
   const footerGame=footer.getByRole('link',{name:'Deep Vein Idle ↗',exact:true});
-  assert.equal(await home.getAttribute('href'),'/');
+  assert.equal(await home.getAttribute('href'),'/combat');
   assert.equal(await footer.locator('.footer-contact span').innerText(),language==='zh'?'项目作者：Alice':'Project author: Alice');
   assert.doesNotMatch(await footer.innerText(),/897891232|2026-11-09|1\.0\.1214/);
   assert.equal(await footer.locator('p').count(),2);

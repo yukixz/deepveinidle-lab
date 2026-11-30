@@ -56,9 +56,9 @@ pnpm release:verify --evidence .test-artifacts/release/candidate-check --package
 
 | 阶段 | 检查范围与结果 |
 | --- | --- |
-| `release:check` | 完整测试、独立原始计算对照、隔离重复提取与未知摘要拒绝、源码语法／文档引用／版本／路由定义，以及本机 19 路由、全部公开资源和九页双语两视口的 36 组浏览器验收。保存 `check.json`、五阶段完整日志、HTTP／浏览器结果、截图与 `report.md`。 |
+| `release:check` | 完整测试、独立原始计算对照、隔离重复提取与未知摘要拒绝、源码语法／文档引用／版本／路由定义，以及本机有效路由、跳转、404、全部公开资源和十页双语两视口的 40 组浏览器验收。保存 `check.json`、五阶段完整日志、HTTP／浏览器结果、截图与 `report.md`。 |
 | `release:package` | 核对同轮通过证据与完整候选输入，按下节白名单创建全新包目录，包清单保存在检查证据目录。 |
-| `release:verify` | 重新核对候选输入与包摘要，独立检查实际目标的 19 路由、路径保留、全部资源与来源清单、逐文件一致性、HTML 入口与双语版本，以及 36 组布局、独立滚动／键盘／滚轮／页脚与普通战斗完成。保存带目标 URL 的 `verify.json`、截图与报告。 |
+| `release:verify` | 重新核对候选输入与包摘要，独立检查实际目标的有效路由、跳转、404、路径保留、全部资源与来源清单、逐文件一致性、HTML 入口与双语版本，以及 40 组布局、独立滚动／键盘／滚轮／页脚与普通战斗完成。保存带目标 URL 的 `verify.json`、截图与报告。 |
 
 独立计算验证须包含人工算例，不能再次调用同一函数生成预期值；完整对照已包含战斗子集，常规发布不叠加重跑。日期型原始对照文件继续作为历史证据保留。
 
@@ -68,7 +68,9 @@ pnpm release:verify --evidence .test-artifacts/release/candidate-check --package
 
 桌面 PageDown、End 及切页／语言重绘验收按步骤等待原生 scrollend，再确认已请求位置实际到达、记录基线并严格验证保持；浏览器输入动画未结束时不能执行下一输入或提前读取位置，不添加固定延时、扩大容差或跳过断言。桌面键盘 End 验收保留严格的列底部及页脚可达断言；若异步状态使列高度在按键后变化，最多按新尺寸重试三次。尺寸未变时仍必须由键盘滚到底部，不能直接设置滚动位置绕过检查；持续变化或未到底部明确失败。
 
-本机预览将 `/`、`/combat`、`/gather`、`/craft`、`/enhance`、`/mastery`、`/forecast`、`/debug` 及各页面尾斜线形式映射到同一 `index.html`。未知路径通过 302 重定向到 `/combat`（托管规则放在已知路由、首页与静态资源保留规则之后；Cloudflare 重定向优先于静态文件）；HTTP 验收检查单层、多层及带查询参数的未知路径，浏览器验收检查最终地址及历史导航兜底。Cloudflare Pages 的 `_redirects` 对已知路由使用 200 代理到 `/`；不能代理到 `/index.html`，否则规范化跳转可能丢失页面路径。
+本机预览与 Cloudflare Pages 共用同一套路由行为。有效工具地址返回同一 `index.html`，Cloudflare Pages 通过 `_redirects` 的 200 代理到 `/`，只应用第一条匹配规则。直接请求 `/`、`/combat/` 或 `/index.html` 跳转到 `/combat`。代理目标使用 `/`，以避开 `/index.html` 的 URL 规范化。
+
+发布包根目录的 `404.html` 由 Pages 用于未匹配请求。HTTP 验收核对原址 404、缺失资源、旧收藏路径和错误页正文，并检查各跳转目的地和查询参数。浏览器验收检查片段保留、站内导航和历史记录，以及窄屏错误页可用键盘返回。
 
 HTML 一致性检查仅允许已知 analytics loader、Cloudflare Web／Pages Analytics 边界注释及标签间空白。除显式选择的第三方统计脚本替代外，HTTP 与浏览器错误不得忽略；线上失败不改写发布前已通过的结果，正式版准备也不等于部署成功。
 
@@ -82,7 +84,7 @@ HTML 一致性检查仅允许已知 analytics loader、Cloudflare Web／Pages An
 
 ### 发布包白名单
 
-静态发布包含 `index.html`、`_redirects`、`_routes.json`、`src/` 和 `vendor/`，保持模块 Worker 与资源路径。`_routes.json` 只把 `/api/usage` 和 `/api/usage-stats` 交给 Functions。其中允许 js、css、svg、json，以及指定赞赏图片 `src/assets/appreciation.jpg`和指定的工时模块许可证。`package.json` 包清单保存在证据目录，不放进发布包。
+静态发布包含 `index.html`、`404.html`、`_redirects`、`_routes.json`、`src/` 和 `vendor/`，保持模块 Worker 与资源路径。`_routes.json` 只把 `/api/usage` 和 `/api/usage-stats` 交给 Functions。其中允许 js、css、svg、json，以及指定赞赏图片 `src/assets/appreciation.jpg`和指定的工时模块许可证。`package.json` 包清单保存在证据目录，不放进发布包。
 
 拒绝已存在的包目录、符号链接、隐藏文件、非白名单内容、缺失文件及过时证据。项目文档和验证证据不随生产或预览发布，页面不提供内部文档或报告链接。
 

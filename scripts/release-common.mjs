@@ -3,9 +3,13 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {pages} from '../src/routes.js';
 
-export const pages=['combat','gather','craft','boss-feed','enhance','mastery','forecast','debug','dungeon','usage'];
-export const routes=['/',...pages.flatMap(p=>['/'+p,'/'+p+'/'])];
+export {pages};
+export const routes=['/combat',...pages.filter(page=>page!=='combat').flatMap(page=>['/'+page,'/'+page+'/'])];
+export const combatAliases=['/','/combat/','/index.html'];
+export const combatRedirectStatus=302;
+const publicEntries=['index.html','404.html','_redirects','_routes.json'];
 export const sha256=data=>crypto.createHash('sha256').update(data).digest('hex');
 export async function json(file,value){await fs.writeFile(file,JSON.stringify(value,null,2)+'\n');}
 export async function readJson(file){return JSON.parse(await fs.readFile(file,'utf8'));}
@@ -29,8 +33,8 @@ async function digestFiles(root,names){
  return files;
 }
 export async function packageFiles(root){
- const names=['index.html','_redirects','_routes.json',...await filesIn(root,'src'),...await filesIn(root,'vendor')];
- for(const name of names)assert.ok(!name.split('/').some(p=>p.startsWith('.'))&&(['index.html','_redirects','src/assets/appreciation.jpg'].includes(name)||/\.(js|css|svg|json)$/.test(name)||['vendor/work-time/LICENSE.txt'].includes(name)),`Not an application file: ${name}`);
+ const names=[...publicEntries,...await filesIn(root,'src'),...await filesIn(root,'vendor')];
+ for(const name of names)assert.ok(!name.split('/').some(p=>p.startsWith('.'))&&([...publicEntries,'src/assets/appreciation.jpg'].includes(name)||/\.(js|css|svg|json)$/.test(name)||['vendor/work-time/LICENSE.txt'].includes(name)),`Not an application file: ${name}`);
  return digestFiles(root,names);
 }
 export async function browserPath(){
@@ -40,7 +44,7 @@ export async function browserPath(){
  throw Error('Chrome/Chromium not found. Install a browser or set RELEASE_BROWSER to its executable.');
 }
 export async function inputs(root){
- const names=['index.html','_redirects','_routes.json','package.json','pnpm-lock.yaml','README.md','DESIGN.md','AGENTS.md','.gitignore','.gitattributes'];
+ const names=[...publicEntries,'package.json','pnpm-lock.yaml','README.md','DESIGN.md','AGENTS.md','.gitignore','.gitattributes'];
  for(const directory of ['src','vendor','tests','scripts','docs','reports','.github','functions','migrations'])names.push(...await filesIn(root,directory));
  const files=await digestFiles(root,names);
  const environment={node:process.version,platform:process.platform,arch:process.arch,browserOverride:process.env.RELEASE_BROWSER??null,dependencies:{}};
@@ -117,11 +121,8 @@ export async function checkDocs(root){
 }
 export async function checkRedirects(root){
  const lines=(await fs.readFile(path.join(root,'_redirects'),'utf8')).trim().split(/\r?\n/).filter(l=>l.trim()&&!l.trim().startsWith('#'));
- const preserved=['/ / 200','/index.html /index.html 200','/src/* /src/:splat 200','/vendor/* /vendor/:splat 200'];
- assert.equal(lines.length,routes.length+preserved.length,'Unexpected route rules');
- for(const rule of preserved)assert.ok(lines.some(l=>l.trim().split(/\s+/).join(' ')===rule),`Missing asset preservation rule: ${rule}`);
- for(const route of routes.slice(1))assert.ok(lines.some(l=>l.trim().split(/\s+/).join(' ')===`${route} / 200`),`Missing route rule: ${route}`);
- assert.equal(lines.at(-1).trim().split(/\s+/).join(' '),'/* /combat 302','Missing final unknown-path redirect');
+ const expected=[...combatAliases.map(route=>`${route} /combat ${combatRedirectStatus}`),...routes.map(route=>`${route} / 200`)];
+ assert.deepEqual(lines.map(line=>line.trim().split(/\s+/).join(' ')).sort(),expected.sort(),'Unexpected route rules');
 }
 export function sameFiles(actual,expected){assert.deepEqual(actual,expected,'Package file list or content changed');}
 export async function assertReceipt(root,evidence){
