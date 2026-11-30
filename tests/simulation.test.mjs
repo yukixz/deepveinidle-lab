@@ -63,10 +63,10 @@ test('movement potion and mastery affect real travel and yields',()=>{
  state.brews.swift=4;const swift=simulateMonster(state,monster);assert.ok(swift.movingTicks<base.movingTicks);assert.ok(swift.kills>base.kills);
  state.brews.swift=-1;state.masteries.move=100;const mastery=simulateMonster(state,monster);assert.ok(mastery.movingTicks<base.movingTicks);
 });
-test('starting depot changes travel and repeated simulation preserves input',()=>{
+test('combat ignores a legacy fixed depot and repeated simulation preserves input',()=>{
  const state=preset('magic'),before=JSON.stringify(state),monster=game.monsters[0];
  const a=simulateMonster(state,monster),b=simulateMonster(state,monster);assert.deepEqual(a,b);assert.equal(JSON.stringify(state),before);
- state.homeBank=2;assert.notEqual(simulateMonster(state,monster).movingTicks,a.movingTicks);
+ state.homeBank=2;assert.deepEqual(simulateMonster(state,monster),a);
 });
 test('buffs, food expiry and movement remain aligned with original prediction',()=>{
  const state=preset('magic');state.food={id:171,tier:2};state.fed=true;state.rooted=true;state.brews.haste=3;state.brews.swift=2;state.masteries.xp=20;state.masteries.move=10;
@@ -102,12 +102,11 @@ test('mount stacks with movement buffs and matches original full prediction',()=
 });
 
 
-test('depot defaults to automatic and valid saved choices survive',()=>{
+test('combat normalizes all saved depot choices to automatic',()=>{
  assert.equal(defaults().homeBank,0);
- for(const homeBank of [undefined,0,-1,99,'automatic'])assert.equal(normalize({homeBank}).homeBank,0);
- for(const homeBank of [1,2])assert.equal(normalize({homeBank}).homeBank,homeBank);
+ for(const homeBank of [undefined,0,-1,1,2,99,'automatic'])assert.equal(normalize({homeBank}).homeBank,0);
 });
-test('automatic depots vary by target and match explicit choices',()=>{
+test('automatic depots vary by combat target regardless of legacy fixed choices',()=>{
  const s=preset('ranged'),before=JSON.stringify(s);
  // The Cairns uses the nearby dungeon chest; The Chalk Steps uses depot 1.
  assert.equal(createScenario(s,game.monsters.find(m=>m.id===4)).player.homeBank,485);
@@ -115,10 +114,9 @@ test('automatic depots vary by target and match explicit choices',()=>{
  const chosen=new Set();
  for(const monster of game.monsters){
   const automatic=simulateMonster(s,monster);chosen.add(automatic.homeBank);
-  if(game.world.bankById.has(automatic.homeBank))assert.deepEqual(automatic,simulateMonster({...s,homeBank:automatic.homeBank},monster),monster.name);
+  for(const homeBank of [1,2])assert.equal(createScenario({...s,homeBank},monster).player.homeBank,automatic.homeBank,monster.name);
  }
  assert.ok(chosen.has(1)&&chosen.has(485));assert.equal(JSON.stringify(s),before);
- for(const homeBank of [1,2])for(const monster of game.monsters)assert.equal(createScenario({...s,homeBank},monster).player.homeBank,homeBank);
 });
 test('removed manual reproduction overrides use fixed defaults',()=>{
  const s=preset('ranged');s.manual.playerId=54321;s.manual.seed=813;s.manual.currentTick=2000000;

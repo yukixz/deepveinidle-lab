@@ -9,15 +9,16 @@ import {game,defaults,preset,slots,normalize} from '../src/model.js';
 const fixture=()=>({version:2,worldBuffsVersion:1,capturedAt:Date.now(),player:{bankLocked:[],lastTick:100,skills:{melee:game.levelXp(37)+20,ranged:game.levelXp(82),magic:0,defence:game.levelXp(42),hitpoints:game.levelXp(51)},equipment:Object.fromEntries(slots.map(k=>[k,null])),foodItemId:game.withRarity(64,2),eatAt:.75,foodMaxTier:3,foodPerTrip:-2,brews:{warrior:200,haste:100,fed:200,rooted:99,blessing:200},brewTier:{warrior:2},house:{post:49,storeroom:4,target:50},houseFurniture:{post:{placed:true}},masteries:{xp:9,move:7},perks:{pockets:3,meals:4,rest:2},guildBonus:.12,homeBank:null,ironman:true}});
 test('nine categories import into existing manual rules, including sparse maps and inactive buffs',()=>{
  const old=preset('ranged');old.manual.weeklyXp=17;old.manual.simulationHours=6;old.manual.customSimulation=true;old.manual.hotSetting='off';old.manual.enemySelection=`monster-${game.monsters[0].id}`;old.manual.vendorValues=true;old.manual.valuationMode='vendor';
- const result=importCharacter(old,fixture()),s=result.state;
+ const snapshot=fixture();snapshot.player.homeBank=2;
+ const result=importCharacter(old,snapshot),s=result.state;
  assert.equal(result.applied.length,9);assert.equal(s.levels.melee,37);assert.equal(s.levels.ranged,82);
  assert.equal(s.style,'melee');assert.ok(slots.every(k=>s.gear[k].id===0));
  assert.deepEqual(s.food,{id:64,tier:2});assert.equal(s.eatAt,75);assert.equal(s.manual.foodPerTrip,-2);
  assert.equal(s.brews.warrior,2);assert.equal(s.brews.haste,-1);assert.equal(s.fed,true);assert.equal(s.rooted,false);
- assert.equal(s.house.post,49);assert.equal(s.house.target,0);assert.equal(s.house.storeroom,4);
+ assert.equal(s.house.post,49);assert.equal(s.house.target,0);assert.equal(s.house.storeroom,0);
  assert.equal(s.masteries.xp,9);assert.equal(s.masteries.rare,0);assert.equal(s.meals,4);
  assert.equal(s.manual.guildXp,12);assert.equal(s.manual.weeklyXp,0);assert.equal(s.manual.blessing,true);
- assert.equal(s.homeBank,0);assert.equal(s.manual.ironman,true);
+ assert.equal(s.homeBank,0);assert.ok(!result.warnings.includes('supplies: homeBank'));assert.equal(s.manual.ironman,true);
  assert.equal(s.manual.simulationHours,6);assert.equal(s.manual.customSimulation,true);assert.equal(s.manual.hotSetting,'off');assert.equal(s.manual.enemySelection,old.manual.enemySelection);assert.equal(s.manual.vendorValues,true);
  assert.ok(result.warnings.includes('guild: weeklyXp.reset'));assert.equal(old.levels.melee,85);
 });
@@ -27,13 +28,15 @@ test('configuration import always covers all categories and rejects incompatible
  assert.throws(()=>importCharacter(old,{...fixture(),capturedAt:Date.now()+90000}),/invalidSnapshot/);
  assert.equal(old.levels.melee,85);
 });
-test('encoded gear retains quality and enhancement; mixed armour is exposed and unsupported slots keep original',()=>{
+test('encoded gear retains quality and enhancement; incompatible and unsupported gear are omitted',()=>{
  const snap=fixture();snap.player.equipment.weapon=game.encode(game.withRarity(110,3),17);
  const armour=game.equipment.find(g=>g.slot==='body'&&g.style==='ranged');snap.player.equipment.body=armour.itemId;
  snap.player.equipment.mount=game.encode(game.withRarity(328,4),8);snap.player.equipment.ring=9999;
  const old=preset('ranged'),r=importCharacter(old,snap);
  assert.deepEqual(r.state.gear.weapon,{id:110,tier:3,plus:17});assert.deepEqual(r.state.gear.mount,{id:328,tier:4,plus:8});
- assert.equal(r.state.manual.allGear,true);assert.deepEqual(r.state.gear.ring,defaults().gear.ring);
+ assert.deepEqual(r.state.gear.body,defaults().gear.body);assert.deepEqual(r.state.gear.ring,defaults().gear.ring);
+ assert.equal(Object.hasOwn(r.state.manual,'allGear'),false);
+ assert.ok(r.warnings.includes('equipment: equipment.body'));
  assert.ok(r.warnings.includes('equipment: equipment.ring'));
 });
 test('brew buckets choose current tier rather than highest stored tier; malformed buckets reset config',()=>{
@@ -286,9 +289,9 @@ test('invalid food fields preserve existing food settings while valid food field
  assert.deepEqual(valid.food,{id:64,tier:2});assert.equal(valid.eatAt,75);assert.equal(valid.manual.foodRule,0);assert.equal(valid.manual.foodMaxTier,3);assert.equal(valid.manual.foodPerTrip,-2);
  assert.equal(valid.fed,true);assert.equal(valid.rooted,false);
 });
-test('imports recalculate mixed gear toggle and whole-import failures never clear current settings',()=>{
+test('imports ignore the retired gear preference and whole-import failures preserve current settings',()=>{
  const old=preset('ranged');old.manual.allGear=true;old.manual.vendorValues=true;old.manual.valuationMode='vendor';old.manual.simulationHours=24;
- assert.equal(importCharacter(old,fixture()).state.manual.allGear,false);
+ assert.equal(Object.hasOwn(importCharacter(old,fixture()).state.manual,'allGear'),false);
  const before=structuredClone(old);
  for(const patch of [{version:1},{capturedAt:Date.now()+90000},{player:null}])assert.throws(()=>importCharacter(old,{...fixture(),...patch}),/invalidSnapshot/);
  assert.deepEqual(old,before);

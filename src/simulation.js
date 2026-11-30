@@ -23,7 +23,7 @@ export function createScenario(raw,monster=null,{now=Date.now(),seed=0}={}){
  const zone=monster&&game.world.zones.find(z=>z.monsterId===monster.id);
  if(monster&&!zone)throw Error('No combat zone for monster '+monster.id);
  const target=zone?game.combatTargetTile(zone,state.manual.playerId):game.world.banks[0];
- const bank=state.homeBank?game.world.bankById.get(state.homeBank):game.homeBank({world:game.world},target);
+ const bank=game.homeBank({world:game.world},target);
  if(!bank)throw Error('No starting depot');
  const durationTicks=simulationTicks(state.manual.simulationHours);
  const foodId=game.withRarity(state.food.id,state.food.tier);

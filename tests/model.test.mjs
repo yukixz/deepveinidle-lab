@@ -28,15 +28,16 @@ test('two-handed excludes off-hand even when the weapon is underlevel',()=>{
  assert.equal(r.player.equipment.weapon,394);assert.equal(r.player.equipment.shield,null);
  assert.equal(createScenario(s).player.equipment.shield,null);
 });
-test('wrong-style armour and off-hand are excluded but retained in the saved build',()=>{
+test('wrong-style armour and off-hand are removed from a legacy build',()=>{
  const state=defaults();state.gear.weapon={id:140,tier:0,plus:0};
  const bare=calculate(state);
- state.gear.helmet={id:120,tier:0,plus:0};state.gear.shield={id:115,tier:0,plus:0};
+ state.gear.helmet={id:120,tier:0,plus:0};state.gear.shield={id:115,tier:0,plus:0};state.manual.allGear=true;
  const mixed=calculate(state);
  assert.deepEqual(mixed.stats,bare.stats);
- assert.deepEqual(mixed.issues,[{kind:'style',slot:'shield'},{kind:'style',slot:'helmet'}]);
- assert.equal(mixed.state.gear.helmet.id,120);
- assert.equal(mixed.state.gear.shield.id,115);
+ assert.deepEqual(mixed.issues,bare.issues);
+ assert.equal(mixed.state.gear.helmet.id,0);
+ assert.equal(mixed.state.gear.shield.id,0);
+ assert.equal(Object.hasOwn(mixed.state.manual,'allGear'),false);
 });
 test('rare crops have both food buffs, healing includes additive bonuses',()=>{const s=defaults();s.food={id:170,tier:1};s.brews.nourish=0;s.meals=10;const r=calculate(s);assert.equal(r.food.healing,6);assert.equal(r.food.fedSeconds,120);assert.equal(r.food.rootSeconds,120);});
 test('all normal targets share max hit; incoming protection reduces max',()=>{const s=preset('ranged');s.rooted=true;const r=calculate(s);assert.ok(r.rows.every(x=>x.max===r.stats.hit));assert.equal(r.rows.find(x=>x.name==='Ice wight').enemyMax,27);});

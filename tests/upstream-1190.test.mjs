@@ -19,15 +19,15 @@ test('1190 hunting grounds, new fountains and Ice wight XP use the reviewed map'
  assert.equal(game.monsters.find(m=>m.id===11).xp,2200);
 });
 
-test('all three moved combat zones match native routes with automatic and both fixed depots',()=>{
- for(const id of [9,10,11])for(const homeBank of [0,1,2]){
-  const state=preset('ranged');state.homeBank=homeBank;state.manual.simulationHours=1;state.manual.hotSetting='off';
+test('all three moved combat zones match native routes with automatic depots',()=>{
+ for(const id of [9,10,11]){
+  const state=preset('ranged');state.manual.simulationHours=1;state.manual.hotSetting='off';
   const monster=game.monsters.find(m=>m.id===id),scenario=createScenario(state,monster,{seed:314});
   const reference=nativeDay(scenario.player,scenario.context,p=>startCombat(p,scenario.context,id),6000);
   const actual=simulateMonster(state,monster,{seed:314});
-  assert.deepEqual(actual.bySkill,reference.bySkill,`zone ${id}, depot ${homeBank}`);
+  assert.deepEqual(actual.bySkill,reference.bySkill,`zone ${id}`);
   assert.equal(actual.elapsedTicks,reference.ticks);assert.equal(actual.deaths,reference.deaths);
-  assert.ok(actual.movingTicks>0);assert.equal(actual.homeBank,homeBank||scenario.player.homeBank);
+  assert.ok(actual.movingTicks>0);assert.equal(actual.homeBank,scenario.player.homeBank);
  }
 });
 

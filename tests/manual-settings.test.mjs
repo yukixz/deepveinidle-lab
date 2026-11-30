@@ -62,8 +62,12 @@ test('full manual scenario matches native predictor across 20 monsters without a
  for(const monster of game.monsters){const {player,context}=createScenario(s,monster),zone=game.world.zones.find(z=>z.monsterId===monster.id),expected=nativeDay(player,context,p=>startCombat(p,context,zone.id)),actual=simulateMonster(s,monster);assert.equal(actual.xp,expected.xpPerHour,monster.name);assert.equal(actual.deaths,expected.deaths);assert.deepEqual(actual.bySkill,expected.bySkill);}
  assert.equal(JSON.stringify(s),before);
 });
-test('mixed equipment toggle preserves cross-style choices',()=>{
- const s=preset('ranged');s.manual.allGear=true;const helmet=s.gear.helmet.id;assert.equal(selectStyle(s,'magic').gear.helmet.id,helmet);
+test('switching combat styles clears incompatible gear despite the retired preference',()=>{
+ const s=preset('ranged');s.manual.allGear=true;
+ const switched=selectStyle(s,'magic');
+ assert.equal(switched.gear.helmet.id,0);
+ assert.deepEqual(switched.gear.amulet,s.gear.amulet);
+ assert.equal(Object.hasOwn(switched.manual,'allGear'),false);
 });
 
 test('removed inventory and event overrides cannot affect manual simulation',()=>{

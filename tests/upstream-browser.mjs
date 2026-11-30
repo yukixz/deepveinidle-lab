@@ -68,9 +68,11 @@ try{
    assert.equal(await field('earring.id').inputValue(),'980');
    assert.equal(await field('body.relics').inputValue(),'2200');
    await page.locator('#equipment-settings').evaluate(el=>el.open=true);
-   await page.locator('[data-path="manual.allGear"]').check();
+   assert.equal(await page.locator('[data-path="manual.allGear"]').count(),0);
+   assert.equal(await field('body.id').locator('option[value="129"]').count(),0);
+   await page.locator('[data-preset="melee"]').click();
+   assert.equal(await field('body.id').inputValue(),'0');
    await field('body.id').selectOption('129');
-   await page.locator('#issues').getByText(language==='zh'?/流派不匹配/:/Wrong combat style/).waitFor();
    assert.equal(await field('body.relics').count(),0);
    assert.equal(await field('body.plus').getAttribute('max'),'20');
    await page.waitForFunction(()=>document.querySelector('#rows tr[data-enemy]')&&!document.querySelector('#rows td.hourly-muted'));

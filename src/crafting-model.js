@@ -39,7 +39,7 @@ export function normalizeCrafting(raw){
  restoreSkillMasteries(s,raw.masteriesBySkill,craftingSkills,game.masteryRankLimit);
  for(const p of craftingPerks)s.perks[p.id]=integer(raw.perks?.[p.id]??0,0,p.ranks);
  const manual=normalizeManual(raw,{fractionalWorldXp:true});for(const k of ['guildXp','weeklyXp','ironman','blessing','hotSetting','simulationHours'])s[k]=manual[k];
- s.homeBank=game.world.banks.some(b=>b.id===Number(raw.homeBank))?Number(raw.homeBank):0;s.guild=readGuild(raw.guild);
+ s.guild=readGuild(raw.guild);
  return s;
 }
 export function craftingMaterials(job,tier,count){
@@ -58,7 +58,7 @@ export function priceItems(items,prices,{expected=false,priceFor=id=>valuationPr
  return {value,missing};
 }
 export function craftingPlayer(raw){
- const s=normalizeCrafting(raw),{player:p}=createScenario({levels:{},gear:{mount:s.gear.mount},brews:s.brews,house:s.house,masteries:s.masteries,homeBank:s.homeBank,manual:{...s,perks:s.perks,foodRule:3,hotSetting:'game'}});
+ const s=normalizeCrafting(raw),{player:p}=createScenario({levels:{},gear:{mount:s.gear.mount},brews:s.brews,house:s.house,masteries:s.masteries,manual:{...s,perks:s.perks,foodRule:3,hotSetting:'game'}});
  for(const k of craftingSkills)p.skills[k]=game.levelXp(s.levels[k]);
  for(const slot of craftingSlots){const v=s.gear[slot];p.equipment[slot]=v.id?game.encode(game.withRarity(v.id,v.tier),v.plus):null;}
  p.bank={};p.brews={};p.brewTier={};p.eatAt=0;p.fallback=null;
@@ -76,4 +76,4 @@ export function craftingStats(raw){
  xpBonus:game.combine(game.workXpMultiplier(p,false,s.skill),game.masteryMultiplier(p.masteries,'xp'),1+s.weeklyXp/100)-1,
  moveSpeed:workStrideSpeed(p)/1000,capacity:game.packCapacity(p)};
 }
-export function importCrafting(current,snapshot){return importWorkConfig(current,snapshot,{skills:craftingSkills,slots:craftingSlots,potions:craftingPotions,rooms:craftingRooms,masteries:craftingMasteries,perks:craftingPerks,normalize:normalizeCrafting,gear:gatheringGear,reset:{homeBank:0,hotSetting:DEFAULT_HOT_SETTING}});}
+export function importCrafting(current,snapshot){return importWorkConfig(current,snapshot,{skills:craftingSkills,slots:craftingSlots,potions:craftingPotions,rooms:craftingRooms,masteries:craftingMasteries,perks:craftingPerks,normalize:normalizeCrafting,gear:gatheringGear,reset:{hotSetting:DEFAULT_HOT_SETTING}});}

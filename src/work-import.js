@@ -37,7 +37,6 @@ export function importWorkConfig(current,snapshot,{skills,slots,potions,rooms,ma
  for(const perk of perks)put(`perks.${perk.id}`,p.perks?.[perk.id]??(record(p.perks)?0:undefined),v=>int(v,0,perk.ranks),v=>s.perks[perk.id]=v);
  put('guildBonus',p.guildBonus,v=>valid(v,0,1e5),v=>s.guildXp=v*100);
  if(record(p.brews)&&int(p.brews.blessing??0))s.blessing=(p.brews.blessing??0)>p.lastTick;else warnings.push('blessing');
- put('homeBank',p.homeBank,v=>v===null||game.world.banks.some(b=>b.id===v),v=>s.homeBank=v??0);
  put('ironman',p.ironman,v=>typeof v==='boolean',v=>s.ironman=v);
  const world=readWorldBuffs(snapshot);s.weeklyXp=world.weeklyXp;
  if('worldRarity' in s)s.worldRarity=world.worldRarity;

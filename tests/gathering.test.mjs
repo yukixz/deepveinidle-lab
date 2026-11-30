@@ -158,8 +158,10 @@ test('skill-specific hot windows omit native bonuses when disabled and map curre
 
 test('configuration import maps gathering fields and restores simulation defaults',()=>{
  const d=gatheringDefaults(),p=gatheringPlayer(d).player;p.skills.mining=game.levelXp(85)+10;p.equipment.pickaxe=game.encode(game.withRarity(84,3),5);p.brews.gatherer=p.lastTick+100;p.brewTier.gatherer=2;p.perks.hands=8;p.masteries.gather=7;
+ p.homeBank=2;
  const snapshot={version:2,capturedAt:Date.now(),player:p,worldTick:p.lastTick,worldBuffs:[]};
  const r=importGathering({...d,simulationHours:1,jobSelection:1,siteSelection:1},snapshot);
+ assert.equal(r.state.homeBank,0);
  assert.equal(r.state.levels.mining,85);assert.deepEqual(r.state.gear.pickaxe,{id:84,tier:3,plus:5});assert.equal(r.state.brews.gatherer,2);assert.equal(r.state.perks.hands,8);assert.equal(r.state.masteries.gather,7);assert.equal(r.state.simulationHours,1);assert.equal('siteSelection' in r.state,false);assert.equal(r.state.jobSelection,'all');
  p.skills.mining='bad';const partial=importGathering({...d,levels:{...d.levels,mining:90}},snapshot);assert.equal(partial.state.levels.mining,90);assert.ok(partial.warnings.includes('skills.mining'));
  assert.throws(()=>importGathering(d,{...snapshot,version:1}),/invalidSnapshot/);
@@ -183,12 +185,11 @@ test('nearest strategy preserves original point order and uses the prediction de
  const automatic={...d,siteSelection:'nearest',simulationHours:1/60};
  assert.equal('siteSelection' in normalizeGathering(automatic),false);
  assert.equal(selectedGatheringSites(automatic,job)[0].id,1);
- assert.equal(selectedGatheringSites({...automatic,homeBank:1},job)[0].id,1);
- const second=selectedGatheringSites({...automatic,homeBank:2},job);assert.equal(second.length,1);
- // From depot 2, the shortest walk reaches the far side of the river first.
  const fishing=gatheringJobs.find(j=>j.id===25);
- assert.equal(selectedGatheringSites({...automatic,skill:'fishing',homeBank:2},fishing)[0].id,34);
- const theft=jobFor('thieving');assert.equal(selectedGatheringSites({...automatic,skill:'thieving',homeBank:2},theft)[0].id,84);
+ for(const task of [job,fishing,jobFor('thieving')]){
+  const state={...automatic,skill:task.skill};
+  assert.deepEqual(selectedGatheringSites({...state,homeBank:2},task),selectedGatheringSites(state,task));
+ }
  assert.equal(game.nearestWorkSite({world:{width:4,height:4,collision:new Uint8Array(16),sites:[{id:3,x:1,y:0,jobIds:[1]},{id:2,x:0,y:1,jobIds:[1]}]}},1,0,0),3);
  const result=simulateGatheringJob(automatic,job);assert.equal(result.sites.length,1);assert.equal(result.sites[0].siteId,1);
  assert.equal('siteSelection' in normalizeGathering({...automatic,jobSelection:job.id}),false);
@@ -234,17 +235,17 @@ test('combined luck adds rarity modifiers before multiplying equipment luck',()=
  s.hotSetting='current';assert.ok(Math.abs(gatheringStats(s).luckBonus-1.9)<1e-12);
 });
 
-for(const job of gatheringJobs)for(const homeBank of [0,1,2])test(`${job.skill} job ${job.id}, depot ${homeBank}: selection and simulation share the original initialized start`,()=>{
- const state={...gatheringDefaults(),skill:job.skill,homeBank,simulationHours:1/60};state.levels[job.skill]=99;
+for(const job of gatheringJobs)test(`${job.skill} job ${job.id}: selection and simulation share the original default start`,()=>{
+ const state={...gatheringDefaults(),skill:job.skill,homeBank:2,simulationHours:1/60};state.levels[job.skill]=99;
  const {player}=gatheringPlayer(state),context=game.createContext(game.world,0);let prepared;
  game.predict(player,context,p=>{prepared=p;return false;});
  const [site]=selectedGatheringSites(state,job);
  assert.equal(site.id,game.nearestWorkSite(context,job.id,prepared.x,prepared.y));
  const scenario=createGatheringScenario(state,job,site);
- assert.equal(scenario.player.x,player.x);assert.equal(scenario.player.y,player.y);assert.equal(scenario.bank.id,homeBank||1);
+ assert.equal(scenario.player.x,player.x);assert.equal(scenario.player.y,player.y);assert.equal(scenario.bank.id,game.world.banks[0].id);
  const native=nativeDay(scenario.player,scenario.context,p=>game.startWork(p,scenario.context,site.id,job.id,'bank',null),scenario.durationTicks);
  const actual=simulateGatheringJob(state,job);
- assert.equal(actual.sites.length,1);assert.equal(actual.homeBank,homeBank||1);assert.equal(actual.xp,native.bySkill[job.skill]??0);assert.deepEqual(actual.sampleItems,native.itemsGained);
+ assert.equal(actual.sites.length,1);assert.equal(actual.homeBank,game.world.banks[0].id);assert.equal(actual.xp,native.bySkill[job.skill]??0);assert.deepEqual(actual.sampleItems,native.itemsGained);
 });
 
 test('gathering potion costs use enabled qualities and selected hours, with profit and repricing',()=>{

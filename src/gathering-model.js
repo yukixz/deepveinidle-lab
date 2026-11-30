@@ -53,7 +53,6 @@ export function normalizeGathering(raw,{wholeHours=true}={}){
  restoreSkillMasteries(s,raw.masteriesBySkill,gatheringSkills,game.masteryRankLimit);
  for(const p of gatheringPerks)s.perks[p.id]=integer(raw.perks?.[p.id]??0,0,p.ranks);
  const manual=normalizeManual(raw,{wholeHours,fractionalWorldXp:true});for(const k of ['guildXp','weeklyXp','worldRarity','blessing','ironman','simulationHours','customSimulation','hotSetting','vendorValues','valuationMode'])s[k]=manual[k];
- s.homeBank=game.world.banks.some(b=>b.id===Number(raw.homeBank))?Number(raw.homeBank):0;
  s.discardGathered=raw.discardGathered===true;
  s.guild=readGuild(raw.guild);
  const job=gatheringJobs.find(j=>j.id===Number(raw.jobSelection)&&j.skill===s.skill);
@@ -71,7 +70,7 @@ export function selectedGatheringSites(raw,job){
 // only gathering-specific skills, equipment and buffs before predictor cloning.
 export function gatheringPlayer(raw){
  const s=normalizeGathering(raw,{wholeHours:false});
- const scenario=createScenario({levels:{},gear:{amulet:s.gear.amulet,mount:s.gear.mount},brews:s.brews,house:s.house,masteries:s.masteries,homeBank:s.homeBank,manual:{...s,perks:s.perks,foodRule:3,hotSetting:'game'}});
+ const scenario=createScenario({levels:{},gear:{amulet:s.gear.amulet,mount:s.gear.mount},brews:s.brews,house:s.house,masteries:s.masteries,manual:{...s,perks:s.perks,foodRule:3,hotSetting:'game'}});
  const p=scenario.player;
  for(const k of gatheringSkills)p.skills[k]=game.levelXp(s.levels[k]);
  for(const slot of gatheringSlots){const v=s.gear[slot];p.equipment[slot]=v.id?game.encode(game.withRarity(v.id,v.tier),v.plus):null;}

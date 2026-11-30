@@ -17,10 +17,11 @@ test('removed settings do not alter combat across three styles and every monster
  }
 });
 test('settings lists expose combat options and omit ineffective manual controls in both languages',()=>{
- assert.equal(combatPotions.length,7);assert.equal(combatRooms.length,7);assert.equal(combatMasteries.length,6);assert.deepEqual(combatPerks.map(p=>p.id),['pockets','meals','rest']);
+ assert.equal(combatPotions.length,7);assert.equal(combatRooms.length,6);assert.ok(combatRooms.every(room=>room.id!=='storeroom'));assert.equal(combatMasteries.length,6);assert.deepEqual(combatPerks.map(p=>p.id),['pockets','meals','rest']);
  for(const language of ['zh','en']){
   const controls=manualControls({...preset('ranged'),manual:{...preset('ranged').manual,simulationHours:24}},{language,number:path=>`data-path="${path}"`,options:()=>'',esc:String,name:String,tiers:()=>''});
   const html=controls.food+controls.other+controls.simulation;
+  assert.ok(!html.includes('data-path="homeBank"'));
   assert.ok(!controls.other.includes('data-path="manual.hotSetting"'));
   assert.ok(controls.simulation.includes('data-path="manual.hotSetting"'));
   assert.ok(!controls.simulation.includes('data-simulation-mode'));

@@ -23,7 +23,7 @@ test('new combat gear supports all qualities, enhancement, prices, translation a
   for(let tier=0;tier<5;tier++){
    const encoded=game.encode(game.withRarity(id,tier),17);
    assert.ok(validItemId(encoded));assert.equal(game.gear(encoded).slot,slot);
-   const s=defaults();s.gear[slot]={id,tier,plus:17};
+   const s=preset(style);s.gear[slot]={id,tier,plus:17};
    assert.deepEqual(normalize(JSON.parse(JSON.stringify(s))).gear[slot],s.gear[slot]);
   }
  }
