@@ -6,6 +6,8 @@ Alice 制作的非官方 Deep Vein Idle 辅助工具，简称 DVI Lab，提供�
 
 [打开线上实验室](https://dvi-lab.pages.dev/) · [功能与设计](DESIGN.md) · [变更日志](docs/changelog.md)
 
+地牢组队模拟可通过 `/dungeon` 直接访问。 [地牢配置与结果](docs/pages/dungeon.md)
+
 管理员可通过 `/usage` 查看按 UTC 汇总的使用统计。 [访问与查询规则](docs/modules/usage-statistics.md#使用统计页)
 
 ## 快速启动

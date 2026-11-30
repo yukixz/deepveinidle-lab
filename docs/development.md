@@ -8,7 +8,7 @@
 node scripts/serve.mjs
 ```
 
-打开 [本机页面](http://127.0.0.1:4173)。服务仅监听本机，可通过 `PORT` 环境变量修改端口；支持 `/combat`、`/gather`、`/craft`、`/boss-feed`、`/enhance`、`/mastery`、`/forecast` 和调试页 `/debug`。调试页仅提供角色配置 JSON 导出；完整角色快照捕获、导入、导出与模拟已在当前版本移除。
+打开 [本机页面](http://127.0.0.1:4173)。服务仅监听本机，可通过 `PORT` 环境变量修改端口；支持 `/combat`、`/gather`、`/craft`、`/boss-feed`、`/enhance`、`/mastery`、`/forecast` 以及隐藏页面 `/dungeon` 与 `/debug`。调试页可导出角色配置 JSON。个人角色或地牢队伍导入会映射为可编辑的模拟参数。
 
 `/usage` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `USAGE_DB` 和测试用 `USAGE_READ_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询并返回合成数据。 [使用统计页](modules/usage-statistics.md#使用统计页)
 
@@ -33,9 +33,13 @@ pnpm install --frozen-lockfile
 node scripts/extract.mjs
 ```
 
-完整公开资源位于 `vendor/game-original.js`，来源、摘要、语义导出及声明摘要记录于 `vendor/manifest.json`；当前快照与提取边界见[原始代码复用](technical.md#62-原始代码复用)。禁止手工修改生成文件 `src/upstream.js`；更新资源前遵循[上游更新流程](technical.md#64-上游更新流程)，完成映射审阅、重新提取及回归验证。
+完整公开资源位于 `vendor/game-original.js`，来源、摘要、语义导出及声明摘要记录于 `vendor/manifest.json`；当前快照与提取边界见[原始代码复用](technical.md#62-原始代码复用)。禁止手工修改生成文件 `src/upstream.js` 和 `src/dungeon-observed-worker.js`；更新资源前遵循[上游更新流程](technical.md#64-上游更新流程)，完成映射审阅、重新提取及回归验证。
 
 本机服务有意不开放 `docs/`、`reports/` 与 `AGENTS.md`；文档通过仓库或本地编辑器阅读。README 与 DESIGN 仍可直接访问，但其拆分文档链接不属于网页预览服务范围。无需为文档整理扩大服务器访问范围。
+
+## 地牢专项
+
+运行 `node --test tests/dungeon.test.mjs tests/dungeon-import.test.mjs tests/routing.test.mjs`，覆盖逐轮原版 Worker 对照、角色贡献、三类失败、五槽适配、原始队伍报文保存、整队验证、路线并集和路由。完整浏览器矩阵包含隐藏入口、桌面和窄屏双语界面、配置交互、真实 Worker 和受控取消／错误场景，规则见[地牢页面](pages/dungeon.md)。
 
 ## 技能首领专项
 
