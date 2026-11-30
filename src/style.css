@@ -375,8 +375,7 @@ header{gap:24px}.section-nav{display:flex;gap:8px;margin-right:auto}.header-righ
 .character-build .character-import-action:disabled{opacity:.65}
 .character-build .character-update-options .check{margin:0;font-size:12px;white-space:nowrap}
 .character-build>.import-status{margin:0 0 6px}
-.character-build>.import-status:empty{display:none}
-.script-connection .import-status{margin:8px 0 0;overflow-wrap:anywhere}
+.script-connection .import-status{margin:8px 0 0}
 .character-build-fields,.character-loadout{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
 .character-build-fields .config-detail{min-width:0;margin:0;padding:6px 0 0}
 .character-build-fields .config-detail summary{margin:0 0 6px}

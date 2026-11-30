@@ -405,7 +405,7 @@ export function renderBossFeed(nextLanguage) {
   host.innerHTML = `<div class="config-column">${scriptConnectionPanel(language,'boss-feed')}<aside id="boss-feed-character-panel" class="panel config gather-config" aria-labelledby="boss-feed-character-title">
     <div class="panel-heading configuration-heading"><h1 id="boss-feed-character-title">${t('角色配置','Character build')}</h1><button class="text-button" type="button" id="boss-feed-reset">${t('清空配置','Reset settings')}</button></div>
     <p class="muted intro">${t('配置角色，对比技能首领投喂物品的性价比','Configure your character and compare feeding items for skilling bosses.')}</p>
-    ${characterImportPanel(language,{id:'boss-feed-import-settings',statusId:'boss-feed-import-status',buttons:[{id:'boss-feed-import',label:t('导入配置','Import configuration')}]})}
+    ${characterImportPanel(language,'boss-feed')}
     <div class="presets gather-skills" id="boss-feed-picker" role="group" aria-label="${t('首领','Boss')}">
       ${bossList.map(entry => `<button type="button" value="${entry.id}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${bossIcons[entry.key]}</svg></span>${escape(named(entry.label,entry.name))}</button>`).join('')}
     </div>

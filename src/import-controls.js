@@ -39,11 +39,16 @@ export function scriptConnectionPanel(language,page){
  <p class="micro import-status" data-script-connection="${language}" role="status">${connectionText(language)}</p>
  </section>`;
 }
-export function characterImportPanel(language,{id,statusId,buttons=[],extra=''}){
- const zh=language==='zh',page=panelPages[id];
- const actions=buttons.length?`<div class="import-actions">${buttons.map(button=>`<button id="${button.id}" class="secondary">${button.label}</button>`).join('')}</div>`:'';
- const status=statusId?`<p class="micro import-status" id="${statusId}" role="status"></p>`:'';
- return `<details class="config-detail character-import" id="${id}" open><summary>${zh?'导入游戏角色':'Import game character'}</summary><div class="import-body">${actions}${extra}${page?characterUpdateOptions(page,language)+characterUpdateStatus(page,language):''}${status}</div></details>`;
+export function characterImportPanel(language,page){
+ const zh=language==='zh';
+ return `<details class="config-detail character-import" id="${page}-import-settings" open>
+ <summary>${zh?'导入游戏角色':'Import game character'}</summary>
+ <div class="import-body">
+  <div class="import-actions"><button id="${page}-import" type="button" class="secondary">${zh?'导入配置':'Import configuration'}</button></div>
+  ${characterUpdateOptions(page,language)}
+  ${characterUpdateStatus(page,language)}
+  <p class="micro import-status" id="${page}-import-status" role="status"></p>
+ </div></details>`;
 }
 export function characterBuildPanel(language,{page,importId,statusId,content}){
  const zh=language==='zh';
@@ -85,7 +90,6 @@ export function characterImportFeedbackText(language,status,busy){
  return importStatusText(language,status,busy);
 }
 
-const panelPages={'enhance-import-settings':'enhance','mastery-import-settings':'mastery','boss-feed-import-settings':'boss-feed'};
 const updaters=new Map(),drafts=new Set();let activeImportPage=null;
 function settingsText(language,error){return error?(language==='zh'?(error==='load'?'自动更新设置无法读取，已停止自动更新。':'自动更新设置保存失败。'):(error==='load'?'Auto-update settings could not be read; automatic updates are disabled.':'Auto-update settings could not be saved.')):'';}
 export function registerCharacterUpdates(page,adapter){
