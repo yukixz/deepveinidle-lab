@@ -137,6 +137,7 @@ test('saved allocation validation is independent of engine and damaged historica
   const saved=writeMasteryResults(db,readMasteryResults(db),{...readMasteryResults(db),auto:old});assert.deepEqual(saved.auto,old);
  }
  const old=structuredClone(record);old.engine='mastery-1/game-1.0.1231';old.input.combat.homeBank=2;old.input.combat.house.storeroom=20;
+ assert.throws(()=>validateComputedMasteryResult(old),/savedMasteryVersion/);
  assert.equal(masteryResultHistory(old).oldEngine,true);assert.equal(masteryResultHistory(old).available,true);
  assert.equal(validateSavedMasteryPlan(old),old);
  for(const broken of [{...record,input:null},{...record,baseline:null},{...record,plan:{...record.plan,stats:null}}])assert.equal(masteryResultHistory(broken).available,false);
