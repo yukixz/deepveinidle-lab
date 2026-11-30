@@ -73,6 +73,7 @@ test('income records retain their original effective prices, accept zero and rej
 test('running task key ignores source UI filters, overridden masteries, guild identity and search effort',()=>{
  const {request}=fixture(),changed=structuredClone(request),key=optimizerTaskKey(request);
  changed.effort='deep';changed.combat.masteries.maxhit=5;changed.combat.guild={name:'Another guild',tag:'TAG'};
+ changed.combat.homeBank=2;changed.combat.house.storeroom=20;
  Object.assign(changed.combat.manual,{enemySelection:'monster-7',allGear:true,simulationHours:1,customSimulation:true});
  assert.equal(optimizerTaskKey(changed),key);
  const jobId=gatheringJobs.find(j=>j.skill==='mining'&&j.levelReq===1).id;
@@ -135,7 +136,9 @@ test('saved allocation validation is independent of engine and damaged historica
   assert.deepEqual(readMasteryResults(db).manual,old);
   const saved=writeMasteryResults(db,readMasteryResults(db),{...readMasteryResults(db),auto:old});assert.deepEqual(saved.auto,old);
  }
- const old={...record,engine:'mastery-1/game-previous'};assert.equal(masteryResultHistory(old).oldEngine,true);assert.equal(masteryResultHistory(old).available,true);
+ const old=structuredClone(record);old.engine='mastery-1/game-1.0.1231';old.input.combat.homeBank=2;old.input.combat.house.storeroom=20;
+ assert.equal(masteryResultHistory(old).oldEngine,true);assert.equal(masteryResultHistory(old).available,true);
+ assert.equal(validateSavedMasteryPlan(old),old);
  for(const broken of [{...record,input:null},{...record,baseline:null},{...record,plan:{...record.plan,stats:null}}])assert.equal(masteryResultHistory(broken).available,false);
  for(const ranks of [{...record.plan.ranks,unknown:0},{...record.plan.ranks,xp:201},{...record.plan.ranks,xp:'1'},{}]){
   const raw=JSON.stringify({...emptyMasteryResults(),manual:{...record,plan:{...record.plan,ranks}}});db.setItem(masteryResultStorageKey,raw);assert.throws(()=>readMasteryResults(db));assert.equal(db.getItem(masteryResultStorageKey),raw);

@@ -67,7 +67,6 @@ export function importCharacter(current,snapshot){
      combatSkill=weapon?.magic?'magic':weapon?.ranged?'ranged':'melee';
     }
    }
-   if(combatSkill)state.style=combatSkill;
   }
   if(category==='food'){
    const id=p.foodItemId;

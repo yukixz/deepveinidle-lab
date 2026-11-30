@@ -39,7 +39,7 @@ export function gatheringDefaults(){return {
  gear:Object.fromEntries(gatheringSlots.map(k=>[k,{id:0,tier:0,plus:0}])),
  brews:Object.fromEntries(gatheringPotions.map(p=>[p.kind,-1])),
  house:Object.fromEntries(gatheringRooms.map(r=>[r.id,0])),masteries:Object.fromEntries(gatheringMasteries.map(m=>[m.id,0])),
- perks:Object.fromEntries(gatheringPerks.map(p=>[p.id,0])),guild:null,guildXp:0,weeklyXp:0,worldRarity:0,blessing:false,ironman:false,homeBank:0,discardGathered:false,
+ perks:Object.fromEntries(gatheringPerks.map(p=>[p.id,0])),guild:null,guildXp:0,weeklyXp:0,worldRarity:0,blessing:false,ironman:false,discardGathered:false,
  jobSelection:'all',simulationHours:24,customSimulation:false,hotSetting:DEFAULT_HOT_SETTING,vendorValues:true,valuationMode:'custom',
 };}
 export function normalizeGathering(raw,{wholeHours=true}={}){

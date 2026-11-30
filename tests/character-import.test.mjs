@@ -15,10 +15,10 @@ test('nine categories import into existing manual rules, including sparse maps a
  assert.equal(s.style,'melee');assert.ok(slots.every(k=>s.gear[k].id===0));
  assert.deepEqual(s.food,{id:64,tier:2});assert.equal(s.eatAt,75);assert.equal(s.manual.foodPerTrip,-2);
  assert.equal(s.brews.warrior,2);assert.equal(s.brews.haste,-1);assert.equal(s.fed,true);assert.equal(s.rooted,false);
- assert.equal(s.house.post,49);assert.equal(s.house.target,0);assert.equal(s.house.storeroom,0);
+ assert.equal(s.house.post,49);assert.equal(s.house.target,0);assert.ok(!Object.hasOwn(s.house,'storeroom'));
  assert.equal(s.masteries.xp,9);assert.equal(s.masteries.rare,0);assert.equal(s.meals,4);
  assert.equal(s.manual.guildXp,12);assert.equal(s.manual.weeklyXp,0);assert.equal(s.manual.blessing,true);
- assert.equal(s.homeBank,0);assert.ok(!result.warnings.includes('supplies: homeBank'));assert.equal(s.manual.ironman,true);
+ assert.ok(!Object.hasOwn(s,'homeBank'));assert.ok(!result.warnings.includes('supplies: homeBank'));assert.equal(s.manual.ironman,true);
  assert.equal(s.manual.simulationHours,6);assert.equal(s.manual.customSimulation,true);assert.equal(s.manual.hotSetting,'off');assert.equal(s.manual.enemySelection,old.manual.enemySelection);assert.equal(s.manual.vendorValues,true);
  assert.ok(result.warnings.includes('guild: weeklyXp.reset'));assert.equal(old.levels.melee,85);
 });

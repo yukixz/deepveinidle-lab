@@ -102,21 +102,16 @@ test('mount stacks with movement buffs and matches original full prediction',()=
 });
 
 
-test('combat normalizes all saved depot choices to automatic',()=>{
- assert.equal(defaults().homeBank,0);
- for(const homeBank of [undefined,0,-1,1,2,99,'automatic'])assert.equal(normalize({homeBank}).homeBank,0);
-});
 test('automatic depots vary by combat target regardless of legacy fixed choices',()=>{
  const s=preset('ranged'),before=JSON.stringify(s);
  // The Cairns uses the nearby dungeon chest; The Chalk Steps uses depot 1.
  assert.equal(createScenario(s,game.monsters.find(m=>m.id===4)).player.homeBank,485);
  assert.equal(createScenario(s,game.monsters.find(m=>m.id===20)).player.homeBank,1);
- const chosen=new Set();
  for(const monster of game.monsters){
-  const automatic=simulateMonster(s,monster);chosen.add(automatic.homeBank);
-  for(const homeBank of [1,2])assert.equal(createScenario({...s,homeBank},monster).player.homeBank,automatic.homeBank,monster.name);
+  const {player:{homeBank:automatic}}=createScenario(s,monster);
+  for(const homeBank of [1,2])assert.equal(createScenario({...s,homeBank},monster).player.homeBank,automatic,monster.name);
  }
- assert.ok(chosen.has(1)&&chosen.has(485));assert.equal(JSON.stringify(s),before);
+ assert.equal(JSON.stringify(s),before);
 });
 test('removed manual reproduction overrides use fixed defaults',()=>{
  const s=preset('ranged');s.manual.playerId=54321;s.manual.seed=813;s.manual.currentTick=2000000;

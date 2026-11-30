@@ -26,7 +26,7 @@ const integer=(v,min,max)=>Number.isFinite(Number(v))?Math.min(max,Math.max(min,
 export function craftingDefaults(){return {
  simulationHours:24,skill:'cooking',levels:Object.fromEntries(craftingSkills.map(k=>[k,1])),gear:Object.fromEntries(craftingSlots.map(k=>[k,{id:0,tier:0,plus:0}])),
  brews:Object.fromEntries(craftingPotions.map(p=>[p.kind,-1])),house:Object.fromEntries(craftingRooms.map(r=>[r.id,0])),masteries:Object.fromEntries(craftingMasteries.map(m=>[m.id,0])),
- perks:Object.fromEntries(craftingPerks.map(p=>[p.id,0])),guild:null,guildXp:0,weeklyXp:0,ironman:false,blessing:false,homeBank:0,hotSetting:DEFAULT_HOT_SETTING,
+ perks:Object.fromEntries(craftingPerks.map(p=>[p.id,0])),guild:null,guildXp:0,weeklyXp:0,ironman:false,blessing:false,hotSetting:DEFAULT_HOT_SETTING,
 };}
 export function normalizeCrafting(raw){
  const s=craftingDefaults();if(!raw||typeof raw!=='object')return s;

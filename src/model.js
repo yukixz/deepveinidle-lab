@@ -19,7 +19,7 @@ export const gearDetails=(slot,id)=>slot==='mount'?game.tool(id):game.gear(id);
 export const gearRelicLimit=id=>game.unfinishedGear(id)?.relics??0;
 export const equippedItemId=({id,tier,plus,relics=0})=>game.encodeRelics(game.encode(game.withRarity(id,tier),plus),relics);
 export const gearEnhancementLimit=id=>game.canEnhance(id)?game.itemEnhancementLimit(id):0;
-export function defaults(){return {guild:null,manual:manualDefaults(),levels:{melee:1,ranged:1,magic:1,defence:1,hitpoints:10},gear:Object.fromEntries(slots.map(s=>[s,{id:0,tier:0,plus:0}])),food:{id:64,tier:0},eatAt:50,homeBank:0,fed:false,rooted:false,brews:Object.fromEntries(playerPotions.map(p=>[p.kind,-1])),masteries:Object.fromEntries(game.masteries.map(x=>[x.id,0])),house:Object.fromEntries(game.rooms.map(x=>[x.id,0])),meals:0};}
+export function defaults(){return {guild:null,manual:manualDefaults(),levels:{melee:1,ranged:1,magic:1,defence:1,hitpoints:10},gear:Object.fromEntries(slots.map(s=>[s,{id:0,tier:0,plus:0}])),food:{id:64,tier:0},eatAt:50,fed:false,rooted:false,brews:Object.fromEntries(playerPotions.map(p=>[p.kind,-1])),masteries:Object.fromEntries(game.masteries.map(x=>[x.id,0])),house:Object.fromEntries(game.rooms.filter(room=>room.bonus.kind!=='bankSlots').map(room=>[room.id,0])),meals:0};}
 const integer=(v,min,max,fallback=min)=>Number.isFinite(Number(v))?Math.min(max,Math.max(min,Math.floor(Number(v)))):fallback;
 export function normalize(raw){
  const s=defaults(); if(!raw||typeof raw!=='object')return s;

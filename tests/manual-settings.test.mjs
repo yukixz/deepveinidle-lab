@@ -71,8 +71,8 @@ test('switching combat styles clears incompatible gear despite the retired prefe
 });
 
 test('removed inventory and event overrides cannot affect manual simulation',()=>{
- const s=preset('ranged');Object.assign(s.manual,{actualInventory:true,bank:[{id:999,tier:4,plus:0,qty:1}],pack:[{id:64,qty:999}],overflow:[{id:64,qty:10}],unlimitedBank:false,bankSlotsBought:900,windows:[{start:0,minutes:999,xp:999,rare:999}],hotMode:2,hotMinutes:0});s.homeBank=0;
- const n=normalize(s);assert.equal(n.homeBank,0);assert.equal(n.manual.actualInventory,undefined);assert.equal(n.manual.unlimitedBank,true);assert.equal(n.manual.bankSlotsBought,0);for(const key of ['bank','pack','overflow','windows','hotMode','hotMinutes','brewMinutes','blessingMinutes','fedMinutes','rootedMinutes','placed','upgradeMinutes'])assert.equal(Object.hasOwn(n.manual,key),false,key);
+ const s=preset('ranged');Object.assign(s.manual,{actualInventory:true,bank:[{id:999,tier:4,plus:0,qty:1}],pack:[{id:64,qty:999}],overflow:[{id:64,qty:10}],unlimitedBank:false,bankSlotsBought:900,windows:[{start:0,minutes:999,xp:999,rare:999}],hotMode:2,hotMinutes:0});s.homeBank=2;s.house.storeroom=20;
+ const n=normalize(s);assert.ok(!Object.hasOwn(n,'homeBank')&&!Object.hasOwn(n.house,'storeroom'));assert.equal(n.manual.actualInventory,undefined);assert.equal(n.manual.unlimitedBank,true);assert.equal(n.manual.bankSlotsBought,0);for(const key of ['bank','pack','overflow','windows','hotMode','hotMinutes','brewMinutes','blessingMinutes','fedMinutes','rootedMinutes','placed','upgradeMinutes'])assert.equal(Object.hasOwn(n.manual,key),false,key);
  for(const monster of game.monsters)assert.deepEqual(simulateMonster(s,monster),simulateMonster(preset('ranged'),monster),monster.name);
 });
 test('removed snapshot inputs fail explicitly',()=>{

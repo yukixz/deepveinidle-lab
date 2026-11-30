@@ -143,7 +143,8 @@ test('each task simulates only the nearest point and ignores legacy site selecti
  const r=simulateGatheringJob(s,job,{onSite:()=>count++});assert.equal(count,1);assert.equal(r.sites.length,1);assert.equal(r.completed,r.sites[0].completed);
  for(const siteSelection of [0,1,2,3,'nearest','bad',null]){
   const legacy={...s,jobSelection:job.id,siteSelection,homeBank:2};
-  assert.equal('siteSelection' in normalizeGathering(legacy),false);
+  const normalized=normalizeGathering(legacy);
+  assert.ok(!Object.hasOwn(normalized,'siteSelection')&&!Object.hasOwn(normalized,'homeBank'));
   assert.deepEqual(simulateGatheringJob(legacy,job),simulateGatheringJob({...legacy,siteSelection:undefined},job));
  }
  assert.throws(()=>simulateGatheringSite(s,gatheringJobs.find(j=>j.levelReq>1),game.world.sites[0]),/invalidSite|levelTooLow/);
@@ -161,7 +162,7 @@ test('configuration import maps gathering fields and restores simulation default
  p.homeBank=2;
  const snapshot={version:2,capturedAt:Date.now(),player:p,worldTick:p.lastTick,worldBuffs:[]};
  const r=importGathering({...d,simulationHours:1,jobSelection:1,siteSelection:1},snapshot);
- assert.equal(r.state.homeBank,0);
+ assert.ok(!Object.hasOwn(r.state,'homeBank'));
  assert.equal(r.state.levels.mining,85);assert.deepEqual(r.state.gear.pickaxe,{id:84,tier:3,plus:5});assert.equal(r.state.brews.gatherer,2);assert.equal(r.state.perks.hands,8);assert.equal(r.state.masteries.gather,7);assert.equal(r.state.simulationHours,1);assert.equal('siteSelection' in r.state,false);assert.equal(r.state.jobSelection,'all');
  p.skills.mining='bad';const partial=importGathering({...d,levels:{...d.levels,mining:90}},snapshot);assert.equal(partial.state.levels.mining,90);assert.ok(partial.warnings.includes('skills.mining'));
  assert.throws(()=>importGathering(d,{...snapshot,version:1}),/invalidSnapshot/);
