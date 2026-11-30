@@ -1,8 +1,9 @@
+import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
 import {bindSimulationPanel,pageValuation,simulationPanel} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
-import {characterBonusField,characterFieldWithNote,compactRarity,updateCharacterBonusNote} from './character-bonus-fields.js';
+import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {bindSimulationHours,simulationHoursField} from './simulation-hours-control.js';
 import {simulationHotMarkup} from './combat-hot.js';
 import {loadCraftingConfig,saveCraftingConfig,resetCraftingConfig} from './crafting-store.js';
@@ -168,7 +169,7 @@ function startSimulation(){
 }
 const field=(path,label,value,min=0,max=Number.MAX_SAFE_INTEGER,step=1)=>`<label class="number-field"><span>${esc(label)}</span><input type="number" data-craft-field="${path}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(label)}"></label>`;
 const select=(path,label,values,value)=>`<label class="potion"><span>${esc(label)}</span><select data-craft-field="${path}" aria-label="${esc(label)}">${options(values,value)}</select></label>`;
-const section=(id,label,html,open=false)=>`<details class="config-detail" id="craft-${id}" ${open?'open':''}><summary>${esc(label)}</summary>${html}</details>`;
+const section=(id,label,html,open=false)=>characterGroup(`craft-${id}`,label,html,open);
 const icons={cooking:'<path d="M3 10h13v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Zm13 2h5M6 3v4m4-4v4m4-4v4"/>',smithing:'<path d="m5 3 9 3-3 7-9-3Zm5 9 8 9M15 4l5 2-3 7-5-2"/>',fletching:'<path d="m3 21 17-17M13 4h7v7M5 13v6h6M3 15h6v6"/>',herblore:'<path d="M9 3h6m-5 0v7L4 18a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-8V3M7 15h10"/>',crafting:'<path d="m5 21 13-17a2 2 0 0 1 3 2L7 22Zm11-13 3 2M4 5c7 0 2 7 7 7"/>'};
 function workEquipmentNote(slot){
  const equipment=configuredWorkEquipment(state.gear);
@@ -176,17 +177,21 @@ function workEquipmentNote(slot){
  return slot==='shield'?text('当前技能速度','Current skill speed')+' +'+format(game.skillOffhandBonus(equipment,state.skill)*100,2)+'%'
   :workOutfitNote(equipment,state.skill,language,slot);
 }
-function gearRow(slot){const v=state.gear[slot],label=name({pan:'Pan',hammer:'Hammer',knife:'Knife',mortar:'Mortar',needle:'Needle',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs'}[slot]),g=v.id?gatheringGear(slot,game.encode(game.withRarity(v.id,v.tier),v.plus)):null;return `<div class="gear-row"><label class="gear-name"><span>${esc(label)}</span><select title="${esc(v.id?name(game.item(v.id).name):text('无','None'))}" data-craft-field="gear.${slot}.id" aria-label="${esc(label)}">${options([[0,text("无",'None')],...slotItems(slot).map(i=>[i.itemId,name(game.item(i.itemId).name)])],v.id)}</select></label><div class="gear-mods"><select data-craft-field="gear.${slot}.tier" aria-label="${esc(label+' '+text('稀有度','Rarity'))}" ${!v.id||!game.itemSupportsRarity(v.id)?'disabled':''}>${options(rarities().map((r,i)=>[i,r]),v.tier)}</select>${compactRarity(v.tier,language)}<label class="enhance"><span>+</span><input type="number" data-craft-field="gear.${slot}.plus" min="0" max="${workEnhancementLimit(v.id)}" step="1" value="${v.plus}" aria-label="${esc(label+' '+text('强化','Enhance'))}" ${!v.id||!game.canEnhance(v.id)?'disabled':''}></label></div><small class="gear-stats">${g?(['shield','helmet','body','legs'].includes(slot)?workEquipmentNote(slot):text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' +'+format(g.bonus*100,2)+'%'):'—'}</small></div>`;}
+function gearRow(slot){
+ const value=state.gear[slot],{id,tier,plus}=value,label=name({pan:'Pan',hammer:'Hammer',knife:'Knife',mortar:'Mortar',needle:'Needle',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs'}[slot]);
+ const g=id?gatheringGear(slot,game.encode(game.withRarity(id,tier),plus)):null;
+ return characterGearRow({language,attribute:'data-craft-field',slot,label,value,
+  choices:[[0,text('无','None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
+  selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
+  canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
+  note:g?(['shield','helmet','body','legs'].includes(slot)?workEquipmentNote(slot):text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' +'+format(g.bonus*100,2)+'%'):'—'});
+}
 function renderImport(){const worldWarnings=(importStatus?.warnings??[]).filter(w=>w==='worldBuffs.upgrade'||w==='weeklyXp.reset'),warnings=(importStatus?.warnings??[]).filter(w=>!worldWarnings.includes(w));const el=document.getElementById('craft-import-status');if(!el)return;const categories={skills:text('技能','Skills'),equipment:text('工具与装备','Tools & equipment'),brews:text('药水','Potions'),brewBuckets:text('药水','Potions'),brewTier:text('药水','Potions'),house:text('家园','Home'),masteries:text('精通','Masteries'),perks:text('特权','Perks'),guildBonus:text('公会经验','Guild XP'),guild:text('公会','Guild'),weeklyXp:text('世界增益经验','World buff XP'),blessing:text('祝福','Blessing'),ironman:text('铁人模式','Ironman')};el.textContent=characterImportFeedbackText(language,importStatus,importBusy)+(warnings.length?'\n'+text('部分配置未导入，已保留原值：','Some settings could not be imported; previous values kept: ')+[...new Set(warnings.map(w=>categories[w.split('.')[0]]??text('角色配置','Character build')))].join(text('、',', ')):'')+worldWarnings.map(w=>'\n'+worldBuffWarningText(language,w,{rarity:false})).join('');document.getElementById('craft-import').disabled=importBusy;}
 function characterPanel(){
- const skills=`<div class="character-levels">
-  <div class="presets gather-skills character-skills" role="group" aria-label="${text('技能与等级','Skills and levels')}">
-   ${craftingSkills.map(k=>`<div class="character-skill">
-    <button type="button" data-craft-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg></span>${skillName(k)}</button>
-    ${field(`levels.${k}`,skillName(k),state.levels[k],1,game.maxLevel)}
-   </div>`).join('')}
-  </div>
- </div>`;
+ const skills=characterSkills(text('技能与等级','Skills and levels'),craftingSkills.map(k=>({
+  button:`<button type="button" data-craft-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg></span>${skillName(k)}</button>`,
+  field:field(`levels.${k}`,skillName(k),state.levels[k],1,game.maxLevel)
+ })),{work:true});
  const equipment=section('equipment',text('工具与装备','Tools & equipment'),`
   <div class="character-equipment">${craftingSlots.map(gearRow).join('')}</div>
   <p class="micro work-outfit-total">${esc(workEquipmentNote())}</p>`,true);
@@ -208,11 +213,7 @@ function characterPanel(){
   ${characterFieldWithNote(`<label class="check"><span>${text('铁人模式','Ironman')}</span><input type="checkbox" data-craft-field="ironman" ${state.ironman?'checked':''}></label>`,text('不掉落坐骑','No mount drops'))}
  </div>`,true);
  return characterBuildPanel(language,{page:'craft',importId:'craft-import',statusId:'craft-import-status',content:`
-  ${skills}
-  <div class="character-loadout">
-   ${equipment}
-   <div class="character-groups">${potions}${masteries}${home}${perks}${other}</div>
-  </div>
+  ${characterLoadout(skills,equipment,potions+masteries+home+perks+other)}
   <p id="craft-save" class="save-note"></p>${storageBlocked?`<button id="craft-reset-storage" class="text-button">${text('重置制造存档','Reset crafting storage')}</button>`:''}`});
 }
 export function renderCrafting(lang,{isActive=false}={}){
