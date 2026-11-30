@@ -68,7 +68,7 @@ pnpm release:verify --evidence .test-artifacts/release/candidate-check --package
 
 桌面 PageDown、End 及切页／语言重绘验收按步骤等待原生 scrollend，再确认已请求位置实际到达、记录基线并严格验证保持；浏览器输入动画未结束时不能执行下一输入或提前读取位置，不添加固定延时、扩大容差或跳过断言。桌面键盘 End 验收保留严格的列底部及页脚可达断言；若异步状态使列高度在按键后变化，最多按新尺寸重试三次。尺寸未变时仍必须由键盘滚到底部，不能直接设置滚动位置绕过检查；持续变化或未到底部明确失败。
 
-本机预览与 Cloudflare Pages 共用同一套路由行为。有效工具地址返回同一 `index.html`，Cloudflare Pages 通过 `_redirects` 的 200 代理到 `/`，只应用第一条匹配规则。直接请求 `/`、`/combat/` 或 `/index.html` 跳转到 `/combat`。代理目标使用 `/`，以避开 `/index.html` 的 URL 规范化。
+本机预览与 Cloudflare Pages 共用同一套路由行为。有效工具地址返回同一 `index.html`，Cloudflare Pages 通过 `_redirects` 的 200 代理到 `/`，只应用第一条匹配规则。直接请求 `/`、`/combat/` 或 `/index.html` 以 308 跳转到 `/combat`。代理目标使用 `/`，以避开 `/index.html` 的 URL 规范化。
 
 发布包根目录的 `404.html` 由 Pages 用于未匹配请求。HTTP 验收核对原址 404、缺失资源、旧收藏路径和错误页正文，并检查各跳转目的地和查询参数。浏览器验收检查片段保留、站内导航和历史记录，以及窄屏错误页可用键盘返回。
 

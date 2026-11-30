@@ -8,7 +8,7 @@ import {pages} from '../src/routes.js';
 export {pages};
 export const routes=['/combat',...pages.filter(page=>page!=='combat').flatMap(page=>['/'+page,'/'+page+'/'])];
 export const combatAliases=['/','/combat/','/index.html'];
-export const combatRedirectStatus=302;
+export const combatRedirectStatus=308;
 const publicEntries=['index.html','404.html','_redirects','_routes.json'];
 export const sha256=data=>crypto.createHash('sha256').update(data).digest('hex');
 export async function json(file,value){await fs.writeFile(file,JSON.stringify(value,null,2)+'\n');}
