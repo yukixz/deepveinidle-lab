@@ -42,7 +42,8 @@ try{
   await page.locator('#gather-import-settings').evaluate(element=>element.open=true);await page.locator('#gather-import').click();
   await page.waitForFunction(()=>document.querySelector('[data-gather-field="worldRarity"]')?.value==='70.75');await completed();assert.equal(await xp.inputValue(),'35.25');
   const description=language==='zh'?'导入捕获时生效的世界增益，整个模拟周期保持生效。':'Imports world buffs active at capture; they remain active throughout the simulation.';
-  for(const input of [xp,rare]){assert.equal(await input.getAttribute('step'),'0.1');assert.equal(await input.getAttribute('max'),'10000000');assert.equal(await input.locator('xpath=../following-sibling::p[1]').innerText(),description);}
+  for(const input of [xp,rare]){assert.equal(await input.getAttribute('step'),'0.1');assert.equal(await input.getAttribute('max'),'10000000');}
+  assert.equal(await page.locator('#gather-other').getByText(description,{exact:true}).count(),0);
   assert.equal(await rare.getAttribute('aria-label'),language==='zh'?'世界增益稀有发现 (%)':'World buff rare finds (%)');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await rare.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${language}-${width}.png`)});
   await xp.fill('20.75');await xp.blur();await rare.fill('10.25');await rare.blur();await completed();

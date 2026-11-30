@@ -213,12 +213,15 @@ test('both panels share one probe and common bilingual status messages',async()=
 });
 
 
-test('combat import controls omit snapshot action and explanation in both languages',()=>{
+test('combat import uses an external action and collapsed settings in both languages',()=>{
  const page=simulatorWorld(new EventTarget());
  for(const language of ['zh','en']){
-  const html=page.importControls(language);
-  assert.match(html,/id="import-character"/);
-  assert.match(html,/<details[^>]+id="character-import-settings" open>/);
+  const html=page.characterBuildPanel(language,{page:'combat',importId:'import-character',statusId:'import-status',content:''});
+  assert.ok(html.indexOf('id="import-character"')<html.indexOf('id="character-import-settings"'));
+  assert.match(html,/<details[^>]+id="character-import-settings"\s*>/);
+  assert.doesNotMatch(html,/<details[^>]+id="character-import-settings"[^>]+\bopen\b/);
+  assert.match(html,language==='zh'?/>导入游戏角色<\//:/>Import game character<\//);
+  assert.match(html,language==='zh'?/<summary>导入配置<\//:/<summary>Import settings<\//);
   assert.doesNotMatch(html,/import-snapshot|导入快照|Import snapshot/);
  }
  assert.doesNotMatch(script,/auditedBuilds|predictorRead|observePlayer|page.JSON/);

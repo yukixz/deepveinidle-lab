@@ -16,10 +16,13 @@ const results={base,cases:[],errors:[]};
 try{
  const capture=await browser.newPage();await capture.goto(base);
  const snapshot=await capture.evaluate(async({source,player,windows})=>{
-  const fake=new EventTarget();fake.WebSocket=class extends EventTarget{};
+  const fake=new EventTarget();fake.WebSocket=class extends EventTarget{
+   constructor(url){super();this.url=url;}
+  };
   let resolve;const saved=new Promise(r=>resolve=r);
   new Function('unsafeWindow','location','GM_setValue',source)(fake,{origin:'https://deepveinidle.com',host:'deepveinidle.com',href:'https://deepveinidle.com/'},async(key,snapshot)=>resolve(snapshot));
   const socket=new fake.WebSocket('wss://deepveinidle.com/ws');
+  socket.addEventListener('message',()=>{});
   socket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({tick:100,m:[{t:'welcome',you:player,windows}]})}));
   const result=await Promise.race([saved,new Promise((_,reject)=>setTimeout(()=>reject(Error('capture timeout')),5000))]);
   fake.dispatchEvent(new Event('pagehide'));return result;
@@ -45,7 +48,7 @@ try{
   assert.equal(await xp.inputValue(),'35.25');assert.equal(await rare.getAttribute('step'),'0.1');
   assert.equal(await rare.getAttribute('aria-label'),language==='zh'?'世界增益稀有发现 (%)':'World buff rare finds (%)');
   const description=language==='zh'?'导入捕获时生效的世界增益，整个模拟周期保持生效。':'Imports world buffs active at capture; they remain active throughout the simulation.';
-  for(const input of [xp,rare])assert.equal(await input.locator('xpath=../following-sibling::p[1]').innerText(),description);
+  assert.equal(await page.locator('#other-settings').getByText(description,{exact:true}).count(),0);
   await rare.scrollIntoViewIfNeeded();
   const bounds=await rare.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width);
   await page.screenshot({path:path.join(directory,`${language}-${width}.png`)});

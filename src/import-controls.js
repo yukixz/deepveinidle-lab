@@ -19,13 +19,28 @@ export function requestCharacter(action){return new Promise((resolve,reject)=>{
  const timeout=setTimeout(()=>{pending.delete(id);clearInterval(retry);reject(new Error(entry.outdated?'scriptOutdated':'scriptMissing'));},4000);
  Object.assign(entry,{timeout,retry});pending.set(id,entry);send();
 });}
-export function characterImportPanel(language,{id,statusId,buttons,extra=''}){
+export function characterImportPanel(language,{id,statusId,buttons=[],extra='',compact=false}){
  const zh=language==='zh',page=panelPages[id];
- return `<details class="config-detail character-import" id="${id}" open><summary>${zh?'导入游戏角色':'Import game character'}</summary><div class="import-body"><div class="import-actions"><a class="secondary" href="/src/character-import.user.js" target="_blank" rel="noopener">${zh?'安装 / 更新 userscript':'Install / update userscript'} ↗</a></div><div class="import-actions">${buttons.map(button=>`<button id="${button.id}" class="secondary">${button.label}</button>`).join('')}</div>${extra}${page?characterUpdateOptions(page,language):''}<p class="micro import-status" id="${statusId}" role="status"></p></div></details>`;
+ const actions=buttons.length?`<div class="import-actions">${buttons.map(button=>`<button id="${button.id}" class="secondary">${button.label}</button>`).join('')}</div>`:'';
+ const status=statusId?`<p class="micro import-status" id="${statusId}" role="status"></p>`:'';
+ const title=compact?(zh?'导入配置':'Import settings'):(zh?'导入游戏角色':'Import game character');
+ return `<details class="config-detail character-import" id="${id}" ${compact?'':'open'}><summary>${title}</summary><div class="import-body"><div class="import-actions"><a class="secondary" href="/src/character-import.user.js" target="_blank" rel="noopener">${zh?'安装 / 更新 userscript':'Install / update userscript'} ↗</a></div>${actions}${extra}${page?characterUpdateOptions(page,language):''}${status}</div></details>`;
 }
-export function importControls(language){
+export function characterBuildPanel(language,{page,importId,statusId,content}){
  const zh=language==='zh';
- return characterImportPanel(language,{id:'character-import-settings',statusId:'import-status',buttons:[{id:'import-character',label:zh?'导入配置':'Import configuration'}]});
+ const combat=page==='combat',settingsId=combat?'character-import-settings':`${page}-import-settings`;
+ return `<aside class="panel config character-build"><details id="${page}-character-panel" class="configuration-disclosure" open>
+ <summary><h1>${zh?'角色配置':'Character build'}</h1></summary>
+ <div class="character-build-actions">
+  <div class="character-import-tools">
+   <button type="button" id="${importId}" class="character-import-action">${zh?'导入游戏角色':'Import game character'}</button>
+   ${characterImportPanel(language,{id:settingsId,compact:true})}
+  </div>
+  <button type="button" id="${combat?'reset':`${page}-reset`}" class="text-button character-build-reset">${zh?'清空配置':'Reset settings'}</button>
+ </div>
+ <p class="micro import-status" id="${statusId}" role="status"></p>
+ <div class="character-build-fields">${content}</div>
+ </details></aside>`;
 }
 
 const importErrors={savedGatheringInvalid:['已保存的采集配置无法读取，当前使用默认配置。','Saved gathering settings could not be read; defaults are shown.'],savedInvalid:['已保存的强化配置无法读取，当前使用默认配置。','Saved enhancement settings could not be read; defaults are shown.'],scriptOutdated:['请更新至 2.4 脚本并刷新游戏。','Update to script 2.4 and refresh the game.'],incompleteSnapshot:['角色数据不完整或缺少必要字段，请更新脚本、刷新游戏并重新读取。','Character data is incomplete or missing required fields. Update the script, refresh the game and recapture.'],scriptMissing:['未连接到脚本，请安装或更新至最新版本，确认此网址已启用脚本后刷新模拟器。','Script not connected. Install or update it, enable it on this URL, then refresh the simulator.'],scriptReadFailed:['脚本存储读取失败，请检查脚本管理器。','Script storage could not be read. Check your userscript manager.'],noSnapshot:['没有角色数据，请安装脚本后刷新游戏并等待“角色配置已读取”。','No character data. Refresh the game after installing the script and wait for “Character captured”.'],invalidSnapshot:['角色数据格式不兼容，已有配置保留。','Incompatible character data; existing configuration was kept.']};

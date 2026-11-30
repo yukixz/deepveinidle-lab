@@ -2,19 +2,20 @@ import {bindSimulationPanel,pageValuation,simulationPanel} from './page-prices.j
 import {timingDetails} from './activity-timing.js';
 import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
+import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {bonusPercent,compactNumber,formatOneDecimal,formatUnitPrice} from './number-format.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {valueCombatRewards} from './item-prices.js';
 import * as game from './upstream.js';
 import {translatedName,translatedItemName} from './i18n.js';
-import {masteryValue,masteryRank,sortEnemies} from './model.js';
+import {sortEnemies} from './model.js';
 import {bindSimulationHours,simulationHoursField} from './simulation-hours-control.js';
 import {simulationHotMarkup,rewardAmount} from './combat-hot.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
 import {worldBuffWarningText} from './world-buffs.js';
-import {registerCharacterUpdates,characterImportPanel,probeCharacter,importStatusText} from './import-controls.js';
-import {workEnhancementLimit,workEquipmentSlots,gatheringStorageKey,gatheringDefaults,normalizeGathering,gatheringSkills,toolSlots,slotItems,gatheringGear,gatheringPotions,gatheringRooms,gatheringMasteries,gatheringPerks,selectedGatheringJobs,gatheringStats,gatheringJobStats,importGathering} from './gathering-model.js';
+import {registerCharacterUpdates,characterBuildPanel,probeCharacter,importStatusText} from './import-controls.js';
+import {workEnhancementLimit,workEquipmentSlots,gatheringStorageKey,gatheringDefaults,normalizeGathering,gatheringSkills,gatheringSlots,slotItems,gatheringGear,gatheringPotions,gatheringRooms,gatheringMasteries,gatheringPerks,selectedGatheringJobs,gatheringStats,gatheringJobStats,importGathering} from './gathering-model.js';
 
 let state=gatheringDefaults(),language='zh',query='',sort='levelReq',direction='desc',saveOK=true,status=null,busy=false,probeStarted=false,active=false;
 let worker=null,timer=null,signature='',current=null;
@@ -41,14 +42,19 @@ const validNumberInput=el=>['weeklyXp','worldRarity'].includes(el.dataset.gather
  ?el.value===''||Number.isFinite(el.valueAsNumber)&&el.valueAsNumber>=0&&el.valueAsNumber<=1e7
  :el.checkValidity();
 const check=(key,label)=>`<label class="check"><span>${esc(label)}</span><input type="checkbox" data-gather-field="${key}" ${state[key]?'checked':''}></label>`;
-const section=(id,label,html)=>`<details class="config-detail" id="gather-${id}"><summary>${esc(label)}</summary>${html}</details>`;
+const section=(id,label,html,open=false)=>`<details class="config-detail" id="gather-${id}" ${open?'open':''}><summary>${esc(label)}</summary>${html}</details>`;
 const format=(value,digits=1)=>value.toLocaleString(language==='zh'?'zh-CN':'en',{minimumFractionDigits:digits,maximumFractionDigits:digits});
 const amount=(value,metric='count')=>{if(value===null)return text('未完整定价','Incomplete pricing');const scaled=rewardAmount(value,'day',state.simulationHours);const compact=['xp','coins','value'].includes(metric)?compactNumber(scaled):null;return compact??format(scaled,['xp','coins','value'].includes(metric)?0:1);};
 const minutes=ticks=>format(ticks*game.tickMs/60000,2);
 const errorText=code=>({invalidTime:text('设备时间无效','Invalid device time'),invalidDuration:text('模拟时长无效','Invalid duration'),noSites:text('没有有效采集点','No valid gathering sites'),invalidSite:text('采集点无效','Invalid gathering site'),invalidRoute:text('无法建立采集路线','Could not start a gathering route'),levelTooLow:text('等级不足','Level too low'),unreachable:text('无法到达采集点或仓库','Unreachable site or depot'),'routeStopped:unreachable':text('路线不可达，未生成结果','Route unreachable; no result was published'),'routeStopped:storageFull':text('仓库已满，路线停止','Storage full; route stopped')}[code]??code);
 function save(){try{localStorage.setItem(gatheringStorageKey,JSON.stringify(state));saveOK=true;}catch{saveOK=false;}}
 function rememberDetails(root='#gather-section'){document.querySelectorAll(root+' details[id]').forEach(el=>detailState.set(el.id,el.open));}
-function restoreDetails(){for(const [id,open]of detailState){const el=document.getElementById(id);if(el)el.open=open;}document.querySelectorAll('#gather-section details[id]').forEach(el=>el.ontoggle=()=>detailState.set(el.id,el.open));}
+function restoreDetails(root='#gather-section'){
+ document.querySelectorAll(root+' details[id]').forEach(el=>{
+  if(detailState.has(el.id))el.open=detailState.get(el.id);
+  el.ontoggle=()=>{if(el.isConnected)detailState.set(el.id,el.open);};
+ });
+}
 function workEquipmentNote(slot){
  const equipment=configuredWorkEquipment(state.gear);
  if(slot==='body'&&state.gear.body.id===game.packmasterCoatId)return packmasterEffectsNote(equipment,language);
@@ -59,7 +65,6 @@ function workEquipmentNote(slot){
 function gearRow(slot){const v=state.gear[slot],label=name({pickaxe:'Pickaxe',rod:'Fishing rod',axe:'Axe',gloves:'Gloves',amulet:'Amulet',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',earring:'Earring'}[slot]);const g=v.id?gatheringGear(slot,game.encode(game.withRarity(v.id,v.tier),v.plus)):null;
  return `<div class="gear-row"><label class="gear-name"><span>${esc(label)}</span><select data-gather-field="gear.${slot}.id" aria-label="${esc(label)}">${options([[0,text("无",'None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],v.id)}</select></label><div class="gear-mods"><select data-gather-field="gear.${slot}.tier" aria-label="${esc(label)} ${text('稀有度','Rarity')}" ${!v.id||!game.itemSupportsRarity(v.id)?'disabled':''}>${options(rarities().map((x,i)=>[i,x]),v.tier)}</select><label class="enhance"><span>+</span><input data-gather-field="gear.${slot}.plus" type="number" min="0" max="${workEnhancementLimit(v.id)}" step="1" value="${v.plus}" aria-label="${esc(label)} ${text('强化','Enhance')}" ${!v.id||!game.canEnhance(v.id)?'disabled':''}></label></div><small class="gear-stats">${g?esc((workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} +${format(g.luck??0,2)}`:`${slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')} +${format((g.bonus??0)*100,2)}%`):'—'}</small></div>`;
 }
-function houseDescription(room){const label=room.bonus.kind==='gatherSpeed'?`${skillName(room.bonus.skill)}${text('速度',' speed')}`:text('稀有掉落概率','Rare-find chance');return `${label} · ${text('每级','per level')} +${format(game.houseBonus(room,1)*100,2)}% · ${text('当前','current')} +${format(game.houseBonus(room,state.house[room.id])*100,2)}%`;}
 const detailLine=(label,value)=>`<div class="loot-line"><span>${label}</span><span>${value}</span></div>`;
 function detail(id,summary,html){return `<details class="reward-detail" id="gather-${id}"><summary>${summary}</summary><div>${html}</div></details>`;}
 function priceWarning(missing){return missing?.length?`<span title="${text('部分物品缺价，按 0 估值','Some items are missing prices and valued at zero')}" aria-label="${text('缺价','Unset price')}">⚠</span> `:'';}
@@ -96,7 +101,7 @@ function renderResults({tableOnly=false}={}){const host=document.getElementById(
   status.hidden=!running&&!current?.error;
   status.innerHTML=statusText;
   host.querySelector('tbody').innerHTML=rowsHtml;
-  restoreDetails();
+  restoreDetails('#gather-results');
   return;
  }
  const stats=gatheringStats(state);
@@ -104,7 +109,7 @@ function renderResults({tableOnly=false}={}){const host=document.getElementById(
  document.getElementById('gather-search').oninput=event=>{query=event.target.value;renderResults({tableOnly:true});};
  document.getElementById('gather-rerun').onclick=()=>startSimulation(true);
  host.querySelectorAll('[data-gather-sort]').forEach(el=>el.onclick=()=>{const key=el.dataset.gatherSort;direction=key===sort?(direction==='asc'?'desc':'asc'):'asc';sort=key;renderResults();});
- restoreDetails();
+ restoreDetails('#gather-results');
 }
 function startSimulation(force=false){
  const next=JSON.stringify({...state,vendorValues:undefined,valuationMode:undefined});
@@ -125,11 +130,49 @@ function startSimulation(force=false){
  },150);
  renderResults();
 }
+function characterPanel(){
+ const skills=`<div class="character-levels">
+  <div class="presets gather-skills character-skills" role="group" aria-label="${text('技能与等级','Skills and levels')}">
+   ${gatheringSkills.map(k=>`<div class="character-skill">
+    <button type="button" data-gather-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}">${skillIcon(k)}${skillName(k)}</button>
+    ${field(`levels.${k}`,skillName(k),state.levels[k],1,game.maxLevel)}
+   </div>`).join('')}
+  </div>
+ </div>`;
+ const equipment=section('equipment',text('工具与装备','Tools & equipment'),`
+  <div class="character-equipment">${gatheringSlots.map(gearRow).join('')}</div>
+  <p class="micro work-outfit-total">${esc(workEquipmentNote())}</p>`,true);
+ const potions=section('potions',text('药水','Potions'),`<div class="character-field-grid character-potions">${gatheringPotions.map(({kind,itemId})=>`<div>
+  ${select(`brews.${kind}`,name(game.item(itemId).name),[[-1,text('未启用','Inactive')],...rarities().map((value,i)=>[i,value])],state.brews[kind])}
+  <p class="micro">${esc(potionEffectNote(kind,state.brews[kind],language))}</p></div>`).join('')}</div>`,true);
+ const home=section('home',text('家园','Home'),`<div class="character-field-grid">${gatheringRooms.map(r=>
+  characterBonusField('gather',`house.${r.id}`,name(r.name),state.house[r.id],language)).join('')}</div>`,true);
+ const masteries=section('masteries',text('精通','Masteries'),`<div class="character-field-grid">${gatheringMasteries.map(m=>
+  characterBonusField('gather',`masteries.${m.id}`,name(m.name),state.masteries[m.id],language)).join('')}</div>`,true);
+ const perks=section('perks',text('特权','Perks'),`<div class="character-field-grid">${gatheringPerks.map(p=>{
+  const label=name(p.name)+(p.id==='hands'?text('（偷窃）',' (Thieving)'):'');
+  return characterBonusField('gather',`perks.${p.id}`,label,state.perks[p.id],language);
+ }).join('')}</div>`,true);
+ const other=section('other',text('其它','Other'),`<div class="character-field-grid">
+  ${field('guildXp',text('公会经验 (%)','Guild XP (%)'),state.guildXp,0,1e7,.1)}
+  ${field('weeklyXp',text('世界增益经验 (%)','World buff XP (%)'),state.weeklyXp,0,1e7,.1)}
+  ${field('worldRarity',text('世界增益稀有发现 (%)','World buff rare finds (%)'),state.worldRarity,0,1e7,.1)}
+  ${check('blessing',text('矿脉祝福','Vein Blessing'))}
+  ${characterFieldWithNote(check('discardGathered',text('丢弃采集物','Drop what I gather')),text('满包时才会丢弃，模拟结束时背包可能仍有剩余产物。','Items are discarded only when the pack is full; some may remain when the simulation ends.'))}
+  ${characterFieldWithNote(check('ironman',text('铁人模式','Ironman')),text('不掉落坐骑','No mount drops'))}
+ </div>`,true);
+ return characterBuildPanel(language,{page:'gather',importId:'gather-import',statusId:'gather-import-status',content:`
+  ${skills}
+  <div class="character-loadout">
+   ${equipment}
+   <div class="character-groups">${potions}${masteries}${home}${perks}${other}</div>
+  </div>
+  <p class="save-note">${saveOK?text('● 采集配置独立保存在此浏览器','● Gathering settings saved separately in this browser'):text('浏览器存储不可用，配置无法保存','Browser storage unavailable; settings could not be saved')}</p>`});
+}
 export function renderGathering(nextLanguage,{isActive=active}={}){
  language=nextLanguage;active=isActive;const host=document.getElementById('gather-content');if(!host)return;rememberDetails();
- const rooms=gatheringRooms.filter(r=>!r.bonus.skill||r.bonus.skill===state.skill);
  const simulation=select('jobSelection',text('任务','Task'),[['all',text('全部','All')],...selectedGatheringJobs({...state,jobSelection:'all'}).sort((a,b)=>b.levelReq-a.levelReq).map(j=>[j.id,name(j.name)])])+`<p class="micro">${text('按初始位置选择最近采集点，与游戏客户端规则一致。','Selects the nearest gathering site from the starting position, following the game client.')}</p>`+simulationHoursField(language,state.simulationHours,'data-gather-field','simulationHours')+select('hotSetting',text('热门加成','Hot bonuses'),[['game',text('沿用游戏设置','Use game settings')],['current',text('按照当前时间','Use current time')],['off',text('不计入','Exclude')]])+'<div id="gather-hot-schedule"></div>';
- host.innerHTML=`<div class="config-column"><aside class="panel config gather-config"><details id="gather-character-panel" class="configuration-disclosure" open><summary><h1>${text('角色配置','Character build')}</h1></summary><button id="gather-reset" class="text-button">${text('清空配置','Reset settings')}</button><p class="muted intro">${text('比较各任务在最近采集点的模拟窗口利润。','Compare task rewards over the simulated window at the nearest site.')}</p>${characterImportPanel(language,{id:'gather-import-settings',statusId:'gather-import-status',buttons:[{id:'gather-import',label:text('导入配置','Import configuration')}]})}<div class="presets gather-skills">${gatheringSkills.map(k=>`<button data-gather-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}">${skillIcon(k)}${skillName(k)}</button>`).join('')}</div>${section('skills',text('技能','Skills'),`<div class="skill-grid">${gatheringSkills.map(k=>field(`levels.${k}`,skillName(k),state.levels[k],1,game.maxLevel)).join('')}</div>`)}${section('equipment',text('工具与装备','Tools & equipment'),[toolSlots[state.skill],'amulet','mount',...workEquipmentSlots,'earring'].map(gearRow).join('')+`<p class="micro work-outfit-total">${esc(workEquipmentNote())}</p>`)}${section('potions',text('药水','Potions'),gatheringPotions.map(p=>select(`brews.${p.kind}`,name(game.item(p.itemId).name),[[-1,text('未启用','Inactive')],...rarities().map((x,i)=>[i,x])],state.brews[p.kind])+`<p class="micro">${esc(potionEffectNote(p.kind,state.brews[p.kind],language))}</p>`).join(''))}${section('home',text('家园','Home'),rooms.map(r=>field(`house.${r.id}`,name(r.name),state.house[r.id],0,game.houseLevelLimit)+`<p class="micro" data-gather-house-description="${r.id}">${esc(houseDescription(r))}</p>`).join(''))}${section('masteries',text('精通','Masteries'),gatheringMasteries.map(m=>field(`masteries.${m.id}`,name(m.name)+' (%)',masteryValue(m.id,state.masteries[m.id]),0,masteryValue(m.id,game.masteryRankLimit),.5)).join(''))}${section('perks',text('特权','Perks'),gatheringPerks.filter(p=>p.id!=='hands'||state.skill==='thieving').map(p=>field(`perks.${p.id}`,name(p.name),state.perks[p.id],0,p.ranks)+`<p class="micro">${esc(name(p.each))}</p>`).join(''))}${section('other',text('其它','Other'),field('guildXp',text('公会经验 (%)','Guild XP (%)'),state.guildXp,0,1e7,.1)+field('weeklyXp',text('世界增益经验 (%)','World buff XP (%)'),state.weeklyXp,0,1e7,.1)+`<p class="micro">${text('导入捕获时生效的世界增益，整个模拟周期保持生效。','Imports world buffs active at capture; they remain active throughout the simulation.')}</p>`+field('worldRarity',text('世界增益稀有发现 (%)','World buff rare finds (%)'),state.worldRarity,0,1e7,.1)+`<p class="micro">${text('导入捕获时生效的世界增益，整个模拟周期保持生效。','Imports world buffs active at capture; they remain active throughout the simulation.')}</p>`+check('blessing',text('矿脉祝福','Vein Blessing'))+check('discardGathered',text('丢弃采集物','Drop what I gather'))+`<p class="micro">${text('满包时才会丢弃，模拟结束时背包可能仍有剩余产物。','Items are discarded only when the pack is full; some may remain when the simulation ends.')}</p>`+check('ironman',text('铁人模式（不掉落坐骑）','Ironman (no mount drops)')))}<p class="save-note">${saveOK?text('● 采集配置独立保存在此浏览器','● Gathering settings saved separately in this browser'):text('浏览器存储不可用，配置无法保存','Browser storage unavailable; settings could not be saved')}</p></details></aside>${simulationPanel('gather',language,`<div id="gather-simulation">${simulation}</div>`)}</div><div class="results" id="gather-results"></div>`;
+ host.innerHTML=`<div class="config-column">${characterPanel()}${simulationPanel('gather',language,`<div id="gather-simulation">${simulation}</div>`)}</div><div class="results" id="gather-results"></div>`;
  bindSimulationPanel('gather',renderResults,()=>{
   const {jobSelection,simulationHours,hotSetting}=gatheringDefaults();
   Object.assign(state,{jobSelection,simulationHours,hotSetting});
@@ -141,15 +184,30 @@ export function renderGathering(nextLanguage,{isActive=active}={}){
   if(active)startSimulation();
   else {renderHot();renderResults();}
  });
- host.querySelectorAll('[data-gather-field]:not([data-simulation-hours])').forEach(el=>{const update=()=>{
-  if(el.type==='number'&&!validNumberInput(el)){el.reportValidity();return;}
-  const key=el.dataset.gatherField,value=el.type==='checkbox'?el.checked:el.value;
-  const keys=key.split('.'),last=keys.pop(),target=keys.reduce((obj,k)=>obj[k],state);target[last]=el.type==='checkbox'?value:['jobSelection','hotSetting'].includes(key)?value:Number(value);if(keys[0]==='masteries')target[last]=masteryRank(last,Number(value));
-  state=normalizeGathering(state);
-  if(keys[0]==='masteries')rememberSkillMasteries(state,state.skill);
-  save();renderGathering(language,{isActive:active});
- };
- if(el.type==='number'){el.oninput=()=>{if(el.value===''||!validNumberInput(el))return;const keys=el.dataset.gatherField.split('.'),last=keys.pop(),target=keys.reduce((obj,k)=>obj[k],state);target[last]=keys[0]==='masteries'?masteryRank(last,Number(el.value)):Number(el.value);state=normalizeGathering(state);if(keys[0]==='masteries')rememberSkillMasteries(state,state.skill);save();if(keys[0]==='house'){const room=gatheringRooms.find(r=>r.id===last);host.querySelector(`[data-gather-house-description="${last}"]`).textContent=houseDescription(room);}if(active)startSimulation();else renderResults();};el.onchange=update;}else el.onchange=update;
+ host.querySelectorAll('[data-gather-field]:not([data-simulation-hours])').forEach(el=>{
+  const key=el.dataset.gatherField,keys=key.split('.'),last=keys.pop(),group=keys[0];
+  const showsBonus=group==='masteries'||group==='house'||group==='perks';
+  const saveField=()=>{
+   const target=keys.reduce((owner,part)=>owner[part],state);
+   target[last]=el.type==='checkbox'?el.checked:['jobSelection','hotSetting'].includes(key)?el.value:Number(el.value);
+   state=normalizeGathering(state);
+   if(group==='masteries')rememberSkillMasteries(state,state.skill);
+   if(showsBonus)updateCharacterBonusNote(el,'gather',key,state[group][last],language);
+   save();
+  };
+  el.onchange=()=>{
+   if(el.type==='number'&&!validNumberInput(el)){el.reportValidity();return;}
+   saveField();
+   if(group==='levels'||showsBonus){
+    el.value=state[group][last];
+    if(active)startSimulation();else renderResults();
+   }else renderGathering(language,{isActive:active});
+  };
+  if(el.type==='number')el.oninput=()=>{
+   if(el.value===''||!validNumberInput(el))return;
+   saveField();
+   if(active)startSimulation();else renderResults();
+  };
  });
  host.querySelectorAll('[data-gather-skill]').forEach(el=>el.onclick=()=>{
   const skill=el.dataset.gatherSkill;

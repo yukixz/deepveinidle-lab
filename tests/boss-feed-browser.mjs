@@ -477,33 +477,24 @@ try {
  await find('character-equipment').locator('summary').click();
  const offHand=find('character-equipment').locator('.gear-name').filter({has:page.getByText('Off-hand',{exact:true})});
  await offHand.locator('select').selectOption({label:'Blightroot Seed Satchel'});
- const gearLayout=row=>row.evaluate(node=>{
-  const bounds=node.getBoundingClientRect();
-  const boxes=[...node.querySelectorAll('.gear-name select,.gear-mods > select,.enhance input')].map(control=>{
-   const box=control.getBoundingClientRect();
-   return [box.x-bounds.x,box.y-bounds.y,box.width,box.height];
-  });
-  return {columns:getComputedStyle(node).gridTemplateColumns,boxes};
- });
- async function offHandLayouts(row){
-  const layouts=[];
-  for(const width of [1440,390]){
-   await page.setViewportSize({width,height:950});
-   layouts.push(await gearLayout(row));
-  }
-  return layouts;
- }
- const bossOffHandLayouts=await offHandLayouts(offHand.locator('..'));
+ await page.setViewportSize({width:390,height:950});
  async function checkNarrowGear(equipment){
-  const rows=await equipment.locator('.gear-row').evaluateAll(elements=>elements.map(row=>{
+  const inline=await equipment.evaluate(element=>Boolean(element.closest('.character-build')));
+  const rows=await equipment.locator('.gear-row').evaluateAll((elements,inline)=>elements.map(row=>{
    const bounds=selector=>row.querySelector(selector).getBoundingClientRect().toJSON();
    return {
     row:row.getBoundingClientRect().toJSON(),label:bounds('.gear-name span'),item:bounds('.gear-name select'),
-    rarity:bounds('.gear-mods > select'),enhance:bounds('.enhance input'),note:bounds('.gear-stats'),
+    rarity:bounds('.gear-mods > select'),enhance:bounds(inline?'.enhance':'.enhance input'),note:bounds('.gear-stats'),
    };
-  }));
+  }),inline);
   assert.ok(rows.length>0);
   for(const {row,label,item,rarity,enhance,note} of rows){
+   if(inline){
+    assert.ok(label.right<=item.left && item.right<=rarity.left && rarity.right<=enhance.left);
+    assert.ok(label.top<item.bottom && label.bottom>item.top && Math.abs(item.top-rarity.top)<1 && Math.abs(rarity.top-enhance.top)<1);
+    assert.ok(note.top>=Math.max(label.bottom,item.bottom,rarity.bottom,enhance.bottom) && enhance.right<=row.right+.1);
+    continue;
+   }
    assert.ok(item.top>=label.bottom);
    assert.ok(Math.abs(item.left-row.left)<1 && Math.abs(item.right-row.right)<1);
    assert.ok(rarity.top>=item.bottom && note.top>=enhance.bottom);
@@ -549,10 +540,6 @@ try {
   await page.locator(`[data-${section}-skill="${skill}"]`).click();
   const equipment=page.locator(`#${section}-equipment`);
   await equipment.evaluate(node=>{node.open=true;});
-  if(section==='craft'){
-   const offHand=equipment.locator('[data-craft-field="gear.shield.id"]');
-   assert.deepEqual(await offHandLayouts(offHand.locator('../..')),bossOffHandLayouts);
-  }
   await checkNarrowGear(equipment);
   for(const [slot,id] of [['helmet','741'],['body','742'],['legs','743']]){
    const item=equipment.locator(`[data-${section}-field="gear.${slot}.id"]`);

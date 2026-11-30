@@ -41,7 +41,7 @@ try{
   assert.equal(await xp.inputValue(),'12.3');assert.equal(await ironman.isChecked(),false);assert.equal(await page.locator('[data-craft-field="worldRarity"]').count(),0);
   await page.locator('#craft-import').click();await page.waitForFunction(()=>document.querySelector('[data-craft-field="weeklyXp"]')?.value==='35.25');await completed();assert.equal(await ironman.isChecked(),true);
   assert.equal(await xp.getAttribute('step'),'0.1');assert.equal(await xp.getAttribute('max'),'10000000');
-  assert.equal(await xp.locator('xpath=../following-sibling::p[1]').innerText(),language==='zh'?'导入捕获时生效的世界增益，整个模拟周期保持生效。':'Imports world buffs active at capture; they remain active throughout the simulation.');
+  assert.equal(await page.locator('#craft-other').getByText(language==='zh'?'导入捕获时生效的世界增益，整个模拟周期保持生效。':'Imports world buffs active at capture; they remain active throughout the simulation.',{exact:true}).count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await ironman.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${language}-${width}.png`)});
   const runResults=await page.evaluate(()=>window.craftRuns.at(-1).results);assert.ok(runResults.length>0);
   assert.ok(runResults.every(r=>!Object.keys(r.items).some(id=>game.baseItemId(Number(id))===game.mountItemId)));
