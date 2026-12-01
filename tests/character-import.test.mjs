@@ -84,7 +84,7 @@ test('new connections and characters replace snapshots rather than merging previ
 });
 class DomEvent extends Event{constructor(type,{detail}){super(type);this.detail=detail;}}
 const controls=fs.readFileSync(new URL('../src/import-controls.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('export function','function');
-function simulatorWorld(document,timers={setTimeout,clearTimeout,setInterval,clearInterval}){
+function labWorld(document,timers={setTimeout,clearTimeout,setInterval,clearInterval}){
  document.querySelectorAll??=()=>[];
  const context=vm.createContext({document,window:{world:'page'},CustomEvent:DomEvent,sidebarIcon:()=>'',Date,console,...timers});
  vm.runInContext(controls,context);return context;
@@ -94,12 +94,12 @@ function userscriptWorld(document,getValue){
  vm.runInContext(script,context);return context;
 }
 test('shared DOM bridge works across different windows and awaits asynchronous script storage',async()=>{
- const doc=new EventTarget(),page=simulatorWorld(doc),sandbox=userscriptWorld(doc,async()=>fixture());
+ const doc=new EventTarget(),page=labWorld(doc),sandbox=userscriptWorld(doc,async()=>fixture());
  assert.notEqual(page.window,sandbox.window);
  const response=await page.requestCharacter('read');assert.equal(response.snapshot.version,2);assert.equal(response.version,'2.4');
 });
 test('userscript adds the independent dungeon bridge without changing ordinary reads',async()=>{
- const doc=new EventTarget(),page=simulatorWorld(doc),keys=[];
+ const doc=new EventTarget(),page=labWorld(doc),keys=[];
  const party={version:1,group:{value:{future:{nested:[1]}}},cards:{value:[{future:true}]}};
  userscriptWorld(doc,async key=>{keys.push(key);return key==='dvi-dungeon-party-v1'?party:fixture();});
  const probe=await page.requestCharacter('probe');
@@ -110,7 +110,7 @@ test('userscript adds the independent dungeon bridge without changing ordinary r
  assert.deepEqual(keys,['dvi-dungeon-party-v1','dvi-character-snapshot-v2']);
 });
 test('bridge ignores malformed requests and reports asynchronous storage rejection',async()=>{
- const doc=new EventTarget(),page=simulatorWorld(doc);let reads=0;
+ const doc=new EventTarget(),page=labWorld(doc);let reads=0;
  userscriptWorld(doc,async()=>{reads++;throw new Error('storage blocked');});
  for(const detail of ['invalid JSON',JSON.stringify({source:'other',action:'read',id:'1'})])doc.dispatchEvent(new DomEvent('dvi-character-request',{detail}));
  assert.equal(reads,0);await assert.rejects(page.requestCharacter('read'),/scriptReadFailed/);
@@ -118,13 +118,13 @@ test('bridge ignores malformed requests and reports asynchronous storage rejecti
 });
 test('a script starting after the first probe is detected on retry, with timers stopped after success',async()=>{
  const doc=new EventTarget();let retry,timeout,clearedRetry=0,clearedTimeout=0;
- const page=simulatorWorld(doc,{setInterval:fn=>(retry=fn,1),setTimeout:fn=>(timeout=fn,2),clearInterval:()=>clearedRetry++,clearTimeout:()=>clearedTimeout++});
+ const page=labWorld(doc,{setInterval:fn=>(retry=fn,1),setTimeout:fn=>(timeout=fn,2),clearInterval:()=>clearedRetry++,clearTimeout:()=>clearedTimeout++});
  const response=page.requestCharacter('probe');userscriptWorld(doc,()=>null);retry();
  assert.equal((await response).ready,true);assert.equal(clearedRetry,1);assert.equal(clearedTimeout,1);
 });
 test('unanswered requests fail after the bounded deadline and stop retries',async()=>{
  const doc=new EventTarget();let timeout,cleared=0;
- const page=simulatorWorld(doc,{setInterval:()=>1,setTimeout:fn=>(timeout=fn,2),clearInterval:()=>cleared++,clearTimeout(){}});
+ const page=labWorld(doc,{setInterval:()=>1,setTimeout:fn=>(timeout=fn,2),clearInterval:()=>cleared++,clearTimeout(){}});
  const response=page.requestCharacter('read');timeout();await assert.rejects(response,/scriptMissing/);assert.equal(cleared,1);
  assert.match(page.scriptConnectionButton('zh'),/data-connection-state="error".*未连接/);
  assert.equal(page.characterImportFeedbackText('zh',{error:'scriptMissing'},false),'导入失败，请查看菜单中的「导入脚本」。');
@@ -207,7 +207,7 @@ test('capture storage is serialized so a late old connection cannot overwrite a 
 
 test('old bridge replies do not win over the current script and are reported if no update answers',async()=>{
  const doc=new EventTarget();let timeout;
- const page=simulatorWorld(doc,{setInterval:()=>1,setTimeout:fn=>(timeout=fn,2),clearInterval(){},clearTimeout(){}});
+ const page=labWorld(doc,{setInterval:()=>1,setTimeout:fn=>(timeout=fn,2),clearInterval(){},clearTimeout(){}});
  doc.addEventListener('dvi-character-request',event=>{const request=JSON.parse(event.detail);doc.dispatchEvent(new DomEvent('dvi-character-response',{detail:JSON.stringify({source:'dvi-character-script',id:request.id,version:'2.1',snapshot:fixture()})}));});
  const old=page.requestCharacter('read');timeout();await assert.rejects(old,/scriptOutdated/);
  assert.match(page.scriptConnectionButton('en'),/data-connection-state="warning".*Update required/);
@@ -216,7 +216,7 @@ test('old bridge replies do not win over the current script and are reported if 
 
 test('the common indicator uses a shared probe and bilingual status messages',async()=>{
  const doc=new EventTarget();
- const page=simulatorWorld(doc);let probes=0;
+ const page=labWorld(doc);let probes=0;
  doc.addEventListener('dvi-character-request',event=>{if(JSON.parse(event.detail).action==='probe')probes++;});
  userscriptWorld(doc,()=>null);
  const first=page.probeCharacter(),second=page.probeCharacter();assert.equal(first,second);assert.equal((await first).ready,true);assert.equal(probes,1);
@@ -233,7 +233,7 @@ test('the common indicator uses a shared probe and bilingual status messages',as
 });
 
 test('snapshot age rolls over from seconds through days in both languages',()=>{
- const page=simulatorWorld(new EventTarget()),now=1700000000000;
+ const page=labWorld(new EventTarget()),now=1700000000000;
  for(const [seconds,zh,en] of [
   [-1,'0秒','0s'],[59,'59秒','59s'],[60,'1分0秒','1m 0s'],[3600,'1时0分0秒','1h 0m 0s'],
   [86400,'1天0时0分0秒','1d 0h 0m 0s'],[93784,'1天2时3分4秒','1d 2h 3m 4s'],
@@ -245,7 +245,7 @@ test('snapshot age rolls over from seconds through days in both languages',()=>{
 
 
 test('combat import shows auto-update beside the action and keeps script tools in the sidebar',()=>{
- const page=simulatorWorld(new EventTarget());
+ const page=labWorld(new EventTarget());
  vm.runInContext("updaters.set('combat',{options:{config:false}})",page);
  for(const language of ['zh','en']){
   const html=page.characterBuildPanel(language,{page:'combat',importId:'import-character',statusId:'import-status',content:''});
@@ -264,7 +264,7 @@ test('combat import shows auto-update beside the action and keeps script tools i
 
 test('ordinary character requests ignore former debug responses and keep waiting for the role bridge',async()=>{
  const doc=new EventTarget();let timeout;
- const page=simulatorWorld(doc,{setInterval:()=>1,setTimeout:fn=>(timeout=fn,2),clearInterval(){},clearTimeout(){}});
+ const page=labWorld(doc,{setInterval:()=>1,setTimeout:fn=>(timeout=fn,2),clearInterval(){},clearTimeout(){}});
  doc.addEventListener('dvi-character-request',event=>{
   const request=JSON.parse(event.detail);
   const detail=JSON.stringify({source:'dvi-debug-script',id:request.id,version:'2.4',snapshot:fixture()});
@@ -424,7 +424,7 @@ test('userscripts match project preview channels and bridge on preview routes',a
   for(const host of ['dvi-lab.pages.dev','preview.dvi-lab.pages.dev','feature-x.dvi-lab.pages.dev','b32d355e.dvi-lab.pages.dev'])assert.ok(matches.some(m=>m.test(`https://${host}/gather`)));
   assert.ok(!matches.some(m=>m.test('https://another-project.pages.dev/gather')));
   for(const pathname of ['/gather','/debug','/debug/']){
-   const doc=new EventTarget(),page=simulatorWorld(doc),reads=[],snapshot=fixture();
+   const doc=new EventTarget(),page=labWorld(doc),reads=[],snapshot=fixture();
    vm.runInNewContext(source,{document:doc,location:{origin:'https://preview.dvi-lab.pages.dev',pathname},CustomEvent:DomEvent,GM_getValue:async key=>{reads.push(key);return snapshot;}});
    const probe=await page.requestCharacter('probe');assert.equal(probe.ready,true);assert.equal(probe.version,version);assert.equal(reads.length,0);
    const response=await page.requestCharacter('read');assert.equal(response.snapshot.version,2);assert.deepEqual(reads,['dvi-character-snapshot-v2']);
@@ -433,7 +433,7 @@ test('userscripts match project preview channels and bridge on preview routes',a
 });
 
 test('shared character importer reads configuration once through the userscript DOM bridge',async()=>{
- const doc=new EventTarget(),page=simulatorWorld(doc);let count=0,configuration,busy=false;
+ const doc=new EventTarget(),page=labWorld(doc);let count=0,configuration,busy=false;
  userscriptWorld(doc,async()=>{count++;const s=fixture();s.player.bank={1:2};s.player.pack=[{itemId:1,qty:3}];return s;});
  const errors=[],updater=createCharacterUpdater({storage:{getItem:()=>null,setItem(){}},page:'craft',read:()=>page.requestCharacter('read'),onBusy:value=>busy=value,onError:error=>errors.push(error.message),apply:snapshot=>{configuration=importCharacter(defaults(),snapshot).state;}});
  updater.configure({config:false});updater.setActive(true);await updater.read();
