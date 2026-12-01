@@ -36,6 +36,15 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
  try{
   const routingPage=await context.newPage();
   await routingPage.setViewportSize({width:390,height:900});
+  await routingPage.addInitScript(()=>{
+   document.addEventListener('dvi-character-request',event=>{
+    const {action,id}=JSON.parse(event.detail);
+    if(action!=='probe')return;
+    document.dispatchEvent(new CustomEvent('dvi-character-response',{
+     detail:JSON.stringify({source:'dvi-character-script',version:'2.4',id})
+    }));
+   });
+  });
   try{
    const home=await routingPage.goto(new URL('/?unused=1#anchor',base).href);
    assert.equal(home.status(),200);
@@ -45,10 +54,28 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    assert.equal(await routingPage.locator('.brand-home').getAttribute('href'),'/combat');
    const menu=routingPage.locator('#sidebar-toggle');
    const drawer=routingPage.locator('#sidebar-drawer');
+   const mobileNav=routingPage.locator('.mobile-nav');
+   const mobileTitle=mobileNav.locator('#mobile-section-title');
+   const scriptShortcut=mobileNav.locator('#mobile-script');
+   const pricesShortcut=mobileNav.locator('#mobile-prices');
    assert.equal(await routingPage.locator('.workspace-header').count(),0);
+   assert.equal(await mobileTitle.textContent(),'战斗');
+   await mobileNav.getByRole('button',{name:'导入脚本 已连接'}).waitFor();
+   for(const width of [320,1000,390]){
+    await routingPage.setViewportSize({width,height:900});
+    const [menuBox,scriptBox,pricesBox]=await Promise.all([menu,scriptShortcut,pricesShortcut].map(button=>button.boundingBox()));
+    for(const {width,height} of [menuBox,scriptBox,pricesBox])assert.ok(width>=44&&height>=44);
+    assert.ok(menuBox.x<scriptBox.x&&scriptBox.x+scriptBox.width<=pricesBox.x);
+    assert.ok(pricesBox.x+pricesBox.width<=width);
+   }
+   await routingPage.screenshot({path:path.join(screenshots,'mobile-navigation-zh-390.png')});
    await menu.press('Enter');
    assert.equal(await drawer.isVisible(),true);
    await routingPage.waitForFunction(()=>document.activeElement.id==='sidebar-close');
+   const closeButton=drawer.getByRole('button',{name:'关闭菜单'});
+   const closeBox=await closeButton.boundingBox();
+   assert.ok(closeBox.width>=44&&closeBox.height>=44);
+   assert.ok(await closeButton.evaluate(button=>button.parentElement.classList.contains('brand')));
    await routingPage.mouse.click(380,200);
    await drawer.waitFor({state:'hidden'});
    await routingPage.waitForFunction(()=>document.activeElement.id==='sidebar-toggle');
@@ -58,14 +85,20 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    await languagePicker.selectOption('en');
    assert.equal(await drawer.isVisible(),true);
    assert.equal(await routingPage.locator('html').getAttribute('lang'),'en');
+   assert.equal(await mobileTitle.textContent(),'Combat');
    await routingPage.waitForFunction(()=>document.activeElement.id==='language');
-   await routingPage.screenshot({path:path.join(screenshots,'sidebar-drawer-en-390.png')});
+   await routingPage.screenshot({path:path.join(screenshots,'sidebar-drawer-en-390.png'),animations:'disabled'});
+   await routingPage.locator('#sidebar-close').click();
+   await mobileNav.getByRole('button',{name:'Game data import script Connected'}).waitFor();
+   await menu.press('Enter');
    await languagePicker.selectOption('zh');
    await routingPage.locator('#sidebar-close').click();
    await clickMenu(routingPage,'#sidebar-script');
    const script=routingPage.locator('#script-connection-dialog');
    await script.waitFor();
    assert.equal(await drawer.isVisible(),false);
+   assert.equal(await script.locator('[data-script-indicator]').getAttribute('data-connection-state'),'ready');
+   assert.equal(await routingPage.locator('#sidebar-script [data-script-indicator]').getAttribute('data-connection-state'),'ready');
    assert.equal(await script.locator('a[href="/src/character-import.user.js"]').count(),1);
    assert.equal(routingPage.url(),new URL('/combat?unused=1#anchor',base).href);
    await routingPage.keyboard.press('Escape');
@@ -74,16 +107,26 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    await clickMenu(routingPage,'#sidebar-prices');
    await routingPage.locator('#price-close').click();
    await routingPage.waitForFunction(()=>document.activeElement.id==='sidebar-toggle');
+   await scriptShortcut.click();
+   await script.waitFor();
+   await routingPage.keyboard.press('Escape');
+   await routingPage.waitForFunction(()=>document.activeElement.id==='mobile-script');
+   await pricesShortcut.click();
+   await routingPage.locator('#price-close').click();
+   await routingPage.waitForFunction(()=>document.activeElement.id==='mobile-prices');
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
    await clickMenu(routingPage,'#gather-nav');
    await routingPage.locator('#gather-section').waitFor({state:'visible'});
+   assert.equal(await mobileTitle.textContent(),'采集');
    await clickMenu(routingPage,'.brand-home');
    assert.equal(routingPage.url(),new URL('/combat',base).href);
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
    await routingPage.goBack();
    await routingPage.locator('#gather-section').waitFor({state:'visible'});
+   assert.equal(await mobileTitle.textContent(),'采集');
    await routingPage.goForward();
    await routingPage.locator('#combat-section').waitFor({state:'visible'});
+   assert.equal(await mobileTitle.textContent(),'战斗');
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
 
    const missing='/release-unknown-page/nested/?unused=1#anchor';
@@ -112,6 +155,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    await routingPage.goForward();
    await routingPage.locator('#combat-section').waitFor({state:'visible'});
    await routingPage.setViewportSize({width:1280,height:900});
+   assert.equal(await mobileNav.isVisible(),false);
    const sidebar=routingPage.locator('#app-sidebar');
    const collapse=routingPage.locator('#app > #sidebar-collapse');
    const sidebarWidth=()=>sidebar.evaluate(el=>el.getBoundingClientRect().width);

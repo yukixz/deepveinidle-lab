@@ -33,17 +33,38 @@ try{
   await route.fulfill({status:mode==='http'?503:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body});
  });
  await page.goto(base+'/forecast');
+ const gameUrl='https://deepveinidle.com/?ref=Alice';
+ await page.context().route(gameUrl,route=>route.fulfill({body:'Game link fixture'}));
  const imageResponse=await page.request.get(base+'/src/assets/appreciation.jpg');
  assert.equal(imageResponse.headers()['content-type'],'image/jpeg');
  assert.deepEqual(await imageResponse.body(),await fs.readFile('src/assets/appreciation.jpg'));
  assert.ok((await packageFiles(process.cwd())).some(file=>file.path==='src/assets/appreciation.jpg'));
  for(const width of [1920,1441,1280,390])for(const language of ['zh','en']){
   await page.setViewportSize({width,height:900});await selectLanguage(page,language);
-  const button=page.locator('#app-sidebar .sidebar-preferences #appreciation-open');
+  await openMenu(page);
+  const sidebar=page.locator('#app-sidebar');
+  const button=sidebar.locator('.sidebar-status > #appreciation-open');
+  const gameLink=sidebar.locator('.sidebar-preferences').getByRole('link',{name:'Deep Vein Idle'});
   assert.equal(await button.count(),1);
   const returnTo=width>1000?'appreciation-open':'sidebar-toggle';
   assert.equal(await button.locator('svg').count(),1);
+  assert.equal(await gameLink.getAttribute('href'),gameUrl);
+  assert.equal(await gameLink.getAttribute('target'),'_blank');
+  const gameIcon=gameLink.locator('svg.sidebar-icon[aria-hidden="true"]');
+  assert.equal(await gameIcon.getAttribute('stroke-width'),await button.locator('svg').getAttribute('stroke-width'));
+  assert.equal((await gameIcon.boundingBox()).width,19);
+  await gameLink.scrollIntoViewIfNeeded();
+  const [prices,support,game,picker]=await Promise.all([sidebar.locator('#sidebar-prices'),button,gameLink,sidebar.locator('#language')].map(el=>el.boundingBox()));
+  assert.ok(prices.y+prices.height<=support.y&&support.y+support.height<=game.y);
+  assert.ok(game.x+game.width<=picker.x&&Math.abs(game.y+game.height/2-picker.y-picker.height/2)<=1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}/${language}: page overflow`);
+  if(width===390&&language==='zh'){
+   const [popup]=await Promise.all([page.waitForEvent('popup'),gameLink.click()]);
+   await popup.waitForLoadState();
+   assert.equal(popup.url(),gameUrl);
+   await popup.close();
+   assert.equal(await page.locator('#sidebar-drawer').isVisible(),false);
+  }
   await clickMenu(page,'#appreciation-open');await page.locator('#appreciation-dialog[open]').waitFor();
   await page.waitForFunction(expected=>document.querySelector('.appreciation-copy').textContent===expected,sample);
   assert.equal(await page.locator('.appreciation-copy img').count(),0);
@@ -66,6 +87,14 @@ try{
   await clickMenu(page,'#combat-nav');await openPriceSettings(page,'combat');await page.locator('#combat-section [data-open-global-prices]').click();await page.locator('#item-prices-dialog[open]').waitFor();await page.keyboard.press('Escape');await clickMenu(page,'#forecast-nav');
   result.cases.push({width,language,status:'passed'});
  }
+ await page.setViewportSize({width:1280,height:900});
+ await page.locator('#sidebar-collapse').click();
+ const collapsedGameLink=page.locator('.sidebar-preferences').getByRole('link',{name:'Deep Vein Idle'});
+ assert.equal(await collapsedGameLink.isVisible(),true);
+ assert.equal(await collapsedGameLink.getAttribute('href'),gameUrl);
+ assert.equal(await collapsedGameLink.locator('svg.sidebar-icon').isVisible(),true);
+ await page.locator('#sidebar-collapse').click();
+ await page.setViewportSize({width:390,height:900});
  for(const section of ['combat','gather','craft','enhance','mastery','debug']){
   await page.goto(base+'/'+section);await clickMenu(page,'#appreciation-open');await page.locator('#appreciation-dialog[open]').waitFor();await page.keyboard.press('Escape');
  }

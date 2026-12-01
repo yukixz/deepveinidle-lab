@@ -241,7 +241,7 @@ test('combat import shows auto-update beside the action and keeps script tools i
   assert.ok(html.indexOf('id="import-character"')<html.indexOf('data-character-update="config"'));
   assert.doesNotMatch(html,/character-import-settings|character-import\.user\.js|data-script-indicator/);
   assert.match(html,language==='zh'?/>导入游戏角色<\//:/>Import game character<\//);
-  assert.match(connection,language==='zh'?/>导入脚本</:/>Game data import script</);
+  assert.match(connection,language==='zh'?/>导入脚本</:/>Import script</);
   assert.match(connection,/aria-controls="script-connection-dialog"/);
   assert.match(connection,/data-connection-state="checking"/);
   assert.match(connection,/data-script-indicator/);

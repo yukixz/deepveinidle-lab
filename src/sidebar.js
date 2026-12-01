@@ -11,9 +11,12 @@ const icons = {
  script:'m8 8 3-3m2 8 3-3m-9 0 7 7m-6-1-4 4M8 11l5-5 5 5-5 5a3.5 3.5 0 0 1-5-5Z',
  prices:'M21 6c0 1.7-4 3-9 3S3 7.7 3 6s4-3 9-3 9 1.3 9 3ZM3 6v6c0 1.7 4 3 9 3s9-1.3 9-3V6M3 12v6c0 1.7 4 3 9 3s9-1.3 9-3v-6',
  support:'M12 20 4 12a5 5 0 0 1 8-6 5 5 0 0 1 8 6l-8 8Z',
+ gamepad:'M7.5 7h9a3.5 3.5 0 0 1 3.4 2.7l1.6 6.4a2.1 2.1 0 0 1-3.6 1.9L15 15H9l-2.9 3a2.1 2.1 0 0 1-3.6-1.9l1.6-6.4A3.5 3.5 0 0 1 7.5 7ZM8 9.5v4m-2-2h4m5.5-.8h.1m2.3 2.4h.1',
  language:'M3 5h12M9 3v2M5 5c1 5 4 8 8 10M13 5c-1 5-4 8-8 10M14 21l4-10 4 10M15.5 17h5',
  collapse:'m11 7-5 5 5 5m7-10-5 5 5 5',
  expand:'m6 7 5 5-5 5m7-10 5 5-5 5',
+ menu:'M4 6h16M4 12h16M4 18h16',
+ close:'m6 6 12 12M18 6 6 18',
 };
 let collapsed=false;
 
@@ -26,25 +29,42 @@ export function sidebarCollapseButton(language){
  return `<button id="sidebar-collapse" class="sidebar-collapse" type="button" aria-controls="app-sidebar" data-collapse-label="${zh?'收起侧栏':'Collapse sidebar'}" data-expand-label="${zh?'展开侧栏':'Expand sidebar'}">${sidebarIcon('collapse')}${sidebarIcon('expand')}</button>`;
 }
 
+function itemPricesButton(language,compact=false){
+ const label=language==='zh'?'物品价格':'Global item prices';
+ const id=compact?'mobile-prices':'sidebar-prices';
+ return `<button id="${id}" class="${compact?'mobile-nav-button':'sidebar-action'}" type="button" data-open-global-prices aria-haspopup="dialog" aria-controls="item-prices-dialog" aria-label="${label}" title="${label}">${sidebarIcon('prices')}${compact?'':`<span class="sidebar-label">${label}</span>`}</button>`;
+}
+
+export function mobileNavMarkup({language,sectionLabel,scriptButton}){
+ const label=language==='zh'?'打开菜单':'Open menu';
+ return `<header class="mobile-nav">
+  <button id="sidebar-toggle" class="mobile-nav-button" type="button" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-controls="sidebar-drawer" aria-expanded="false">${sidebarIcon('menu')}</button>
+  <span id="mobile-section-title">${sectionLabel}</span>
+  ${scriptButton}
+  ${itemPricesButton(language,true)}
+ </header>`;
+}
+
 export function sidebarMarkup({language,activeSection,gameInviteUrl,translate,scriptButton}){
  const zh=language==='zh';
  const support=zh?'打赏一下':'Support';
- const prices=zh?'物品价格':'Global item prices';
+ const close=zh?'关闭菜单':'Close menu';
  return `<aside id="app-sidebar" class="app-sidebar">
-  <button id="sidebar-close" class="sidebar-close" type="button">${zh?'关闭菜单':'Close menu'}</button>
   <div class="brand">
    <a class="brand-home" href="/combat" title="${translate('title')}"><img class="brand-icon" src="/src/assets/lab.svg" alt="" width="40" height="40"><span class="sidebar-label">${translate('title')}</span></a>
    <a class="brand-game" href="${gameInviteUrl}" target="_blank" rel="noopener noreferrer">Deep Vein Idle</a>
    <span class="beta">${translate('beta')}</span>
+   <button id="sidebar-close" class="sidebar-close mobile-nav-button" type="button" aria-label="${close}" title="${close}" autofocus>${sidebarIcon('close')}</button>
   </div>
   <nav class="section-nav" aria-label="${translate('sections')}">
    ${sections.map(id=>`<a id="${id}-nav" href="/${id}" title="${translate(id)}" data-section="${id}" aria-controls="${id}-section" ${activeSection===id?'aria-current="page"':''}>${sidebarIcon(id)}<span class="sidebar-label">${translate(id)}</span></a>`).join('')}
   </nav>
   <div class="sidebar-status">
    ${scriptButton}
-   <button id="sidebar-prices" class="sidebar-action" type="button" data-open-global-prices aria-haspopup="dialog" aria-controls="item-prices-dialog" title="${prices}">${sidebarIcon('prices')}<span class="sidebar-label">${prices}</span></button>
+   ${itemPricesButton(language)}
+   <button id="appreciation-open" class="sidebar-action" type="button" title="${support}" aria-haspopup="dialog" aria-controls="appreciation-dialog">${sidebarIcon('support')}<span class="sidebar-label">${support}</span></button>
    <div class="sidebar-preferences">
-    <button id="appreciation-open" class="sidebar-action" type="button" title="${support}" aria-haspopup="dialog" aria-controls="appreciation-dialog">${sidebarIcon('support')}<span class="sidebar-label">${support}</span></button>
+    <a class="sidebar-action" href="${gameInviteUrl}" target="_blank" rel="noopener noreferrer" title="Deep Vein Idle">${sidebarIcon('gamepad')}<span class="sidebar-label">Deep Vein Idle</span></a>
     <span class="language-switch" title="Language / 语言">${sidebarIcon('language')}<select id="language" aria-label="Language / 语言"><option value="zh" ${zh?'selected':''}>简体中文</option><option value="en" ${zh?'':'selected'}>English</option></select></span>
    </div>
   </div>
@@ -105,8 +125,11 @@ export function mountSidebar({open=false}={}){
  return ()=>compact.removeEventListener('change',sync);
 }
 
-export function focusSidebarTool(id){
- const trigger=document.getElementById(id);
- if(trigger?.getClientRects().length)trigger.focus();
- else document.getElementById('sidebar-toggle')?.focus();
+export function focusSidebarTool(...ids){
+ for(const id of [...ids,'sidebar-toggle']){
+  const trigger=document.getElementById(id);
+  if(!trigger?.getClientRects().length)continue;
+  trigger.focus();
+  return;
+ }
 }

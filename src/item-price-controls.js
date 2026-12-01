@@ -99,7 +99,7 @@ async function importPrices(){if(busy)return;busy=true;render();
 export function mountItemPrices(nextLanguage){language=nextLanguage;
  if(!dialog){dialog=document.createElement('dialog');dialog.id='item-prices-dialog';dialog.className='item-prices-dialog';dialog.setAttribute('aria-labelledby','item-prices-title');document.body.append(dialog);dialog.addEventListener('close',()=>{
    const page=opener?.closest('[data-page-prices]')?.dataset.pagePrices;
-   if(opener?.id==='sidebar-prices')focusSidebarTool(opener.id);
+   if(opener?.id==='sidebar-prices'||opener?.id==='mobile-prices')focusSidebarTool(opener.id,'sidebar-prices');
    else if(opener?.isConnected)opener.focus();
    else if(opener?.id)document.getElementById(opener.id)?.focus();
    else if(page)document.querySelector(`[data-page-prices="${page}"] [data-open-global-prices]`)?.focus();

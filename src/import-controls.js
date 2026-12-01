@@ -2,7 +2,7 @@ import {createCharacterUpdater} from './character-auto-import.js';
 import {reportUsage} from './usage-statistics.js';
 import {focusSidebarTool,sidebarIcon} from './sidebar.js';
 const pending=new Map();let counter=0,lastConnectionRequest=0,connectionStatus=null;
-let scriptDialog,scriptLanguage;
+let scriptDialog,scriptLanguage,scriptOpenerId;
 function receiveCharacter(event){
  if(typeof event.detail!=='string')return;
  let data;try{data=JSON.parse(event.detail);}catch{return;}
@@ -58,9 +58,10 @@ function scriptIndicator(language){
  const {state,label}=connectionIndicator(language);
  return `<span class="script-indicator" data-script-indicator data-connection-state="${state}"><span class="connection-light" aria-hidden="true"></span><span data-script-label>${label}</span></span>`;
 }
-export function scriptConnectionButton(language){
- const label=language==='zh'?'导入脚本':scriptTitle(language);
- return `<button id="sidebar-script" class="sidebar-action" type="button" aria-haspopup="dialog" aria-controls="script-connection-dialog" title="${label}">${sidebarIcon('script')}<span><span class="sidebar-label">${label}</span>${scriptIndicator(language)}</span></button>`;
+export function scriptConnectionButton(language,compact=false){
+ const label=language==='zh'?'导入脚本':compact?scriptTitle(language):'Import script';
+ const id=compact?'mobile-script':'sidebar-script';
+ return `<button id="${id}" class="${compact?'mobile-nav-button':'sidebar-action'}" type="button" data-open-script aria-haspopup="dialog" aria-controls="script-connection-dialog" title="${label}">${sidebarIcon('script')}<span class="sidebar-label">${label}</span>${scriptIndicator(language)}</button>`;
 }
 export function mountScriptDialog(language){
  const text=(zh,en)=>language==='zh'?zh:en;
@@ -70,7 +71,7 @@ export function mountScriptDialog(language){
   scriptDialog.className='item-prices-dialog script-dialog';
   scriptDialog.setAttribute('aria-labelledby','script-connection-title');
   document.body.append(scriptDialog);
-  scriptDialog.addEventListener('close',()=>focusSidebarTool('sidebar-script'));
+  scriptDialog.addEventListener('close',()=>focusSidebarTool(scriptOpenerId,'sidebar-script'));
   let outsidePointer=false;
   const outside=event=>{
    const rect=scriptDialog.getBoundingClientRect();
@@ -97,7 +98,10 @@ export function mountScriptDialog(language){
   scriptDialog.querySelector('button').onclick=()=>scriptDialog.close();
  }
  paintConnection(language);
- document.getElementById('sidebar-script').onclick=()=>scriptDialog.showModal();
+ for(const button of document.querySelectorAll('[data-open-script]'))button.onclick=()=>{
+  scriptOpenerId=button.id;
+  scriptDialog.showModal();
+ };
 }
 export function characterBuildPanel(language,{page,importId,statusId,content,importLabel,automatic=true}){
  const zh=language==='zh';
@@ -133,7 +137,7 @@ export function importStatusText(language,status,busy=false){
 
 export function characterImportFeedbackText(language,status,busy){
  if(!busy&&['scriptMissing','scriptOutdated','scriptReadFailed'].includes(status?.error)){
-  return language==='zh'?'导入失败，请查看菜单中的「导入脚本」。':'Import failed. Open “Game data import script” in the menu.';
+  return language==='zh'?'导入失败，请查看菜单中的「导入脚本」。':'Import failed. Open “Import script” in the menu.';
  }
  return importStatusText(language,status,busy);
 }
