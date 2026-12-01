@@ -209,7 +209,8 @@ test('Bosskeeper effects stack and tonic doses enter purchase cost', () => {
   assert.ok(Math.abs(boosted.points/base.points-1.4)<1e-12);
   assert.equal(noQuote.materialGold,null);
   const tonic = boosted.materials.find(item => item.id === 990);
-  assert.equal(tonic.quantity,Math.ceil(boosted.feedSeconds/3600));
+  assert.equal(tonic.quantity,Math.ceil(boosted.feedWorkSecondsPerItem*boosted.quantity/3600));
+  assert.ok(tonic.quantity<Math.ceil(boosted.feedSeconds/3600));
   assert.equal(boosted.materialGold,boosted.materials.reduce((sum,item) => sum+item.quantity*item.unitPrice,0));
 });
 
@@ -222,6 +223,10 @@ test('imports active Bosskeeper tonic, earring and Packmaster coat without dropp
   assert.equal(config.brews.bosskeeper,0);
   const expired = importLabCharacter({...snapshot,player:{...snapshot.player,lastTick:11}},config,['mining']);
   assert.equal(expired.config.brews.bosskeeper,-1);
+  const remaining = importLabCharacter({...snapshot,player:{...snapshot.player,brews:{},tonicTicks:600}},config,['mining']);
+  assert.equal(remaining.config.brews.bosskeeper,0);
+  const exhausted = importLabCharacter({...snapshot,player:{...snapshot.player,tonicTicks:0}},config,['mining']);
+  assert.equal(exhausted.config.brews.bosskeeper,-1);
 });
 
 test('imports other boss levels, both bound mastery pages and active world XP', () => {

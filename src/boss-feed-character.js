@@ -123,6 +123,10 @@ export function createCharacterContext(input) {
     actor.brewBuckets = {};
     for (const [kind, tier] of Object.entries(config.brews)) {
       if (tier < 0) continue;
+      if (kind === 'bosskeeper') {
+        actor.tonicTicks = Number.MAX_SAFE_INTEGER;
+        continue;
+      }
       actor.brews[kind] = Number.MAX_SAFE_INTEGER;
       actor.brewTier[kind] = tier;
     }
@@ -156,6 +160,9 @@ export function createCharacterContext(input) {
 }
 
 function potionTier(player, kind) {
+  if (kind === 'bosskeeper' && Object.hasOwn(player,'tonicTicks')) {
+    return integer(player.tonicTicks) ? (player.tonicTicks > 0 ? 0 : -1) : undefined;
+  }
   if (!object(player.brews)) return undefined;
   const until = player.brews[kind] ?? 0;
   if (!integer(until)) return undefined;

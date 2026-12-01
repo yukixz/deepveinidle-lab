@@ -34,7 +34,7 @@ const selected=new Set(),allowed=new Set(['WeakSet','WeakMap','Uint8Array','Uint
 function collect(name){
  const d=declarations.get(name);if(!d)throw Error('Missing native declaration '+name);if(selected.has(d))return;selected.add(d);
  const refs=analyze(parse(d.text,{ecmaVersion:'latest',sourceType:'module',ranges:true}),{ecmaVersion:2024,sourceType:'module'}).globalScope.through.map(r=>r.identifier.name);
- for(const dep of new Set(refs))if(declarations.has(dep))collect(dep);else if(!allowed.has(dep))throw Error('Unexpected native dependency '+dep);
+ for(const dep of new Set(refs))if(declarations.has(dep))collect(dep);else if(!allowed.has(dep)&&!(name==='SZo'&&dep==='globalThis'))throw Error('Unexpected native dependency '+dep);
 }
 Object.values(exports).forEach(collect);
  const file=path.join(directory,output);
@@ -43,11 +43,11 @@ Object.values(exports).forEach(collect);
 }
 
 const exports={
- world:'Q',monsters:'Kl',gear:'cs',predict:'PS',offline:'cE',startFight:'zv',startWork:'bh',
- tick:'nTo',killMonster:'jVo',seededFloat:'di',bonusSalt:'AVo',hotSkill:'v5',
- upgradeResult:'Tb',upgradeRecipes:'Km',startUpgrade:'gDo',itemSupportsRarity:'Gb',itemEnhancementLimit:'pi',
- enhanceCost:'vc',enhanceChance:'KH',enhanceXp:'OQo',enhanceTicks:'ad',skillPetChance:'nq',
- enhanceProtectedFailTo:'Nm',enhancePityChance:'LQo',enhancePityActive:'Kv',enhanceRules:'Os',
+ world:'J',monsters:'Vl',gear:'ms',predict:'xH',offline:'vL',startFight:'G2',startWork:'Nl',
+ tick:'r5o',killMonster:'moe',seededFloat:'oi',bonusSalt:'QZo',hotSkill:'g4',
+ upgradeResult:'aw',upgradeRecipes:'fg',startUpgrade:'e4o',itemSupportsRarity:'Vb',itemEnhancementLimit:'wi',
+ enhanceCost:'Mc',enhanceChance:'GY',enhanceXp:'Ste',enhanceTicks:'pd',skillPetChance:'fE',
+ enhanceProtectedFailTo:'pg',enhancePityChance:'bte',enhancePityActive:'x2',enhanceRules:'zs',
 };
 const directory=fs.mkdtempSync(path.join(os.tmpdir(),'dvi-native-audit-'));
 try{

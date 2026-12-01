@@ -40,7 +40,7 @@ export async function verifyDungeonChinese(page){
 
 export async function verifyDungeonEmptyResults(page,language){
  const results=page.locator('#dungeon-outcome');
- assert.deepEqual(await results.locator('.stat strong').allTextContents(),['—','—','—']);
+ assert.deepEqual(await results.locator('.stat strong').allTextContents(),['—','—','—','—']);
  const tables=results.locator('.dungeon-observation-table');
  assert.equal(await tables.count(),3);
  assert.deepEqual(await tables.locator('thead th').evaluateAll(cells=>{
@@ -147,7 +147,7 @@ export async function verifyDungeonLifecycle(page,base){
   window.finishDungeonSample=(index,runs,done,clearTicks=0)=>{
    const task=window.dungeonJobs[index];
    const cleared=clearTicks?2:0;
-   task.onmessage({data:{job:task.input.job,tally:{runs,cleared,wipes:{1:runs-cleared},chests:0,seats:runs*5,clearTicks},done}});
+   task.onmessage({data:{job:task.input.job,tally:{runs,cleared,wipes:{1:runs-cleared},chests:0,seats:runs*5,clearTicks,cycleTicks:runs*2000},done}});
   };
  });
  await field('runs').fill('10');
@@ -160,7 +160,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
  await page.evaluate(()=>window.finishDungeonSample(0,10,true));
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
- assert.equal(await cards.count(),3);
+ assert.equal(await cards.count(),4);
  await cards.getByText('No clears',{exact:true}).waitFor();
  assert.match(await cards.first().locator('strong').textContent(),/^0% \(±\d+ pp\)$/);
  await field('build.levels.melee').fill('52');

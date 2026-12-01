@@ -99,6 +99,29 @@ test('dungeon import maps chosen equipment, mastery, supplies and unlimited cons
  assert.equal(configured.dust,'sunder');
 });
 
+test('imports the local skiller mastery page and matching route data from 1232 cards',()=>{
+ const snapshot=dungeonPartyFixture();
+ const own=snapshot.group.value.members.find(({id})=>id===snapshot.player.id);
+ const smith=snapshot.group.value.members.find(({id})=>id===15);
+ Object.assign(own,{role:'camp',picks:{food:null}});
+ Object.assign(smith,{role:'front'});
+ const fighter=snapshot.cards.value.find(({id})=>id===15);
+ fighter.card={levels:[40,30,20,40,50],gear:{weapon:110}};
+ const ally=snapshot.cards.value.find(({id})=>id===14);
+ ally.card.path='smith';
+ ally.paths={quartermaster:{gather:84,make:91}};
+ Object.assign(snapshot.player,{
+  ironman:true,depthsSkillerPagePick:'depths3',masteryDepthsMore:{depths3:{craft:16,rare:8}}
+ });
+ snapshot.player.depths.campPath='alchemist';
+ snapshot.groupAtCards=structuredClone(snapshot.group);
+ const {members}=importDungeonParty(normalizeDungeon(),snapshot);
+ assert.equal(members[3].path,'alchemist');
+ assert.deepEqual(members[3].build.masteries,{craft:16,rare:8});
+ assert.equal(members[4].build.levels.fishing,84);
+ assert.equal(members[4].build.levels.cooking,91);
+});
+
 test('hidden members, missing cards and invalid lineups reject without modifying the current state',()=>{
  const current=normalizeDungeon(),before=structuredClone(current);
  for(const [modify,error] of [

@@ -138,7 +138,7 @@ export function createDungeonJob(raw,{job=1,tick=game.predictionStartTick,seed=0
   if(camp)equipCamp(p,member);
   else equipFighter(p,member,zone);
   game.applyDungeonPicks(p,{
-   gearSet:null,food:food?game.withRarity(food.id,food.tier):null,eatAt:camp?0:member.build.eatAt/100,
+   gearSet:null,path:camp?member.path:null,food:food?game.withRarity(food.id,food.tier):null,eatAt:camp?0:member.build.eatAt/100,
    supply:camp||member.supply[zone.id]<0?null:member.supply[zone.id],dust:camp?null:member.dust
   },null,zone.id);
   return {role,p};

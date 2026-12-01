@@ -261,7 +261,7 @@ function renderOutcome(){
  }));
  const uncertainty=summary&&formatCardNumber(summary.plus,language,0);
  const clearChance=summary
-  ?formatCardPercent(summary.pct/100,language,{digits:0})+text(`（±${uncertainty} 个百分点）`,` (±${uncertainty} pp)`)
+  ?formatCardPercent(summary.pct/100,language,{digits:0})+`<br><small>${text(`（±${uncertainty} 个百分点）`,` (±${uncertainty} pp)`)}</small>`
   :'—';
  host.innerHTML=`
   ${session?.stale?`<p class="table-note">${text('结果来自修改前的配置。','These results use the previous configuration.')}</p>`:''}
@@ -269,6 +269,7 @@ function renderOutcome(){
    ${stat(text('通关率','Clear chance'),clearChance)}
    ${stat(text('最常团灭的层','Most wipes on level'),summary?(summary.wipeLevel===null?text('没有团灭','No wipes'):formatCardNumber(summary.wipeLevel,language,0)):'—')}
    ${stat(text('平均通关用时','Average clear time'),summary?clearTime(summary.clearTicks):'—')}
+   ${stat(text('每人每小时宝箱','Chests per player per hour'),summary?formatCardNumber(summary.chestsPerHour,language,1):'—')}
   </div>
   ${dungeonObservationMarkup(session?.observation,members,language)}`;
 }

@@ -53,19 +53,20 @@ function ownBuild(player,member){
  }));
  const masteries=game.dungeonActiveMasteries({
   ...player,masteries:player.masteries??{},masteryDepths:player.masteryDepths??{},
-  masteryAway:player.masteryAway??{},masteryPage:player.masteryPage??1
- });
+  masteryAway:player.masteryAway??{},masteryDepthsMore:player.masteryDepthsMore??{},masteryPage:player.masteryPage??1
+ },member.role);
  const house=Object.fromEntries(Object.entries(player.house??{}).filter(([id])=>record(player.houseFurniture?.[id])));
  const brews=Object.fromEntries(dungeonBrews.filter(({kind})=>Number.isFinite(player.lastTick)&&player.brews?.[kind]>player.lastTick)
   .map(({kind})=>[kind,game.activeBrewTier(player,kind)]));
  return {levels,gear:decodeGear(ownEquipment(player,member),member),masteries,house,brews,perks:player.perks??{}};
 }
 
-function cardBuild(card,member,picks){
+function cardBuild({card,paths},member,picks){
  let levels;
  if(member.role==='camp'){
   const {gather,make}=game.dungeonPaths[member.path];
-  levels={[gather]:card.camp?.gather,[make]:card.camp?.make};
+  const camp=card.path&&card.path!==member.path?paths?.[member.path]:card.camp??paths?.[member.path];
+  levels={[gather]:camp?.gather,[make]:camp?.make};
  }else levels=Object.fromEntries(skills.map((skill,index)=>[skill,card.levels?.[index]]));
  requireData(Object.values(levels).every(level=>natural(level)&&level>0&&level<=game.maxLevel));
  const gear=decodeGear(picks.set??card.gear,member);
@@ -125,15 +126,16 @@ export function importDungeonParty(current,snapshot){
  const fighters=members.filter(({role})=>role==='front'||role==='back');
  const camp=members.filter(({role})=>role==='camp');
  if(members.length!==5||fighters.length!==3||camp.length!==2)throw Error('wrongDungeonLineup');
- if(camp.some(({path})=>!dungeonPaths.includes(path))||camp[0].path===camp[1].path)throw Error('wrongDungeonLineup');
  if(!memberId(own?.id)||!members.some(({id})=>id===own.id))throw Error('incompleteDungeonParty');
  if(members.some(member=>member.id!==own.id&&member.hidden===true))throw Error('hiddenDungeonMember');
  if(!Array.isArray(cards)||!snapshot.groupAtCards||groupSignature(snapshot.groupAtCards.value)!==groupSignature(group))
   throw Error('incompleteDungeonParty');
  requireData(cards.every(entry=>record(entry)&&memberId(entry.id)&&record(entry.card))
   &&new Set(cards.map(({id})=>id)).size===cards.length);
- const byId=new Map(cards.map(({id,card})=>[id,card]));
+ const byId=new Map(cards.map(entry=>[entry.id,entry]));
  if([...byId.keys()].some(id=>!members.some(member=>member.id===id)))throw Error('incompleteDungeonParty');
+ for(const member of camp)member.path??=member.id===own.id?own.depths?.campPath:byId.get(member.id)?.card.path;
+ if(camp.some(({path})=>!dungeonPaths.includes(path))||camp[0].path===camp[1].path)throw Error('wrongDungeonLineup');
  const sourceZone=game.dungeonZones.find(zone=>group.level>=zone.first&&group.level<=zone.last)?.id;
  const builds=[...fighters,...camp].map(member=>{
   if(member.id===own.id){
@@ -143,11 +145,11 @@ export function importDungeonParty(current,snapshot){
    if(Object.hasOwn(game.dungeonDust,own.depths?.dust))picks.dust=own.depths.dust;
    return memberConfig({...member,name:hasName(own.name)?own.name:member.name},ownBuild(own,member),picks,sourceZone,own);
   }
-  const card=byId.get(member.id);
-  if(card?.hidden===true)throw Error('hiddenDungeonMember');
-  if(!card||!record(member.picks))throw Error('incompleteDungeonParty');
-  return memberConfig({...member,name:hasName(member.name)?member.name:card.name},
-   cardBuild(card,member,member.picks),member.picks,sourceZone);
+  const entry=byId.get(member.id);
+  if(entry?.card.hidden===true)throw Error('hiddenDungeonMember');
+  if(!entry||!record(member.picks))throw Error('incompleteDungeonParty');
+  return memberConfig({...member,name:hasName(member.name)?member.name:entry.card.name},
+   cardBuild(entry,member,member.picks),member.picks,sourceZone);
  });
  return normalizeDungeon({...current,members:builds});
 }

@@ -29,14 +29,14 @@ export function createDungeonObservation(entries){
     if(event.kind==='campMade'){
      const member=members[event.id];
      member.rolls++;
-     if(event.path!=='alchemist'&&event.did!=='wasted')member.effective++;
+     if(event.path!=='alchemist'&&event.did!=='wasted'){
+      member.effective++;
+      if(event.from!==undefined&&event.r>event.from&&alchemist!==undefined)members[alchemist].effective++;
+     }
     }else if(event.kind==='partyGave'){
      members[event.from].foodGiven+=event.n;
     }
    }
-  },
-  alchemy(before,after){
-   if(after>before&&alchemist!==undefined)members[alchemist].effective++;
   },
   down(level,id,noFood){
    const details=sample.downByLevel.get(level)??{firstDown:id,noFood:[]};
@@ -71,54 +71,54 @@ export function instrumentDungeonWorker(source){
  // Source digest is checked by extract.mjs. Each insertion must match one exact site.
  const hooks=[
   ['"use strict";','"use strict";let observe;'],
-  ['if(!e.members.some(Ze)){F1(e,n,a,!1);return}',
-   'if(!e.members.some(Ze)){observe.fail("allFightersDown",r.level);F1(e,n,a,!1);return}'],
-  ['if(++r.fightTicks>nk){F1(e,n,a,!1);return}',
-   'if(++r.fightTicks>nk){observe.fail("fightTimeout",r.level,R.fight.name,e.foeHp);F1(e,n,a,!1);return}'],
-  ['_.p.hp<=0&&(_.down=!0,a.push({kind:"partyMemberDown",id:_.id}))',
-   '_.p.hp<=0&&(_.down=!0,observe.down(r.level,_.id,_.p.eatAt>0&&e1(_.p)===null),a.push({kind:"partyMemberDown",id:_.id}))'],
-  ['e.members.some(Ze)||F1(e,n,a,!1)}function S7',
-   'e.members.some(Ze)||(observe.fail("allFightersDown",r.level,R.fight.name,e.foeHp),F1(e,n,a,!1))}function S7'],
-  ['sg(e.p,t,n===null?1:n.heal,o,a);let r=!1',
-   'sg(e.p,t,n===null?1:n.heal,o,a);observe.food(e.id,t,s);let r=!1'],
-  ['$9(e,c.path,h)?(s.push({kind:"campBurst"',
-   '$9(e,c.path,h)?(m!==void 0&&observe.alchemy(m,h),s.push({kind:"campBurst"'],
-  ['function P7(e,t,n,a,o,i){','function P7(e,t,n,a,o,i,batchSeed){'],
-  ['w7(l,s,a,o),l.run.seed=F7(i);const c=[];for(let u=a+1;l.over===null&&u<a+2e6;u++)c.length=0,I7(l,s,u,c);return l',
-   `w7(l,s,a,o);
-const nativeSeed=F7(i);
-l.run.seed=batchSeed===0?nativeSeed:U(nativeSeed,batchSeed,H7);
-observe.permanent(l.members,tk(l.members),D1(l.members));
+  ['if(!e.members.some(Xt)){Ma(e,n,o,!1);return}',
+   'if(!e.members.some(Xt)){observe.fail("allFightersDown",a.level);Ma(e,n,o,!1);return}'],
+  ['if(++a.fightTicks>ca){Ma(e,n,o,!1);return}',
+   'if(++a.fightTicks>ca){observe.fail("fightTimeout",a.level,I.fight.name,e.foeHp);Ma(e,n,o,!1);return}'],
+  ['A.p.hp<=0&&(A.down=!0,o.push({kind:"partyMemberDown",id:A.id}))',
+   'A.p.hp<=0&&(A.down=!0,observe.down(a.level,A.id,A.p.eatAt>0&&mt(A.p)===null),o.push({kind:"partyMemberDown",id:A.id}))'],
+  ['e.members.some(Xt)||Ma(e,n,o,!1)}function XL',
+   'e.members.some(Xt)||(observe.fail("allFightersDown",a.level,I.fight.name,e.foeHp),Ma(e,n,o,!1))}function XL'],
+  ['Js(e.p,t,n===null?1:n.heal,i,o);let a=!1',
+   'Js(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r);let a=!1'],
+  ['function fC(e,t,n,o,i,s){','function fC(e,t,n,o,i,s,batchSeed){'],
+  ['YL(l,r,o,i),l.run.seed=hC(s);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,VL(l,r,u,c);return l',
+   `YL(l,r,o,i);
+const nativeSeed=hC(s);
+l.run.seed=batchSeed===0?nativeSeed:G(nativeSeed,batchSeed,uC);
+observe.permanent(l.members,Nq(l.members),da(l.members));
 const c=[];
-let u=a+1;
-for(;l.over===null&&u<a+2e6;u++){
- c.length=0;I7(l,s,u,c);
+let u=o+1;
+for(;l.over===null&&u<o+2e6;u++){
+ c.length=0;VL(l,r,u,c);
  if(c.length)observe.events(c);
 }
 if(l.over===null){
  const run=l.run,step=run.open?.[0]?.step;
- const foe=step===undefined?null:lo(run.level,run.seed)[step];
- observe.fail("simulationLimit",run.level,foe?O2(run.level,foe,run.foeMult).fight.name:null,foe?l.foeHp:null);
+ const foe=step===undefined?null:Ti(run.level,run.seed)[step];
+ observe.fail("simulationLimit",run.level,foe?Di(run.level,foe,run.foeMult).fight.name:null,foe?l.foeHp:null);
+ // The native cycle tally requires an end tick even at the simulation limit.
+ l.over={cleared:false,tick:u-1};
 }
-observe.finish(l,(l.over?.tick??u-1)-a);
+observe.finish(l,(l.over?.tick??u-1)-o);
 return l`],
-  ['function*N7(e,t,n,a,o,i){let s=Y2();for(let r=0;r<i;r++){const l=P7(e,t,n,a,o,r);if(!l)return;s=B7(s,l),yield s}}',
-   `function*N7(e,t,n,a,o,i,report,batchSeed){
- let s=Y2();
- for(let r=0;r<i;r++){
+  ['function*gC(e,t,n,o,i,s){let r=X4();for(let a=0;a<s;a++){const l=fC(e,t,n,o,i,a);if(!l)return;r=mC(r,l),yield r}}',
+   `function*gC(e,t,n,o,i,s,report,batchSeed){
+ let r=X4();
+ for(let a=0;a<s;a++){
   observe=report;report.begin();
   let l;
-  try{l=P7(e,t,n,a,o,r,batchSeed);}finally{observe=null;}
+  try{l=fC(e,t,n,o,i,a,batchSeed);}finally{observe=null;}
   if(!l)return;
-  s=B7(s,l);yield s;
+  r=mC(r,l);yield r;
  }
 }`],
-  ['async function G7(e){let t=0;for(const n of N7(e.members,z7,e.level,e.tick,e.camp,e.runs)){if(e.job!==xn)return;t=n.runs,self.postMessage({job:e.job,tally:n,done:n.runs>=e.runs}),await new Promise(a=>setTimeout(a,0))}e.job===xn&&t===0&&self.postMessage({job:e.job,tally:Y2(),done:!0})}',
-   `async function G7(e){
+  ['async function bC(e){let t=0;for(const n of gC(e.members,kC,e.level,e.tick,e.camp,e.runs)){if(e.job!==Yi)return;t=n.runs,self.postMessage({job:e.job,tally:n,done:n.runs>=e.runs}),await new Promise(o=>setTimeout(o,0))}e.job===Yi&&t===0&&self.postMessage({job:e.job,tally:X4(),done:!0})}',
+   `async function bC(e){
  const report=createDungeonObservation(e.members),largeBatch=e.runs>100;
  let lastMessage=-Infinity,lastYield=Date.now(),lastTally=null;
- for(const tally of N7(e.members,z7,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
-  if(e.job!==xn)return;
+ for(const tally of gC(e.members,kC,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
+  if(e.job!==Yi)return;
   lastTally=tally;
   const done=tally.runs>=e.runs,now=Date.now();
   if(!largeBatch||done||now-lastMessage>=100){
@@ -128,11 +128,11 @@ return l`],
   if(done)return;
   if(!largeBatch||now-lastYield>=16){
    await new Promise(resolve=>setTimeout(resolve,0));
-   if(e.job!==xn)return;
+   if(e.job!==Yi)return;
    lastYield=Date.now();
   }
  }
- if(e.job===xn)self.postMessage({job:e.job,tally:lastTally??Y2(),observation:lastTally?report.result():undefined,done:true});
+ if(e.job===Yi)self.postMessage({job:e.job,tally:lastTally??X4(),observation:lastTally?report.result():undefined,done:true});
 }`]
  ];
  let worker=source;

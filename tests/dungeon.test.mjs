@@ -71,8 +71,8 @@ test('native Worker receives five valid seats and reports deterministic wipes an
  assert.ok(observation.failures.every(row=>row.latest.firstDown!==null));
  assert.ok(Object.values(observation.members).some(member=>member.taken>0));
  assert.ok(observation.elapsedTicks>=observation.fightTicks);
- assert.deepEqual(initial,{runs:10,cleared:0,wipes:{1:10},chests:0,seats:50,clearTicks:0});
- assert.deepEqual(game.summarizeDungeon(initial),{runs:10,pct:0,plus:28,wipeLevel:1,chestsPer:0,clearTicks:null});
+ assert.deepEqual(initial,{runs:10,cleared:0,wipes:{1:10},chests:0,seats:50,clearTicks:0,cycleTicks:2406});
+ assert.deepEqual(game.summarizeDungeon(initial),{runs:10,pct:0,plus:28,wipeLevel:1,chestsPer:0,clearTicks:null,chestsPerHour:0});
 
  for(const [i,style] of ['melee','ranged','magic'].entries()){
   const member=state.members[i],build=member.build=selectStyle(member.build,style);
@@ -105,7 +105,8 @@ test('native Worker receives five valid seats and reports deterministic wipes an
  assert.ok(Object.values(completed.observation.members).some(member=>member.effective>0&&member.permanent>0));
  const summary=game.summarizeDungeon(completed.tally);
  assert.deepEqual({...summary,chestsPer:Number(summary.chestsPer.toFixed(2))},
-  {runs:10,pct:100,plus:28,wipeLevel:null,chestsPer:2.62,clearTicks:1330.9});
+  {runs:10,pct:100,plus:28,wipeLevel:null,chestsPer:2.62,clearTicks:1338.6,
+   chestsPerHour:summary.chestsPer*summary.runs/(completed.tally.cycleTicks*game.tickMs/3600000)});
 });
 
 test('a dungeon seed reproduces a batch and changing it changes the simulated events',async()=>{
@@ -128,12 +129,11 @@ test('dungeon observations count actual consumption, accepted boosts and latest 
   {kind:'campMade',id:4,path:'alchemist',did:'wasted'},
   {kind:'campMade',id:5,path:'smith',did:'start'},
   {kind:'campMade',id:5,path:'smith',did:'refresh'},
-  {kind:'campMade',id:5,path:'smith',did:'upgrade'},
+  {kind:'campMade',id:5,path:'smith',did:'upgrade',r:2,from:1},
+  {kind:'campMade',id:5,path:'smith',did:'queued',r:1,from:1},
   {kind:'campMade',id:5,path:'smith',did:'wasted'},
   {kind:'partyGave',from:5,n:3}
  ]);
- report.alchemy(1,2);
- report.alchemy(4,4);
  report.down(1,3,true);
  report.down(2,2,false);
  report.down(2,1,true);
@@ -144,8 +144,8 @@ test('dungeon observations count actual consumption, accepted boosts and latest 
  assert.equal(first.members[1].foodUsed,1);
  assert.equal(first.members[4].rolls,2);
  assert.equal(first.members[4].effective,1);
- assert.equal(first.members[5].rolls,4);
- assert.equal(first.members[5].effective,3);
+ assert.equal(first.members[5].rolls,5);
+ assert.equal(first.members[5].effective,4);
  assert.equal(first.members[5].foodGiven,3);
  assert.deepEqual(first.failures[0].latest,{foeHp:8,firstDown:2,noFood:[1]});
  report.begin();
@@ -164,8 +164,8 @@ test('dungeon observations count actual consumption, accepted boosts and latest 
 test('the original single-fight and total simulation limits report distinct failures',async()=>{
  const input=createDungeonJob(normalizeDungeon({runs:10}));
  for(const [from,to,reason] of [
-  ['const nk=2400,R2','const nk=0,R2','fightTimeout'],
-  ['u<a+2e6','u<a+2','simulationLimit']
+  ['const ca=2400,hc','const ca=0,hc','fightTimeout'],
+  ['u<o+2e6','u<o+2','simulationLimit']
  ]){
   assert.ok(observed.includes(from));
   const end=(await runWorker(input,observed.replace(from,to))).at(-1);

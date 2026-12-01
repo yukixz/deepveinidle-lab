@@ -69,7 +69,7 @@ function prep({recipe, quality, quantity, character}) {
 function feedPoints(boss,actor,itemId) {
   const basePoints = native.pointsBase(itemId);
   return actor && basePoints > 0 ? basePoints * (actor.bossMarks.includes(boss.id) ? native.markMultiplier : 1)
-    * (1 + native.contributionBonus(actor,boss,actor.lastTick)) : null;
+    * (1 + native.contributionBonus(actor,boss)) : null;
 }
 
 function feed({boss, category, base, itemId, character, settings}) {
@@ -175,8 +175,8 @@ export function estimateRoutes({bossId, config, settings = {}}) {
     const row = essenceFeed(boss,character);
     routes.push(rowFor(row,{kind:'buy',materials:[material(row.itemId,row.quantity)],seconds:0,xp:0}));
   }
-  if (character.actorFor(boss.skills[0]).brews.bosskeeper) for (const route of routes) {
-    route.materials.push(material(game.bosskeeperTonicId,route.feedSeconds === null ? null : Math.ceil(route.feedSeconds/3600)));
+  if (character.actorFor(boss.skills[0]).tonicTicks) for (const route of routes) {
+    route.materials.push(material(game.bosskeeperTonicId,route.feedSeconds === null ? null : Math.ceil(route.feedWorkSecondsPerItem * route.quantity / 3600)));
   }
   for (const route of routes) for (const {id} of route.materials) materialIds.add(id);
   return {routes,materialIds};

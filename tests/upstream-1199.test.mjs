@@ -8,9 +8,9 @@ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-12,`${a} != ${b}`);
 
 test('Current reviewed full snapshot retains lectern',()=>{
  const m=JSON.parse(fs.readFileSync(new URL('../vendor/manifest.json',import.meta.url)));
- assert.equal(m.changelogVersion,'1.0.1231');
+ assert.equal(m.changelogVersion,'1.0.1232');
  const digest=createHash('sha256').update(fs.readFileSync(new URL('../vendor/game-original.js',import.meta.url))).digest('hex');
- assert.equal(digest,'d7df4b5764ea6cde2817d8f9be6e5102036cf9ceb20247654f9bf6528eb09bae');
+ assert.equal(digest,'1aa2d20d56052c0d8f175137ae539c357bbdb97c0e1b721d3f73dc0d4da27e74');
  assert.equal(m.sha256,digest);assert.deepEqual(m.overrides,[]);
  assert.notEqual(game.rooms.find(r=>r.id==='lectern').retired,true);
 });
