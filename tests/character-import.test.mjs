@@ -227,6 +227,9 @@ test('the common indicator uses a shared probe and bilingual status messages',as
   assert.match(page.importStatusText(language,{ready:true}),language==='zh'?/脚本已连接/:/Script connected/);
   assert.match(page.importStatusText(language,{ready:true},true),language==='zh'?/正在读取角色配置/:/Reading character configuration/);
   assert.match(page.importStatusText(language,{capturedAt:1700000000000}),language==='zh'?/已导入 · 快照时间：.*秒前/:/Imported · Snapshot: .*s ago/);
+  assert.equal(page.importStatusText(language,{capturedAt:undefined}),language==='zh'?'已导入。':'Imported.');
+  assert.equal(page.importStatusText(language,{error:'invalidSnapshot'}),language==='zh'?'游戏数据格式不兼容，已有配置保留。':'Incompatible game data. Existing settings were kept.');
+  assert.equal(page.characterStorageFailureText(language,{preserved:true}),language==='zh'?'浏览器存储不可用，当前配置已保留。':'Browser storage is unavailable. Your current configuration was kept.');
   for(const error of ['scriptMissing','scriptOutdated','scriptReadFailed','noSnapshot','invalidSnapshot','incompleteSnapshot'])assert.notEqual(page.importStatusText(language,{error}),error);
   assert.equal(page.importStatusText(language,{error:'unexpected detail'}),'unexpected detail');
  }
