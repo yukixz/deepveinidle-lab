@@ -1,4 +1,4 @@
-import {clickMenu,selectLanguage} from './helpers/sidebar.mjs';
+import {clickMenu,openMenu,selectLanguage} from './helpers/sidebar.mjs';
 import {gatheringDefaults,gatheringStorageKey} from '../src/gathering-model.js';
 import {craftingStorageKey} from '../src/crafting-model.js';
 import assert from 'node:assert/strict';
@@ -161,7 +161,6 @@ try{
   const subtitle=brand.getByRole('link',{name:'Deep Vein Idle',exact:true});
   const footer=page.locator('.project-footer');
   const footerGame=footer.getByRole('link',{name:'Deep Vein Idle ↗',exact:true});
-  assert.equal(await home.getAttribute('href'),'/combat');
   assert.equal(await footer.locator('.footer-contact span').innerText(),language==='zh'?'项目作者：Alice':'Project author: Alice');
   assert.doesNotMatch(await footer.innerText(),/897891232|2026-11-09|1\.0\.1214/);
   assert.equal(await footer.locator('p').count(),2);
@@ -171,10 +170,13 @@ try{
   assert.ok(Math.abs(author.x-row.x)<1 && Math.abs(link.x+link.width-row.x-row.width)<1);
   assert.ok(Math.abs(author.y-link.y)<3 && author.x+author.width<link.x);
   await context.route(invite,route=>route.fulfill({body:'Game link verified'}));
+  const opened=await openMenu(page);
+  assert.equal(await home.getAttribute('href'),'/combat');
   await home.focus();
   await page.keyboard.press('Tab');
   assert.ok(await subtitle.evaluate(el=>document.activeElement===el));
   for(const gameLink of [subtitle,footerGame]){
+   if(gameLink===footerGame&&opened)await page.locator('#sidebar-close').click();
    assert.equal(await gameLink.getAttribute('href'),invite);
    await gameLink.focus();
    const [popup]=await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);

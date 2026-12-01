@@ -215,7 +215,9 @@ try{
    }
    if((route==='combat'||route==='enhance')&&width===390)await config.screenshot({path:path.join(directory,`price-options-${route}-${language}-${width}.png`)});
    assert.ok(await config.evaluate(el=>Boolean(el.closest('.result-panel-heading'))));
-   assert.equal(await page.locator('header:not(.result-panel-heading) [data-open-global-prices], #item-prices-open').count(),0);
+   assert.equal(await page.locator('header [data-open-global-prices]').count(),1);
+   assert.equal(await page.locator('header #mobile-prices[data-open-global-prices]').isVisible(),width<=1000);
+   assert.equal(await page.locator('#item-prices-open').count(),0);
    const layout=await page.evaluate(()=>{
     const width=document.documentElement.scrollWidth;
     if(width<=innerWidth)return {width,viewport:innerWidth};

@@ -46,7 +46,6 @@ const check=(key,label)=>`<label class="check"><span>${esc(label)}</span><input 
 const section=(id,label,html,open=false)=>characterGroup(`gather-${id}`,label,html,open);
 const format=(value,digits=1)=>value.toLocaleString(language==='zh'?'zh-CN':'en',{minimumFractionDigits:digits,maximumFractionDigits:digits});
 const amount=(value,metric='count')=>{if(value===null)return text('未完整定价','Incomplete pricing');const scaled=rewardAmount(value,'day',state.simulationHours);const compact=['xp','coins','value'].includes(metric)?compactNumber(scaled):null;return compact??format(scaled,['xp','coins','value'].includes(metric)?0:1);};
-const minutes=ticks=>format(ticks*game.tickMs/60000,2);
 const errorText=code=>({invalidTime:text('设备时间无效','Invalid device time'),invalidDuration:text('模拟时长无效','Invalid duration'),noSites:text('没有有效采集点','No valid gathering sites'),invalidSite:text('采集点无效','Invalid gathering site'),invalidRoute:text('无法建立采集路线','Could not start a gathering route'),levelTooLow:text('等级不足','Level too low'),unreachable:text('无法到达采集点或仓库','Unreachable site or depot'),'routeStopped:unreachable':text('路线不可达，未生成结果','Route unreachable; no result was published'),'routeStopped:storageFull':text('仓库已满，路线停止','Storage full; route stopped')}[code]??code);
 function save(){try{localStorage.setItem(gatheringStorageKey,JSON.stringify(state));saveOK=true;}catch{saveOK=false;}}
 function rememberDetails(root='#gather-section'){document.querySelectorAll(root+' details[id]').forEach(el=>detailState.set(el.id,el.open));}

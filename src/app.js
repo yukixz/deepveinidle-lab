@@ -1,6 +1,6 @@
 import {configuredCombatDropBonus} from './combat-expectation.js';
 import {mobileNavMarkup,mountSidebar,sidebarCollapseButton,sidebarMarkup} from './sidebar.js';
-import {sectionForPath} from './routes.js';
+import {pages,sectionForPath} from './routes.js';
 import {renderDungeon,leaveDungeon} from './dungeon-controls.js';
 import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
 import * as game from './upstream.js';
@@ -34,7 +34,7 @@ import {registerCharacterUpdates,setCharacterImportPage,characterBuildPanel,prob
 import {combatPotions,combatRooms,combatMasteries} from './combat-options.js';
 import {manualControls} from './manual-controls.js';
 import {dictionary,translatedName} from './i18n.js';
-import {gearEnhancementLimit,gearRelicLimit,equippedItemId,gearDetails,slots,skills,foods,defaults,normalize,calculate,preset,chooseLanguage,gearForStyle,selectStyle,sortEnemies} from './model.js';
+import {gearEnhancementLimit,gearRelicLimit,equippedItemId,gearDetails,slots,foods,defaults,normalize,calculate,preset,chooseLanguage,gearForStyle,selectStyle,sortEnemies} from './model.js';
 const $=s=>document.querySelector(s),storageKey='dvi-simulator-v1';
 const gameInviteUrl='https://deepveinidle.com/?ref=Alice';
 let saved;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
@@ -81,9 +81,6 @@ const enemyColumns=[['enemy','level'],['xpHour','xp'],['totalIncomeHour','totalI
 const simulationSortKeys=new Set(['homeBank','kills','xp','coins','normal','rare','normalValue','rareValue','totalIncome','profit','consumableCost']);
 function visibleEnemyColumns(){return enemyColumns;}
 function enemyHeaders(){return visibleEnemyColumns().map(([label,key])=>`<th ${key?`data-column="${key}" aria-sort="${key===sort?(sortDirection==='asc'?'ascending':'descending'):'none'}"`:''}>${key?`<button class="sort-header" data-sort="${key}">${t(label)} <span class="sort-arrow" aria-hidden="true">${key===sort?(sortDirection==='asc'?'↑':'↓'):'↕'}</span></button>`:t(label)}</th>`).join('');}
-function updateSorting(){
- document.querySelectorAll('th[data-column]').forEach(th=>{const active=th.dataset.column===sort;th.setAttribute('aria-sort',active?(sortDirection==='asc'?'ascending':'descending'):'none');th.querySelector('.sort-arrow').textContent=active?(sortDirection==='asc'?'↑':'↓'):'↕';});
-}
 function showSection(section){
  if(section!==activeSection)closeResultSettings();
  rememberScrollLayout();
@@ -95,7 +92,7 @@ function showSection(section){
  if(section==='mastery')renderMastery(language);else leaveMasteryOptimizer();
  renderGathering(language,{isActive:section==='gather'});
  renderCrafting(language,{isActive:section==='craft'});
- for(const id of ['combat','gather','craft','boss-feed','enhance','mastery','forecast','debug','dungeon','usage'])document.getElementById(`${id}-section`).hidden=id!==section;
+ for(const id of pages)document.getElementById(`${id}-section`).hidden=id!==section;
  if(section==='combat')scheduleSimulation();
  if(section==='dungeon'&&!$('#dungeon-content').firstElementChild)renderDungeon(language);
  if(section==='usage')mountUsageDashboard($('#usage-section'),language);
@@ -271,7 +268,7 @@ function renderResults(){const openLevels=new Set([...document.querySelectorAll(
  $('#stats').innerHTML=cards.map(([k,v])=>`<div class="stat ${k==='maxhit'?'primary':''}"><span>${t(k)}</span><strong>${v}</strong></div>`).join('');
  $('#issues').innerHTML=r.issues.length?`<div class="issue-box"><strong>${t('warnings')}</strong>${r.issues.map(i=>`<p>${t(i.slot)}: ${i.kind==='level'?`${t('levelIssue')} ${t(i.skill)} ${i.level}`:t(i.kind==='style'?'styleIssue':i.kind==='twoHanded'?'twoHanded':'missing')}</p>`).join('')}</div>`:'';
  const q=query.trim().toLocaleLowerCase();let rows=r.rows.filter(m=>(!q||`${m.name} ${dict[m.name]||''}`.toLocaleLowerCase().includes(q)));
- rows=sortEnemies(rows,sort,sortDirection,m=>sort==='movingRatio'?(hourly.get(m.key)?.elapsedTicks?hourly.get(m.key).extraTicks/hourly.get(m.key).elapsedTicks:null):simulationSortKeys.has(sort)?valuedResult(hourly.get(m.key))?.[sort]:m[sort]);updateSorting();
+ rows=sortEnemies(rows,sort,sortDirection,m=>sort==='movingRatio'?(hourly.get(m.key)?.elapsedTicks?hourly.get(m.key).extraTicks/hourly.get(m.key).elapsedTicks:null):simulationSortKeys.has(sort)?valuedResult(hourly.get(m.key))?.[sort]:m[sort]);
  $('#rows').innerHTML=rows.length?rows.map(m=>`<tr data-enemy="${esc(m.key)}"><td class="column-highlight">${levelCell(m,openLevels.has(m.key))}</td>${hourlyCells(m)}</tr>`).join(''):`<tr><td colspan="${visibleEnemyColumns().length}" class="empty-results">${t('emptyResults')}</td></tr>`;
 }
 

@@ -4,7 +4,7 @@ Alice 制作的非官方 Deep Vein Idle 辅助工具，简称 DVI Lab，提供�
 
 可手动配置，也可通过角色 userscript 导入配置。左侧菜单底部的「导入脚本」提供连接状态、安装和更新指引。桌面可以将侧栏收起为图标栏，窄屏点击内容区左上角的「菜单」打开抽屉。打赏和语言切换位于菜单左下角。市场报价直接从官方公开 API 导入，无需安装脚本或在游戏中浏览市场。行情默认在打开或聚焦网站时按间隔自动更新，可在左侧菜单底部的「物品价格」中关闭「自动更新价格」；详细规则见[全局物品价格](docs/shared.md#24-页面估值与全局行情)。
 
-[打开线上实验室](https://dvi-lab.pages.dev/) · [功能与设计](DESIGN.md) · [变更日志](docs/changelog.md)
+[打开线上实验室](https://dvi-lab.pages.dev/combat) · [功能与设计](DESIGN.md) · [变更日志](docs/changelog.md)
 
 地牢组队模拟可通过 `/dungeon` 直接访问。 [地牢配置与结果](docs/pages/dungeon.md)
 

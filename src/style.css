@@ -13,18 +13,8 @@ th.column-highlight,td.column-highlight{color:var(--gold);font-weight:650}.sort-
 
 .project-footer{max-width:1536px;margin:0 auto;padding:22px 0 28px;border-top:1px solid var(--line);display:block;color:var(--muted);font-size:11px;line-height:1.8;width:calc(100% - 64px)}.project-footer a{margin:0;color:#b8cece}.footer-contact{display:flex;align-items:baseline;justify-content:space-between;gap:12px 24px;margin-bottom:14px;font-size:12px;color:#b8c8ca}.footer-contact strong{color:var(--gold);font-weight:650}.footer-contact a{margin-left:auto;text-align:right;font-size:11px}.project-footer p{margin:6px 0;overflow-wrap:anywhere}@media(max-width:650px){.project-footer{width:calc(100% - 32px);padding:18px 0 24px}.footer-contact{gap:8px 16px}}
 
-/* Character import stays visually separate from the combat style controls. */
-.character-import{margin:0 0 18px;border:1px solid #615b43;border-radius:8px;padding:12px 14px;background:#1b2b30}
-.character-import>summary{margin:0;color:var(--gold);font-weight:700;line-height:1.5}
-.import-body{display:grid;gap:14px;padding-top:14px}
-.import-body .micro{margin:0}
 .import-actions{display:flex;flex-wrap:wrap;gap:10px}
 .import-actions>.secondary{min-height:38px;flex:1}
-.character-import .import-actions{align-items:center}
-.character-import .import-actions>.secondary{width:auto}
-.import-actions>a.secondary{display:flex;align-items:center;justify-content:center;padding:7px 12px;border:1px solid #3a4c53;border-radius:6px;background:#18272d;text-decoration:none}
-.import-actions>a.secondary:hover{border-color:var(--gold);color:#fff}
-.import-actions>a.secondary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .import-status{overflow-wrap:anywhere;white-space:pre-line}
 .import-status:empty{display:none}
 .import-warning{white-space:pre-line}
@@ -383,7 +373,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 /* Keep editable detail prices at the standard control height. */
 #craft-results table input[type=number]{height:36px;min-height:36px;line-height:normal;margin:0;padding:7px 8px;vertical-align:top}
 
-.character-update-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 12px;min-width:0}.character-import .character-update-options .check{display:inline-flex;align-items:flex-start;gap:5px;min-width:0;max-width:100%;margin:0;line-height:1.5;white-space:normal}.character-update-options .check>span{min-width:0;overflow-wrap:anywhere}.character-update-options input[type=checkbox]{flex:none;width:14px;height:14px;min-height:0;padding:0;margin:1px 0 0}
+.character-update-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 12px;min-width:0}.character-update-options .check>span{min-width:0;overflow-wrap:anywhere}.character-update-options input[type=checkbox]{flex:none;width:14px;height:14px;min-height:0;padding:0;margin:1px 0 0}
 
 .mastery-optimizer{min-width:0}.mastery-optimizer[open]>summary{margin-bottom:12px}
 .mastery-optimizer p{line-height:1.6;overflow-wrap:anywhere}

@@ -8,6 +8,7 @@ import * as game from '../src/upstream.js';
 import {monsterKey,selectedEnemies} from '../src/enemy-selection.js';
 import {createScenario,simulateMonster} from '../src/simulation.js';
 import {randomSimulationSeed} from '../src/simulation-seed.js';
+import {pages} from '../src/routes.js';
 import {nativeDay} from './native-day.mjs';
 
 test('runtime seeds reach the original context without changing hot defaults or saved configuration',()=>{
@@ -52,7 +53,7 @@ const schedulingCode=appAst.body.filter(n=>schedulingFunctions.includes(n.id?.na
 function scheduler(activeSection='combat'){
  const workers=[],timers=new Map();let timerId=0,seed=100,now=123;
  const noop=()=>{};
- const context=vm.createContext({state:preset('ranged'),activeSection,language:'zh',selectedEnemies,randomSimulationSeed:()=>++seed,Date:{now:()=>now},URL,$:()=>null,renderResults:noop,t:key=>key,
+ const context=vm.createContext({state:preset('ranged'),activeSection,pages,language:'zh',selectedEnemies,randomSimulationSeed:()=>++seed,Date:{now:()=>now},URL,$:()=>null,renderResults:noop,t:key=>key,
   document:{getElementById:()=>({}),querySelectorAll:()=>[]},closeResultSettings:noop,rememberScrollLayout:noop,leaveMasteryOptimizer:noop,renderGathering:noop,renderCrafting:noop,setCharacterImportPage:noop,renderBossFeed:noop,
   setTimeout:fn=>{timers.set(++timerId,fn);return timerId;},clearTimeout:id=>timers.delete(id),Worker:class{
   constructor(){workers.push(this);}

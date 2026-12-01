@@ -52,7 +52,7 @@ try{
   assert.equal(await gameLink.getAttribute('target'),'_blank');
   const gameIcon=gameLink.locator('svg.sidebar-icon[aria-hidden="true"]');
   assert.equal(await gameIcon.getAttribute('stroke-width'),await button.locator('svg').getAttribute('stroke-width'));
-  assert.equal((await gameIcon.boundingBox()).width,19);
+  assert.equal(await gameIcon.evaluate(el=>getComputedStyle(el).width),'19px');
   await gameLink.scrollIntoViewIfNeeded();
   const [prices,support,game,picker]=await Promise.all([sidebar.locator('#sidebar-prices'),button,gameLink,sidebar.locator('#language')].map(el=>el.boundingBox()));
   assert.ok(prices.y+prices.height<=support.y&&support.y+support.height<=game.y);
