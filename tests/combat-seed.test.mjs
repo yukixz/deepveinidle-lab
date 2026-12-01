@@ -53,7 +53,7 @@ function scheduler(activeSection='combat'){
  const workers=[],timers=new Map();let timerId=0,seed=100,now=123;
  const noop=()=>{};
  const context=vm.createContext({state:preset('ranged'),activeSection,language:'zh',selectedEnemies,randomSimulationSeed:()=>++seed,Date:{now:()=>now},URL,$:()=>null,renderResults:noop,
-  document:{getElementById:()=>({}),querySelectorAll:()=>[]},rememberScrollLayout:noop,leaveMasteryOptimizer:noop,renderGathering:noop,renderCrafting:noop,setCharacterImportPage:noop,renderBossFeed:noop,
+  document:{getElementById:()=>({}),querySelectorAll:()=>[]},closeResultSettings:noop,rememberScrollLayout:noop,leaveMasteryOptimizer:noop,renderGathering:noop,renderCrafting:noop,setCharacterImportPage:noop,renderBossFeed:noop,
   setTimeout:fn=>{timers.set(++timerId,fn);return timerId;},clearTimeout:id=>timers.delete(id),Worker:class{
   constructor(){workers.push(this);}
   postMessage(data){this.data=data;}
