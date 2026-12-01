@@ -1,14 +1,14 @@
 import {formatCardNumber,formatCardPercent} from './number-format.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import * as game from './upstream.js';
-import {characterGearRow,characterGroup,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
+import {characterFoodThreshold,characterGearRow,characterGroup,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
 import {characterBuildPanel,importStatusText,probeCharacter,requestCharacter} from './import-controls.js';
 import {importDungeonParty} from './dungeon-import.js';
 import {dungeonObservationMarkup} from './dungeon-results.js';
 import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {potionEffectNote} from './potion-effects.js';
 import {translatedName} from './i18n.js';
-import {equippedItemId,foodThresholds,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
+import {equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
 import {campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
 
 const pathNames={
@@ -93,7 +93,7 @@ function foodGroup(member){
  const camp=member.role==='camp',label=camp?text('给战斗成员的食物','Food for fighters'):text('食物','Food');
  const fields=select('food.id',label,[[0,empty()],...dungeonFoods.map(({id})=>[id,itemName(id)])],member.food?.id??0)
   +select('food.tier',text('食物稀有度','Food rarity'),rarityOptions(),member.food?.tier??0,!member.food||!game.itemSupportsRarity(member.food.id))
-  +(camp?'':select('build.eatAt',text('进食阈值','Eat at'),foodThresholds.map(value=>[value,`${value}%`]),member.build.eatAt,!member.food));
+  +(camp?'':characterFoodThreshold(language,'data-dungeon-field="build.eatAt"',member.build.eatAt,!member.food));
  return group('food',label,grid(fields));
 }
 
@@ -356,8 +356,8 @@ function numberEdit(host,input,normalizeInput){
  if(!key&&!gear)return;
  const path=key??`build.${gear}`;
  if(gear?.endsWith('.relics')&&input.valueAsNumber===0){
-  if(normalizeInput)commit(host,()=>setMemberField(input));
-  return;
+  if(!normalizeInput)return;
+  input.value='1';
  }
  const value=()=>path.split('.').reduce((current,part)=>current?.[part],state.members[activeMember]);
  if(input.value!==''&&input.checkValidity()&&Number(input.value)!==value()){

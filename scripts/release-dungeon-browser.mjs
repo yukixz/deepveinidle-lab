@@ -89,18 +89,33 @@ export async function verifyDungeonLifecycle(page,base){
  await selectLanguage(page,'en');
  assert.equal(await seed.inputValue(),'42');
  const threshold=field('build.eatAt');
- assert.deepEqual(await threshold.locator('option').allTextContents(),Array.from({length:15},(_,i)=>`${20+5*i}%`));
- await threshold.selectOption('55');
+ assert.deepEqual(await threshold.evaluate(input=>[input.type,input.min,input.max,input.step]),['number','20','90','5']);
+ await field('food.id').selectOption('0');
+ assert.equal(await threshold.isDisabled(),true);
+ await field('food.id').selectOption('64');
+ await threshold.fill('50');
+ await threshold.press('ArrowUp');
+ assert.equal(await threshold.inputValue(),'55');
+ for(const value of ['','53','95']){
+  await threshold.fill(value);
+  await threshold.press('Tab');
+  assert.equal(await threshold.inputValue(),'55');
+ }
  const gear=key=>page.locator(`[data-dungeon-gear="gear.${key}"]`);
  await gear('body.id').selectOption('919');
  await gear('body.tier').selectOption('4');
  await gear('body.plus').fill('10');
+ await gear('body.relics').fill('2200');
  await gear('body.relics').fill('0');
  assert.equal(await gear('body.id').inputValue(),'919');
  await gear('body.relics').press('Tab');
- assert.equal(await gear('body.id').inputValue(),String(unfinishedGear(919).from));
+ assert.equal(await gear('body.id').inputValue(),'919');
  assert.equal(await gear('body.tier').inputValue(),'4');
  assert.equal(await gear('body.plus').inputValue(),'10');
+ assert.equal(await gear('body.relics').inputValue(),'1');
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-dungeon-v1')).members[0].build.gear.body),
+  {id:919,tier:4,plus:10,relics:1});
+ await gear('body.id').selectOption(String(unfinishedGear(919).from));
  assert.equal(await gear('body.relics').count(),0);
  await field('build.levels.melee').fill('51');
  await field('build.masteries.hp').fill('12');

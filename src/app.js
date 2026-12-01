@@ -198,14 +198,14 @@ function render(){
  });
  document.querySelectorAll('[data-path]:not([data-simulation-hours])').forEach(el=>{
   const keys=el.dataset.path.split('.'),field=keys.at(-1),relicField=keys[0]==='gear'&&field==='relics';
-  const removesRelics=()=>relicField&&el.valueAsNumber===0;
+  const validThreshold=()=>el.dataset.path!=='eatAt'||el.checkValidity();
   const bonusField=el.closest('.character-bonus-field');
   const bonusPath=el.dataset.path==='meals'?'perks.meals':el.dataset.path.replace(/^manual\./,'');
   const update=()=>{
    const owner=keys.slice(0,-1).reduce((value,key)=>value[key],state);
    if(el.type==='checkbox')owner[field]=el.checked;
    else if(['manual.hotSetting','manual.enemySelection'].includes(el.dataset.path))owner[field]=el.value;
-   else owner[field]=relicField&&!removesRelics()?Math.max(1,Number(el.value)):Number(el.value);
+   else owner[field]=relicField?Math.max(1,Number(el.value)):Number(el.value);
    if(keys[0]==='gear'&&field==='id'){
     if(gearRelicLimit(owner.id))owner.relics=1;
     else delete owner.relics;
@@ -217,7 +217,7 @@ function render(){
   };
   if(el.type==='number'){
    el.oninput=()=>{
-    if(el.value===''||!Number.isFinite(el.valueAsNumber)||removesRelics())return;
+    if(el.value===''||!Number.isFinite(el.valueAsNumber)||!validThreshold())return;
     update();renderResults();
     if(keys[0]==='gear'){
      const slot=keys[1],gear=gearDetails(slot,equippedItemId(state.gear[slot]));
@@ -225,8 +225,7 @@ function render(){
     }
    };
    el.onblur=()=>{
-    if(removesRelics()){update();render();return;}
-    if(!relicField||el.value!=='')update();
+    if((!relicField||el.value!=='')&&validThreshold())update();
     const value=keys.reduce((owner,key)=>owner[key],state);
     el.value=value;
     renderResults();

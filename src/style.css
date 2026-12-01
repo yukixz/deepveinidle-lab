@@ -522,7 +522,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .character-build-fields .micro{margin:2px 0 0;line-height:1.25}
 .character-build-fields .save-note{margin:0}
 .character-build-fields .number-field{gap:2px}
-.character-build-fields :is(.number-field input,.potion select,.character-food-choice select){min-height:28px;padding:3px 6px}
+.character-build-fields :is(.number-field input,.potion select,.character-food-choice select,.food-threshold){min-height:28px;padding:3px 6px}
 .character-levels{border-top:1px solid var(--line);padding-top:8px}
 .character-build .character-skills{
  --combat-skill-row-width:490px;
@@ -597,7 +597,8 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 }
 .character-field-grid label>span{min-width:0;overflow-wrap:anywhere}
 .character-field-grid :is(select,input[type="number"]){width:100%;min-width:0;max-width:100%}
-.character-field-grid select{font-size:11px}
+.character-field-grid :is(select,.food-threshold){font-size:11px}
+.food-threshold:focus:invalid{border-color:var(--gold)}
 .character-field-grid .check{min-height:28px}
 .character-field-grid .check input{justify-self:end;margin:0}
 .mastery-budget{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;row-gap:6px}

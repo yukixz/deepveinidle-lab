@@ -52,7 +52,7 @@ try{
    await field('earring.id').selectOption('980');
    assert.equal(await field('earring.plus').getAttribute('max'),'25');
    await field('body.id').selectOption('924');
-   assert.equal(await field('body.relics').getAttribute('min'),'0');
+   assert.equal(await field('body.relics').getAttribute('min'),'1');
    assert.equal(await field('body.relics').getAttribute('max'),'5000');
    assert.equal(await field('body.relics').evaluate(input=>{
     const rect=element=>element.getBoundingClientRect();
@@ -84,17 +84,28 @@ try{
    await field('body.relics').fill('0');
    assert.equal(await field('body.id').inputValue(),'924');
    await field('body.relics').press('Tab');
-   assert.equal(await field('body.id').inputValue(),String(game.unfinishedGear(924).from));
+   assert.equal(await field('body.id').inputValue(),'924');
    assert.equal(await field('body.tier').inputValue(),'4');
    assert.equal(await field('body.plus').inputValue(),'10');
-   assert.equal(await field('body.relics').count(),0);
+   assert.equal(await field('body.relics').inputValue(),'1');
    const threshold=page.locator('[data-path="eatAt"]');
    await threshold.evaluate(el=>el.closest('details').open=true);
-   assert.deepEqual(await threshold.locator('option').allTextContents(),Array.from({length:15},(_,i)=>`${20+5*i}%`));
-   await threshold.selectOption('55');
+   assert.deepEqual(await threshold.evaluate(input=>[input.type,input.min,input.max,input.step]),['number','20','90','5']);
+   await threshold.fill('50');
+   await threshold.press('ArrowUp');
+   assert.equal(await threshold.inputValue(),'55');
+   for(const value of ['','53','95']){
+    await threshold.fill(value);
+    await threshold.press('Tab');
+    assert.equal(await threshold.inputValue(),'55');
+   }
    await page.reload();
    assert.equal(await threshold.inputValue(),'55');
-   assert.equal(await field('body.id').inputValue(),String(game.unfinishedGear(924).from));
+   assert.equal(await field('body.id').inputValue(),'924');
+   assert.equal(await field('body.relics').inputValue(),'1');
+   await page.locator('#equipment-settings').evaluate(el=>el.open=true);
+   await field('body.id').selectOption(String(game.unfinishedGear(924).from));
+   assert.equal(await field('body.relics').count(),0);
    assert.equal(await page.locator('[data-path="manual.allGear"]').count(),0);
    assert.equal(await field('body.id').locator('option[value="129"]').count(),0);
    await page.locator('[data-preset="melee"]').click();

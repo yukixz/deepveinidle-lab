@@ -2,8 +2,8 @@ import {monsterKey} from './enemy-selection.js';
 import {combatPerks} from './combat-options.js';
 import {simulationHoursField} from './simulation-hours-control.js';
 import {characterBonusField,characterFieldWithNote,compactSelectLabel} from './character-bonus-fields.js';
-import {characterGroup} from './character-build.js';
-import {game,foodThresholds} from './model.js';
+import {characterFoodThreshold,characterGroup} from './character-build.js';
+import {game} from './model.js';
 export function manualControls(state,{language,number,options,esc,name}){
  const m=state.manual,zh=language==='zh',label=(a,b)=>zh?a:b;
  const n=(path,a,b,max=1e7,min=0,step=1)=>number('manual.'+path,label(a,b),path.split('.').reduce((v,k)=>v[k],m),max,min,step);
@@ -14,7 +14,7 @@ export function manualControls(state,{language,number,options,esc,name}){
  };
  const food=select('foodPerTrip','每趟携带','Food per trip',[[5,'5'],[10,'10'],[20,'20'],[-2,label('留一格','Leave one slot')],[-1,label('满包','Full inventory')]],
   zh?'':({'-2':'Keep 1','-1':'Full'}[m.foodPerTrip]??String(m.foodPerTrip)))+
-  `<label class="potion"><span>${label('自动进食阈值','Auto-eat threshold')}</span><select data-path="eatAt">${options(foodThresholds.map(value=>[value,value+'%']),state.eatAt)}</select></label>`;
+  characterFoodThreshold(language,'data-path="eatAt"',state.eatAt);
  const perks=characterGroup('perk-settings',label('特权','Perks'),`<div class="character-field-grid">${combatPerks.map(p=>
   characterBonusField('combat',`perks.${p.id}`,name(p.name),p.id==='meals'?state.meals:m.perks[p.id],language)
  ).join('')}</div>`,false);
