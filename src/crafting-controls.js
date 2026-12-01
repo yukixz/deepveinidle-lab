@@ -23,7 +23,7 @@ let worker=null,timer=null,renderTimer=null,generation=0,running=false,progress=
 let storageBlocked=false;
 const selectedTiers=new Set([0]);
 const rateCache=new Map(),details=new Map();
-try{state=loadCraftingConfig(localStorage);}catch(error){if(error.craftingState){state=error.craftingState;notice='saveFailed';}else{notice='savedInvalid';storageBlocked=true;}saveOK=false;}
+try{state=loadCraftingConfig(localStorage);}catch{notice='savedInvalid';storageBlocked=true;saveOK=false;}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const text=(zh,en)=>language==='zh'?zh:en;
 const name=s=>translatedName(s,language);

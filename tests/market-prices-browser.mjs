@@ -1,4 +1,3 @@
-import {legacyPriceState} from './fixtures/legacy-price-state.mjs';
 import {openPriceSettings} from './helpers/simulation-settings.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -43,7 +42,7 @@ try{
   await context.route('https://deepveinidle.com/api/market/prices.json',route=>{
    requests++;return route.fulfill({status:fail?503:200,contentType:'application/json',body:fail?'Unavailable':JSON.stringify(payload)});
   });
-  const saved=setItemPrice(setItemPrice(legacyPriceState(2),1,123),2,99);
+  const saved=setItemPrice(setItemPrice(priceDefaults(),1,123),2,99);
   saved.prices[1].locked=true;
   await context.addInitScript(({saved,language})=>{
    if(!localStorage.getItem('dvi-item-prices-v1'))localStorage.setItem('dvi-item-prices-v1',JSON.stringify(saved));
@@ -77,7 +76,7 @@ try{
   await page.screenshot({path:path.join(directory,`quotes-${language}-${width}.png`)});
   await page.keyboard.press('Escape');await page.locator('#item-prices-dialog[open]').waitFor({state:'hidden'});
   assert.equal(await opener.evaluate(el=>document.activeElement===el),true);
-  result.cases.push(`${language} ${width}px: global dialog, offline open, preserved error, quote-only refresh, lock and migration, filter, focus`);
+  result.cases.push(`${language} ${width}px: global dialog, offline open, preserved error, quote-only refresh, saved lock, filter, focus`);
   await context.close();
  }
  {

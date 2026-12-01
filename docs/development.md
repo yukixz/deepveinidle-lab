@@ -95,7 +95,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 行情专项可运行 `node tests/market-prices-browser.mjs --toolbar-only`，以请求替身覆盖双语桌面／390px 弹窗、手动刷新、错误重试、锁定保留、自动更新开关、五分钟边界和通知。可用 `--out <目录>` 保存证据，`--base-url <目标网址>` 对指定站点验证。
 
-运行 `node tests/price-refactor-browser.mjs [输出目录]` 验证五页模拟配置、默认来源、持久化、共享弹窗、焦点返回，以及强化价格覆盖、占位与起始等级。浏览器专项需本机端口和 Chrome，不替代真实 API 或完整发布验收。
+运行 `node tests/price-refactor-browser.mjs [输出目录]` 验证五页物品价格的默认来源、持久化、共享弹窗和焦点返回，并核对有模拟配置浮层的页面能独立重置两组设置，以及强化价格覆盖、占位与起始等级。浏览器专项需本机端口和 Chrome，不替代真实 API 或完整发布验收。
 
 ## 上游版本适配专项
 
@@ -115,9 +115,9 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 三页模拟状态标题栏专项：`node tests/simulation-heading-browser.mjs [输出目录] [目标网址]`，默认输出 `.test-artifacts/heading-status/`。覆盖战斗、采集、制造的双语桌面／390px状态位置、右对齐、长文换行、进度及失败显示，以及真实Worker完成后隐藏；错误与进度采用受控消息，不连接游戏账号。截图需审阅，不代替完整发布验收。
 
-制造按需模拟专项：`node tests/crafting-filter-browser.mjs [输出目录] [目标网址]`，默认输出 `.test-artifacts/crafting-filters/demand/`。验证分类与稀有度交集决定速率任务、搜索仅影响显示、缺失补算及同轮缓存、种子／起点保留、与原始模拟结果一致、全不选品质、运行中切换及旧Worker隔离，以及输入法不触发模拟、双语桌面／390px搜索右侧分类布局。需要本机服务和独立Chrome，正常结果使用真实Worker，隔离场景使用受控消息，不连接游戏账号。
+制造按需模拟专项：`node tests/crafting-filter-browser.mjs [输出目录] [目标网址]`，默认输出 `.test-artifacts/crafting-filters/demand/`。验证分类与稀有度交集决定速率任务、搜索仅影响显示、缺失补算及同轮缓存、种子／起点保留、与原始模拟结果一致、全不选品质、运行中切换及旧Worker隔离，以及输入法不触发模拟、双语桌面和窄屏的分类、稀有度、搜索顺序。需要本机服务和独立Chrome，正常结果使用真实Worker，隔离场景使用受控消息，不连接游戏账号。
 
-制造配置及原始计算：`node --test tests/crafting.test.mjs tests/crafting-upgrades.test.mjs tests/crafting-store.test.mjs` 验证五技能与装备升级、材料映射、原始计算对照、配置迁移和坏存档保护。旧订单／库存／周期字段仅在兼容性测试中构造；普通功能测试使用当前配置与配方Worker协议。
+制造配置及原始计算：`node --test tests/crafting.test.mjs tests/crafting-upgrades.test.mjs tests/crafting-store.test.mjs` 验证五技能与装备升级、材料映射、原始计算对照、1.17.2 配置读取和坏存档保护。普通功能测试使用当前配置与配方 Worker 协议。
 
 ## 共用角色自动更新专项
 

@@ -1,11 +1,8 @@
 import {requestMarket} from './market-import.js';
-import {priceStorageKey,normalizePriceState,validateMarketSnapshot} from './item-prices.js';
-let state={version:8,prices:{},quotes:{},preferences:{autoImport:true}},saveError=null,initialized=false;const listeners=new Set();
+import {priceStorageKey,normalizePriceState,priceDefaults,validateMarketSnapshot} from './item-prices.js';
+let state=priceDefaults(),saveError=null,initialized=false;const listeners=new Set();
 function initialize(){if(initialized)return;initialized=true;
- try{const raw=localStorage.getItem(priceStorageKey);if(raw){
-  const previous=normalizePriceState(JSON.parse(raw));
-  state={version:8,prices:previous.prices,quotes:previous.quotes,preferences:{autoImport:previous.preferences.autoImport}};
- }}catch(error){saveError=error.message==='invalidPriceStorage'?'invalidPriceStorage':'priceReadFailed';}
+ try{const raw=localStorage.getItem(priceStorageKey);if(raw!==null)state=normalizePriceState(JSON.parse(raw));}catch(error){saveError=error.message==='invalidPriceStorage'?'invalidPriceStorage':'priceReadFailed';}
 }
 export function priceState(){initialize();return state;}
 export function priceSaveError(){initialize();return saveError;}

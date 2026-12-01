@@ -20,7 +20,7 @@ try{
  const build=craftingDefaults();build.simulationHours=1;build.hotSetting='off';build.levels.cooking=20;build.levels.crafting=110;build.levels.smithing=110;
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
  await context.addInitScript(({build,prices})=>{
-  if(!localStorage.getItem('trim-initialized')){localStorage.setItem('trim-initialized','1');localStorage.setItem('dvi-crafting-orders-v1',JSON.stringify({version:1,build,orders:'broken',inventory:'broken'}));localStorage.setItem('dvi-item-prices-v1',JSON.stringify(prices));}
+  if(!localStorage.getItem('trim-initialized')){localStorage.setItem('trim-initialized','1');localStorage.setItem('dvi-crafting-config-v1',JSON.stringify({version:1,build}));localStorage.setItem('dvi-item-prices-v1',JSON.stringify(prices));}
   window.runs=[];const Original=Worker;
   window.Worker=class extends Original{
    constructor(url,options){super(url,options);if(String(url).includes('crafting-worker')){this.run={results:[]};window.runs.push(this.run);window.craftWorker=this;this.addEventListener('message',({data})=>{if(data.result)this.run.results.push(data.result);if(data.done)this.run.done=true;});}}
@@ -33,13 +33,13 @@ try{
  const row=key=>page.locator('.craft-table tbody tr').filter({has:page.locator(`[id="craft-${key}-recipe"]`)});
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-crafting-config-v1')));
  await page.goto(base+'/craft');await ready();
- assert.equal((await saved()).build.simulationHours,1);assert.equal(await page.evaluate(()=>localStorage.getItem('dvi-crafting-orders-v1')),null);
+ assert.equal((await saved()).build.simulationHours,1);
  assert.equal(await page.locator('#craft-orders-panel,#craft-filled,#craft-refresh-inventory,[data-craft-count],[data-character-update="inventory"]').count(),0);
  assert.equal(await page.locator('.craft-table th').count(),7);assert.equal(await page.locator('.craft-table tbody tr').evaluateAll(rows=>rows.every(r=>r.cells.length===7)),true);
  const run=await page.evaluate(()=>window.runs[0]);const result=run.results.find(r=>r.key==='61:0');assert.ok(result);
  assert.equal(await row('61:0').locator('td').nth(1).locator('summary').innerText(),compactNumber(result.xp*24)??(result.xp*24).toLocaleString('zh-CN',{maximumFractionDigits:2}));
  assert.equal(await row('61:0').locator('td').nth(3).locator('summary').innerText(),(result.extraTicks/result.elapsedTicks*100).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1})+'%');
- results.cases.push('legacy build migrates despite invalid removed fields; no removed controls; seven columns; real Worker daily XP and extra time');
+ results.cases.push('published build loads; no removed controls; seven columns; real Worker daily XP and extra time');
  await row('61:0').locator('td').nth(3).locator('summary').click();await row('61:0').locator('td').nth(4).locator('summary').click();
  await page.locator('[data-craft-sort="xp"]').click();assert.equal(await page.locator('[id="craft-61:0-timing"]').getAttribute('open'),'');
  for(const width of [1440,390,320])for(const language of ['zh','en']){

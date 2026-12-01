@@ -150,7 +150,7 @@ test('unfiltered dialog hides saved prices and quotes and disables selection in 
   const options=[...h.dialog.innerHTML.match(/<select id="price-filter">(.*?)<\/select>/s)[1].matchAll(/value="([^"]+)"/g)].map(m=>m[1]);assert.deepEqual(options,['all','locked','unpriced']);
  }
  assert.equal(h.ctx.priceState(),before);assert.equal(requests,0);
- const preferences=structuredClone(before.preferences);preferences.categories.resources='ask';h.ctx.updatePrices({...before,preferences});assert.equal(h.ctx.candidates().length,0);
+ const preferences={autoImport:!before.preferences.autoImport};h.ctx.updatePrices({...before,preferences});assert.equal(h.ctx.candidates().length,0);
 });
 
 test('each supported filter independently activates rows, including zero rarity and zero price; clearing hides and deselects',()=>{

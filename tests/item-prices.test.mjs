@@ -1,8 +1,7 @@
-import {legacyPriceState} from './fixtures/legacy-price-state.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {priceDefaults,priceCategories,itemCategory,normalizePriceState,validItemId,itemFamily,setItemPrice,lockItemPrices,clearUnlockedPrices,validateMarketSnapshot,valueItems,valueRewards,valuationPrice,valueCombatRewards} from '../src/item-prices.js';
+import {priceDefaults,normalizePriceState,validItemId,itemFamily,setItemPrice,lockItemPrices,clearUnlockedPrices,validateMarketSnapshot,valueItems,valueRewards,valuationPrice,valueCombatRewards} from '../src/item-prices.js';
 import {normalizeManual} from '../src/manual-settings.js';
 import {normalizeGathering} from '../src/gathering-model.js';
 import {enhancementDefaults,validateEnhancement,resolveEnhancementPrices,calculateEnhancement} from '../src/enhancement.js';
@@ -23,23 +22,10 @@ test('pets retain quantities but never contribute prices or missing-price warnin
  }
 });
 const side=value=>({value,capturedAt:at});
-test('All defaults to seven-day averages and primary categories inherit it with independent floors disabled',()=>{
- const state=priceDefaults();assert.equal(state.preferences.categories.all,'avg7d');
- assert.ok(priceCategories.every(c=>state.preferences.categories[c.key]===null));
- assert.ok(Object.values(state.preferences.vendorFallback).every(value=>value===false));
- state.preferences.categories.resources='off';state.preferences.categories.equipment='ask';state.preferences.vendorFallback.equipment=true;
- assert.deepEqual(normalizePriceState(state).preferences,state.preferences);
-});
-test('legacy consistent category choices and bidVendor floors reset without changing prices or quotes',()=>{
- for(const version of [2,3,4]){
-  const state=setItemPrice(legacyPriceState(version),1,77);
-  for(const key of priceCategories.find(c=>c.key==='resources').families){state.preferences.categories[key]=version<4?'bidVendor':'bid';state.preferences.vendorFallback[key]=true;}
-  for(const key of ['weapons','armour','jewellery'])state.preferences.categories[key]='off';
-  state.quotes={1:{ask:side(80)}};const migrated=normalizePriceState(state);
-  assert.equal(migrated.version,7);assert.deepEqual(migrated.preferences,priceDefaults().preferences);assert.equal(migrated.prices[1].price,77);
-  assert.deepEqual(migrated.quotes,version===2?{}:state.quotes);assert.deepEqual(migrated.preferences.reviewCategories,[]);
- }
- const state=priceDefaults();delete state.preferences.vendorFallback.resources;assert.throws(()=>normalizePriceState(state),/invalidPriceStorage/);
+test('only the published version 8 price format is accepted',()=>{
+ const state=priceDefaults();
+ for(const version of [2,3,4,5,6,7,9])assert.throws(()=>normalizePriceState({...state,version}),/invalidPriceStorage/);
+ assert.throws(()=>normalizePriceState({...state,preferences:{}}),/invalidPriceStorage/);
 });
 test('complete item IDs are independent and unsupported rarity/enhancement fail',()=>{
  let s=priceDefaults();for(const [id,value]of [[110,10],[4110,30],[50110,20]])s=setItemPrice(s,id,value);
