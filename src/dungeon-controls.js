@@ -398,17 +398,23 @@ function renderSettings(){
  const host=document.getElementById('dungeon-settings');
  host.innerHTML=`
  <div class="panel-heading configuration-heading"><h2 id="dungeon-title">${text('地牢模拟','Dungeon simulation')}</h2></div>
- ${select('zone',text('地下城','Dungeon'),game.dungeonZones.map(zone=>[zone.id,title(zone)]),state.zone)}
- <label class="potion"><span>${text('模拟次数','Runs')}</span>
-  <input id="dungeon-runs" data-dungeon-field="runs" type="number" required min="1" max="${dungeonMaxRuns}" step="1"
-   value="${esc(runsDraft??state.runs)}" aria-invalid="${runsDraft!==null}" aria-describedby="dungeon-runs-error">
- </label>
- <p id="dungeon-runs-error" class="micro" role="status" ${runsDraft===null?'hidden':''}>${text(`请输入 1 至 ${dungeonMaxRuns} 的整数。`,`Enter an integer from 1 to ${dungeonMaxRuns}.`)}</p>
- <label class="potion"><span>${text('随机种子','Random seed')}</span>
-  <input id="dungeon-seed" type="text" inputmode="numeric" autocomplete="off" value="${esc(seedDraft)}"
-   placeholder="${text('自动生成','Auto')}" aria-invalid="${enteredSeed()===null}" aria-describedby="dungeon-seed-error">
- </label>
- <p id="dungeon-seed-error" class="micro" role="status" ${enteredSeed()===null?'':'hidden'}>${text('请输入 0 至 4294967295 的整数。','Enter an integer from 0 to 4294967295.')}</p>
+ <div class="dungeon-simulation-fields">
+  ${select('zone',text('地下城','Dungeon'),game.dungeonZones.map(zone=>[zone.id,title(zone)]),state.zone)}
+  <div>
+   <label class="potion"><span>${text('模拟次数','Runs')}</span>
+    <input id="dungeon-runs" data-dungeon-field="runs" type="number" required min="1" max="${dungeonMaxRuns}" step="1"
+     value="${esc(runsDraft??state.runs)}" aria-invalid="${runsDraft!==null}" aria-describedby="dungeon-runs-error">
+   </label>
+   <p id="dungeon-runs-error" class="micro" role="status" ${runsDraft===null?'hidden':''}>${text(`请输入 1 至 ${dungeonMaxRuns} 的整数。`,`Enter an integer from 1 to ${dungeonMaxRuns}.`)}</p>
+  </div>
+  <div>
+   <label class="potion"><span>${text('随机种子','Random seed')}</span>
+    <input id="dungeon-seed" type="text" inputmode="numeric" autocomplete="off" value="${esc(seedDraft)}"
+     placeholder="${text('自动生成','Auto')}" aria-invalid="${enteredSeed()===null}" aria-describedby="dungeon-seed-error">
+   </label>
+   <p id="dungeon-seed-error" class="micro" role="status" ${enteredSeed()===null?'':'hidden'}>${text('请输入 0 至 4294967295 的整数。','Enter an integer from 0 to 4294967295.')}</p>
+  </div>
+ </div>
  <div class="import-actions">
   <button type="button" id="dungeon-start" class="secondary">${text('开始模拟','Simulate')}</button>
   <button type="button" id="dungeon-stop" class="secondary">${text('停止','Stop')}</button>
@@ -422,8 +428,9 @@ export function renderDungeon(nextLanguage){
  load();
  const host=document.getElementById('dungeon-content');
  if(!host)return;
- host.innerHTML=`<div class="config-column"><section id="dungeon-settings" class="panel config simulation-config" aria-labelledby="dungeon-title"></section></div>
- <div class="results scroll-information"><div id="dungeon-member"></div>
+ host.innerHTML=`<div class="results">
+  <div id="dungeon-member"></div>
+  <section id="dungeon-settings" class="panel config simulation-config" aria-labelledby="dungeon-title"></section>
   <section class="panel enemies" aria-labelledby="dungeon-result-title">
    <div class="enemies-heading"><h2 id="dungeon-result-title">${text('模拟结果','Simulation results')}</h2></div>
    <div id="dungeon-outcome"></div>

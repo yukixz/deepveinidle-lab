@@ -239,22 +239,30 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     assert.equal(await page.locator('.beta').textContent(),version,'UI version mismatch');
     assert.equal(await page.locator('html').getAttribute('lang'),language==='zh'?'zh-CN':'en','Language mismatch');
     const oneColumn=['combat','gather','craft','enhance','mastery','boss-feed'].includes(id);
-    const twoColumns=id==='dungeon';
-    const configured=oneColumn||twoColumns;
+    const configured=oneColumn||id==='dungeon';
     const layout=await page.evaluate(id=>{
      const root=document.documentElement,section=document.getElementById(id+'-section');
-     const left=section.querySelector('[data-scroll-column$="-config"]'),right=section.querySelector('[data-scroll-column$="-information"]');
+     const right=section.querySelector('[data-scroll-column$="-information"]');
      const build=section.querySelector('.character-build');
      const resultSettings=['combat','gather','craft','boss-feed'].includes(id);
      const panel=resultSettings?section.querySelector('.enemies'):id==='enhance'?section.querySelector('.enhance-equipment'):section.querySelector('#mastery-optimizer');
      const rect=element=>element.getBoundingClientRect();
+     const dungeonPanels=id==='dungeon'?[build,section.querySelector('#dungeon-settings'),section.querySelector('#dungeon-outcome').closest('section')]:null;
+     const dungeonFields=id==='dungeon'?[...section.querySelectorAll('#dungeon-settings .potion :is(select,input)')].map(rect):null;
      return {
       width:root.scrollWidth,bodyHeight:root.scrollHeight,height:innerHeight,
-      split:document.getElementById('app').classList.contains('split-scroll'),
       single:document.getElementById('app').classList.contains('single-scroll'),
-      leftOverflow:left?getComputedStyle(left).overflowY:null,rightOverflow:right?getComputedStyle(right).overflowY:null,
-      rightBelow:left&&right?rect(right).top>=rect(left).bottom-1:null,
+      rightOverflow:right?getComputedStyle(right).overflowY:null,
       footerInRight:right?.contains(document.querySelector('.project-footer')),
+      dungeonStack:dungeonPanels?.every((panel,index)=>{
+       if(!right?.contains(panel))return false;
+       const first=rect(dungeonPanels[0]),current=rect(panel);
+       return Math.abs(current.left-first.left)<1&&Math.abs(current.width-first.width)<1
+        &&(index===0||rect(dungeonPanels[index-1]).bottom<=current.top);
+      }),
+      dungeonFieldsAligned:dungeonFields?.length===3&&dungeonFields.every((field,index)=>
+       Math.abs(field.width-dungeonFields[0].width)<1&&Math.abs(field.top-dungeonFields[0].top)<1
+       &&(index===0||dungeonFields[index-1].right<field.left)),
       characterLayout:build&&panel?{
        hasSidebar:Boolean(section.querySelector('.config-column')),
        settingsReady:resultSettings||id==='enhance'
@@ -280,18 +288,17 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      };
     },id);
     assert.ok(layout.width<=width,`${id} ${language} ${width}: horizontal overflow`);
-    assert.equal(layout.split,twoColumns);
-    assert.equal(layout.single,oneColumn);
+    assert.equal(layout.single,configured);
+    if(id==='dungeon'){
+     assert.equal(layout.dungeonStack,true,'Dungeon panels should share one column in character, settings, results order');
+     assert.equal(layout.dungeonFieldsAligned,true,'Dungeon simulation options should share one row in three equally wide columns');
+    }
     if(configured&&width>740){
-     assert.equal(layout.leftOverflow,twoColumns?'auto':null);
      assert.equal(layout.rightOverflow,'auto');
      assert.equal(layout.footerInRight,true);
      assert.ok(layout.bodyHeight<=layout.height+1,'Desktop body should not scroll');
     }
-    if(configured&&width<=740){
-     assert.notEqual(layout.leftOverflow,'auto');assert.notEqual(layout.rightOverflow,'auto');
-     if(twoColumns)assert.equal(layout.rightBelow,true,'Mobile columns overlap');
-    }
+    if(configured&&width<=740)assert.notEqual(layout.rightOverflow,'auto');
     if(oneColumn){
      const build=layout.characterLayout;
      assert.ok(build&&!build.hasSidebar&&build.settingsReady&&build.aligned&&build.ordered&&build.tools&&build.resetOnRight&&build.pairs,`${id} ${language} ${width}: character or settings layout ${JSON.stringify(build)}`);
@@ -300,20 +307,6 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     if(configured&&width>740){
      const right=page.locator(`[data-scroll-column="${id}-information"]`);
      await right.evaluate(e=>e.scrollTop=0);
-     if(twoColumns){
-      const left=page.locator(`[data-scroll-column="${id}-config"]`);
-      await left.locator('details').evaluateAll(es=>es.forEach(e=>e.open=true));await settle();
-      await left.evaluate(e=>e.scrollTop=0);
-      const scrollable=await left.evaluate(e=>e.scrollHeight>e.clientHeight);
-      await left.focus();
-      if(scrollable)await left.evaluate(e=>{e.dataset.releaseKeyEnded='false';e.addEventListener('scrollend',()=>{e.dataset.releaseKeyEnded='true';},{once:true});});
-      await page.keyboard.press('PageDown');
-      if(scrollable){await page.waitForFunction(id=>document.querySelector(`[data-scroll-column="${id}-config"]`).dataset.releaseKeyEnded==='true',id);await left.evaluate(e=>{delete e.dataset.releaseKeyEnded;});}
-      if(scrollable)await page.waitForFunction(id=>document.querySelector(`[data-scroll-column="${id}-config"]`).scrollTop>0,id);
-      assert.equal(await right.evaluate(e=>e.scrollTop),0,'Left keyboard scroll affected right column');
-      await left.evaluate(e=>e.scrollTop=e.scrollHeight);await left.hover();await page.mouse.wheel(0,1000);await settle();
-      assert.equal(await right.evaluate(e=>e.scrollTop),0,'Wheel boundary affected right column');assert.equal(await page.evaluate(()=>scrollY),0,'Wheel boundary moved desktop body');
-     }
      await right.hover();await right.focus();
      // Import status can add a line after End. Retry only for changed geometry.
      let atBottom=false;
@@ -328,7 +321,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      }
      assert.ok(atBottom,`${id}: keyboard End did not reach the column bottom`);
      assert.ok(await page.locator('.project-footer').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),'Footer is not reachable');
-     // Switching away/back and redrawing language must retain column positions.
+     // Switching away/back and redrawing language must retain the main scroll position.
      const requestedTop=await right.evaluate(e=>{
       const target=Math.min(120,(e.scrollHeight-e.clientHeight)/2);
       e.dataset.releaseScrollEnded=String(Math.abs(e.scrollTop-target)<=1);
