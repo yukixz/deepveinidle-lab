@@ -124,7 +124,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
  #sidebar-drawer[open]{animation:sidebar-enter 180ms ease-out}
  @keyframes sidebar-enter{from{transform:translateX(-100%)}}
 }
-.item-prices-dialog.script-dialog{width:min(550px,calc(100vw - 24px))}
+.script-dialog{--dialog-width:550px}
 .script-dialog-status{margin:14px 0}
 .script-dialog-status p{margin:6px 0 0;color:#a1b5b9;font-size:13px;line-height:1.6}
 .script-dialog h3{margin:18px 0 8px;font-size:14px}
@@ -273,9 +273,10 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 @media(max-width:740px){.mastery-cards{grid-template-columns:minmax(0,1fr)}#mastery-section{padding:17px 12px}.mastery-card{padding:12px}}
 
 /* Shared item prices */
-.item-prices-dialog{width:min(1100px,calc(100vw - 32px));max-height:90vh;box-sizing:border-box;background:#17252b;color:#dbe4e5;border:1px solid var(--line);border-radius:10px;padding:22px;overflow:auto}
+.item-prices-dialog{width:min(var(--dialog-width,1100px),calc(100vw - 32px));max-height:90vh;box-sizing:border-box;background:#17252b;color:#dbe4e5;border:1px solid var(--line);border-radius:10px;padding:22px;overflow:auto}
 .item-prices-dialog::backdrop{background:#0009}
 .price-heading,.price-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.price-heading{justify-content:space-between}.price-heading h2{margin:0}.price-sync{display:grid;gap:6px;margin:15px 0}.price-filters select,.price-filters input{font-size:11px}.price-list small{display:block;font-size:11px;color:var(--muted);font-weight:normal;margin-top:4px}.price-filters{display:grid;grid-template-columns:1fr 2fr 1fr 1fr 1fr;gap:10px;margin:14px 0}.price-filters label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:#a1b1b5}.price-filters input,.price-filters select{width:100%;min-width:0;box-sizing:border-box}.price-list{max-height:65vh;margin-top:12px}.price-list table{min-width:740px}.price-list th{background:#122127;padding-top:8px;padding-bottom:8px}.price-list input[type=number]{width:135px}.price-list td{vertical-align:middle;padding-top:5px;padding-bottom:5px}.price-list input[type=number]{padding:5px 8px;min-height:30px}.price-list td:nth-child(2) small{display:inline;margin-left:8px}.price-list td:nth-child(3) small{display:inline;margin-left:8px}.price-list td input[type=checkbox]{margin:0}.item-prices-dialog .check{margin:8px 0}.item-prices-dialog input[type=checkbox]{width:18px;height:18px}.price-actions .secondary{padding:8px 12px;min-height:40px}.price-list td:first-child{width:24px}.price-list td small{max-width:190px}.item-prices-dialog #price-status{display:block;min-width:0;margin:0;white-space:normal;overflow-wrap:anywhere}
+.work-upgrade-dialog{--dialog-width:500px}
 @media(max-width:650px){.item-prices-dialog{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);padding:14px}.price-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.price-filters label:nth-child(2){grid-column:1/-1;grid-row:1}.price-list{max-height:70vh}}
 
 .item-prices-dialog .secondary{width:auto;margin:0}.price-heading .secondary{flex-shrink:0}.price-actions{font-size:12px}.price-actions a.secondary{text-decoration:none;display:inline-flex;align-items:center;border:1px solid #3a4c53;border-radius:6px;background:#18272d}.price-actions a.secondary:hover{border-color:var(--gold);color:#fff}.price-actions a.secondary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
@@ -350,9 +351,9 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .language-switch:hover{border-color:var(--gold);color:#fff}
 .language-switch:focus-within{outline:2px solid var(--teal);outline-offset:2px}
 
-.appreciation-dialog{width:min(480px,calc(100vw - 32px))}
+.appreciation-dialog{--dialog-width:480px}
 .appreciation-image{display:block;max-width:100%;max-height:calc(90dvh - 170px);width:auto;height:auto;margin:18px auto 0;border-radius:6px}
-@media(max-width:650px){.appreciation-dialog{width:min(480px,calc(100vw - 12px))}.appreciation-image{max-height:calc(100dvh - 170px)}}
+@media(max-width:650px){.appreciation-image{max-height:calc(100dvh - 170px)}}
 
 .appreciation-prompt{margin:16px 0 0;text-align:center;font-size:14px;line-height:1.6}
 
@@ -671,3 +672,25 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .dungeon-observation-table :is(th,td){padding:7px 10px;text-align:left}
 .dungeon-observation-table tbody th{position:static;background:transparent}
 .dungeon-observation-table .empty-results{padding-block:14px;text-align:center;color:var(--muted)}
+
+.gather-table .work-upgrade-button{width:auto;margin:0;white-space:nowrap}
+.work-upgrade-task{color:var(--gold);font-weight:700}
+.work-upgrade-fields,.work-upgrade-metrics{display:grid;gap:10px 14px;margin:12px 0}
+.work-upgrade-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.work-upgrade-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.work-upgrade-metrics > div:has(> [data-upgrade-value="count"]){grid-column:1/-1}
+.work-upgrade-fields label{display:grid;gap:5px;color:var(--muted);font-size:13px}
+.work-upgrade-fields input{box-sizing:border-box;width:100%;min-width:0}
+.work-upgrade-fields input[readonly]{color:var(--muted)}
+.work-upgrade-fields input[aria-invalid="true"]{border-color:var(--gold)}
+.work-upgrade-dialog h3{margin:18px 0 0;font-size:14px}
+.work-upgrade-metrics div{padding:7px 10px;border:1px solid var(--line);border-radius:6px}
+.work-upgrade-metrics dt{color:var(--muted);font-size:12px}
+.work-upgrade-metrics dd{margin:3px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.work-upgrade-status{color:var(--gold);font-size:13px}
+.work-upgrade-dialog h4{margin:16px 0 6px;font-size:13px}
+.work-upgrade-materials{font-size:13px}
+.work-upgrade-materials dl{margin:0}
+.work-upgrade-materials dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.work-upgrade-materials dt{overflow-wrap:anywhere}
+.work-upgrade-materials dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}

@@ -1,4 +1,4 @@
-import {importWorkConfig} from './work-import.js';
+import {importWorkConfig,normalizeWorkXp} from './work-import.js';
 import * as game from './upstream.js';
 import {DEFAULT_HOT_SETTING,normalizeManual} from './manual-settings.js';
 import {createScenario} from './simulation.js';
@@ -35,7 +35,7 @@ export function normalizeWorkGear(slot,value,choices=slotItems(slot)){
 }
 const sitesForJob=job=>game.world.sites.filter(s=>s.jobIds.includes(job.id));
 export function gatheringDefaults(){return {
- skill:'mining',levels:Object.fromEntries(gatheringSkills.map(k=>[k,1])),
+ skill:'mining',levels:Object.fromEntries(gatheringSkills.map(k=>[k,1])),workXp:{},
  gear:Object.fromEntries(gatheringSlots.map(k=>[k,{id:0,tier:0,plus:0}])),
  brews:Object.fromEntries(gatheringPotions.map(p=>[p.kind,-1])),
  house:Object.fromEntries(gatheringRooms.map(r=>[r.id,0])),masteries:Object.fromEntries(gatheringMasteries.map(m=>[m.id,0])),
@@ -46,6 +46,7 @@ export function normalizeGathering(raw,{wholeHours=true}={}){
  const s=gatheringDefaults();if(!raw||typeof raw!=='object')return s;
  s.skill=gatheringSkills.includes(raw.skill)?raw.skill:s.skill;
  for(const k of gatheringSkills)s.levels[k]=integer(raw.levels?.[k]??1,1,game.maxLevel);
+ s.workXp=normalizeWorkXp(s.levels,raw.workXp);
  for(const slot of gatheringSlots)s.gear[slot]=normalizeWorkGear(slot,raw.gear?.[slot]);
  for(const p of gatheringPotions)s.brews[p.kind]=integer(raw.brews?.[p.kind]??-1,-1,4,-1);
  for(const r of gatheringRooms)s.house[r.id]=integer(raw.house?.[r.id]??0,0,game.houseLevelLimit);

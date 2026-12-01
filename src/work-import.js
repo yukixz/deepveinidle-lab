@@ -3,12 +3,22 @@ import {readGuild} from './guild.js';
 import {readWorldBuffs} from './world-buffs.js';
 import {characterMasteries,emptyMasteryRanks} from './character-masteries.js';
 
+export function validWorkXp(xp,level){
+ return Number.isFinite(xp)&&xp>=game.levelXp(level)&&xp<=Number.MAX_SAFE_INTEGER&&game.level(xp)===level;
+}
+
+export function normalizeWorkXp(levels,experience){
+ return Object.fromEntries(Object.entries(levels)
+  .filter(([skill,level])=>validWorkXp(experience?.[skill],level))
+  .map(([skill])=>[skill,experience[skill]]));
+}
+
 export function importWorkConfig(current,snapshot,{skills,slots,potions,rooms,masteries,perks,normalize,gear,reset}){
  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),valid=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max,int=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>valid(v,min,max)&&Number.isInteger(v);
  if(!record(snapshot)||snapshot.version!==2||!int(snapshot.capturedAt,1)||snapshot.capturedAt>Date.now()+60000||!record(snapshot.player)||!int(snapshot.player.lastTick))throw Error('invalidSnapshot');
  const s=normalize(current),p=snapshot.player,warnings=[];
  const put=(field,value,check,set)=>{if(check(value))set(value);else warnings.push(field);};
- for(const k of skills)put(`skills.${k}`,p.skills?.[k],v=>valid(v),v=>s.levels[k]=game.level(v));
+ for(const k of skills)put(`skills.${k}`,p.skills?.[k],v=>valid(v),v=>{s.levels[k]=game.level(v);s.workXp[k]=v;});
  for(const slot of slots){const id=p.equipment?.[slot];if(id===null){s.gear[slot]={id:0,tier:0,plus:0};continue;}
   if(slot==='earring'&&id===undefined)continue;
   put(`equipment.${slot}`,id,v=>int(v,1)&&gear(slot,v)?.slot===slot&&int(game.itemTier(v),0,4)&&int(game.itemEnhancement(v),0,game.itemEnhancementLimit(v)),v=>s.gear[slot]={id:game.baseItemId(v),tier:game.itemTier(v),plus:game.itemEnhancement(v)});

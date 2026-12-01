@@ -4,7 +4,7 @@ import {DEFAULT_HOT_SETTING,normalizeManual} from './manual-settings.js';
 import {readGuild} from './guild.js';
 import {gatheringGear,normalizeWorkGear,workEquipmentSlots} from './gathering-model.js';
 import {workStrideSpeed,workXpBonus} from './work-config-effects.js';
-import {importWorkConfig} from './work-import.js';
+import {importWorkConfig,normalizeWorkXp} from './work-import.js';
 import {valuationPrice} from './item-prices.js';
 import {restoreSkillMasteries} from './character-masteries.js';
 
@@ -24,7 +24,7 @@ export const safeAdd=(a,b)=>{const value=a+b;if(!Number.isSafeInteger(value)||va
 const safeMultiply=(a,b)=>{const value=a*b;if(!Number.isSafeInteger(value)||value<0)throw Error('quantityOverflow');return value;};
 const integer=(v,min,max)=>Number.isFinite(Number(v))?Math.min(max,Math.max(min,Math.floor(Number(v)))):min;
 export function craftingDefaults(){return {
- simulationHours:24,skill:'cooking',levels:Object.fromEntries(craftingSkills.map(k=>[k,1])),gear:Object.fromEntries(craftingSlots.map(k=>[k,{id:0,tier:0,plus:0}])),
+ simulationHours:24,skill:'cooking',levels:Object.fromEntries(craftingSkills.map(k=>[k,1])),workXp:{},gear:Object.fromEntries(craftingSlots.map(k=>[k,{id:0,tier:0,plus:0}])),
  brews:Object.fromEntries(craftingPotions.map(p=>[p.kind,-1])),house:Object.fromEntries(craftingRooms.map(r=>[r.id,0])),masteries:Object.fromEntries(craftingMasteries.map(m=>[m.id,0])),
  perks:Object.fromEntries(craftingPerks.map(p=>[p.id,0])),guild:null,guildXp:0,weeklyXp:0,ironman:false,blessing:false,hotSetting:DEFAULT_HOT_SETTING,
 };}
@@ -32,6 +32,7 @@ export function normalizeCrafting(raw){
  const s=craftingDefaults();if(!raw||typeof raw!=='object')return s;
  s.skill=craftingSkills.includes(raw.skill)?raw.skill:s.skill;
  for(const k of craftingSkills)s.levels[k]=integer(raw.levels?.[k]??1,1,game.maxLevel);
+ s.workXp=normalizeWorkXp(s.levels,raw.workXp);
  for(const slot of craftingSlots)s.gear[slot]=normalizeWorkGear(slot,raw.gear?.[slot]);
  for(const p of craftingPotions)s.brews[p.kind]=integer(raw.brews?.[p.kind]??-1,-1,4);
  for(const r of craftingRooms)s.house[r.id]=integer(raw.house?.[r.id]??0,0,game.houseLevelLimit);

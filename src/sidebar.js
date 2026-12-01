@@ -1,3 +1,5 @@
+import {bindDialogBackdrop} from './dialog-backdrop.js';
+
 const compactSidebar = '(max-width: 1000px)';
 const sections = ['combat','gather','craft','enhance','mastery','boss-feed','forecast'];
 const icons = {
@@ -112,7 +114,7 @@ export function mountSidebar({open=false}={}){
  };
  toggle.onclick=show;
  document.getElementById('sidebar-close').onclick=close;
- drawer.addEventListener('click',event=>{if(event.target===drawer)close();});
+ bindDialogBackdrop(drawer);
  drawer.addEventListener('close',()=>toggle.setAttribute('aria-expanded',String(drawer.open)));
  sidebar.addEventListener('click',event=>{
   if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;

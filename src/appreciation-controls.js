@@ -1,3 +1,4 @@
+import {bindDialogBackdrop} from './dialog-backdrop.js';
 import {focusSidebarTool} from './sidebar.js';
 let dialog,copyRequest;
 const copyURL='https://cdn.jsdelivr.net/gh/vikiboss/v50@main/static/v50.json';
@@ -37,12 +38,9 @@ export function mountAppreciation(language){
   dialog.setAttribute('aria-labelledby','appreciation-title');
   document.body.append(dialog);
   dialog.addEventListener('close',()=>{cancelCopyRequest();focusSidebarTool('appreciation-open');});
-  let outsidePointer=false;
-  const outside=event=>{const rect=dialog.getBoundingClientRect();return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom;};
-  dialog.addEventListener('pointerdown',event=>{outsidePointer=event.target===dialog&&outside(event);});
-  dialog.addEventListener('click',event=>{if(outsidePointer&&event.target===dialog&&outside(event))dialog.close();outsidePointer=false;});
+  bindDialogBackdrop(dialog);
  }
- dialog.innerHTML=`<div class="price-heading"><h2 id="appreciation-title">${text('打赏一下','Support')}</h2><button id="appreciation-close" class="secondary">${text('关闭','Close')}</button></div><p class="appreciation-prompt">${text('觉得好用？<strong>微信扫一扫</strong>打赏一下～','Finding it useful? <strong>Scan with WeChat</strong> to leave a tip.')}</p><img class="appreciation-image" src="/src/assets/appreciation.jpg" alt="${text('微信赞赏码','WeChat support code')}"><p class="appreciation-copy" aria-live="polite" hidden></p><p id="appreciation-error" class="muted" role="alert" hidden>${text('赞赏图片加载失败，请关闭后重试。','Could not load the support image. Close and try again.')}</p>`;
+ dialog.innerHTML=`<div class="price-heading"><h2 id="appreciation-title">${text('打赏一下','Support')}</h2><button id="appreciation-close" type="button" class="secondary" autofocus>${text('关闭','Close')}</button></div><p class="appreciation-prompt">${text('觉得好用？<strong>微信扫一扫</strong>打赏一下～','Finding it useful? <strong>Scan with WeChat</strong> to leave a tip.')}</p><img class="appreciation-image" src="/src/assets/appreciation.jpg" alt="${text('微信赞赏码','WeChat support code')}"><p class="appreciation-copy" aria-live="polite" hidden></p><p id="appreciation-error" class="muted" role="alert" hidden>${text('赞赏图片加载失败，请关闭后重试。','Could not load the support image. Close and try again.')}</p>`;
  dialog.querySelector('#appreciation-close').onclick=()=>dialog.close();
  dialog.querySelector('img').onerror=event=>{event.target.hidden=true;dialog.querySelector('#appreciation-error').hidden=false;};
  document.getElementById('appreciation-open').onclick=()=>{

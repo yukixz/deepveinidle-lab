@@ -1,3 +1,4 @@
+import {bindDialogBackdrop} from './dialog-backdrop.js';
 import {focusSidebarTool} from './sidebar.js';
 import {getItem,setAutoUpdate} from './price-service.js';
 import * as game from './upstream.js';
@@ -6,7 +7,7 @@ import {priceCategories,itemCategory,validItemId,itemFamily,setItemPrice,lockIte
 import {priceState,priceSaveError,updatePrices,subscribePrices,refreshMarketPrices} from './item-price-store.js';
 import {marketErrors} from './market-import.js';
 
-let editing=false,opener;
+let editing=false,refreshPending=false,opener;
 let language='zh',dialog,selected=new Set(),busy=false,status=null,marketError=null,query='',categoryFilter='all',tier='all',plus=0,filter='all';
 const text=(zh,en)=>language==='zh'?zh:en;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,10 +62,27 @@ function row(id){const s=priceState(),p=s.prices[id],q=s.quotes[id],base=game.it
  const source={manual:text('手动','Manual'),avg7d:text('7天平均成交价格','7-day average trade price'),avg30d:text('30天平均成交价格','30-day average trade price'),ask:text('卖单','Ask'),bid:text('买单','Bid'),vendor:text('商人价','Vendor price')}[p?.source];
  return `<tr><td><input type="checkbox" data-price-select="${id}" aria-label="${esc(text('选择 ','Select ')+name+' · '+rarity()[t]+' +'+enhance)}" ${selected.has(id)?'checked':''}></td><td><strong>${esc(name)}·${rarity()[t]}${enhance?' +'+enhance:''}</strong><small>${id}</small></td><td><input type="number" min="0" max="${Number.MAX_SAFE_INTEGER}" step="any" data-price-value="${id}" aria-label="${esc(name+' '+text('单价','unit price'))}" value="${p?.price??''}" placeholder="${text('未定价','Unpriced')}"><small>${source??'—'}</small></td><td><input type="checkbox" data-price-lock="${id}" aria-label="${esc(text('锁定 ','Lock ')+name)}" ${p?.locked?'checked':''}></td><td>${item.vendorPrice===null?'—':number(item.vendorPrice)}</td><td>${quoteText(q?.ask)}</td><td>${quantityText(item,'sellQuantity')}</td><td>${quoteText(q?.bid)}</td><td>${quantityText(item,'buyQuantity')}</td><td>${quoteText(q?.avg7d)}</td><td>${quoteText(q?.avg30d)}</td></tr>`;
 }
-function render(){if(!dialog?.open||editing)return;
- const scroll=dialog.querySelector('.price-list')?.scrollTop??0,s=priceState(),rows=candidates();selected=new Set([...selected].filter(id=>rows.includes(id)));
+function refreshDialog(){
+ if(!dialog?.open||editing)return;
+ // Replacing a focused search or number input would discard draft text, including IME composition.
+ if(document.activeElement?.matches('#item-prices-dialog input:is([type="search"],[type="number"])')){
+  refreshPending=true;
+  return;
+ }
+ render();
+}
+function render(opening=false){
+ if(!dialog||(!opening&&!dialog.open)||editing)return;
+ refreshPending=false;
+ const active=document.activeElement;
+ const focused=active?.closest('#item-prices-dialog')===dialog;
+ const rowAttribute=focused&&['data-price-value','data-price-select','data-price-lock'].find(key=>active.hasAttribute(key));
+ const focusSelector=focused&&active.id?'#'+active.id:rowAttribute?`[${rowAttribute}="${active.getAttribute(rowAttribute)}"]`:null;
+ const list=dialog.querySelector('.price-list');
+ const scrollTop=list?.scrollTop??0,scrollLeft=list?.scrollLeft??0;
+ const s=priceState(),rows=candidates();selected=new Set([...selected].filter(id=>rows.includes(id)));
  const saved=priceSaveError();
- dialog.innerHTML=`<div class="price-heading"><h2 id="item-prices-title">${text('全局行情与锁定','Global quotes & locks')}</h2><button id="price-close" class="secondary">${text('关闭','Close')}</button></div>
+ dialog.innerHTML=`<div class="price-heading"><h2 id="item-prices-title">${text('全局行情与锁定','Global quotes & locks')}</h2><button id="price-close" type="button" class="secondary" autofocus>${text('关闭','Close')}</button></div>
  <p class="micro">${text('行情与锁定价全站共用。手填价格自动锁定，空值为未定价。','Quotes and locked prices are shared across pages. Manual prices lock automatically. Blank means unpriced.')}</p>
  <div class="price-sync"><div class="price-import-options"><button id="price-import" class="secondary" ${busy?'disabled':''}>${text('更新价格','Update prices')}</button><label class="check"><input id="price-auto-import" type="checkbox" ${s.preferences.autoImport?'checked':''}>${text('自动更新价格','Automatically update prices')}</label></div>
  <span id="price-status" class="micro import-status${statusError()?' price-market-warning':''}" role="${statusError()?'alert':'status'}">${esc(message())}</span></div>
@@ -73,10 +91,15 @@ ${saved?`<p class="issue-box" role="alert">${esc((errors[saved]??[saved,saved])[
  <div class="price-actions"><label class="check"><input id="price-select-all" type="checkbox" ${!rows.length?'disabled':''} ${rows.length&&rows.every(id=>selected.has(id))?'checked':''}>${text('全选当前筛选结果','Select all filtered items')} (${rows.length})</label><span>${text('已选','Selected')} ${selected.size}</span><button id="price-bulk-lock" class="secondary" ${!selected.size?'disabled':''}>${text('批量锁定','Lock selected')}</button><button id="price-bulk-unlock" class="secondary" ${!selected.size?'disabled':''}>${text('批量解锁','Unlock selected')}</button><button id="price-clear" class="secondary" ${busy||!Object.values(s.prices).some(p=>!p.locked&&p.price!==null)?'disabled':''}>${text('清空价格','Clear prices')}</button></div>
  <div class="price-list table-scroll"><table><thead><tr>${['',text('物品','Item'),text('保存单价','Saved unit price'),text('锁定','Locked'),text('商人价格','Vendor price'),text('最低卖单价','Lowest ask'),text('在售数量','Quantity for sale'),text('最高买单价','Highest bid'),text('求购数量','Quantity wanted'),text('7天平均成交价格','7-day average trade price'),text('30天平均成交价格','30-day average trade price')].map(v=>`<th>${v}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(row).join(''):`<tr><td colspan="11" class="${hasFilters()?'':'price-filter-prompt'}">${hasFilters()?text('没有匹配物品','No matching items'):text('物品数量较多，请先设置筛选条件','Many items to display; set a filter first')}</td></tr>`}</tbody></table></div>`;
  dialog.querySelector('#price-close').onclick=()=>dialog.close();
+ dialog.querySelector('#price-search').onkeydown=event=>{
+  if(event.key!=='Escape'||event.isComposing)return;
+  event.preventDefault();
+  dialog.close();
+ };
  dialog.querySelector('#price-import').onclick=()=>importPrices();
- dialog.querySelector('#price-auto-import').onchange=e=>{setAutoUpdate(e.target.checked);dialog.querySelector('#price-auto-import')?.focus();};
+ dialog.querySelector('#price-auto-import').onchange=e=>setAutoUpdate(e.target.checked);
  const filters=[['price-family',v=>categoryFilter=v],['price-search',v=>query=v],['price-tier',v=>tier=v],['price-plus',v=>plus=v===''?null:Math.min(game.maxEnhancement,Math.max(0,Math.floor(Number(v)||0)))],['price-filter',v=>filter=v]];
- for(const [id,assign]of filters){const el=dialog.querySelector('#'+id);el.onchange=()=>{assign(el.value);selected.clear();render();dialog.querySelector('#'+id)?.focus();};}
+ for(const [id,assign]of filters){const el=dialog.querySelector('#'+id);el.onchange=()=>{assign(el.value);selected.clear();render();};}
  for(const el of dialog.querySelectorAll('[data-price-select]'))el.onchange=()=>{const id=Number(el.dataset.priceSelect);el.checked?selected.add(id):selected.delete(id);render();};
  dialog.querySelector('#price-select-all').onchange=e=>{selected=e.target.checked?new Set(rows):new Set();render();};
  const lock=(ids,locked)=>{const result=lockItemPrices(priceState(),ids,locked);status={changed:result.changed,locked};updatePrices(result.state);};
@@ -90,11 +113,17 @@ ${saved?`<p class="issue-box" role="alert">${esc((errors[saved]??[saved,saved])[
   const edit=()=>{try{const value=el.value===''?null:el.valueAsNumber;if(el.validity.badInput)throw Error('invalidPrice');status=null;editing=true;const id=Number(el.dataset.priceValue);updatePrices(lockItemPrices(setItemPrice(priceState(),id,value),[id],true).state);dialog.querySelector(`[data-price-lock="${id}"]`).checked=true;el.removeAttribute('aria-invalid');el.nextElementSibling.textContent=text('手动','Manual');status=priceSaveError()?{error:priceSaveError()}:null;refreshStatus();}catch(error){el.setAttribute('aria-invalid','true');status={error:error.message};refreshStatus();}finally{editing=false;}};
   el.oninput=edit;el.onchange=edit;
  }
- dialog.querySelector('.price-list').scrollTop=scroll;
+ const nextList=dialog.querySelector('.price-list');
+ nextList.scrollTop=scrollTop;
+ nextList.scrollLeft=scrollLeft;
+ if(focused){
+  const replacement=focusSelector&&dialog.querySelector(focusSelector);
+  (replacement&&!replacement.disabled?replacement:dialog.querySelector('#price-close')).focus({preventScroll:true});
+ }
 }
 async function importPrices(){if(busy)return;busy=true;render();
  try{const result=await refreshMarketPrices();marketError=null;status={stats:result.stats};
- }catch(error){marketError=error.message;status=null;}finally{busy=false;render();}
+ }catch(error){marketError=error.message;status=null;}finally{busy=false;refreshDialog();}
 }
 export function mountItemPrices(nextLanguage){language=nextLanguage;
  if(!dialog){dialog=document.createElement('dialog');dialog.id='item-prices-dialog';dialog.className='item-prices-dialog';dialog.setAttribute('aria-labelledby','item-prices-title');document.body.append(dialog);dialog.addEventListener('close',()=>{
@@ -104,16 +133,16 @@ export function mountItemPrices(nextLanguage){language=nextLanguage;
    else if(opener?.id)document.getElementById(opener.id)?.focus();
    else if(page)document.querySelector(`[data-page-prices="${page}"] [data-open-global-prices]`)?.focus();
   });
-  let outsidePointer=false;
-  const outside=event=>{const rect=dialog.getBoundingClientRect();return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom;};
-  dialog.addEventListener('pointerdown',event=>{outsidePointer=event.target===dialog&&outside(event);});
-  dialog.addEventListener('click',event=>{if(outsidePointer&&event.target===dialog&&outside(event))dialog.close();outsidePointer=false;});
+  bindDialogBackdrop(dialog);
+  dialog.addEventListener('focusout',()=>{
+   if(refreshPending)requestAnimationFrame(()=>{if(refreshPending)refreshDialog();});
+  });
   document.getElementById('app').addEventListener('click',event=>{
    const button=event.target.closest('[data-open-global-prices]');
    if(!button||dialog.open)return;
    opener=button;
-   dialog.showModal();render();
+   render(true);dialog.showModal();
   });
-  subscribePrices(render);}
- render();
+  subscribePrices(refreshDialog);}
+ refreshDialog();
 }

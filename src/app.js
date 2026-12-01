@@ -10,6 +10,7 @@ import {timingDetails} from './activity-timing.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,compactRarity,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {mountAppreciation} from './appreciation-controls.js';
+import {mountWorkUpgrade} from './work-upgrade.js';
 import {mountUsageDashboard} from './usage-dashboard.js';
 import {compactNumber,formatCardNumber,formatCardPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
 import {mountScrollLayout,rememberScrollLayout} from './scroll-layout.js';
@@ -82,7 +83,10 @@ const simulationSortKeys=new Set(['homeBank','kills','xp','coins','normal','rare
 function visibleEnemyColumns(){return enemyColumns;}
 function enemyHeaders(){return visibleEnemyColumns().map(([label,key])=>`<th ${key?`data-column="${key}" aria-sort="${key===sort?(sortDirection==='asc'?'ascending':'descending'):'none'}"`:''}>${key?`<button class="sort-header" data-sort="${key}">${t(label)} <span class="sort-arrow" aria-hidden="true">${key===sort?(sortDirection==='asc'?'↑':'↓'):'↕'}</span></button>`:t(label)}</th>`).join('');}
 function showSection(section){
- if(section!==activeSection)closeResultSettings();
+ if(section!==activeSection){
+  closeResultSettings();
+  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+ }
  rememberScrollLayout();
  const wasCombat=activeSection==='combat';
  if(activeSection==='dungeon'&&section!=='dungeon')leaveDungeon();
@@ -245,6 +249,7 @@ function render(){
  mountItemPrices(language);
  mountScriptDialog(language);
  mountAppreciation(language);
+ mountWorkUpgrade();
  renderMastery(language);
  renderForecast(language,esc);
  if(activeSection==='dungeon')renderDungeon(language);

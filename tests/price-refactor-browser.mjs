@@ -17,6 +17,85 @@ try{
  const socket=net.createServer();socket.listen(0,'127.0.0.1');await once(socket,'listening');const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
  server=spawn(process.execPath,['scripts/serve.mjs'],{env:{...process.env,PORT:String(port)},stdio:['ignore','pipe','pipe']});await once(server.stdout,'data');
  const base=`http://127.0.0.1:${port}`;browser=await chromium.launch({headless:true,executablePath:await browserPath()});
+ const modalContext=await browser.newContext({viewport:{width:600,height:900}});
+ const modalPage=await modalContext.newPage();
+ modalPage.on('pageerror',error=>results.errors.push(error.message));
+ const modalPrices=priceDefaults();modalPrices.preferences.autoImport=false;
+ await modalContext.addInitScript(prices=>{
+  localStorage.setItem('dvi-item-prices-v1',JSON.stringify(prices));
+  localStorage.setItem('dvi-gathering-v1',JSON.stringify({simulationHours:1,hotSetting:'off'}));
+ },modalPrices);
+ await modalContext.route('https://cdn.jsdelivr.net/gh/vikiboss/v50@main/static/v50.json',route=>route.fulfill({json:[]}));
+ await modalPage.goto(base+'/combat');
+ await clickMenu(modalPage,'#gather-nav');
+ const quoteDialog=modalPage.locator('#item-prices-dialog'),priceSearch=quoteDialog.locator('#price-search');
+ await modalPage.locator('#mobile-prices').click();
+ await modalPage.waitForFunction(()=>document.activeElement.id==='price-close');
+ await priceSearch.fill('Copper');
+ await priceSearch.evaluate(input=>input.setSelectionRange(2,4));
+ await modalPage.evaluate(async()=>{const {setPrice}=await import('/src/price-service.js');setPrice(1,42);});
+ assert.ok(await priceSearch.evaluate(input=>input===document.activeElement&&input.value==='Copper'&&input.selectionStart===2&&input.selectionEnd===4));
+ await modalPage.keyboard.press('Escape');
+ await quoteDialog.waitFor({state:'hidden'});
+ await modalPage.waitForFunction(()=>document.activeElement.id==='mobile-prices');
+ await openPriceSettings(modalPage,'gather');
+ const quoteOpener=modalPage.locator('#gather-prices-panel [data-open-global-prices]');
+ assert.equal(await quoteOpener.getAttribute('aria-haspopup'),'dialog');
+ assert.equal(await quoteOpener.getAttribute('aria-controls'),'item-prices-dialog');
+ await quoteOpener.click();
+ await modalPage.waitForFunction(()=>document.activeElement.id==='price-close');
+ await priceSearch.fill('Copper');
+ await modalPage.evaluate(async()=>{const {setPrice}=await import('/src/price-service.js');setPrice(1,43);});
+ await priceSearch.blur();
+ await quoteDialog.locator('[data-price-value="1"]').waitFor();
+ assert.equal(await quoteDialog.locator('[data-price-value="1"]').inputValue(),'43');
+ await quoteDialog.locator('#price-close').click();
+ await modalPage.waitForFunction(()=>document.activeElement.matches('#gather-prices-panel [data-open-global-prices]'));
+ await modalPage.keyboard.press('Escape');
+ await modalPage.locator('#gather-prices-panel').waitFor({state:'hidden'});
+ results.cases.push('global quotes keep draft, selection and focus through price updates; Escape returns to either opener; deferred data appears after editing');
+
+ const modals=[
+  ['work-upgrade-dialog','[data-upgrade-close]',()=>modalPage.locator('#gather-results [data-work-upgrade]:enabled').first().click()],
+  ['script-connection-dialog','button[autofocus]',()=>modalPage.locator('#mobile-script').click()],
+  ['appreciation-dialog','#appreciation-close',()=>clickMenu(modalPage,'#appreciation-open')],
+  ['item-prices-dialog','#price-close',()=>modalPage.locator('#mobile-prices').click()],
+ ];
+ const dimensions=element=>{const {width,maxHeight,padding,overflow}=getComputedStyle(element);return {width,maxHeight,padding,overflow};};
+ let sharedDimensions;
+ for(const [id,close,open] of modals){
+  await open();
+  const dialog=modalPage.locator('#'+id);
+  await dialog.waitFor({state:'visible'});
+  await modalPage.waitForFunction(selector=>document.activeElement.matches(selector),`#${id} ${close}`);
+  const actual=await dialog.evaluate(dimensions);
+  sharedDimensions??=actual;
+  assert.deepEqual(actual,sharedDimensions);
+  await modalPage.goBack();
+  await modalPage.waitForURL('**/combat');
+  await dialog.waitFor({state:'hidden'});
+  await modalPage.goForward();
+  await modalPage.waitForURL('**/gather');
+ }
+ const drawer=modalPage.locator('#sidebar-drawer');
+ await modalPage.locator('#sidebar-toggle').click();
+ await drawer.waitFor({state:'visible'});
+ await modalPage.waitForFunction(()=>document.activeElement.id==='sidebar-close');
+ const drawerBounds=await drawer.boundingBox();
+ await modalPage.mouse.move(drawerBounds.x+40,drawerBounds.y+80);
+ await modalPage.mouse.down();
+ await modalPage.mouse.move(590,400);
+ await modalPage.mouse.up();
+ assert.equal(await drawer.isVisible(),true);
+ await modalPage.mouse.click(590,400);
+ await drawer.waitFor({state:'hidden'});
+ await modalPage.waitForFunction(()=>document.activeElement.id==='sidebar-toggle');
+ await modalPage.locator('#sidebar-toggle').click();
+ await modalPage.goBack();
+ await modalPage.waitForURL('**/combat');
+ await drawer.waitFor({state:'hidden'});
+ results.cases.push('centered dialogs share autofocus and 600px dimensions; dialogs and drawer close on history navigation; drawer uses shared backdrop gestures');
+ await modalContext.close();
  const hasSimulationSettings=route=>route!=='enhance'&&route!=='boss-feed';
  for(const language of ['zh','en'])for(const width of [1280,390]){
   const context=await browser.newContext({viewport:{width,height:960}}),page=await context.newPage();page.on('pageerror',e=>results.errors.push(e.message));

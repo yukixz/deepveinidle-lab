@@ -1,6 +1,7 @@
 import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
+import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
 import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
@@ -95,12 +96,16 @@ function recipeValuation(){
  const materials=id=>price(id,'materials'),products=id=>price(id,'products');
  return {materials,products,cost:items=>priceItems(items,prices,{priceFor:materials}),value:(items,expected=false)=>priceItems(items,prices,{expected,priceFor:products})};
 }
+function valuedRate(result,valuation){
+ const output=valuation.value(result.items,true),consumed=valuation.cost(result.consumed);
+ return {cost:consumed.value,profit:output.value-consumed.value,missing:[...output.missing,...consumed.missing]};
+}
 function sortedJobs(){
  const valuation=recipeValuation();
- const metric=p=>{if(sort==='levelReq')return p.job.levelReq;try{const r=rateFor(p)?.result;return {xp:r?.xp,completed:r?.completed,movingRatio:r?.elapsedTicks>0?r.extraTicks/r.elapsedTicks:undefined,materialValue:valuation.cost(craftingMaterials(p.job,p.tier,1)).value,outputValue:valuation.value({[game.withRarity(p.job.output.itemId,p.tier)]:p.job.output.qty}).value,profit:r?valuation.value(r.items,true).value-valuation.cost(r.consumed).value:undefined}[sort];}catch{return undefined;}};
+ const metric=p=>{if(sort==='levelReq')return p.job.levelReq;try{const r=rateFor(p)?.result;return {xp:r?.xp,completed:r?.completed,movingRatio:r?.elapsedTicks>0?r.extraTicks/r.elapsedTicks:undefined,materialValue:valuation.cost(craftingMaterials(p.job,p.tier,1)).value,outputValue:valuation.value({[game.withRarity(p.job.output.itemId,p.tier)]:p.job.output.qty}).value,profit:r?valuedRate(r,valuation).profit:undefined}[sort];}catch{return undefined;}};
  return visibleJobs().sort((a,b)=>{const x=metric(a),y=metric(b);if(x===undefined)return y===undefined?String(a.job.id).localeCompare(String(b.job.id))||a.tier-b.tier:1;if(y===undefined)return -1;return (x-y)*(direction==='asc'?1:-1)||String(a.job.id).localeCompare(String(b.job.id))||a.tier-b.tier;});
 }
-function headers(){const day=text('天','day');return [[text('配方','Recipe'),'levelReq'],[text('经验','XP')+'/'+day,'xp'],[text('利润','Profit')+'/'+day,'profit'],[text('额外耗时','Extra time'),'movingRatio'],[text('制造次数','Crafts')+'/'+day,'completed'],[text('单次材料成本','Material cost / craft'),'materialValue'],[text('单次产物价值','Product value / craft'),'outputValue']].map(([label,key])=>`<th aria-sort="${sort===key?(direction==='asc'?'ascending':'descending'):'none'}"><button class="sort-header" data-craft-sort="${key}">${label} <span class="sort-arrow">${sort===key?(direction==='asc'?'↑':'↓'):'↕'}</span></button></th>`).join('');}
+function headers(){const day=text('天','day');return [[text('配方','Recipe'),'levelReq'],[text('经验','XP')+'/'+day,'xp'],[text('利润','Profit')+'/'+day,'profit'],[text('额外耗时','Extra time'),'movingRatio'],[text('制造次数','Crafts')+'/'+day,'completed'],[text('单次材料成本','Material cost / craft'),'materialValue'],[text('单次产物价值','Product value / craft'),'outputValue']].map(([label,key])=>`<th aria-sort="${sort===key?(direction==='asc'?'ascending':'descending'):'none'}"><button class="sort-header" data-craft-sort="${key}">${label} <span class="sort-arrow">${sort===key?(direction==='asc'?'↑':'↓'):'↕'}</span></button></th>`).join('')+`<th scope="col">${text('操作','Actions')}</th>`;}
 function recipeRow(recipe){
  const {job,tier,key}=recipe,locked=state.levels[job.skill]<job.levelReq;
  const recipeInfo=[[text('单次产量','Output per craft'),format(job.output.qty)],[text('基础经验 / 次','Base XP / craft'),format(job.xp)],...(job.burn?[[text('安全等级','No-burn level'),job.burn.safeAtLevel]]:[])].map(([label,value])=>detailLine(label,value)).join('');
@@ -112,10 +117,9 @@ function recipeRow(recipe){
   const preview=craftingJobStats(state,job),workInfo=detailLine(text('平均制造耗时','Average crafting time'),formatOneDecimal(preview.seconds,language)+' '+text('秒','s'))+detailLine(text('每刻完成概率','Completion chance per tick'),preview.chance===null?text('固定耗时，无随机完成判定','Fixed duration; no random completion check'):formatOneDecimal(preview.chance*100,language)+'%');
   const unitValues=`<td>${detail(`${key}-cost`,warn(cost.missing)+formatResult(cost.value),itemLines(materials,valuation.materials))}</td><td>${detail(`${key}-value`,warn(value.missing)+formatResult(value.value),itemLines(products,valuation.products))}</td>`;
   const label=locked?errorText('levelTooLow'):entry?.error?errorText(entry.error):r?.error?errorText(r.error):text('计算中…','Calculating…');
-  const output=r?valuation.value(r.items,true):null,consumed=r?valuation.cost(r.consumed):null;
-  const profit=r?output.value-consumed.value:0,missing=r?[...output.missing,...consumed.missing]:[];
-  return lead+`<td class="column-highlight">${r&&!r.error?detail(`${key}-xp`,formatResult(r.xp*factor),detailLine(text('平均单次经验','Average XP per action'),r.completed>0?formatOneDecimal(r.xp/r.completed,language):'—')):label}</td><td class="column-highlight">${r&&!r.error?warn(missing)+formatResult(profit*factor):label}</td><td>${r&&!r.error?(r.elapsedTicks>0?detail(`${key}-timing`,formatOneDecimal(r.extraTicks/r.elapsedTicks*100,language)+'%',timingDetails(r,language,text('制造耗时','Crafting time'))+detailLine(text('初始仓库','Starting depot'),r.homeBank)+detailLine(text('回仓次数','Deposits'),format(r.deposits??0))):'—'):label}</td><td>${r&&!r.error?detail(`${key}-completed`,format(r.completed*factor),workInfo):label}</td>`+unitValues+'</tr>';
- }catch(error){return lead+['column-highlight','column-highlight','hourly-muted','hourly-muted','hourly-muted','hourly-muted'].map(style=>`<td class="${style}">${esc(errorText(error.message))}</td>`).join('')+'</tr>';}
+  const {profit,missing}=r?valuedRate(r,valuation):{};
+  return lead+`<td class="column-highlight">${r&&!r.error?detail(`${key}-xp`,formatResult(r.xp*factor),detailLine(text('平均单次经验','Average XP per action'),r.completed>0?formatOneDecimal(r.xp/r.completed,language):'—')):label}</td><td class="column-highlight">${r&&!r.error?warn(missing)+formatResult(profit*factor):label}</td><td>${r&&!r.error?(r.elapsedTicks>0?detail(`${key}-timing`,formatOneDecimal(r.extraTicks/r.elapsedTicks*100,language)+'%',timingDetails(r,language,text('制造耗时','Crafting time'))+detailLine(text('初始仓库','Starting depot'),r.homeBank)+detailLine(text('回仓次数','Deposits'),format(r.deposits??0))):'—'):label}</td><td>${r&&!r.error?detail(`${key}-completed`,format(r.completed*factor),workInfo):label}</td>`+unitValues+workUpgradeCell(key,text,!locked&&r&&!r.error)+'</tr>';
+ }catch(error){return lead+['column-highlight','column-highlight','hourly-muted','hourly-muted','hourly-muted','hourly-muted'].map(style=>`<td class="${style}">${esc(errorText(error.message))}</td>`).join('')+workUpgradeCell(key,text,false)+'</tr>';}
 }
 function paintCraftingProgress(){
  const status=document.querySelector('#craft-results .craft-progress');
@@ -130,7 +134,15 @@ function renderResults({keepToolbar=false}={}){
  const stats=craftingStats(state),jobs=sortedJobs();
  const groups=[...new Set(craftingJobs.filter(j=>j.skill===state.skill).map(j=>j.group))];if(group&&!groups.includes(group))groups.push(group);
  document.getElementById('craft-overview').innerHTML=`<div class="result-heading"><div><span class="eyebrow">CRAFTING OVERVIEW</span><h2>${text('制造属性','Crafting stats')}</h2></div><span class="style-badge">${skillName(state.skill)}</span></div><div class="stats gather-stats">${[[text('经验加成','XP bonus'),formatCardPercent(stats.xpBonus,language,{signed:true})],[text('制造速度加成','Craft speed bonus'),formatCardPercent(stats.speedBonus,language,{signed:true})],[text('移动速度','Movement speed'),formatCardPercent(stats.moveSpeed,language)]].map(([label,v])=>`<div class="stat"><span>${label}</span><strong>${v}</strong></div>`).join('')}</div>`;
- replaceResults(host,`<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类','Recipe group')}">${options([['',text('全部分类','All groups')],...groups.map(g=>[g,name(g)])],group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）','Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方','Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length?jobs.map(recipeRow).join(''):`<tr><td colspan="7" class="empty-results">${text('没有匹配的配方','No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,keepToolbar);
+ replaceResults(host,`<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类','Recipe group')}">${options([['',text('全部分类','All groups')],...groups.map(g=>[g,name(g)])],group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）','Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方','Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length?jobs.map(recipeRow).join(''):`<tr><td colspan="8" class="empty-results">${text('没有匹配的配方','No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,keepToolbar);
+ host.onclick=event=>{
+  const button=event.target.closest('[data-work-upgrade]');
+  if(!button||button.disabled)return;
+  const recipe=jobs.find(job=>job.key===button.dataset.workUpgrade);
+  const {job,tier}=recipe,result=rateFor(recipe).result,values=valuedRate(result,recipeValuation());
+  openWorkUpgrade(button,{page:'craft',language,name:`${name(job.name)} · ${rarities()[tier]}`,level:state.levels[job.skill],xp:state.workXp[job.skill],
+   result:{...result,...values},materials:result.consumed,itemLabel,missingPrices:values.missing.length});
+ };
  bindResults();renderNotice();
 }
 function bindResults(){

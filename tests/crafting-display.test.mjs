@@ -1,3 +1,4 @@
+import {workUpgradeCell} from '../src/work-upgrade.js';
 import {timingDetails} from '../src/activity-timing.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import {valuationPrice} from '../src/item-prices.js';
 import {compactNumber,formatOneDecimal,formatUnitPrice} from '../src/number-format.js';
 const source=fs.readFileSync(new URL('../src/crafting-controls.js',import.meta.url),'utf8');
 function page(language='zh'){
- const context=vm.createContext({timingDetails,compactNumber,formatOneDecimal,formatUnitPrice,registerCharacterUpdates:()=>({read(){}}),...model,...store,game,valuationPrice,pageValuation:(page,prices)=>id=>valuationPrice(id,prices),localStorage:{getItem(){return null;},removeItem(){}},translatedName:n=>n,translatedItemName:id=>String(id),getSnapshot:()=>({getItem:()=>({price:null,vendorPrice:0})}),subscribe(){}});
+ const context=vm.createContext({timingDetails,workUpgradeCell,compactNumber,formatOneDecimal,formatUnitPrice,registerCharacterUpdates:()=>({read(){}}),...model,...store,game,valuationPrice,pageValuation:(page,prices)=>id=>valuationPrice(id,prices),localStorage:{getItem(){return null;},removeItem(){}},translatedName:n=>n,translatedItemName:id=>String(id),getSnapshot:()=>({getItem:()=>({price:null,vendorPrice:0})}),subscribe(){}});
  vm.runInContext(source.replaceAll('import.meta.url',"'http://localhost/'").replace(/^import .*;\n/gm,'').replaceAll('export function','function'),context);
  vm.runInContext(`language=${JSON.stringify(language)};state.levels.cooking=100;[1,2,3,4].forEach(t=>selectedTiers.add(t));`,context);return context;
 }
@@ -18,8 +19,8 @@ test('all five rarities appear independently, with XP and profit first and no qu
  for(const lang of ['zh','en']){
   const p=page(lang),rows=vm.runInContext('visibleJobs()',p);assert.equal(rows.length,40);
   assert.deepEqual(Array.from(rows.slice(0,5),r=>r.tier),[0,1,2,3,4]);
-  const headers=vm.runInContext('headers()',p);assert.equal((headers.match(/<th /g)||[]).length,7);
-  const row=vm.runInContext('recipeRow(visibleJobs()[0])',p);assert.equal((row.match(/<td[ >]/g)||[]).length,7);
+  const headers=vm.runInContext('headers()',p);assert.equal((headers.match(/<th /g)||[]).length,8);
+  const row=vm.runInContext('recipeRow(visibleJobs()[0])',p);assert.equal((row.match(/<td[ >]/g)||[]).length,8);
   assert.doesNotMatch(row,/<select/);
   assert.ok(headers.indexOf(lang==='zh'?'经验/天':'XP/day')<headers.indexOf(lang==='zh'?'单次材料成本':'Material cost / craft'));
   assert.match(row,lang==='zh'?/ · 普通<\/strong><small>所需等级 1/:/ · Normal<\/strong><small>Level 1/);
@@ -71,13 +72,13 @@ test('recipe cost and value details show read-only prices',()=>{
 });
 
 
-test('upgrades stay in the seven-column table without extra recipe notes and display daily simulation results',()=>{
+test('upgrades stay in the eight-column table without extra recipe notes and display daily simulation results',()=>{
  for(const lang of ['zh','en']){
   const p=page(lang);vm.runInContext("state.skill='smithing';query='Colossus blade';state.levels.smithing=99",p);
   const recipes=vm.runInContext('visibleJobs()',p);assert.equal(recipes.length,5);
   vm.runInContext(`const recipe=visibleJobs()[0];rateCache.set(recipe.key,{signature:signature(recipe),result:{completed:12,xp:22800,items:{350:12},consumed:{114:12}}});`,p);
   const row=vm.runInContext('recipeRow(visibleJobs()[0])',p);
-  assert.equal((row.match(/<td[ >]/g)||[]).length,7);
+  assert.equal((row.match(/<td[ >]/g)||[]).length,8);
   assert.doesNotMatch(row,/即时升级 · 底装 \+0|Instant upgrade · base \+0|gear-stats/);
   assert.match(row,/<summary>22\.80K<\/summary>/);assert.match(row,lang==='zh'?/平均单次经验/:/Average XP per action/);
  }
@@ -90,10 +91,10 @@ test('daily craft count rounds for display while sorting retains raw counts',()=
  assert.equal(vm.runInContext('rateFor(visibleJobs()[0]).result.completed',p),241.6);
 });
 
-test('valuation errors preserve all seven cells, highlighted XP/profit and highlighted recipe name',()=>{
+test('valuation errors preserve all eight cells, highlighted XP/profit and highlighted recipe name',()=>{
  const p=page();vm.runInContext("priceItems=()=>{throw Error('priceOverflow')}",p);
  const row=vm.runInContext('recipeRow(visibleJobs()[0])',p);
- assert.equal((row.match(/<td[ >]/g)||[]).length,7);assert.equal((row.match(/class="column-highlight"/g)||[]).length,3);
+ assert.equal((row.match(/<td[ >]/g)||[]).length,8);assert.equal((row.match(/class="column-highlight"/g)||[]).length,3);
 });
 
 test('XP details use unrounded run totals, include burnt attempts and handle zero completed actions',()=>{

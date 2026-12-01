@@ -1,6 +1,7 @@
 import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
+import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
 import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
@@ -35,6 +36,7 @@ const skillIcons={
 };
 const skillIcon=k=>`<span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${skillIcons[k]}</svg></span>`;
 const rarities=()=>text(['普通','罕见','稀有','史诗','传说'],['Normal','Uncommon','Rare','Epic','Legendary']);
+const itemLabel=id=>`${translatedItemName(id,language)} · ${rarities()[game.itemTier(id)]}`;
 const options=(arr,value)=>arr.map(([v,label])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(label)}</option>`).join('');
 const select=(key,label,choices,value=state[key])=>`<label class="potion"><span>${esc(label)}</span><select data-gather-field="${key}" aria-label="${esc(label)}">${options(choices,value)}</select></label>`;
 const field=(key,label,value,min=0,max=Number.MAX_SAFE_INTEGER,step=1)=>`<label class="number-field"><span>${esc(label)}</span><input data-gather-field="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(label)}"></label>`;
@@ -77,12 +79,12 @@ function priceWarning(missing){return missing?.length?`<span title="${text('部�
 function priceNote(id,group){if(game.isPet(Number(id)))return '';const p=pageValuation('gather',getSnapshot())(id,group);return (p.fallback?`<span title="${text('部分物品缺价，按 0 估值','Some items are missing prices and valued at zero')}">⚠</span> `:'')+formatUnitPrice(p.price,language);}
 function expectedQuantity(value){if(value===0)return '0';if(value<.1)return '1/'+format(1/value,0);const digits=value>=10?0:2;return value.toLocaleString(language==='zh'?'zh-CN':'en',{minimumFractionDigits:digits,maximumFractionDigits:digits});}
 function methodNote(){return (state.discardGathered?text('已开启丢弃采集物：产物及收入仅计入已存放与期末未丢弃的机会期望，已丢弃部分不估值；特殊奖励按各自规则保留。','Discard gathering is enabled: items and income include only stored and end-of-run retained opportunity expectations. Discarded items have no value; special rewards follow their own rules.')+'<br>':'')+text('采集次数、额外耗时、经验、回仓及偷窃被抓和停顿来自<strong class="simulation-caveat">原始模拟</strong>；金币按本次模拟成功次数计算，主要产物与额外掉落为基于本次模拟机会的<strong class="simulation-caveat">数学期望</strong>，活动礼盒仍按原始模拟统计；收入结合物品价格推算，利润扣除按所选时长计算的药剂成本。','Gather counts, extra time, XP, banking, catches and stuns come from the <strong class="simulation-caveat">original simulation</strong>; coins use successful actions in this run, while main products and extra drops are <strong class="simulation-caveat">mathematical expectations</strong> based on its opportunities. Event boxes still use simulated counts. Income uses item prices; profit deducts potion costs based on the selected duration.');}
-function itemDetail(items){return Object.entries(items).sort((a,b)=>Number(a[0])-Number(b[0])).map(([id,qty])=>`<div class="gather-item"><span>${esc(translatedItemName(Number(id),language))} · ${rarities()[game.itemTier(Number(id))]} ${priceNote(id,'products')}</span><span>${expectedQuantity(rewardAmount(qty,'day',state.simulationHours))}</span></div>`).join('')||text('无','None');}
-function potionDetail(items){return Object.entries(items).map(([id,qty])=>`<div class="loot-line"><span>${esc(translatedItemName(Number(id),language))} · ${rarities()[game.itemTier(Number(id))]} ${priceNote(id,'consumables')}</span><span>${format(rewardAmount(qty,'day',state.simulationHours),1)}</span></div>`).join('')||'0.0';}
+function itemDetail(items){return Object.entries(items).sort((a,b)=>Number(a[0])-Number(b[0])).map(([id,qty])=>`<div class="gather-item"><span>${esc(itemLabel(Number(id)))} ${priceNote(id,'products')}</span><span>${expectedQuantity(rewardAmount(qty,'day',state.simulationHours))}</span></div>`).join('')||text('无','None');}
+function potionDetail(items){return Object.entries(items).map(([id,qty])=>`<div class="loot-line"><span>${esc(itemLabel(Number(id)))} ${priceNote(id,'consumables')}</span><span>${format(rewardAmount(qty,'day',state.simulationHours),1)}</span></div>`).join('')||'0.0';}
 function siteDetails(job,result){return result?detailLine(text('初始仓库','Starting depot'),result.homeBank):'';}
 const periodSuffix=()=>text('/天','/day');
 function headers(){const suffix=periodSuffix(),entries=[[text('任务','Task'),'levelReq'],[text('经验','XP')+suffix,'xp'],[text('收入','Income')+suffix,'totalIncome'],[text('利润','Profit')+suffix,'profit'],[text('额外耗时','Extra time'),'movingRatio'],[text('采集次数','Gathering')+suffix,'completed'],[text('金币','Coins')+suffix,'coins'],[text('主要产物','Main items')+suffix,'normalValue'],[text('额外掉落','Extra drops')+suffix,'rareValue'],[text('消耗品','Consumables')+suffix,'potionCost']];
- return entries.map(([label,key])=>`<th aria-sort="${sort===key?(direction==='asc'?'ascending':'descending'):'none'}"><button class="sort-header" data-gather-sort="${key}">${label} <span class="sort-arrow">${sort===key?(direction==='asc'?'↑':'↓'):'↕'}</span></button></th>`).join('');
+ return entries.map(([label,key])=>`<th aria-sort="${sort===key?(direction==='asc'?'ascending':'descending'):'none'}"><button class="sort-header" data-gather-sort="${key}">${label} <span class="sort-arrow">${sort===key?(direction==='asc'?'↑':'↓'):'↕'}</span></button></th>`).join('')+`<th scope="col">${text('操作','Actions')}</th>`;
 }
 function renderStatus(){
  const el=document.getElementById('gather-import-status');if(!el)return;
@@ -93,6 +95,14 @@ function renderStatus(){
 function valuedResult(result){try{const snapshot=getSnapshot(),price=pageValuation('gather',snapshot);return valueCombatRewards(result,snapshot,{rewards:id=>price(id,'products'),consumables:id=>price(id,'consumables')});}catch(error){return result?{...result,normalValue:null,rareValue:null,totalIncome:null,profit:null,potionCost:null,valuationError:error.message}:result;}}
 function renderResults({tableOnly=false}={}){const host=document.getElementById('gather-result-body');if(!host)return;rememberDetails('#gather-results');
  const jobs=selectedGatheringJobs(state).filter(j=>`${j.name} ${translatedName(j.name,'zh')}`.toLowerCase().includes(query.toLowerCase()));
+ host.onclick=event=>{
+  const button=event.target.closest('[data-work-upgrade]');
+  if(!button||button.disabled)return;
+  const job=jobs.find(job=>String(job.id)===button.dataset.workUpgrade);
+  const result=valuedResult(current?.results.get(job.id));
+  openWorkUpgrade(button,{page:'gather',language,name:name(job.name),level:state.levels[job.skill],xp:state.workXp[job.skill],
+   result:{...result,cost:result.potionCost},materials:result.potionItems,itemLabel,missingPrices:result.profitMissingPrices?.length});
+ };
  const rows=sortEnemies(jobs,sort,direction,j=>sort==='levelReq'?j.levelReq:valuedResult(current?.results.get(j.id))?.[sort]);
  const rewardRow=job=>{const r=valuedResult(current?.results.get(job.id)),error=current?.errors.get(job.id),locked=state.levels[job.skill]<job.levelReq,preview=gatheringJobStats(state,job);const workInfo=[[text('平均采集耗时','Average gathering time'),formatOneDecimal(preview.seconds,language)+' '+text('秒','s')],[text('每刻完成概率','Completion chance per tick'),formatOneDecimal(preview.chance*100,language)+'%']].map(([label,value])=>detailLine(label,value)).join('');
  let cells;
@@ -102,12 +112,12 @@ function renderResults({tableOnly=false}={}){const host=document.getElementById(
  cells=`<td class="column-highlight">${detail(`${job.id}-xp`,amount(r.xp,'xp'),detailLine(text('平均单次经验','Average XP per action'),r.completed>0?formatOneDecimal(r.xp/r.completed,language):'—'))}</td><td class="column-highlight">${priceWarning(r.missingPrices)}${amount(r.totalIncome,'value')}</td><td class="column-highlight">${priceWarning(r.profitMissingPrices)}${amount(r.profit,'value')}</td><td>${detail(`${job.id}-sites`,r.movingRatio===null?'—':formatOneDecimal(r.movingRatio*100,language)+'%',timing)}${r.endedEarly?`<small class="death-note">${text('提前停止','Stopped early')}</small>`:''}</td><td>${detail(`${job.id}-completed`,format(rewardAmount(r.completed,'day',state.simulationHours),0),workInfo)}</td><td>${amount(r.coins,'coins')}</td><td>${detail(`${job.id}-normal`,priceWarning(r.normalMissingPrices)+amount(r.normalValue,'value'),itemDetail(r.normalItems))}</td><td>${detail(`${job.id}-rare`,priceWarning(r.rareMissingPrices)+amount(r.rareValue,'value'),itemDetail(r.rareItems))}</td><td>${detail(`${job.id}-potions`,priceWarning(r.potionMissingPrices)+amount(r.potionCost,'value'),detailLine(text('药剂成本','Potion cost'),amount(r.potionCost,'value'))+potionDetail(r.potionItems))}</td>`;
  }
  const jobName=`<span class="enemy-name"><span><strong>${esc(name(job.name))}</strong><small>${text('等级','Level')} ${job.levelReq}</small></span></span>`;
- return `<tr><td class="column-highlight">${job.caught?detail(`${job.id}-level`,jobName,detailLine(text('起始被抓概率','Starting catch chance'),format(preview.caught*100,2)+'%')):`<span id="gather-${job.id}-level">${jobName}</span>`}</td>${cells}</tr>`;
+ return `<tr><td class="column-highlight">${job.caught?detail(`${job.id}-level`,jobName,detailLine(text('起始被抓概率','Starting catch chance'),format(preview.caught*100,2)+'%')):`<span id="gather-${job.id}-level">${jobName}</span>`}</td>${cells}${workUpgradeCell(job.id,text,!locked&&r&&!r.valuationError)}</tr>`;
  };
  const running=current?.running,progress=current?.progress;
  const status=document.querySelector('#gather-results .gather-progress');
  const statusText=current?.error?errorText(current.error):text('正在模拟采集任务','Simulating gathering tasks')+' · '+(progress?`${progress.completed}/${progress.total}`:'…')+' · '+state.simulationHours+'h';
- const rowsHtml=rows.length?rows.map(rewardRow).join(''):`<tr><td colspan="10" class="empty-results">${text('没有匹配的任务','No matching tasks')}</td></tr>`;
+ const rowsHtml=rows.length?rows.map(rewardRow).join(''):`<tr><td colspan="11" class="empty-results">${text('没有匹配的任务','No matching tasks')}</td></tr>`;
  status.hidden=!running&&!current?.error;
  status.textContent=statusText;
  const tbody=host.querySelector('tbody');
@@ -118,12 +128,12 @@ function renderResults({tableOnly=false}={}){const host=document.getElementById(
  }
  const stats=gatheringStats(state);
  document.getElementById('gather-overview').innerHTML=`<div class="result-heading"><div><span class="eyebrow">GATHERING OVERVIEW</span><h2>${text('采集属性','Gathering stats')}</h2></div><span class="style-badge">${skillName(state.skill)}</span></div><div class="stats gather-stats">${[[text('经验加成','XP bonus'),formatCardPercent(stats.xpBonus,language,{signed:true})],[text('采集速度加成','Gather speed bonus'),formatCardPercent(stats.speedBonus,language,{signed:true})],[text('幸运加成','Luck bonus'),formatCardPercent(stats.luckBonus,language,{signed:true})],[text('移动速度','Movement speed'),formatCardPercent(stats.moveSpeed,language)]].map(([label,value])=>`<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>`;
- host.innerHTML=`<div class="table-scroll"><table class="gather-table"><thead><tr>${headers()}</tr></thead><tbody>${rowsHtml}</tbody></table></div><p class="table-note">${text(state.discardGathered?'初始背包为空，仓库无限，满包丢弃当前任务产物，必要时仍回仓；药水和祝福全程生效。未保留实际库存、队列、级内经验、建设进度、增益到期或账号随机种子。':'初始背包为空，仓库无限，满包回仓；药水和祝福全程生效。未保留实际库存、队列、级内经验、建设进度、增益到期或账号随机种子。',state.discardGathered?'Starts with an empty pack and unlimited storage; drops current task products when full and banks if still needed. Potions and blessing stay active. Actual inventory, queues, within-level XP, construction, buff expiry and account seeds are not preserved.':'Starts with an empty pack and unlimited storage; banks when full. Potions and blessing stay active. Actual inventory, queues, within-level XP, construction, buff expiry and account seeds are not preserved.')} <strong class="simulation-caveat">${text('结果可能与游戏内预测及实际情况不同，单次模拟不代表长期随机期望。','Results may differ from in-game predictions and gameplay; one simulation is not a long-run random expectation.')}</strong> ${text('按全局设置价格估价；未设置价格使用商人价；每种启用药剂按每小时 1 个计费，祝福不计费。','Uses configured prices; unset prices use vendor prices. Each enabled potion costs one item per hour; blessing has no cost.')}<br>${methodNote()}</p>`;
+ host.innerHTML=`<div class="table-scroll"><table class="gather-table"><thead><tr>${headers()}</tr></thead><tbody>${rowsHtml}</tbody></table></div><p class="table-note">${text(state.discardGathered?'初始背包为空，仓库无限，满包丢弃当前任务产物，必要时仍回仓；药水和祝福全程生效。模拟从配置等级的最低经验开始，未保留实际库存、队列、建设进度、增益到期或账号随机种子。':'初始背包为空，仓库无限，满包回仓；药水和祝福全程生效。模拟从配置等级的最低经验开始，未保留实际库存、队列、建设进度、增益到期或账号随机种子。',state.discardGathered?'Starts with an empty pack and unlimited storage; drops current task products when full and banks if still needed. Potions and blessing stay active. The simulation starts at the minimum XP for the configured level. Actual inventory, queues, construction, buff expiry and account seeds are not preserved.':'Starts with an empty pack and unlimited storage; banks when full. Potions and blessing stay active. The simulation starts at the minimum XP for the configured level. Actual inventory, queues, construction, buff expiry and account seeds are not preserved.')} <strong class="simulation-caveat">${text('结果可能与游戏内预测及实际情况不同，单次模拟不代表长期随机期望。','Results may differ from in-game predictions and gameplay; one simulation is not a long-run random expectation.')}</strong> ${text('按全局设置价格估价；未设置价格使用商人价；每种启用药剂按每小时 1 个计费，祝福不计费。','Uses configured prices; unset prices use vendor prices. Each enabled potion costs one item per hour; blessing has no cost.')}<br>${methodNote()}</p>`;
  host.querySelectorAll('[data-gather-sort]').forEach(el=>el.onclick=()=>{const key=el.dataset.gatherSort;direction=key===sort?(direction==='asc'?'desc':'asc'):'asc';sort=key;renderResults();});
  restoreDetails('#gather-results');
 }
 function startSimulation(force=false){
- const next=JSON.stringify({...state,vendorValues:undefined,valuationMode:undefined});
+ const next=JSON.stringify({...state,vendorValues:undefined,valuationMode:undefined,workXp:undefined});
  if(!force&&signature===next){renderResults();return;}
  worker?.terminate();worker=null;clearTimeout(timer);signature=next;
  current={results:new Map(),errors:new Map(),sites:new Map(),running:true,now:Date.now()};

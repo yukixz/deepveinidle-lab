@@ -66,7 +66,7 @@ const localize=(language,strings)=>strings[language==='zh'?0:1];
 const settingId=(page,kind)=>`${page}-${kind}-panel`;
 const settingToggleId=(page,kind)=>`${page}-${kind}-title`;
 const resetButton=(page,kind,language)=>`<button id="${page}-${kind}-defaults" type="button" class="text-button">${localize(language,['重置设置','Reset settings'])}</button>`;
-const quotesButton=language=>`<button type="button" class="secondary" data-open-global-prices>${localize(language,['全局行情与锁定','Global quotes & locks'])}</button>`;
+const quotesButton=language=>`<button type="button" class="secondary" data-open-global-prices aria-haspopup="dialog" aria-controls="item-prices-dialog">${localize(language,['全局行情与锁定','Global quotes & locks'])}</button>`;
 
 function priceFields(page,language){
  const {values,error}=pagePriceSettings(page);

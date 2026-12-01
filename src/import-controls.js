@@ -1,3 +1,4 @@
+import {bindDialogBackdrop} from './dialog-backdrop.js';
 import {createCharacterUpdater} from './character-auto-import.js';
 import {reportUsage} from './usage-statistics.js';
 import {focusSidebarTool,sidebarIcon} from './sidebar.js';
@@ -76,16 +77,7 @@ export function mountScriptDialog(language){
   scriptDialog.setAttribute('aria-labelledby','script-connection-title');
   document.body.append(scriptDialog);
   scriptDialog.addEventListener('close',()=>focusSidebarTool(scriptOpenerId,'sidebar-script'));
-  let outsidePointer=false;
-  const outside=event=>{
-   const rect=scriptDialog.getBoundingClientRect();
-   return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom;
-  };
-  scriptDialog.addEventListener('pointerdown',event=>{outsidePointer=event.target===scriptDialog&&outside(event);});
-  scriptDialog.addEventListener('click',event=>{
-   if(outsidePointer&&event.target===scriptDialog&&outside(event))scriptDialog.close();
-   outsidePointer=false;
-  });
+  bindDialogBackdrop(scriptDialog);
  }
  if(scriptLanguage!==language){
   scriptLanguage=language;
