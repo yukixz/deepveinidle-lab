@@ -1,4 +1,5 @@
 import {formatCardNumber,formatCardPercent} from './number-format.js';
+import {compactSelectLabel} from './character-bonus-fields.js';
 import {registerCharacterUpdates,characterBuildPanel,characterImportFeedbackText} from './import-controls.js';
 import {masteryValue} from './model.js';
 import {renderMasteryOptimizer} from './mastery-optimizer-controls.js';
@@ -7,6 +8,7 @@ import {masteryTracks,masteryLimit,masteryDefaults,validateMastery,calculateMast
 let state=masteryDefaults(),language='zh',saveOK=true,loadFailed=false,invalidDraft=false,status=null,busy=false;
 try{state=readMasterySettings(localStorage);}catch{loadFailed=true;}
 const text=(zh,en)=>language==='zh'?zh:en;
+const compactModeLabel=()=>state.mode==='limited'?text('限定点数','Limited'):text('不限点数','Unlimited');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=s=>translatedName(s,language);
 const format=n=>n.toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:2});
@@ -73,12 +75,27 @@ export function renderMastery(nextLanguage){
  language=nextLanguage;const host=document.getElementById('mastery-content');if(!host)return;
  const openDetails=new Map([...host.querySelectorAll('details[id]')].map(el=>[el.id,el.open]));
  const field=(id,value)=>`<input type="number" min="0" max="${masteryLimit}" step="1" data-mastery-field="target" data-mastery-id="${id}" value="${esc(value)}" aria-label="${esc(name(masteryTracks.find(m=>m.id===id).name)+' '+text('目标等级','target rank'))}">`;
+ const zeroRanksLabel=text('所有等级归零','Reset all ranks to zero');
+ const revertLabel=text('撤回本次分配','Undo allocation');
  const character=characterBuildPanel(language,{page:'mastery',importId:'mastery-import',statusId:'mastery-import-status',content:`
   <div class="character-field-grid mastery-budget">
-   <label class="number-field"><span>${text('模式','Mode')}</span><select id="mastery-mode" aria-label="${text('模式','Mode')}"><option value="limited" ${state.mode==='limited'?'selected':''}>${text('限定精通点','Limited points')}</option><option value="unlimited" ${state.mode==='unlimited'?'selected':''}>${text('不限制精通点','Unlimited points')}</option></select></label>
+   <label class="number-field">
+    <span>${text('模式','Mode')}</span>
+    <span class="mastery-mode-select">
+     <select id="mastery-mode" aria-label="${text('模式','Mode')}"><option value="limited" ${state.mode==='limited'?'selected':''}>${text('限定精通点','Limited points')}</option><option value="unlimited" ${state.mode==='unlimited'?'selected':''}>${text('不限制精通点','Unlimited points')}</option></select>
+     ${compactSelectLabel(compactModeLabel())}
+    </span>
+   </label>
    <label class="number-field" id="mastery-total-field"><span>${text('总点数','Total points')}</span><input id="mastery-total" type="number" min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" value="${esc(state.totalPoints)}"></label>
+   <div class="mastery-build-actions">
+    <button type="button" id="mastery-zero-ranks" class="secondary" aria-label="${zeroRanksLabel}" title="${zeroRanksLabel}">
+     <span>${zeroRanksLabel}</span><span class="mastery-action-short" aria-hidden="true">${text('归零','Reset')}</span>
+    </button>
+    <button type="button" id="mastery-revert" class="secondary" aria-label="${revertLabel}" title="${revertLabel}">
+     <span>${revertLabel}</span><span class="mastery-action-short" aria-hidden="true">${text('撤回','Undo')}</span>
+    </button>
+   </div>
   </div>
-  <div class="mastery-build-actions"><button id="mastery-zero-ranks" class="secondary">${text('所有等级归零','Reset all ranks to zero')}</button><button id="mastery-revert" class="secondary">${text('撤回本次分配','Undo allocation')}</button></div>
   <p id="mastery-save-note" class="save-note"></p>`});
  host.innerHTML=`<div class="results mastery-results">
  ${character}
@@ -91,7 +108,11 @@ export function renderMastery(nextLanguage){
   const el=e.target;if(el.id==='mastery-total')state.totalPoints=el.value;else if(el.dataset.masteryField==='target'&&Object.hasOwn(state.target,el.dataset.masteryId)){state.target[el.dataset.masteryId]=el.value;state.planned=true;}else return;
   try{validateMastery(state);save();}catch{}updateResults();
  };
- host.querySelector('#mastery-mode').onchange=e=>{state.mode=e.target.value;try{validateMastery(state);save();}catch{}updateResults();};
+ host.querySelector('#mastery-mode').onchange=e=>{
+  state.mode=e.target.value;
+  host.querySelector('.mastery-mode-select .compact-select-label').textContent=compactModeLabel();
+  try{validateMastery(state);save();}catch{}updateResults();
+ };
  host.onclick=e=>{
   if(e.target.closest('#mastery-zero-ranks')){const defaults=masteryDefaults();state.current=defaults.current;state.target=defaults.target;state.planned=true;try{validateMastery(state);save();}catch{}renderMastery(language);return;}
   if(e.target.closest('#mastery-reset')){masteryUpdater.reset();state=masteryDefaults();status=null;save();renderMastery(language);return;}

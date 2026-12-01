@@ -37,6 +37,15 @@ try{
  assert.equal(await maxhitCard.locator('.mastery-card-footer [data-mastery-status]').textContent(),'还缺 3 点');
  for(const lang of ['zh','en']){await selectLanguage(page,lang);for(const width of [1440,390]){
   await page.setViewportSize({width,height:1000});
+  const config=page.locator('.mastery-budget');
+  assert.equal(await config.evaluate(el=>{
+   const cols=[...el.children].map(node=>node.getBoundingClientRect());
+   const controls=[...el.querySelectorAll('select,input,button')].map(node=>node.getBoundingClientRect());
+   return cols.length===3&&cols.every((col,i)=>Math.abs(col.width-cols[0].width)<1&&(i===0||col.left>cols[i-1].right))
+    &&controls.length===4&&controls.every((control,i)=>Math.abs(control.top-controls[0].top)<1
+      &&Math.abs(control.height-controls[0].height)<1&&(i===0||control.left>controls[i-1].right))
+    &&Math.abs(controls[2].width-controls[3].width)<1;
+  }),true,`Mastery configuration columns at ${lang} ${width}`);
   await maxhitCard.screenshot({path:path.join(directory,`card-${lang}-${width}.png`)});
   const labels=()=>page.locator('#mastery-summary .stat span').allTextContents(),values=()=>page.locator('#mastery-summary .stat strong').allTextContents();
   assert.deepEqual(await labels(),lang==='zh'?['总点数','方案已用','剩余点数']:['Total points','Points used by plan','Remaining points']);
