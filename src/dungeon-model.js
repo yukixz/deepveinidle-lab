@@ -13,7 +13,7 @@ export const dungeonMasteries=game.masteries.filter(({id})=>['hp','maxhit','accu
 export const dungeonRooms=game.rooms.filter(({bonus})=>bonus.kind==='dmg');
 export const fighterPerks=game.perks.filter(({id})=>['pockets','meals'].includes(id));
 export const dungeonPaths=game.enabledDungeonPaths;
-const campSkills=[...new Set(dungeonPaths.flatMap(path=>campSkillTypes(path)))];
+export const campSkills=[...new Set(dungeonPaths.flatMap(path=>campSkillTypes(path)))];
 const campEquipment=['amulet','earring',...workEquipmentSlots];
 const allCampSlots=[...new Set(campSkills.map(game.dungeonToolSlot)),...campEquipment];
 const campMasteryIds=['craft','rare'];

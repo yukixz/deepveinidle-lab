@@ -304,10 +304,20 @@ test('partial imports retain simulation settings and unavailable food fields whi
  assert.deepEqual(normalize(JSON.parse(JSON.stringify(result.state))),result.state);
  assert.ok(result.warnings.includes('skills: skills.melee'));assert.ok(result.warnings.includes('equipment: equipment'));
 });
+test('imports each 1232 food threshold as an integer percentage',()=>{
+ const old=preset('ranged');
+ for(let percent=20;percent<=90;percent+=5){
+  const snap=fixture();snap.player.eatAt=percent/100;
+  const {state,warnings}=importCharacter(old,snap);
+  assert.equal(state.eatAt,percent);
+  assert.ok(!warnings.includes('food: eatAt'));
+ }
+});
+
 test('invalid food fields preserve existing food settings while valid food fields still import',()=>{
  const old=preset('ranged');old.eatAt=75;old.fed=true;old.rooted=true;
  old.manual.foodRule=2;old.manual.foodMaxTier=2;old.manual.foodPerTrip=10;
- const snap=fixture();snap.player.foodItemId=999999;snap.player.eatAt=.9;snap.player.foodMaxTier=-1;snap.player.foodPerTrip=7;snap.player.brews.fed=-1;snap.player.brews.rooted=-1;
+ const snap=fixture();snap.player.foodItemId=999999;snap.player.eatAt=.91;snap.player.foodMaxTier=-1;snap.player.foodPerTrip=7;snap.player.brews.fed=-1;snap.player.brews.rooted=-1;
  const result=importCharacter(old,snap).state;
  for(const key of ['food','eatAt','fed','rooted'])assert.deepEqual(result[key],old[key]);
  for(const key of ['foodRule','foodMaxTier','foodPerTrip'])assert.equal(result.manual[key],old.manual[key]);

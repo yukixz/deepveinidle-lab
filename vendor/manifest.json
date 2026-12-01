@@ -39,6 +39,7 @@
     "masteries": "pm",
     "rooms": "Ys",
     "foodBuff": "g2",
+    "validEatAt": "f3o",
     "preferredBankFood": "CG",
     "cropDuration": "Qdo",
     "isCrop": "Ito",
@@ -7549,6 +7550,36 @@
       "start": 499650,
       "end": 499810,
       "sha256": "50ac5391333c41ac6aecf7d3f75b1bfb89f78cb59ca0986c0ce7003c207db6c8"
+    },
+    {
+      "name": "KT",
+      "start": 499816,
+      "end": 499821,
+      "sha256": "814f639e76089df8e48b925d0d032194e648c36580e7163e45c6e5727a717665"
+    },
+    {
+      "name": "jT",
+      "start": 499822,
+      "end": 499827,
+      "sha256": "63ecbc9d976e91461ec03c6178040efdf0de1a8ede3ed7a97638cb346b8074f6"
+    },
+    {
+      "name": "rL",
+      "start": 499828,
+      "end": 499832,
+      "sha256": "80cb51bb96ea1968f7d4f8d2f4d53e07ae21049849017fd6fccea9ee8b22ae09"
+    },
+    {
+      "name": "lL",
+      "start": 499833,
+      "end": 499842,
+      "sha256": "86fd47f33b34d65401c5734d5b13c0cb74bd8b0d700efb971b4db6b058d164a4"
+    },
+    {
+      "name": "f3o",
+      "start": 499966,
+      "end": 500058,
+      "sha256": "a31d7c178f45ed87bbd3e0bf6a4382c14787fc7d9d9e941fdee6788fe8c6c9a1"
     },
     {
       "name": "Oa",

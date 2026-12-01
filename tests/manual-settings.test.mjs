@@ -2,7 +2,7 @@ import {startFight as startCombat} from '../src/upstream.js';
 import {nativeDay} from './native-day.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,defaults as defaultBuild,preset as presetBuild,normalize,makePlayer,calculate,selectStyle} from '../src/model.js';
+import {game,defaults as defaultBuild,preset as presetBuild,normalize,makePlayer,calculate,selectStyle,foodThresholds} from '../src/model.js';
 import {createScenario,simulateMonster,START_TICK} from '../src/simulation.js';
 import {manualWindows} from '../src/manual-settings.js';
 // Keep non-forecast regression scenarios deterministic and independent of wall time.
@@ -81,7 +81,11 @@ test('removed snapshot inputs fail explicitly',()=>{
 
 
 test('food threshold and carry choices normalize valid values and migrate old custom inputs',()=>{
- for(const eatAt of [25,50,75]){assert.equal(normalize({eatAt}).eatAt,eatAt);assert.equal(createScenario({...preset('ranged'),eatAt}).player.eatAt,eatAt/100);}
+ assert.deepEqual(foodThresholds,[20,25,30,35,40,45,50,55,60,65,70,75,80,85,90]);
+ for(const eatAt of foodThresholds){
+  assert.equal(normalize({eatAt}).eatAt,eatAt);
+  assert.equal(createScenario({...preset('ranged'),eatAt}).player.eatAt,eatAt/100);
+ }
  for(const eatAt of [0,10,49,100,-1,null,'invalid'])assert.equal(normalize({eatAt}).eatAt,50);
  for(const foodPerTrip of [5,10,20,-2,-1]){const s=preset('ranged');s.manual.foodPerTrip=foodPerTrip;assert.equal(normalize(s).manual.foodPerTrip,foodPerTrip);assert.equal(createScenario(s).player.foodPerTrip,foodPerTrip);}
  for(const foodPerTrip of [0,1,7,33,-3,null,'invalid']){const s=preset('ranged');s.manual.foodPerTrip=foodPerTrip;assert.equal(normalize(s).manual.foodPerTrip,-1);}

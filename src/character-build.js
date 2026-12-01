@@ -28,6 +28,6 @@ export function characterGearRow({language,attribute,slot,label,value,choices,se
  <select title="${esc(selectionTitle)}" ${field('id')} aria-label="${esc(label)}">${characterOptions(choices,id)}</select></label>
  <div class="gear-mods"><select ${field('tier')} aria-label="${esc(label+' '+(zh?'稀有度':'Rarity'))}" ${!id||!hasRarity?'disabled':''}>${characterOptions(tiers,tier)}</select>
  ${compactRarity(tier,language)}<label class="enhance"><span>+</span><input type="number" min="0" max="${maxPlus}" step="1" ${field('plus')} value="${plus}" aria-label="${esc(label+' '+(zh?'强化':'Enhance'))}" ${!id||!canEnhance?'disabled':''}></label></div>
- ${relicLimit?`<label class="gear-relic-progress"><span>${zh?'已投入遗物':'Relics invested'}</span><input type="number" min="1" max="${relicLimit}" step="1" ${field('relics')} value="${relics??0}"></label>`:''}
+ ${relicLimit?`<label class="gear-relic-progress"><span>${zh?'已投入遗物':'Relics invested'}</span><input type="number" min="0" max="${relicLimit}" step="1" ${field('relics')} value="${relics??0}"></label>`:''}
  <small class="gear-stats">${esc(note)}</small></div>`;
 }

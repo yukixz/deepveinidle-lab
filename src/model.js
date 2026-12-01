@@ -8,6 +8,9 @@ export const slots=['weapon','shield','helmet','body','legs','ring','amulet','ea
 export const skills=['melee','ranged','magic','defence','hitpoints'];
 export const combatStyles=['melee','ranged','magic'];
 export const foods=game.items.filter(x=>x.id<1000&&x.heals>0);
+export const foodThresholds=Object.freeze(Array.from({length:100},(_,index)=>index+1)
+ .filter(percent=>game.validEatAt(percent/100)));
+export const foodThresholdPercent=value=>game.validEatAt(value)?Math.round(value*100):undefined;
 const playerPotions=game.potions.filter(p=>p.kind!=='bosskeeper');
 export const potions=playerPotions.map(p=>{
  const recipe=game.recipes.find(r=>r.skill==='herblore'&&r.output.itemId===p.itemId);
@@ -48,7 +51,7 @@ export function normalize(raw){
   if(gear&&!matchesStyle(gear,s.style))s.gear[slot]={id:0,tier:0,plus:0};
  }
 
- s.eatAt=[25,50,75].includes(Number(raw.eatAt))?Number(raw.eatAt):50;
+ if(foodThresholds.includes(Number(raw.eatAt)))s.eatAt=Number(raw.eatAt);
  s.meals=integer(raw.meals??0,0,10);s.fed=raw.fed===true;s.rooted=raw.rooted===true;return s;
 }
 export function makePlayer(raw){

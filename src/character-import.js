@@ -1,7 +1,7 @@
 import * as game from './upstream.js';
 import {readGuild} from './guild.js';
 import {readWorldBuffs,worldBuffWarningText} from './world-buffs.js';
-import {defaults,normalize,slots,skills,combatStyles,foods,gearDetails,gearEnhancementLimit,gearRelicLimit} from './model.js';
+import {defaults,normalize,slots,skills,combatStyles,foods,foodThresholdPercent,gearDetails,gearEnhancementLimit,gearRelicLimit} from './model.js';
 import {combatRooms,combatMasteries,combatPerks,combatPotions} from './combat-options.js';
 import {characterMasteries} from './character-masteries.js';
 const importTypes=[['skills','技能','Skills'],['equipment','装备','Equipment'],['food','食物','Food'],['potions','药水','Potions'],['home','家园','Home'],['masteries','精通','Masteries'],['guild','公会与祝福','Guild & blessing'],['supplies','补给','Supplies'],['perks','特权','Perks']];
@@ -79,8 +79,7 @@ export function importCharacter(current,snapshot){
     }
    }
    else if(int(id,1)&&foods.some(f=>f.id===game.baseItemId(id))&&int(game.itemTier(id),0,4)){state.food={id:game.baseItemId(id),tier:game.itemTier(id)};state.manual.foodRule=0;applied.add(category);}else warn('foodItemId');
-   if(p.eatAt===0){state.manual.foodRule=3;applied.add(category);}
-   else put('eatAt',p.eatAt,v=>[.25,.5,.75].includes(v),v=>state.eatAt=v*100);
+   if(p.eatAt!==0)put('eatAt',foodThresholdPercent(p.eatAt),v=>v!==undefined,v=>state.eatAt=v);
    put('foodMaxTier',p.foodMaxTier,v=>int(v,0,4),v=>state.manual.foodMaxTier=v);
    put('foodPerTrip',p.foodPerTrip,v=>[5,10,20,-2,-1].includes(v),v=>state.manual.foodPerTrip=v);
    if(record(p.brews)){

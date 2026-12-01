@@ -1,6 +1,6 @@
 import * as game from './upstream.js';
-import {skills,slots} from './model.js';
-import {campSkillTypes,campSlots,dungeonBrews,dungeonFoods,dungeonPaths,normalizeDungeon} from './dungeon-model.js';
+import {foodThresholdPercent,skills,slots} from './model.js';
+import {campSkills,campSkillTypes,campSlots,dungeonBrews,dungeonFoods,dungeonPaths,normalizeDungeon} from './dungeon-model.js';
 
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
@@ -45,12 +45,17 @@ function ownEquipment(player,member){
 }
 
 function ownBuild(player,member){
- const keys=member.role==='camp'?campSkillTypes(member.path):skills;
+ const camp=member.role==='camp';
+ const keys=camp?campSkillTypes(member.path):skills;
  const levels=Object.fromEntries(keys.map(key=>{
   const xp=player.skills?.[key];
   requireData(Number.isFinite(xp)&&xp>=0);
   return [key,game.level(xp)];
  }));
+ if(camp)for(const key of campSkills){
+  const xp=player.skills?.[key];
+  if(!Object.hasOwn(levels,key)&&Number.isFinite(xp)&&xp>=0)levels[key]=game.level(xp);
+ }
  const masteries=game.dungeonActiveMasteries({
   ...player,masteries:player.masteries??{},masteryDepths:player.masteryDepths??{},
   masteryAway:player.masteryAway??{},masteryDepthsMore:player.masteryDepthsMore??{},masteryPage:player.masteryPage??1
@@ -61,14 +66,28 @@ function ownBuild(player,member){
  return {levels,gear:decodeGear(ownEquipment(player,member),member),masteries,house,brews,perks:player.perks??{}};
 }
 
+function cardCampLevels(path,stats){
+ const {gather,make}=game.dungeonPaths[path];
+ if(![stats?.gather,stats?.make].every(level=>natural(level)&&level>0&&level<=game.maxLevel))return null;
+ return {[gather]:stats.gather,[make]:stats.make};
+}
+
 function cardBuild({card,paths},member,picks){
  let levels;
  if(member.role==='camp'){
-  const {gather,make}=game.dungeonPaths[member.path];
   const camp=card.path&&card.path!==member.path?paths?.[member.path]:card.camp??paths?.[member.path];
-  levels={[gather]:camp?.gather,[make]:camp?.make};
- }else levels=Object.fromEntries(skills.map((skill,index)=>[skill,card.levels?.[index]]));
- requireData(Object.values(levels).every(level=>natural(level)&&level>0&&level<=game.maxLevel));
+  const chosen=cardCampLevels(member.path,camp);
+  requireData(chosen!==null);
+  levels={};
+  for(const path of dungeonPaths){
+   const stats=path===card.path?card.camp??paths?.[path]:paths?.[path];
+   Object.assign(levels,cardCampLevels(path,stats));
+  }
+  Object.assign(levels,chosen);
+ }else{
+  levels=Object.fromEntries(skills.map((skill,index)=>[skill,card.levels?.[index]]));
+  requireData(Object.values(levels).every(level=>natural(level)&&level>0&&level<=game.maxLevel));
+ }
  const gear=decodeGear(picks.set??card.gear,member);
  const {masteries,house,meals,pockets,quick}=card.lifts??{};
  const brews=Object.fromEntries((Array.isArray(card.brews)?card.brews:[]).flatMap(brew=>{
@@ -92,7 +111,7 @@ function supplyFromPick(value,zone){
 
 function memberConfig(member,build,picks,sourceZone,own){
  const camp=member.role==='camp';
- const threshold=picks.eatAt;
+ const threshold=foodThresholdPercent(picks.eatAt);
  const food=threshold===0?null:foodFromPick(picks.food);
  const supplies=Object.fromEntries((Array.isArray(own?.depths?.supplies)?own.depths.supplies:[])
   .map(value=>supplyFromPick(value)).filter(Boolean));
@@ -100,7 +119,7 @@ function memberConfig(member,build,picks,sourceZone,own){
  if(supply&&!Object.hasOwn(supplies,supply[0]))supplies[supply[0]]=supply[1];
  return {
   role:member.role,name:member.name,path:member.path,food,supply:supplies,dust:picks.dust,
-  build:camp?build:{...build,eatAt:typeof threshold==='number'?threshold*100:undefined,meals:build.perks.meals,manual:{perks:{pockets:build.perks.pockets}}}
+  build:camp?build:{...build,eatAt:threshold,meals:build.perks.meals,manual:{perks:{pockets:build.perks.pockets}}}
  };
 }
 
@@ -141,6 +160,7 @@ export function importDungeonParty(current,snapshot){
   if(member.id===own.id){
    const food=own.depths?.food??own;
    const picks={food:food.foodItemId,eatAt:food.eatAt,...member.picks};
+   if(own.depths?.food&&foodThresholdPercent(food.eatAt)!==undefined)picks.eatAt=food.eatAt;
    if(foodFromPick(food.foodItemId))picks.food=food.foodItemId;
    if(Object.hasOwn(game.dungeonDust,own.depths?.dust))picks.dust=own.depths.dust;
    return memberConfig({...member,name:hasName(own.name)?own.name:member.name},ownBuild(own,member),picks,sourceZone,own);

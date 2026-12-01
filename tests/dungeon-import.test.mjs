@@ -99,6 +99,25 @@ test('dungeon import maps chosen equipment, mastery, supplies and unlimited cons
  assert.equal(configured.dust,'sunder');
 });
 
+test('retains 1232 food thresholds through party import, storage and Worker input',()=>{
+ const current=normalizeDungeon(),snapshot=dungeonPartyFixture();
+ const own=snapshot.group.value.members.find(({id})=>id===snapshot.player.id);
+ const ally=snapshot.group.value.members.find(({id})=>id===13);
+ own.picks.eatAt=.75;
+ snapshot.player.depths.food={eatAt:.55,foodItemId:64};
+ ally.picks.eatAt=.9;
+ snapshot.groupAtCards=structuredClone(snapshot.group);
+ const restored=normalizeDungeon(JSON.parse(JSON.stringify(importDungeonParty(current,snapshot))));
+ assert.equal(restored.members[0].build.eatAt,55);
+ assert.equal(restored.members[2].build.eatAt,90);
+ const {members}=createDungeonJob(restored);
+ assert.equal(members[0].p.depths.food.eatAt,.55);
+ assert.equal(members[2].p.depths.food.eatAt,.9);
+
+ snapshot.player.depths.food.eatAt=0;
+ assert.equal(importDungeonParty(current,snapshot).members[0].food,null);
+});
+
 test('imports the local skiller mastery page and matching route data from 1232 cards',()=>{
  const snapshot=dungeonPartyFixture();
  const own=snapshot.group.value.members.find(({id})=>id===snapshot.player.id);
@@ -109,17 +128,26 @@ test('imports the local skiller mastery page and matching route data from 1232 c
  fighter.card={levels:[40,30,20,40,50],gear:{weapon:110}};
  const ally=snapshot.cards.value.find(({id})=>id===14);
  ally.card.path='smith';
- ally.paths={quartermaster:{gather:84,make:91}};
+ ally.card.camp={gather:86,make:93};
+ ally.paths={quartermaster:{gather:84,make:91},thief:{gather:0,make:99}};
  Object.assign(snapshot.player,{
   ironman:true,depthsSkillerPagePick:'depths3',masteryDepthsMore:{depths3:{craft:16,rare:8}}
  });
  snapshot.player.depths.campPath='alchemist';
+ snapshot.player.skills.woodcutting=game.levelXp(88);
  snapshot.groupAtCards=structuredClone(snapshot.group);
- const {members}=importDungeonParty(normalizeDungeon(),snapshot);
+ const state=importDungeonParty(normalizeDungeon(),snapshot);
+ const {members}=state;
  assert.equal(members[3].path,'alchemist');
  assert.deepEqual(members[3].build.masteries,{craft:16,rare:8});
  assert.equal(members[4].build.levels.fishing,84);
  assert.equal(members[4].build.levels.cooking,91);
+ assert.equal(members[4].build.levels.thieving,1);
+ members[3].path='carpenter';
+ members[4].path='smith';
+ const job=createDungeonJob(normalizeDungeon(JSON.parse(JSON.stringify(state))));
+ assert.equal(game.level(job.members[3].p.skills.woodcutting),88);
+ assert.equal(game.level(job.members[4].p.skills.smithing),93);
 });
 
 test('hidden members, missing cards and invalid lineups reject without modifying the current state',()=>{

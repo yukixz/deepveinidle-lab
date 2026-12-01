@@ -48,6 +48,7 @@ const current = {
     "masteries": "pm",
     "rooms": "Ys",
     "foodBuff": "g2",
+    "validEatAt": "f3o",
     "preferredBankFood": "CG",
     "cropDuration": "Qdo",
     "isCrop": "Ito",

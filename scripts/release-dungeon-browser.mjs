@@ -1,6 +1,6 @@
 import {selectLanguage} from '../tests/helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
-import {tickMs} from '../src/upstream.js';
+import {tickMs,unfinishedGear} from '../src/upstream.js';
 import {dungeonPartyFixture} from '../tests/helpers/dungeon-party.mjs';
 
 export async function verifyDungeonChinese(page){
@@ -88,6 +88,20 @@ export async function verifyDungeonLifecycle(page,base){
  await selectLanguage(page,'zh');
  await selectLanguage(page,'en');
  assert.equal(await seed.inputValue(),'42');
+ const threshold=field('build.eatAt');
+ assert.deepEqual(await threshold.locator('option').allTextContents(),Array.from({length:15},(_,i)=>`${20+5*i}%`));
+ await threshold.selectOption('55');
+ const gear=key=>page.locator(`[data-dungeon-gear="gear.${key}"]`);
+ await gear('body.id').selectOption('919');
+ await gear('body.tier').selectOption('4');
+ await gear('body.plus').fill('10');
+ await gear('body.relics').fill('0');
+ assert.equal(await gear('body.id').inputValue(),'919');
+ await gear('body.relics').press('Tab');
+ assert.equal(await gear('body.id').inputValue(),String(unfinishedGear(919).from));
+ assert.equal(await gear('body.tier').inputValue(),'4');
+ assert.equal(await gear('body.plus').inputValue(),'10');
+ assert.equal(await gear('body.relics').count(),0);
  await field('build.levels.melee').fill('51');
  await field('build.masteries.hp').fill('12');
  await page.locator('[data-dungeon-style="ranged"]').click();
@@ -106,6 +120,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(new URL(page.url()).pathname,'/dungeon/');
  assert.equal(await perks.getAttribute('open'),null);
  await selectLanguage(page,'en');
+ assert.equal(await threshold.inputValue(),'55');
  assert.equal(await seed.inputValue(),'');
  assert.equal(await draws(),initialDraws);
  assert.equal(await start.isEnabled(),true);
@@ -153,6 +168,7 @@ export async function verifyDungeonLifecycle(page,base){
  await field('runs').fill('10');
  await start.click();
  assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.seed),42);
+ assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.members[0].p.depths.food.eatAt),.55);
  await verifyDungeonEmptyResults(page,'en');
  await page.evaluate(()=>window.finishDungeonSample(0,2,false));
  assert.match(await status.textContent(),/2 \/ 10/);

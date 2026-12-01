@@ -9,7 +9,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {browserPath} from '../scripts/release-common.mjs';
-import {preset} from '../src/model.js';
+import {game,preset} from '../src/model.js';
 import {enhancementDefaults,enhancementStorageKey} from '../src/enhancement.js';
 import {masteryDefaults,masteryStorageKey} from '../src/mastery.js';
 import {craftingDefaults} from '../src/crafting-model.js';
@@ -52,7 +52,7 @@ try{
    await field('earring.id').selectOption('980');
    assert.equal(await field('earring.plus').getAttribute('max'),'25');
    await field('body.id').selectOption('924');
-   assert.equal(await field('body.relics').getAttribute('min'),'1');
+   assert.equal(await field('body.relics').getAttribute('min'),'0');
    assert.equal(await field('body.relics').getAttribute('max'),'5000');
    assert.equal(await field('body.relics').evaluate(input=>{
     const rect=element=>element.getBoundingClientRect();
@@ -65,12 +65,10 @@ try{
      &&Math.min(label.top,progress.top)>=Math.max(item.bottom,rarity.bottom)
      &&stats.top>=Math.max(label.bottom,progress.bottom);
    }),true,`Relic progress follows gear columns above stats in ${language} at ${width}px`);
-   for(const value of ['0','']){
-    await field('body.relics').fill(value);
-    await field('body.relics').press('Tab');
-    assert.equal(await field('body.id').inputValue(),'924');
-    assert.equal(await field('body.relics').inputValue(),'1');
-   }
+   await field('body.relics').fill('');
+   await field('body.relics').press('Tab');
+   assert.equal(await field('body.id').inputValue(),'924');
+   assert.equal(await field('body.relics').inputValue(),'1');
    await field('body.relics').fill('2200');
    await field('body.relics').press('Tab');
    await field('body.relics').fill('');
@@ -81,6 +79,22 @@ try{
    assert.equal(await field('earring.id').inputValue(),'980');
    assert.equal(await field('body.relics').inputValue(),'2200');
    await page.locator('#equipment-settings').evaluate(el=>el.open=true);
+   await field('body.tier').selectOption('4');
+   await field('body.plus').fill('10');
+   await field('body.relics').fill('0');
+   assert.equal(await field('body.id').inputValue(),'924');
+   await field('body.relics').press('Tab');
+   assert.equal(await field('body.id').inputValue(),String(game.unfinishedGear(924).from));
+   assert.equal(await field('body.tier').inputValue(),'4');
+   assert.equal(await field('body.plus').inputValue(),'10');
+   assert.equal(await field('body.relics').count(),0);
+   const threshold=page.locator('[data-path="eatAt"]');
+   await threshold.evaluate(el=>el.closest('details').open=true);
+   assert.deepEqual(await threshold.locator('option').allTextContents(),Array.from({length:15},(_,i)=>`${20+5*i}%`));
+   await threshold.selectOption('55');
+   await page.reload();
+   assert.equal(await threshold.inputValue(),'55');
+   assert.equal(await field('body.id').inputValue(),String(game.unfinishedGear(924).from));
    assert.equal(await page.locator('[data-path="manual.allGear"]').count(),0);
    assert.equal(await field('body.id').locator('option[value="129"]').count(),0);
    await page.locator('[data-preset="melee"]').click();
