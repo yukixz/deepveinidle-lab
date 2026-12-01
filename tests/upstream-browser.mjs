@@ -33,7 +33,7 @@ try{
  const viewports=args.includes('--combat-1225')?[1366,1280,390]:[1280,390];
  for(const language of ['zh','en'])for(const width of viewports){
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();page.setDefaultTimeout(20000);
-  page.on('pageerror',error=>result.errors.push(error.message));
+  page.on('pageerror',error=>result.errors.push(error.stack??error.message));
   const state=preset('ranged');state.manual.simulationHours=1;state.manual.enemySelection='monster-11';state.manual.hotSetting='off';
   state.gear.amulet={id:357,tier:4,plus:17};
   const craft=craftingDefaults();craft.skill='smithing';craft.simulationHours=1;craft.levels.smithing=99;craft.levels.crafting=99;
@@ -266,7 +266,10 @@ try{
   await mastery.fill('201');await page.locator('#enhance-results [role="alert"]').waitFor();
   assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).mastery,enhancementStorageKey),200);
   await mastery.fill('200');
-  await page.locator('[data-enhance-field="current"]').fill('100');await page.locator('[data-enhance-field="current"]').dispatchEvent('change');
+  const current=page.locator('[data-enhance-field="current"]');
+  await current.fill('100');await current.dispatchEvent('change');
+  assert.equal(await current.evaluate(el=>document.activeElement===el),true);
+  assert.equal(await target.getAttribute('max'),'100');
   await target.fill('100');await page.locator('.enhance-table tbody').waitFor();
   assert.match(await page.locator('.enhance-table tbody').innerText(),language==='zh'?/无需强化/:/no enhancement needed/);
   await page.reload();assert.equal(await page.locator('[data-enhance-field="current"]').inputValue(),'100');assert.equal(await target.inputValue(),'100');

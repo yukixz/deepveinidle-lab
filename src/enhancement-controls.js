@@ -177,8 +177,11 @@ export function renderEnhancement(nextLanguage){
    const itemChanged=key==='current'||key==='tier';
    if(itemChanged)resetBaseOverride();
    save();
-   if(itemChanged&&Number.isInteger(state.current)&&state.current>=0&&state.current<=game.maxEnhancement)renderEnhancement(language);
-   else renderResults();
+   if(itemChanged&&Number.isInteger(state.current)&&state.current>=0&&state.current<=game.maxEnhancement){
+    host.querySelector('[data-enhance-field="target"]').max=Math.max(itemLimit(),state.current);
+    if(state.priceModes.basePrice==='global')host.querySelector('[data-enhance-field="basePrice"]').value='';
+   }
+   renderResults();
   };
   if(el.type==='number'&&el.dataset.enhanceField!=='current')el.oninput=update;else el.onchange=update;
  });
