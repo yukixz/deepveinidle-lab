@@ -10,7 +10,7 @@ import {parse} from 'acorn';
 import {analyze} from 'eslint-scope';
 import {game,preset} from '../src/model.js';
 import {createScenario,simulateMonster,START_TICK} from '../src/simulation.js';
-import {gatheringDefaults,gatheringJobs} from '../src/gathering-model.js';
+import {gatheringDefaults,gatheringJobs,gatheringPlayer,selectedGatheringSites} from '../src/gathering-model.js';
 import {createGatheringScenario,simulateGatheringSite} from '../src/gathering-simulation.js';
 import {craftingDefaults,craftingTiers,craftingJobs,craftingMaterials} from '../src/crafting-model.js';
 import {createCraftingScenario,simulateCrafting} from '../src/crafting-simulation.js';
@@ -34,7 +34,7 @@ const selected=new Set(),allowed=new Set(['WeakSet','WeakMap','Uint8Array','Uint
 function collect(name){
  const d=declarations.get(name);if(!d)throw Error('Missing native declaration '+name);if(selected.has(d))return;selected.add(d);
  const refs=analyze(parse(d.text,{ecmaVersion:'latest',sourceType:'module',ranges:true}),{ecmaVersion:2024,sourceType:'module'}).globalScope.through.map(r=>r.identifier.name);
- for(const dep of new Set(refs))if(declarations.has(dep))collect(dep);else if(!allowed.has(dep)&&!(name==='SZo'&&dep==='globalThis'))throw Error('Unexpected native dependency '+dep);
+ for(const dep of new Set(refs))if(declarations.has(dep))collect(dep);else if(!allowed.has(dep)&&!(name==='uoe'&&dep==='globalThis'))throw Error('Unexpected native dependency '+dep);
 }
 Object.values(exports).forEach(collect);
  const file=path.join(directory,output);
@@ -43,11 +43,11 @@ Object.values(exports).forEach(collect);
 }
 
 const exports={
- world:'J',monsters:'Vl',gear:'ms',predict:'xH',offline:'vL',startFight:'G2',startWork:'Nl',
- tick:'r5o',killMonster:'moe',seededFloat:'oi',bonusSalt:'QZo',hotSkill:'g4',
- upgradeResult:'aw',upgradeRecipes:'fg',startUpgrade:'e4o',itemSupportsRarity:'Vb',itemEnhancementLimit:'wi',
- enhanceCost:'Mc',enhanceChance:'GY',enhanceXp:'Ste',enhanceTicks:'pd',skillPetChance:'fE',
- enhanceProtectedFailTo:'pg',enhancePityChance:'bte',enhancePityActive:'x2',enhanceRules:'zs',
+ world:'V',monsters:'Vl',gear:'gs',predict:'FH',offline:'LL',startFight:'R2',startWork:'Nl',depotGatheringSite:'q7',
+ tick:'NFo',killMonster:'aee',seededFloat:'mi',bonusSalt:'Ioe',hotSkill:'G5',
+ upgradeResult:'uw',upgradeRecipes:'bg',startUpgrade:'E5o',itemSupportsRarity:'nw',itemEnhancementLimit:'wi',
+ enhanceCost:'qc',enhanceChance:'WY',enhanceXp:'pae',enhanceTicks:'yd',skillPetChance:'$6',
+ enhanceProtectedFailTo:'wg',enhancePityChance:'lae',enhancePityActive:'D2',enhanceRules:'Xs',
 };
 const directory=fs.mkdtempSync(path.join(os.tmpdir(),'dvi-native-audit-'));
 try{
@@ -127,6 +127,12 @@ try{
    state.levels[job.skill]=105;state.gear[slot]={id,tier:4,plus:17};state.gear.shield={id:shield,tier:4,plus:17};
    for(const [index,part]of ['helmet','body','legs'].entries())state.gear[part]={id:outfit+index,tier:0,plus:0};
   }
+  const {player:start}=gatheringPlayer(state);
+  const context=game.createContext(native.world,0);
+  native.predict(start,context,prepared=>{
+   assert.equal(selectedGatheringSites(state,job)[0]?.id,native.depotGatheringSite(native.world,prepared,job.id));
+   return false;
+  });
   for(const site of game.world.sites.filter(site=>site.jobIds.includes(job.id))){
    const scenario=createGatheringScenario(state,job,site,{seed:314}),actual=simulateGatheringSite(state,job,site,{seed:314});
    let player;native.predict(scenario.player,scenario.context,p=>{player=p;return false;});player.offlineCapTicks=12000;

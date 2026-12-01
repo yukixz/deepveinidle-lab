@@ -110,9 +110,9 @@ test('native Worker receives five valid seats and reports deterministic wipes an
 });
 
 test('original dungeon entry drinks all selected qualities and applies camp buffs and food rules',async()=>{
- const entry='YL(l,r,o,i),l.run.seed=hC(s);';
+ const entry='uC(l,r,o,i),l.run.seed=GC(s);';
  assert.ok(original.includes(entry));
- const instrumented=original.replace(entry,entry+'checkEntry(l,{campLift:ya,save:eC,topUp:$4,countFood:iC,foodContext:qt});');
+ const instrumented=original.replace(entry,entry+'checkEntry(l,{campLift:xa,save:bC,topUp:h5,countFood:IC,foodContext:Lt});');
  const reported=new Set();
  for(let tier=0;tier<=4;tier++){
   const state=normalizeDungeon({runs:1});
@@ -245,7 +245,7 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
 test('the original single-fight and total simulation limits report distinct failures',async()=>{
  const input=createDungeonJob(normalizeDungeon({runs:10}));
  for(const [from,to,reason] of [
-  ['const ca=2400,hc','const ca=0,hc','fightTimeout'],
+  ['const ka=2400,xc','const ka=0,xc','fightTimeout'],
   ['u<o+2e6','u<o+2','simulationLimit']
  ]){
   assert.ok(observed.includes(from));

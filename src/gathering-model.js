@@ -64,7 +64,7 @@ export function selectedGatheringJobs(raw){const s=normalizeGathering(raw);retur
 export function selectedGatheringSites(raw,job){
  const {player}=gatheringPlayer(raw),context=game.createContext(game.world,0);let prepared;
  game.predict(player,context,p=>{prepared=p;return false;});
- const id=game.nearestWorkSite(context,job.id,prepared.x,prepared.y);
+ const id=game.depotGatheringSite(context.world,prepared,job.id);
  return sitesForJob(job).filter(p=>p.id===id);
 }
 // The combat scenario owns the common manual character initialization. Override

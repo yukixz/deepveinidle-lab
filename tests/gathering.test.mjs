@@ -191,11 +191,16 @@ for(const skill of gatheringSkills)for(const discardGathered of [false,true])tes
  }
 });
 
-test('nearest strategy preserves original point order and uses the prediction depot start',()=>{
+test('depot selection keeps the default depot and uses the game task list rule',()=>{
  const d=gatheringDefaults(),job=jobFor('mining');
  const automatic={...d,siteSelection:'nearest',simulationHours:1/60};
  assert.equal('siteSelection' in normalizeGathering(automatic),false);
  assert.equal(selectedGatheringSites(automatic,job)[0].id,1);
+ const salmon=gatheringJobs.find(j=>j.id===24);
+ const fishingState={...automatic,skill:'fishing'};
+ fishingState.levels.fishing=99;
+ assert.equal(simulateGatheringJob(fishingState,salmon).siteId,31);
+
  const fishing=gatheringJobs.find(j=>j.id===25);
  for(const task of [job,fishing,jobFor('thieving')]){
   const state={...automatic,skill:task.skill};
@@ -251,7 +256,7 @@ for(const job of gatheringJobs)test(`${job.skill} job ${job.id}: selection and s
  const {player}=gatheringPlayer(state),context=game.createContext(game.world,0);let prepared;
  game.predict(player,context,p=>{prepared=p;return false;});
  const [site]=selectedGatheringSites(state,job);
- assert.equal(site.id,game.nearestWorkSite(context,job.id,prepared.x,prepared.y));
+ assert.equal(site.id,game.depotGatheringSite(context.world,prepared,job.id));
  const scenario=createGatheringScenario(state,job,site);
  assert.equal(scenario.player.x,player.x);assert.equal(scenario.player.y,player.y);assert.equal(scenario.bank.id,game.world.banks[0].id);
  const native=nativeDay(scenario.player,scenario.context,p=>game.startWork(p,scenario.context,site.id,job.id,'bank',null),scenario.durationTicks);

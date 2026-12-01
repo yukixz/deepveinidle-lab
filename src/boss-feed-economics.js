@@ -6,7 +6,7 @@ const known = value => Number.isFinite(value) && value >= 0;
 export function batchQuantity(threshold, points) {
   if (!(threshold > 0 && points > 0)) return {quantity:null, chests:null};
   const quantity = Math.ceil(100 * threshold / points);
-  return {quantity, chests:quantity * points / threshold};
+  return {quantity, chests:Math.floor(quantity * points / threshold + 1e-9)};
 }
 
 export function quote(priceSnapshot, itemId, materialSource) {

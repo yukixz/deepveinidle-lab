@@ -116,7 +116,7 @@ export function renderBossResults(host, {boss,language,rows,settings,sort,expand
       [t('每件纯投喂','Feeding action per item'), time(row.feedWorkSecondsPerItem)],
       [t('每件物流','Logistics per item'), time(row.feedLogisticsSecondsPerItem)],
       [t('每件总投喂耗时','Total feeding time per item'), time(row.feedSecondsPerItem)],
-      [t('期望箱数','Expected chests'), number(row.chests)],
+      [t('可获箱数','Chests earned'), number(row.chests)],
       [t('备料耗时','Preparation time'), time(row.craftSeconds,true)],
       [t('投喂耗时','Feeding time'), time(row.feedSeconds,true)],
       [t('计入成本的工时','Time charged'), time(row.countedSeconds,true)],

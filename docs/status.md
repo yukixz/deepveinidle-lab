@@ -16,6 +16,7 @@
 
 ## 本地待发布
 
+- 共用游戏快照升级至 1.0.1233，同步[地牢 Worker](pages/dungeon.md#模拟与结果)、[采集选点](pages/gathering.md)和[技能首领整箱结算](pages/boss-feed.md#计算规则)。
 - 采集与制造共用[任务升级计算](pages/gathering.md#任务升级计算)。
 - 共用弹窗、行情编辑焦点、角色导入提示和双语项目称呼调整，沿用现有存档键和桥接协议。见[共用设计](shared.md)。
 - 地牢调整[队伍配置](pages/dungeon.md#队伍配置)、[部分导入](pages/dungeon.md#导入游戏队伍)和[模拟结果](pages/dungeon.md#模拟与结果)。此前 Preview 地牢导入验收的语言断言已在本地修正，远端复验待确认。

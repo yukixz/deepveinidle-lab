@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {bossList,calculateFuelRows,calculateRows,estimateRoutes,gameSource,gameVersion,refreshRouteQuotes,valueRoutes} from '../src/boss-feed-model.js';
+import {batchQuantity} from '../src/boss-feed-economics.js';
 import {importLabCharacter,normalizeCharacter,resetBossCharacter} from '../src/boss-feed-character.js';
 import {parseMarketPrices} from '../src/market-import.js';
 import {priceDefaults} from '../src/item-prices.js';
@@ -103,6 +104,11 @@ test('material source reprices direct purchases and recipe inputs without changi
   assert.equal(find(bid,2044,'craft').materialGold,null);
   assert.equal(find(ask,2044,'craft').supply,find(original,2044,'craft').supply);
   assert.equal(find(free,2044,'craft').totalSeconds,find(original,2044,'craft').totalSeconds);
+});
+
+test('boss contribution settles in whole chests and leaves progress below the next threshold', () => {
+  assert.deepEqual(batchQuantity(12,3),{quantity:400,chests:100});
+  assert.deepEqual(batchQuantity(12,7),{quantity:172,chests:100});
 });
 
 test('uses the Lab upstream provenance and both work-time estimates', async () => {
