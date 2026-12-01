@@ -238,6 +238,10 @@ export async function verifyDungeonLifecycle(page,base){
 }
 
 export async function verifyDungeonPartyImport(page,base){
+ const fixture=dungeonPartyFixture();
+ const capturedAt=Date.now()-61000;
+ fixture.cards.receivedAt=capturedAt;
+ fixture.group.receivedAt=capturedAt-2000;
  await page.addInitScript(party=>{
   window.dungeonPartyFixture=party;
   document.addEventListener('dvi-character-request',event=>{
@@ -246,56 +250,158 @@ export async function verifyDungeonPartyImport(page,base){
    if(action==='probe'){
     reply.ready=true;
     if(!sessionStorage.getItem('olderDungeonScript'))reply.dungeonPartyVersion=1;
-   }else if(action==='readDungeonParty')reply.party=window.dungeonPartyFixture;
+   }else if(window.importStorageError)reply.error='Script storage failed';
+   else if(action==='readDungeonParty')reply.party=window.dungeonPartyFixture;
+   else if(action==='read')reply.snapshot={version:0};
    else return;
    document.dispatchEvent(new CustomEvent('dvi-character-response',{detail:JSON.stringify(reply)}));
   });
- },dungeonPartyFixture());
+ },fixture);
  await page.goto(new URL('/dungeon/',base).href,{waitUntil:'networkidle'});
  const field=key=>page.locator(`[data-dungeon-field="${key}"]`);
  const button=page.locator('#dungeon-import'),status=page.locator('#dungeon-import-status');
+ const complete=()=>status.getByText(/^Imported · Snapshot:/).waitFor();
+ const review=page.locator('#dungeon-import-review');
+ const marked=key=>field(key).getAttribute('data-dungeon-unread');
  await selectLanguage(page,'en');
+ assert.equal(await review.isVisible(),false);
  assert.equal(await page.locator('#dungeon-section .character-update-options').count(),0);
  assert.equal(await page.locator('#dungeon-section .character-import-action').count(),1);
  await field('zone').selectOption('2');
  await field('runs').fill('25');
  await button.click();
- await status.getByText('Imported all five party members.').waitFor();
+ await complete();
+ assert.equal(await status.getAttribute('data-import-captured-at'),String(capturedAt));
+ const firstAge=await status.textContent();
+ await page.waitForFunction(age=>document.getElementById('dungeon-import-status').textContent!==age,firstAge);
+ await selectLanguage(page,'zh');
+ await status.getByText(/^已导入 · 快照时间：/).waitFor();
+ await selectLanguage(page,'en');
+ assert.equal(await status.getAttribute('data-import-problem'),null);
  const names=['Own fighter','<远程 & 盟友>','队友三','铁匠','VeryLongCharacterNameForNarrowView'];
  assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),names);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
  assert.equal(await field('build.levels.melee').inputValue(),'70');
  assert.equal(await field('zone').inputValue(),'2');
  assert.equal(await field('runs').inputValue(),'25');
+ assert.equal(await marked('supply.2'),'supply.2');
+ await field('zone').selectOption('1');
+ assert.equal(await marked('supply.1'),null);
+ await field('zone').selectOption('2');
  const saved=()=>page.evaluate(()=>localStorage.getItem('dvi-dungeon-v1'));
  const imported=await saved();
  assert.ok(!imported.includes('test-party-code'));
  await page.locator('[data-dungeon-member="3"]').click();
  assert.equal(await field('build.levels.smithing').inputValue(),'90');
  assert.equal(await field('path').inputValue(),'smith');
+ const forge='build.house.forge';
+ assert.equal(await field(forge).inputValue(),'0');
+ assert.equal(await marked(forge),forge);
+ assert.equal(await field(forge).evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(239, 145, 136)');
+ assert.equal(await marked('build.house.shrine'),null);
+ assert.equal(await page.locator('[data-dungeon-member="3"]').getAttribute('data-dungeon-review-pending'),'');
+ await field('path').selectOption('herbalist');
+ assert.equal(await marked('build.house.herbrack'),'build.house.herbrack');
+ assert.equal(await marked('build.levels.herblore'),'build.levels.herblore');
+ assert.equal(await field(forge).count(),0);
+ await field('path').selectOption('smith');
+ await selectLanguage(page,'zh');
+ assert.match(await review.textContent(),/红色标记表示游戏数据未提供可用配置/);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+ await selectLanguage(page,'en');
  await page.locator('#dungeon-start').click();
  await page.getByText('Complete · 25 / 25',{exact:true}).waitFor();
  const contributions=page.getByRole('table',{name:'Fighter contributions'});
  await contributions.getByRole('rowheader',{name:'Own fighter',exact:true}).waitFor();
+ await page.locator(`[data-dungeon-confirm="${forge}"]`).click();
+ assert.equal(await field(forge).inputValue(),'0');
+ assert.equal(await marked(forge),null);
+ assert.equal(await field(forge).evaluate(el=>document.activeElement===el),true);
+ const smithTab=page.locator('[data-dungeon-member="3"]');
+ await page.locator('#dungeon-member-3-perks > summary').click();
+ await page.locator('[data-dungeon-confirm="build.perks.quick"]').click();
+ assert.equal(await smithTab.getAttribute('data-dungeon-review-pending'),null);
+ assert.equal(await page.getByText('These results use the previous configuration.').count(),0);
  await page.evaluate(()=>{window.dungeonPartyFixture.player.name='Replacement fighter';});
  await button.click();
- await status.getByText('Imported all five party members.').waitFor();
+ await complete();
+ assert.equal(await marked(forge),forge);
+ await field(forge).fill('12');
+ assert.equal(await marked(forge),null);
+ assert.equal(await field(forge).inputValue(),'12');
  await page.getByText('These results use the previous configuration.').waitFor();
  await contributions.getByRole('rowheader',{name:'Own fighter',exact:true}).waitFor();
  assert.equal(await contributions.getByRole('rowheader',{name:'Replacement fighter',exact:true}).count(),0);
  await page.evaluate(()=>{window.dungeonPartyFixture.player.name='Own fighter';});
  await button.click();
- await status.getByText('Imported all five party members.').waitFor();
+ await complete();
 
- await page.evaluate(()=>{window.dungeonPartyFixture.cards.value[0].card={hidden:true};});
+ await page.evaluate(()=>{
+  const snapshot=window.dungeonPartyFixture;
+  snapshot.group.value.members=snapshot.group.value.members.filter(({id})=>id!==15);
+  const {card}=snapshot.cards.value.find(({id})=>id===13);
+  card.hidden=true;
+  card.levels[0]=72;
+  snapshot.player.skills.melee=0;
+ });
  await button.click();
  await status.getByText('A party member has hidden their equipment from the party.').waitFor();
- assert.equal(await saved(),imported);
+ const partialNotice=await status.textContent();
+ assert.match(partialNotice,/Imported the available party settings/);
+ assert.match(partialNotice,/Party data is incomplete or has changed/);
+ assert.match(partialNotice,/The party needs three fighters and two skillers on different paths/);
+ assert.doesNotMatch(partialNotice,/\r|\n/);
+ assert.equal(await status.getAttribute('data-import-problem'),null);
+ const warning=status.locator('.import-warning[data-import-problem]');
+ assert.equal(await warning.count(),1);
+ assert.equal(await warning.evaluate(el=>getComputedStyle(el).color),'rgb(228, 179, 108)');
+ const partial=await saved();
+ const {members}=JSON.parse(partial);
+ assert.equal(members[0].build.levels.melee,1);
+ assert.equal(members[2].build.levels.melee,72);
+ assert.equal(members[2].build.gear.weapon.id,110);
+ assert.ok(members[2].missing.includes('build.gear.weapon.id'));
+ assert.deepEqual(members[3],JSON.parse(imported).members[3]);
 
  await page.reload({waitUntil:'networkidle'});
  await selectLanguage(page,'en');
+ assert.equal(await field('build.levels.melee').inputValue(),'1');
+ assert.equal(await saved(),partial);
+ await button.click();
+ await complete();
+ assert.equal(await saved(),imported);
+ assert.equal(await status.locator('.import-warning').count(),0);
  assert.equal(await field('build.levels.melee').inputValue(),'70');
  assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),names);
+ await page.evaluate(()=>{window.dungeonPartyFixture.cards.receivedAt=0;});
+ await button.click();
+ await complete();
+ assert.equal(await status.getAttribute('data-import-captured-at'),String(fixture.group.receivedAt));
+ await page.evaluate(()=>{window.dungeonPartyFixture.group.receivedAt=0;});
+ await button.click();
+ await status.getByText('Imported.',{exact:true}).waitFor();
+ assert.equal(await status.getAttribute('data-import-captured-at'),null);
+ const sharedMessages={
+  invalid:{en:'Incompatible game data. Existing settings were kept.',zh:'游戏数据格式不兼容，已有配置保留。'},
+  bridge:{en:'Import failed. Open “Import script” in the menu.',zh:'导入失败，请查看菜单中的「导入脚本」。'}
+ };
+ const checkSharedMessage=async (locator,kind)=>{
+  await locator.getByText(sharedMessages[kind].en,{exact:true}).waitFor();
+  assert.equal(await locator.getAttribute('data-import-problem'),'');
+  await selectLanguage(page,'zh');
+  await locator.getByText(sharedMessages[kind].zh,{exact:true}).waitFor();
+  await selectLanguage(page,'en');
+ };
+ await page.evaluate(()=>{window.dungeonPartyFixture.version=0;});
+ await button.click();
+ await checkSharedMessage(status,'invalid');
+ await page.evaluate(()=>{window.dungeonPartyFixture.version=1;window.importStorageError=true;});
+ await button.click();
+ await checkSharedMessage(status,'bridge');
+ await page.evaluate(()=>{window.importStorageError=false;});
+ await page.locator('[data-dungeon-member="3"]').click();
+ assert.equal(await marked(forge),forge);
+ await page.locator('[data-dungeon-member="0"]').click();
  await page.evaluate(()=>{
   window.dungeonPartyFixture.player.skills.melee=0;
   const write=Storage.prototype.setItem;
@@ -317,4 +423,15 @@ export async function verifyDungeonPartyImport(page,base){
  assert.equal(await saved(),imported);
  await page.locator('#dungeon-reset').click();
  assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),names);
+ assert.equal(await page.locator('[data-dungeon-member="0"]').getAttribute('data-dungeon-review-pending'),null);
+ assert.equal(await page.locator('[data-dungeon-member="3"]').getAttribute('data-dungeon-review-pending'),'');
+
+ await page.goto(new URL('/combat',base).href,{waitUntil:'networkidle'});
+ const combatButton=page.locator('#import-character'),combatStatus=page.locator('#import-status');
+ await selectLanguage(page,'en');
+ await combatButton.click();
+ await checkSharedMessage(combatStatus,'invalid');
+ await page.evaluate(()=>{window.importStorageError=true;});
+ await combatButton.click();
+ await checkSharedMessage(combatStatus,'bridge');
 }

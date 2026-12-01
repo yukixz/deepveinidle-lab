@@ -23,7 +23,7 @@ export function dungeonPartyFixture(){
  };
  const cards=[
   {id:13,card:{name:'队友三',levels:[40,30,20,40,50],gear:{weapon:110},brews:[{kind:'haste',item:game.withRarity(227,2),left:1}],lifts:{house:{post:5},pockets:2}}},
-  {id:15,card:{camp:{gather:80,make:90,every:50,lift:1},gear:{}}},
+  {id:15,card:{camp:{gather:80,make:90,every:50,lift:1},gear:{},lifts:{house:{altar:37,shrine:0},masteries:{craft:0},pockets:0}}},
   {id:12,card:{levels:[60,31,21,41,51],gear:{weapon:0},futureField:{unknown:['retained']}}},
   {id:14,card:{camp:{gather:65,make:75,every:60,lift:1},gear:{pan:360}}}
  ];

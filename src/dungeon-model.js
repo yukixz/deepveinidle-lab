@@ -1,5 +1,5 @@
 import * as game from './upstream.js';
-import {defaults,foods,makePlayer,normalize,equippedItemId} from './model.js';
+import {defaults,foods,makePlayer,normalize,equippedItemId,skills,slots} from './model.js';
 import {validateSimulationSeed} from './simulation-seed.js';
 import {normalizeWorkGear,slotItems,workEquipmentSlots} from './gathering-model.js';
 
@@ -15,10 +15,21 @@ export const fighterPerks=game.perks.filter(({id})=>['pockets','meals'].includes
 export const dungeonPaths=game.enabledDungeonPaths;
 export const campSkills=[...new Set(dungeonPaths.flatMap(path=>campSkillTypes(path)))];
 const campEquipment=['amulet','earring',...workEquipmentSlots];
-const allCampSlots=[...new Set(campSkills.map(game.dungeonToolSlot)),...campEquipment];
-const campMasteryIds=['craft','rare'];
+export const allCampSlots=[...new Set(campSkills.map(game.dungeonToolSlot)),...campEquipment];
+export const campMasteryIds=['craft','rare'];
 const campPerkIds=['quick','pockets'];
 const reserve=10000;
+export const allCampRooms=[...new Set(dungeonPaths.flatMap(path=>campRooms(path).map(room=>room.id)))];
+const fieldPaths=(prefix,keys,suffix='')=>keys.map(key=>`${prefix}.${key}${suffix}`);
+const campImportFields=new Set(['path','food.id',
+ ...fieldPaths('build.levels',campSkills),...fieldPaths('build.gear',allCampSlots,'.id'),
+ ...fieldPaths('build.masteries',campMasteryIds),...fieldPaths('build.house',allCampRooms),...fieldPaths('build.perks',campPerkIds)
+]);
+const fighterImportFields=new Set(['role','food.id','build.eatAt','dust','build.meals','build.manual.perks.pockets',
+ ...fieldPaths('build.levels',skills),...fieldPaths('build.gear',slots,'.id'),...fieldPaths('build.masteries',dungeonMasteries.map(({id})=>id)),
+ ...fieldPaths('build.house',dungeonRooms.map(({id})=>id)),...fieldPaths('build.brews',dungeonBrews.map(({kind})=>kind)),
+ ...fieldPaths('supply',game.dungeonZones.map(({id})=>id)),...fieldPaths('zonePotion',game.dungeonZones.map(({id})=>id))
+]);
 
 function bounded(value,min,max,fallback=min){
  return Number.isFinite(value)?Math.min(max,Math.max(min,Math.floor(value))):fallback;
@@ -45,12 +56,11 @@ export function campRooms(path){
 }
 
 function campBuild(raw={}){
- const rooms=[...new Set(dungeonPaths.flatMap(path=>campRooms(path).map(room=>room.id)))];
  return {
   levels:Object.fromEntries(campSkills.map(skill=>[skill,bounded(raw.levels?.[skill],1,game.maxLevel)])),
   gear:Object.fromEntries(allCampSlots.map(slot=>[slot,normalizeWorkGear(slot,raw.gear?.[slot],campGearChoices(slot))])),
   masteries:Object.fromEntries(campMasteryIds.map(id=>[id,bounded(raw.masteries?.[id],0,game.masteryRankLimit)])),
-  house:Object.fromEntries(rooms.map(id=>[id,bounded(raw.house?.[id],0,game.houseLevelLimit)])),
+  house:Object.fromEntries(allCampRooms.map(id=>[id,bounded(raw.house?.[id],0,game.houseLevelLimit)])),
   perks:Object.fromEntries(game.perks.filter(({id})=>campPerkIds.includes(id)).map(({id,ranks})=>[id,bounded(raw.perks?.[id],0,ranks)]))
  };
 }
@@ -72,16 +82,19 @@ export function normalizeDungeon(raw){
  const members=['front','back','back','camp','camp'].map((role,index)=>{
   const member=raw?.members?.[index];
   const name=typeof member?.name==='string'?member.name.trim()||undefined:undefined;
+  const allowed=role==='camp'?campImportFields:fighterImportFields;
+  const missing=Array.isArray(member?.missing)?[...new Set(member.missing.filter(field=>allowed.has(field)))]:[];
+  const review=missing.length?{missing}:{};
   if(role==='camp'){
    const path=dungeonPaths.includes(member?.path)?member.path:dungeonPaths[index-3];
-   return {role,name,path,build:campBuild(member?.build??{}),food:foodChoice(member?.food,null)};
+   return {role,name,path,build:campBuild(member?.build??{}),food:foodChoice(member?.food,null),...review};
   }
   if(['front','back'].includes(member?.role))role=member.role;
   const fallback=resetDungeonMember(role);
   return {role,name,build:normalize(member?.build),food:foodChoice(member?.food,fallback.food),
    supply:Object.fromEntries(game.dungeonZones.map(({id})=>[id,bounded(member?.supply?.[id],-1,4,-1)])),
    dust:Object.hasOwn(game.dungeonDust,member?.dust)?member.dust:null,
-   zonePotion:Object.fromEntries(game.dungeonZones.map(({id})=>[id,member?.zonePotion?.[id]===true]))};
+   zonePotion:Object.fromEntries(game.dungeonZones.map(({id})=>[id,member?.zonePotion?.[id]===true])),...review};
  });
  return {zone:zone.id,runs,members};
 }

@@ -1,6 +1,6 @@
 import * as game from './upstream.js';
 import {foodThresholdPercent,skills,slots} from './model.js';
-import {campSkills,campSkillTypes,campSlots,dungeonBrews,dungeonFoods,dungeonPaths,normalizeDungeon} from './dungeon-model.js';
+import {allCampRooms,allCampSlots,campMasteryIds,campSkills,campSkillTypes,campSlots,dungeonBrews,dungeonFoods,dungeonMasteries,dungeonPaths,dungeonRooms,normalizeDungeon} from './dungeon-model.js';
 
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
@@ -14,22 +14,27 @@ function decodeItem(value){
  return {id:game.baseItemId(value),tier:game.itemTier(value),plus:game.itemEnhancement(value),relics:game.itemRelics(value)};
 }
 
-function decodeGear(source,member){
- requireData(record(source));
+function unreadField(missing,path){
+ requireData(missing!==undefined);
+ missing.push(path);
+}
+
+function decodeGear(source,member,missing){
  return Object.fromEntries(slotsFor(member).flatMap(slot=>{
+  const path=`build.gear.${slot}.id`;
+  if(!record(source)){unreadField(missing,path);return [];}
   const value=source[slot];
   if(value===undefined||value===null||value===0)return [];
-  requireData(natural(value));
   const gear=decodeItem(value);
-  const item=game.gear(value)??game.tool(value);
-  requireData(item?.slot===slot);
+  const item=gear&&(game.gear(value)??game.tool(value));
+  if(item?.slot!==slot){unreadField(missing,path);return [];}
   return [[slot,gear]];
  }));
 }
 
 function ownEquipment(player,member){
  const {depths}=player;
- requireData(record(depths)&&record(player.equipment));
+ if(!record(depths)||!record(player.equipment))return undefined;
  let set=depths.gearSet;
  if(member.role==='camp'){
   const {gather,make}=game.dungeonPaths[member.path];
@@ -38,19 +43,18 @@ function ownEquipment(player,member){
  }
  if(set!==null&&set!==undefined){
   const items=player.gearSets?.[set]?.items;
-  requireData(record(items));
-  return {...player.equipment,...items};
+  return record(items)?{...player.equipment,...items}:undefined;
  }
  return player.equipment;
 }
 
-function ownBuild(player,member){
+function ownBuild(player,member,missing){
  const camp=member.role==='camp';
  const keys=camp?campSkillTypes(member.path):skills;
- const levels=Object.fromEntries(keys.map(key=>{
+ const levels=Object.fromEntries(keys.flatMap(key=>{
   const xp=player.skills?.[key];
-  requireData(Number.isFinite(xp)&&xp>=0);
-  return [key,game.level(xp)];
+  if(!Number.isFinite(xp)||xp<0){unreadField(missing,`build.levels.${key}`);return [];}
+  return [[key,game.level(xp)]];
  }));
  if(camp)for(const key of campSkills){
   const xp=player.skills?.[key];
@@ -63,32 +67,38 @@ function ownBuild(player,member){
  const house=Object.fromEntries(Object.entries(player.house??{}).filter(([id])=>record(player.houseFurniture?.[id])));
  const brews=Object.fromEntries(dungeonBrews.filter(({kind})=>Number.isFinite(player.lastTick)&&player.brews?.[kind]>player.lastTick)
   .map(({kind})=>[kind,game.activeBrewTier(player,kind)]));
- return {levels,gear:decodeGear(ownEquipment(player,member),member),masteries,house,brews,perks:player.perks??{}};
+ return {levels,gear:decodeGear(ownEquipment(player,member),member,missing),masteries,house,brews,perks:player.perks??{}};
 }
 
-function cardCampLevels(path,stats){
+const validLevel=level=>natural(level)&&level>0&&level<=game.maxLevel;
+
+function cardCampLevels(path,stats,partial){
  const {gather,make}=game.dungeonPaths[path];
- if(![stats?.gather,stats?.make].every(level=>natural(level)&&level>0&&level<=game.maxLevel))return null;
- return {[gather]:stats.gather,[make]:stats.make};
+ const entries=[[gather,stats?.gather],[make,stats?.make]];
+ if(!partial&&!entries.every(([,level])=>validLevel(level)))return null;
+ return Object.fromEntries(entries.filter(([,level])=>validLevel(level)));
 }
 
-function cardBuild({card,paths},member,picks){
+function cardBuild({card={},paths}={},member,picks,missing,hidden){
  let levels;
  if(member.role==='camp'){
-  const camp=card.path&&card.path!==member.path?paths?.[member.path]:card.camp??paths?.[member.path];
-  const chosen=cardCampLevels(member.path,camp);
+  const camp=member.pathMissing||card.path&&card.path!==member.path?paths?.[member.path]:card.camp??paths?.[member.path];
+  const chosen=cardCampLevels(member.path,camp,missing!==undefined);
   requireData(chosen!==null);
   levels={};
   for(const path of dungeonPaths){
    const stats=path===card.path?card.camp??paths?.[path]:paths?.[path];
-   Object.assign(levels,cardCampLevels(path,stats));
+   Object.assign(levels,cardCampLevels(path,stats,missing!==undefined));
   }
   Object.assign(levels,chosen);
  }else{
-  levels=Object.fromEntries(skills.map((skill,index)=>[skill,card.levels?.[index]]));
-  requireData(Object.values(levels).every(level=>natural(level)&&level>0&&level<=game.maxLevel));
+  levels=Object.fromEntries(skills.flatMap((skill,index)=>{
+   const level=card.levels?.[index];
+   if(!validLevel(level)){unreadField(missing,`build.levels.${skill}`);return [];}
+   return [[skill,level]];
+  }));
  }
- const gear=decodeGear(picks.set??card.gear,member);
+ const gear=decodeGear(hidden?undefined:picks.set??card.gear,member,missing);
  const {masteries,house,meals,pockets,quick}=card.lifts??{};
  const brews=Object.fromEntries((Array.isArray(card.brews)?card.brews:[]).flatMap(brew=>{
   const potion=dungeonBrews.find(({kind})=>kind===brew?.kind);
@@ -109,7 +119,41 @@ function supplyFromPick(value,zone){
  return definition&&item.tier<=4&&(!zone||definition.zone===zone)?[definition.zone,item.tier]:null;
 }
 
-function memberConfig(member,build,picks,sourceZone,own){
+function missingBuildFields(member,build,own,card){
+ const missing=[];
+ const camp=member.role==='camp';
+ // Shared gear encodes equipped slots only. Another camp route can use a different tool.
+ if(camp){
+  const sharedSlots=campSlots(member.path);
+  for(const slot of allCampSlots)if(!sharedSlots.includes(slot))missing.push(`build.gear.${slot}.id`);
+  for(const skill of campSkills)if(!Object.hasOwn(build.levels,skill))missing.push(`build.levels.${skill}`);
+ }
+ const masteryIds=camp?campMasteryIds:dungeonMasteries.map(({id})=>id);
+ const hasMasteries=own?record(own.masteries)||record(own.masteryHeld):record(card?.lifts?.masteries);
+ for(const id of masteryIds){
+  const known=Object.hasOwn(build.masteries??{},id)?natural(build.masteries[id]):hasMasteries;
+  if(!known)missing.push(`build.masteries.${id}`);
+ }
+ const roomIds=camp?allCampRooms:dungeonRooms.map(({id})=>id);
+ for(const id of roomIds){
+  const unplaced=own&&record(own.houseFurniture)&&!Object.hasOwn(own.houseFurniture,id);
+  if(!unplaced&&!natural(build.house?.[id]))missing.push(`build.house.${id}`);
+ }
+ const perks=camp?{quick:'build.perks.quick',pockets:'build.perks.pockets'}
+  :{meals:'build.meals',pockets:'build.manual.perks.pockets'};
+ for(const [id,path] of Object.entries(perks))if(!natural(build.perks[id]))missing.push(path);
+ if(!camp)for(const {kind} of dungeonBrews){
+  // Absent entries in a complete brew list mean inactive.
+  const known=own?record(own.brews)&&Number.isFinite(own.lastTick)
+   &&(!Object.hasOwn(own.brews,kind)||natural(own.brews[kind]))
+   &&(!Object.hasOwn(build.brews,kind)||natural(own.brewTier?.[kind])||Array.isArray(own.brewBuckets?.[kind])&&own.brewBuckets[kind].length>0)
+   :Array.isArray(card?.brews)&&(Object.hasOwn(build.brews,kind)||!card.brews.some(brew=>brew?.kind===kind&&!(brew.left<=0)));
+  if(!known)missing.push(`build.brews.${kind}`);
+ }
+ return missing;
+}
+
+function memberConfig(member,build,picks,sourceZone,{own,card,unread=[]}){
  const camp=member.role==='camp';
  const threshold=foodThresholdPercent(picks.eatAt);
  const food=threshold===0?null:foodFromPick(picks.food);
@@ -117,20 +161,61 @@ function memberConfig(member,build,picks,sourceZone,own){
   .map(value=>supplyFromPick(value)).filter(Boolean));
  const supply=supplyFromPick(picks.supply,sourceZone);
  if(supply&&!Object.hasOwn(supplies,supply[0]))supplies[supply[0]]=supply[1];
+ const missing=[...new Set([...missingBuildFields(member,build,own,card),...unread])];
+ if(food===undefined)missing.push('food.id');
+ if(member.pathMissing)missing.push('path');
+ if(!camp){
+  if(member.roleMissing)missing.push('role');
+  if(food!==null&&threshold===undefined)missing.push('build.eatAt');
+  if(!Object.hasOwn(game.dungeonDust,picks.dust)&&picks.dust!==null
+     &&!(picks.dust===undefined&&own?.depths?.dust===null))missing.push('dust');
+  for(const {id} of game.dungeonZones){
+   if(!Object.hasOwn(supplies,id)&&!(id===sourceZone&&picks.supply===null))missing.push(`supply.${id}`);
+   missing.push(`zonePotion.${id}`);
+  }
+ }
  return {
-  role:member.role,name:member.name,path:member.path,food,supply:supplies,dust:picks.dust,
+  role:member.role,name:member.name,path:member.path,food,supply:supplies,dust:picks.dust,missing,
   build:camp?build:{...build,eatAt:threshold,meals:build.perks.meals,manual:{perks:{pockets:build.perks.pockets}}}
  };
 }
 
-function groupSignature(group){
- if(!Array.isArray(group?.members))return null;
- const rows=group.members.map(member=>{
-  const {food,eatAt,supply,dust,set}=member?.picks??{};
-  const slots=record(set)?Object.entries(set).sort(([a],[b])=>a.localeCompare(b)):set;
-  return [member?.id,member?.role,member?.path,member?.hidden===true,food,eatAt,supply,dust,slots];
- }).sort(([a],[b])=>a-b);
- return JSON.stringify([group.code,group.level,rows]);
+function memberSignature(member){
+ const {food,eatAt,supply,dust,set}=member?.picks??{};
+ const gear=record(set)?Object.entries(set).sort(([a],[b])=>a.localeCompare(b)):set;
+ return JSON.stringify({id:member?.id,role:member?.role,path:member?.path,hidden:member?.hidden===true,
+  picks:record(member?.picks)?{food,eatAt,supply,dust,gear}:null});
+}
+
+function assignMembers(members,available,ownId){
+ const selected=members.slice(0,available.length);
+ const own=members.find(member=>member.id===ownId);
+ if(own&&!selected.includes(own))selected[selected.length-1]=own;
+ const used=new Set();
+ const assignments=selected.map(member=>{
+  const matches=available.filter(({previous,index})=>member.name&&previous.name===member.name&&!used.has(index));
+  const slot=matches.length===1?matches[0]:undefined;
+  if(slot)used.add(slot.index);
+  return {member,slot};
+ });
+ const remaining=available.filter(({index})=>!used.has(index));
+ return assignments.map(({member,slot})=>({member,...(slot??remaining.shift())}));
+}
+
+function retainUnread(config,previous){
+ const next=structuredClone(config);
+ for(const field of next.missing){
+  // Equipment and food each come from one encoded item.
+  const path=field==='food.id'?'food':field.startsWith('build.gear.')?field.slice(0,-3):field;
+  const keys=path.split('.'),key=keys.pop();
+  let target=next,source=previous;
+  for(const part of keys){
+   if(!record(target[part]))target[part]={};
+   target=target[part];source=source?.[part];
+  }
+  if(source?.[key]!==undefined)target[key]=source[key];
+ }
+ return next;
 }
 
 export function importDungeonParty(current,snapshot){
@@ -141,35 +226,71 @@ export function importDungeonParty(current,snapshot){
  const roster=group?.members;
  if(!Array.isArray(roster)||!roster.length)throw Error('noDungeonParty');
  requireData(roster.every(member=>record(member)&&memberId(member.id))&&new Set(roster.map(member=>member.id)).size===roster.length);
- const members=roster.map(member=>({...member,role:member.role??(member.id===own?.id?own.depths?.role:'back')}));
+ const warnings=new Set();
+ const byId=new Map();
+ if(Array.isArray(cards)){
+  requireData(cards.every(entry=>record(entry)&&memberId(entry.id)&&record(entry.card))
+   &&new Set(cards.map(({id})=>id)).size===cards.length);
+  for(const entry of cards)byId.set(entry.id,entry);
+ }
+ const oldGroup=snapshot.groupAtCards?.value;
+ const oldRoster=oldGroup?.members;
+ const sameGroup=record(oldGroup)&&oldGroup.code===group.code&&oldGroup.level===group.level&&Array.isArray(oldRoster);
+ const oldMembers=sameGroup?new Map(oldRoster.map(member=>[member?.id,member])):new Map();
+ const comparable=sameGroup&&oldMembers.size===oldRoster.length;
+ const matches=member=>comparable&&oldMembers.has(member.id)&&memberSignature(oldMembers.get(member.id))===memberSignature(member);
+ if(!Array.isArray(cards)||!comparable||oldMembers.size!==roster.length
+    ||roster.some(member=>!matches(member))||cards.some(({id})=>!roster.some(member=>member.id===id))
+    ||!memberId(own?.id)||!roster.some(member=>member.id===own.id))warnings.add('incompleteDungeonParty');
+ const members=roster.map(member=>{
+  const isOwn=member.id===own?.id;
+  const entry=matches(member)?byId.get(member.id):undefined;
+  const hidden=!isOwn&&(member.hidden===true||entry?.card.hidden===true);
+  if(hidden)warnings.add('hiddenDungeonMember');
+  if(!isOwn&&(!entry||!record(member.picks)))warnings.add('incompleteDungeonParty');
+  const role=member.role??(isOwn?own.depths?.role:'back');
+  const path=member.path??(isOwn?own.depths?.campPath:entry?.card.path);
+  const name=isOwn&&hasName(own.name)?own.name:hasName(member.name)?member.name:entry?.card.name;
+  return {...member,role,path,name,isOwn,entry,hidden,roleMissing:member.role==null&&!isOwn,
+   pathMissing:role==='camp'&&!dungeonPaths.includes(path)};
+ });
  const fighters=members.filter(({role})=>role==='front'||role==='back');
  const camp=members.filter(({role})=>role==='camp');
- if(members.length!==5||fighters.length!==3||camp.length!==2)throw Error('wrongDungeonLineup');
- if(!memberId(own?.id)||!members.some(({id})=>id===own.id))throw Error('incompleteDungeonParty');
- if(members.some(member=>member.id!==own.id&&member.hidden===true))throw Error('hiddenDungeonMember');
- if(!Array.isArray(cards)||!snapshot.groupAtCards||groupSignature(snapshot.groupAtCards.value)!==groupSignature(group))
-  throw Error('incompleteDungeonParty');
- requireData(cards.every(entry=>record(entry)&&memberId(entry.id)&&record(entry.card))
-  &&new Set(cards.map(({id})=>id)).size===cards.length);
- const byId=new Map(cards.map(entry=>[entry.id,entry]));
- if([...byId.keys()].some(id=>!members.some(member=>member.id===id)))throw Error('incompleteDungeonParty');
- for(const member of camp)member.path??=member.id===own.id?own.depths?.campPath:byId.get(member.id)?.card.path;
- if(camp.some(({path})=>!dungeonPaths.includes(path))||camp[0].path===camp[1].path)throw Error('wrongDungeonLineup');
+ if(members.length!==5||fighters.length!==3||camp.length!==2||camp.some(member=>member.pathMissing)
+    ||camp[0]?.path===camp[1]?.path)warnings.add('wrongDungeonLineup');
+ const partial=warnings.size>0;
+ const previous=current.members.map((member,index)=>({previous:member,index}));
+ const assignments=partial?[...assignMembers(fighters,previous.slice(0,3),own?.id),...assignMembers(camp,previous.slice(3),own?.id)]
+  :[...fighters,...camp].map((member,index)=>({member,...previous[index]}));
+ if(!assignments.length)return {state:current,warnings:[...warnings]};
  const sourceZone=game.dungeonZones.find(zone=>group.level>=zone.first&&group.level<=zone.last)?.id;
- const builds=[...fighters,...camp].map(member=>{
-  if(member.id===own.id){
+ const builds=[...current.members];
+ const decodedGear=new Map();
+ for(const {member,previous,index} of assignments){
+  const target=member.pathMissing?{...member,path:previous.path}:member;
+  const unread=partial?[]:undefined;
+  const sharedPicks=record(member.picks)?member.picks:{};
+  let config;
+  if(member.isOwn){
    const food=own.depths?.food??own;
-   const picks={food:food.foodItemId,eatAt:food.eatAt,...member.picks};
+   const picks={food:food.foodItemId,eatAt:food.eatAt,...sharedPicks};
    if(own.depths?.food&&foodThresholdPercent(food.eatAt)!==undefined)picks.eatAt=food.eatAt;
    if(foodFromPick(food.foodItemId))picks.food=food.foodItemId;
    if(Object.hasOwn(game.dungeonDust,own.depths?.dust))picks.dust=own.depths.dust;
-   return memberConfig({...member,name:hasName(own.name)?own.name:member.name},ownBuild(own,member),picks,sourceZone,own);
+   config=memberConfig(target,ownBuild(own,target,unread),picks,sourceZone,{own,unread});
+  }else{
+   const {entry,hidden}=member;
+   config=memberConfig(target,cardBuild(entry,target,sharedPicks,unread,hidden),sharedPicks,sourceZone,{card:entry?.card,unread});
   }
-  const entry=byId.get(member.id);
-  if(entry?.card.hidden===true)throw Error('hiddenDungeonMember');
-  if(!entry||!record(member.picks))throw Error('incompleteDungeonParty');
-  return memberConfig({...member,name:hasName(member.name)?member.name:entry.card.name},
-   cardBuild(entry,member,member.picks),member.picks,sourceZone);
- });
- return normalizeDungeon({...current,members:builds});
+  decodedGear.set(index,config.build.gear);
+  builds[index]=partial?retainUnread(config,previous):config;
+ }
+ const state=normalizeDungeon({...current,members:builds});
+ for(const [index,gear] of decodedGear){
+  const member=state.members[index];
+  for(const slot of Object.keys(gear)){
+   if(!member.build.gear[slot].id)(member.missing??=[]).push(`build.gear.${slot}.id`);
+  }
+ }
+ return {state,warnings:[...warnings]};
 }

@@ -2,7 +2,7 @@ import {formatCardNumber,formatCardPercent} from './number-format.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import * as game from './upstream.js';
 import {characterFoodThreshold,characterGearRow,characterGroup,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
-import {characterBuildPanel,importStatusText,probeCharacter,requestCharacter} from './import-controls.js';
+import {characterBuildPanel,characterStorageFailureText,isCharacterImportConnectionError,probeCharacter,renderCharacterImportStatus,requestCharacter} from './import-controls.js';
 import {importDungeonParty} from './dungeon-import.js';
 import {dungeonObservationMarkup} from './dungeon-results.js';
 import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fields.js';
@@ -25,7 +25,7 @@ const labels={
 };
 const details=new Map();
 let state,language='zh',activeMember=0,storageStatus='',worker=null,job=0,outcome=null;
-let importBusy=false,importResult='',importGeneration=0;
+let importBusy=false,importResult=null,importGeneration=0;
 let seedDraft='',runsDraft=null;
 const text=(zh,en)=>language==='zh'?zh:en;
 const name=value=>translatedName(value,language);
@@ -52,7 +52,7 @@ const levelField=(skill,value)=>`<label class="number-field"><span>${esc(named(s
 const grid=(content,extra='')=>`<div class="character-field-grid${extra?' '+extra:''}">${content}</div>`;
 const group=(id,label,content,open)=>characterGroup(`dungeon-member-${activeMember}-${id}`,label,content,open);
 const storageText=()=>storageStatus==='read'?text('已保存的地牢配置无法读取，当前使用默认配置。','Saved dungeon settings could not be read. Default settings are shown.')
- :storageStatus==='write'?text('浏览器存储不可用，配置无法保存。','Browser storage is unavailable. Settings could not be saved.')
+ :storageStatus==='write'?characterStorageFailureText(language)
  :text('● 队伍配置独立保存在此浏览器','● Party settings saved separately in this browser');
 
 function roleControls(member){
@@ -97,9 +97,13 @@ function foodGroup(member){
  return group('food',label,grid(fields));
 }
 
+function dungeonSupply(member,zone){
+ const gear=member.build.gear.weapon;
+ return game.dungeonSupplyItem({depths:{gearSet:null},equipment:{weapon:gear.id?equippedItemId(gear):null}},zone.id);
+}
+
 function fighterConsumables(member){
- const zone=getZone(),gear=member.build.gear.weapon;
- const item=game.dungeonSupplyItem({depths:{gearSet:null},equipment:{weapon:gear.id?equippedItemId(gear):null}},zone.id);
+ const zone=getZone(),item=dungeonSupply(member,zone);
  const inactive=text('未启用','Inactive');
  const brews=dungeonBrews.map(({kind,itemId})=>{
   const tier=member.build.brews[kind];
@@ -155,28 +159,28 @@ const partyImportMessages={
  incompleteDungeonParty:['队伍资料未齐或已变化，请在游戏里重新打开当前队伍的模拟窗口。','Party data is incomplete or has changed. Reopen the current party’s simulator in the game.'],
  wrongDungeonLineup:['需要三名战斗成员及两名不同路线的后勤成员。','The party needs three fighters and two skillers on different paths.'],
  hiddenDungeonMember:['有队友未向队伍共享装备。','A party member has hidden their equipment from the party.'],
- invalidDungeonParty:['队伍资料格式不兼容。','The party data format is incompatible.'],
  dungeonCaptureFailed:['脚本保存队伍资料失败，请在游戏里重新打开模拟窗口。','The script could not save the party data. Reopen the simulator in the game.'],
- dungeonSaveFailed:['浏览器存储不可用，当前配置已保留。','Browser storage is unavailable. Your current configuration was kept.'],
- dungeonEditConflict:['读取期间配置已修改，请重新导入。','The configuration changed during the import. Try again.'],
- imported:['已导入全部五名成员。','Imported all five party members.']
+ dungeonEditConflict:['读取期间配置已修改，请重新导入。','The configuration changed during the import. Try again.']
 };
-const bridgeErrors=['scriptMissing','scriptOutdated','scriptReadFailed'];
+const partyImportText=code=>Object.hasOwn(partyImportMessages,code)?text(...partyImportMessages[code]):undefined;
 
 function renderPartyImport(){
  const button=document.getElementById('dungeon-import'),status=document.getElementById('dungeon-import-status');
  if(!button||!status)return;
  button.disabled=importBusy;
- const message=partyImportMessages[importResult];
- status.textContent=importBusy?text('正在读取队伍资料…','Reading party data…')
-  :message?text(...message):importResult?importStatusText(language,{error:importResult})
-   :text('在游戏里打开队伍的模拟窗口，再导入。','Open the party simulator in the game, then import.');
+ const {error,partial,warnings=[]}=importResult??{};
+ const message=importBusy?text('正在读取队伍资料…','Reading party data…')
+  :partial?text('已导入可读取的队伍配置。','Imported the available party settings.')
+  :!importResult?text('在游戏里打开队伍的模拟窗口，再导入。','Open the party simulator in the game, then import.')
+  :warnings.length?'':undefined;
+ const errorText=error==='dungeonSaveFailed'?characterStorageFailureText(language,{preserved:true}):partyImportText(error);
+ renderCharacterImportStatus(status,language,importResult,importBusy,{message,errorText,warnings:warnings.map(partyImportText).join(' '),warningSeparator:' '});
 }
 
 async function readParty(){
  if(importBusy)return;
  const generation=++importGeneration,initial=state;
- importBusy=true;importResult='';
+ importBusy=true;importResult=null;
  renderPartyImport();
  try{
   if((await probeCharacter()).dungeonPartyVersion!==1)throw Error('dungeonScriptOutdated');
@@ -184,17 +188,22 @@ async function readParty(){
   const {party}=await requestCharacter('readDungeonParty');
   if(generation!==importGeneration)return;
   if(state!==initial)throw Error('dungeonEditConflict');
-  const next=importDungeonParty(state,party);
-  try{localStorage.setItem(dungeonStorageKey,JSON.stringify(next));}
-  catch{throw Error('dungeonSaveFailed');}
-  storageStatus='';
-  commit(document.getElementById('dungeon-content'),()=>{state=next;},{persist:false});
-  importResult='imported';
+  const {state:next,warnings}=importDungeonParty(state,party);
+  if(next!==state){
+   try{localStorage.setItem(dungeonStorageKey,JSON.stringify(next));}
+   catch{throw Error('dungeonSaveFailed');}
+   storageStatus='';
+   commit(document.getElementById('dungeon-content'),()=>{state=next;},{persist:false});
+   importResult=warnings.length?{partial:true,warnings}:{
+    capturedAt:[party.cards?.receivedAt,party.group?.receivedAt].find(time=>Number.isFinite(time)&&time>0)
+   };
+  }else importResult={warnings};
  }catch(error){
   if(generation===importGeneration){
-   importResult=Object.hasOwn(partyImportMessages,error.message)||bridgeErrors.includes(error.message)
-    ?error.message:'invalidDungeonParty';
-   if(importResult!==error.message)console.error('[Dungeon party import]',error);
+   const code=error.message;
+   const known=Object.hasOwn(partyImportMessages,code)||isCharacterImportConnectionError(code)||code==='dungeonSaveFailed';
+   importResult={error:known?code:'invalidSnapshot'};
+   if(!known&&code!=='invalidDungeonParty')console.error('[Dungeon party import]',error);
   }
  }finally{
   if(generation===importGeneration){importBusy=false;renderPartyImport();}
@@ -205,23 +214,104 @@ function memberLabel({name},index){
  return name??(index<3?text(`战斗 ${index+1}`,`Fighter ${index+1}`):text(`后勤 ${index-2}`,`Skiller ${index-2}`));
 }
 
+const reviewNoteId='dungeon-import-review';
+const reviewField=input=>input.dataset.dungeonField??`build.${input.dataset.dungeonGear}`;
+
+function pendingReview(member,zone){
+ const missing=member.missing??[];
+ if(member.role==='camp'){
+  const {path}=member;
+  return missing.some(field=>{
+   const [,group,key]=field.split('.');
+   if(group==='levels')return campSkillTypes(path).includes(key);
+   if(group==='gear')return campSlots(path).includes(key);
+   if(group==='house')return campRooms(path).some(({id})=>id===key);
+   return true;
+  });
+ }
+ return missing.some(field=>{
+  if(field.startsWith('supply.'))return field===`supply.${zone.id}`&&dungeonSupply(member,zone);
+  if(field.startsWith('zonePotion.'))return field===`zonePotion.${zone.id}`;
+  return field!=='build.eatAt'||member.food!==null;
+ });
+}
+
+function updateReviewIndicators(host){
+ const zone=getZone(),pending=state.members.map(member=>pendingReview(member,zone));
+ host.querySelector(`#${reviewNoteId}`).hidden=!pending.some(Boolean);
+ for(const tab of host.querySelectorAll('[data-dungeon-member]')){
+  const marked=pending[tab.dataset.dungeonMember];
+  tab.toggleAttribute('data-dungeon-review-pending',marked);
+  if(marked)tab.setAttribute('aria-describedby',reviewNoteId);
+  else tab.removeAttribute('aria-describedby');
+ }
+}
+
+function showReviewFields(host,member){
+ const missing=new Set(member.missing);
+ for(const input of host.querySelectorAll('[data-dungeon-field], [data-dungeon-gear]')){
+  const path=reviewField(input);
+  if(input.disabled||!missing.has(path))continue;
+  const label=input.closest('label');
+  const fieldName=input.getAttribute('aria-label')??label.querySelector('span')?.textContent;
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='text-button dungeon-confirm-default';
+  button.dataset.dungeonConfirm=path;
+  button.textContent=text('接受当前值','Accept current value');
+  button.setAttribute('aria-label',`${button.textContent} · ${fieldName}`);
+  input.dataset.dungeonUnread=path;
+  input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),reviewNoteId].filter(Boolean).join(' '));
+  if(input.dataset.dungeonGear){
+   input.closest('.gear-row').append(button);
+  }else{
+   const wrapper=document.createElement('div');
+   wrapper.className='dungeon-import-field';
+   label.before(wrapper);
+   wrapper.append(label,button);
+  }
+ }
+ updateReviewIndicators(host);
+}
+
+function confirmField(path){
+ const member=state.members[activeMember];
+ if(!member.missing?.includes(path))return false;
+ member.missing=member.missing.filter(field=>field!==path);
+ return true;
+}
+
+function clearReviewField(input){
+ const path=input.dataset.dungeonUnread;
+ if(path===undefined)return;
+ delete input.dataset.dungeonUnread;
+ const descriptions=input.getAttribute('aria-describedby').split(/\s+/).filter(id=>id!==reviewNoteId);
+ if(descriptions.length)input.setAttribute('aria-describedby',descriptions.join(' '));
+ else input.removeAttribute('aria-describedby');
+ const host=document.getElementById('dungeon-member');
+ host.querySelector(`[data-dungeon-confirm="${path}"]`).remove();
+ updateReviewIndicators(host);
+}
+
 function renderMember(){
  const host=document.getElementById('dungeon-member');
  rememberDetails(host);
  const member=state.members[activeMember];
  const buttons=state.members.map((member,i)=>{
   const label=memberLabel(member,i);
-  return `<button type="button" data-dungeon-member="${i}" aria-pressed="${i===activeMember}" class="${i===activeMember?'selected':''}">${esc(label)}</button>`;
+  return `<button type="button" data-dungeon-member="${i}" aria-pressed="${i===activeMember}" class="${i===activeMember?'selected':''}">${esc(label)}<span class="dungeon-review-marker" aria-hidden="true"></span></button>`;
  }).join('');
  host.innerHTML=characterBuildPanel(language,{page:'dungeon',importId:'dungeon-import',statusId:'dungeon-import-status',
   importLabel:text('导入游戏队伍','Import game party'),automatic:false,content:`
   <div class="presets dungeon-roles" role="group" aria-label="${text('队伍成员','Party members')}">${buttons}</div>
+  <p id="${reviewNoteId}" class="micro dungeon-import-review" hidden>${text('红色标记表示游戏数据未提供可用配置。可手动修改，或接受当前值。','Red marks indicate settings unavailable from the game. Edit them or accept the current values.')}</p>
   ${memberFields(member)}
   <p id="dungeon-save" class="save-note" role="status">${storageText()}</p>`});
  for(const element of host.querySelectorAll('details[id]')){
   if(details.has(element.id))element.open=details.get(element.id);
   element.ontoggle=()=>{if(element.isConnected)details.set(element.id,element.open);};
  }
+ showReviewFields(host,member);
  renderPartyImport();
 }
 
@@ -339,7 +429,8 @@ function commit(host,edit,{refresh=true,persist=true}={}){
 }
 
 function setMemberField(input){
- const member=state.members[activeMember],path=input.dataset.dungeonField??`build.${input.dataset.dungeonGear}`;
+ const member=state.members[activeMember],path=reviewField(input);
+ confirmField(path);
  const value=input.value;
  if(path==='food.id'){member.food=Number(value)?{id:Number(value),tier:member.food?.tier??0}:null;return;}
  const keys=path.split('.'),key=keys.pop(),owner=keys.reduce((target,part)=>target[part],member);
@@ -362,6 +453,7 @@ function numberEdit(host,input,normalizeInput){
  const value=()=>path.split('.').reduce((current,part)=>current?.[part],state.members[activeMember]);
  if(input.value!==''&&input.checkValidity()&&Number(input.value)!==value()){
   commit(host,()=>setMemberField(input),{refresh:false});
+  clearReviewField(input);
   if(gear){
    const slot=gear.split('.')[1];
    input.closest('.gear-row').querySelector('.gear-stats').textContent=gearNote(state.members[activeMember],slot);
@@ -453,6 +545,16 @@ export function renderDungeon(nextLanguage){
    activeMember=Number(el.dataset.dungeonMember);
    renderMember();
    host.querySelector(`[data-dungeon-member="${activeMember}"]`).focus({preventScroll:true});
+  }
+  if(el.dataset.dungeonConfirm){
+   const path=el.dataset.dungeonConfirm;
+   if(confirmField(path)){
+    state=normalizeDungeon(state);
+    save();
+    renderMember();
+    const fields=host.querySelectorAll('#dungeon-member [data-dungeon-field], #dungeon-member [data-dungeon-gear]');
+    Array.from(fields).find(input=>reviewField(input)===path)?.focus({preventScroll:true});
+   }
   }
   if(el.dataset.dungeonStyle)commit(host,()=>{const member=state.members[activeMember];member.build=selectStyle(member.build,el.dataset.dungeonStyle,{switchMasteries:false});});
   if(el.id==='dungeon-reset')commit(host,()=>{const {role,path,name}=state.members[activeMember];state.members[activeMember]={...resetDungeonMember(role,path),name};});

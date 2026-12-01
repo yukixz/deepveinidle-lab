@@ -8,6 +8,7 @@ import {dungeonPartyFixture} from './helpers/dungeon-party.mjs';
 
 const partyKey='dvi-dungeon-party-v1',roleKey='dvi-character-snapshot-v2';
 const url='wss://deepveinidle.com/ws';
+const importedState=(...args)=>importDungeonParty(...args).state;
 
 test('party frames preserve full raw members and cards, and remain isolated from ordinary role capture',async()=>{
  const {player,group,cards}=dungeonPartyFixture();
@@ -45,7 +46,10 @@ test('separate group messages retain the card association and closing clears onl
  const saved=h.storage.get(partyKey);
  assert.deepEqual(saved.group.value,changed);
  assert.deepEqual(saved.groupAtCards.value,group.value);
- assert.throws(()=>importDungeonParty(normalizeDungeon(),saved),/incompleteDungeonParty/);
+ const {state,warnings}=importDungeonParty(normalizeDungeon(),saved);
+ assert.deepEqual(warnings,['incompleteDungeonParty']);
+ assert.equal(state.members[0].build.levels.melee,70);
+ assert.ok(state.members[2].missing.includes('build.levels.melee'));
  h.storage.set(partyKey,{session:'another tab'});
  socket.dispatchEvent(new Event('close'));
  await flush();
@@ -54,7 +58,8 @@ test('separate group messages retain the card association and closing clears onl
 
 test('dungeon import maps chosen equipment, mastery, supplies and unlimited consumables into editable slots',()=>{
  const current=normalizeDungeon({zone:2,runs:25});
- const state=importDungeonParty(current,dungeonPartyFixture());
+ const {state,warnings}=importDungeonParty(current,dungeonPartyFixture());
+ assert.deepEqual(warnings,[]);
  assert.equal(state.zone,2);
  assert.equal(state.runs,25);
  const names=['Own fighter','<远程 & 盟友>','队友三','铁匠','VeryLongCharacterNameForNarrowView'];
@@ -93,10 +98,50 @@ test('dungeon import maps chosen equipment, mastery, supplies and unlimited cons
  noStock.player.depths.supplies=[picks.supply];
  noStock.group.value.members[1].picks={...picks,food:null,supply:null,dust:null};
  noStock.groupAtCards=structuredClone(noStock.group);
- const [configured]=importDungeonParty(current,noStock).members;
+ const [configured]=importedState(current,noStock).members;
  assert.deepEqual(configured.food,{id:64,tier:3});
  assert.equal(configured.supply[1],3);
  assert.equal(configured.dust,'sunder');
+});
+
+test('marks unavailable settings without marking known zero, disabled or empty game settings',()=>{
+ const snapshot=dungeonPartyFixture();
+ snapshot.player.house.altar=37;
+ snapshot.player.houseFurniture.target={cell:1,slot:0};
+ const noFood=snapshot.group.value.members.find(({id})=>id===12);
+ Object.assign(noFood.picks,{supply:null,dust:null});
+ snapshot.cards.value.find(({id})=>id===12).card.brews=[];
+ snapshot.groupAtCards=structuredClone(snapshot.group);
+ const state=importedState(normalizeDungeon(),snapshot);
+ const [own,ally,second,smith,chef]=state.members;
+ const marked=(member,field)=>member.missing.includes(field);
+ assert.equal(marked(own,'build.house.altar'),false);
+ assert.equal(own.build.house.altar,0);
+ assert.equal(marked(own,'build.house.target'),true);
+ assert.equal(marked(own,'build.brews.warrior'),false);
+ assert.equal(marked(ally,'food.id'),false);
+ assert.equal(marked(ally,'build.eatAt'),false);
+ assert.equal(marked(ally,'build.gear.ring.id'),false);
+ assert.equal(marked(ally,'build.brews.warrior'),false);
+ assert.equal(marked(ally,'dust'),false);
+ assert.equal(marked(ally,'supply.1'),false);
+ assert.equal(marked(ally,'supply.2'),true);
+ assert.equal(marked(ally,'zonePotion.1'),true);
+ assert.equal(marked(second,'build.house.post'),false);
+ assert.equal(marked(second,'build.house.altar'),true);
+ assert.equal(marked(smith,'build.house.altar'),false);
+ assert.equal(marked(smith,'build.house.forge'),true);
+ assert.equal(marked(smith,'build.house.shrine'),false);
+ assert.equal(marked(smith,'build.masteries.craft'),false);
+ assert.equal(marked(smith,'build.perks.pockets'),false);
+ assert.equal(marked(smith,'build.perks.quick'),true);
+ assert.equal(marked(smith,'build.levels.smithing'),false);
+ assert.equal(marked(smith,'build.levels.herblore'),true);
+ assert.equal(marked(smith,'build.gear.mortar.id'),true);
+ assert.equal(marked(chef,'build.house.shrine'),true);
+ assert.deepEqual(normalizeDungeon(JSON.parse(JSON.stringify(state))),state);
+ const withoutMarks={...state,members:state.members.map(({missing,...member})=>member)};
+ assert.deepEqual(createDungeonJob(state),createDungeonJob(withoutMarks));
 });
 
 test('retains 1232 food thresholds through party import, storage and Worker input',()=>{
@@ -107,7 +152,7 @@ test('retains 1232 food thresholds through party import, storage and Worker inpu
  snapshot.player.depths.food={eatAt:.55,foodItemId:64};
  ally.picks.eatAt=.9;
  snapshot.groupAtCards=structuredClone(snapshot.group);
- const restored=normalizeDungeon(JSON.parse(JSON.stringify(importDungeonParty(current,snapshot))));
+ const restored=normalizeDungeon(JSON.parse(JSON.stringify(importedState(current,snapshot))));
  assert.equal(restored.members[0].build.eatAt,55);
  assert.equal(restored.members[2].build.eatAt,90);
  const {members}=createDungeonJob(restored);
@@ -115,7 +160,7 @@ test('retains 1232 food thresholds through party import, storage and Worker inpu
  assert.equal(members[2].p.depths.food.eatAt,.9);
 
  snapshot.player.depths.food.eatAt=0;
- assert.equal(importDungeonParty(current,snapshot).members[0].food,null);
+ assert.equal(importedState(current,snapshot).members[0].food,null);
 });
 
 test('imports the local skiller mastery page and matching route data from 1232 cards',()=>{
@@ -136,7 +181,7 @@ test('imports the local skiller mastery page and matching route data from 1232 c
  snapshot.player.depths.campPath='alchemist';
  snapshot.player.skills.woodcutting=game.levelXp(88);
  snapshot.groupAtCards=structuredClone(snapshot.group);
- const state=importDungeonParty(normalizeDungeon(),snapshot);
+ const state=importedState(normalizeDungeon(),snapshot);
  const {members}=state;
  assert.equal(members[3].path,'alchemist');
  assert.deepEqual(members[3].build.masteries,{craft:16,rare:8});
@@ -150,18 +195,82 @@ test('imports the local skiller mastery page and matching route data from 1232 c
  assert.equal(game.level(job.members[4].p.skills.smithing),93);
 });
 
-test('hidden members, missing cards and invalid lineups reject without modifying the current state',()=>{
+test('hidden teammates retain equipment and import their visible skills and picks',()=>{
+ const snapshot=dungeonPartyFixture();
+ const current=importedState(normalizeDungeon(),snapshot);
+ current.members[2].build.gear.weapon.plus=4;
+ const {card}=snapshot.cards.value.find(({id})=>id===13);
+ assert.equal(card.gear.weapon,110);
+ Object.assign(card,{hidden:true,levels:[85,undefined,30,45,55]});
+ const {state,warnings}=importDungeonParty(current,snapshot);
+ assert.deepEqual(warnings,['hiddenDungeonMember']);
+ const {build,food,missing}=state.members[2];
+ assert.equal(build.levels.melee,85);
+ assert.equal(build.levels.ranged,30);
+ assert.equal(build.gear.weapon.plus,4);
+ assert.equal(food.id,64);
+ assert.ok(missing.includes('build.levels.ranged'));
+ assert.ok(missing.includes('build.gear.weapon.id'));
+ assert.equal(current.members[2].build.levels.melee,40);
+});
+
+test('changed members use current picks and only still-matching cards',()=>{
+ const snapshot=dungeonPartyFixture();
+ const current=importedState(normalizeDungeon(),snapshot);
+ const smith=snapshot.group.value.members.find(({id})=>id===15);
+ smith.picks.food=64;
+ snapshot.cards.value.find(({id})=>id===15).card.camp.make=109;
+ snapshot.cards.value.find(({id})=>id===13).card.levels[0]=82;
+ const {state,warnings}=importDungeonParty(current,snapshot);
+ assert.deepEqual(warnings,['incompleteDungeonParty']);
+ assert.equal(state.members[2].build.levels.melee,82);
+ assert.equal(state.members[3].build.levels.smithing,90);
+ assert.equal(state.members[3].food.id,64);
+ assert.ok(state.members[3].missing.includes('build.levels.smithing'));
+});
+
+test('missing cards and unsupported lineups preserve unfilled slots and prefer the own character on overflow',()=>{
+ const snapshot=dungeonPartyFixture();
+ const current=importedState(normalizeDungeon(),snapshot);
+ snapshot.group.value.members=snapshot.group.value.members.filter(({id})=>id!==15);
+ snapshot.group.value.members.unshift({id:16,name:'Extra fighter',role:'front',picks:{food:null}});
+ snapshot.group.value.members.push({id:17,name:'Extra reserve',role:'back',picks:{food:null}});
+ snapshot.group.value.members.push(snapshot.group.value.members.splice(1,1)[0]);
+ snapshot.cards.value=snapshot.cards.value.filter(({id})=>id!==13);
+ const {state,warnings}=importDungeonParty(current,snapshot);
+ assert.deepEqual(new Set(warnings),new Set(['wrongDungeonLineup','incompleteDungeonParty']));
+ assert.ok(state.members.slice(0,3).some(({name})=>name==='Own fighter'));
+ assert.deepEqual(state.members[3],current.members[3]);
+ assert.equal(state.members[4].build.levels.cooking,75);
+});
+
+test('retains a duplicate or unsupported route warning and imports independently readable levels',()=>{
+ const snapshot=dungeonPartyFixture();
+ const current=importedState(normalizeDungeon(),snapshot);
+ const chef=snapshot.group.value.members.find(({id})=>id===14);
+ const {card,paths}=snapshot.cards.value.find(({id})=>id===14);
+ assert.equal(paths,undefined);
+ chef.path='smith';
+ card.path='smith';
+ card.camp={gather:66};
+ snapshot.groupAtCards=structuredClone(snapshot.group);
+ let result=importDungeonParty(current,snapshot);
+ assert.deepEqual(result.warnings,['wrongDungeonLineup']);
+ assert.equal(result.state.members[4].path,'smith');
+ assert.equal(result.state.members[4].build.levels.mining,66);
+ assert.ok(result.state.members[4].missing.includes('build.levels.smithing'));
+ chef.path='unknown';
+ snapshot.groupAtCards=structuredClone(snapshot.group);
+ result=importDungeonParty(current,snapshot);
+ assert.equal(result.state.members[4].path,'quartermaster');
+ assert.ok(result.state.members[4].missing.includes('path'));
+ assert.equal(result.state.members[4].build.levels.fishing,65);
+});
+
+test('malformed snapshots still reject without changing the current state',()=>{
  const current=normalizeDungeon(),before=structuredClone(current);
- for(const [modify,error] of [
-  [data=>{data.group.value.members[0].hidden=true;},/hiddenDungeonMember/],
-  [data=>{data.cards.value[0].card={hidden:true};},/hiddenDungeonMember/],
-  [data=>{data.cards.value.pop();},/incompleteDungeonParty/],
-  [data=>{data.group.value.members.pop();},/wrongDungeonLineup/],
-  [data=>{data.group.value.members[0].picks.food=64;},/incompleteDungeonParty/]
- ]){
-  const data=dungeonPartyFixture();
-  modify(data);
-  assert.throws(()=>importDungeonParty(current,data),error);
-  assert.deepEqual(current,before);
- }
+ const snapshot=dungeonPartyFixture();
+ snapshot.cards.value.push(snapshot.cards.value[0]);
+ assert.throws(()=>importDungeonParty(current,snapshot),/invalidDungeonParty/);
+ assert.deepEqual(current,before);
 });

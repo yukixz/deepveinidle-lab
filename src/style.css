@@ -646,12 +646,26 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 
 .dungeon-roles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .dungeon-roles button{width:auto;min-width:0;padding-inline:4px;white-space:normal;overflow-wrap:anywhere}
+#dungeon-member{--dungeon-review-red:#ef9188}
+.dungeon-import-review{color:var(--dungeon-review-red);margin:0}
+#dungeon-member [data-dungeon-unread]{border-color:var(--dungeon-review-red)}
+.dungeon-review-marker{display:none}
+.dungeon-roles [data-dungeon-review-pending] .dungeon-review-marker{display:inline}
+.dungeon-roles [data-dungeon-review-pending] .dungeon-review-marker::after,
+#dungeon-member details:has([data-dungeon-unread])>summary::after{
+ content:"!";color:var(--dungeon-review-red);font-size:12px;font-weight:700
+}
+#dungeon-member details:has([data-dungeon-unread])>summary::after{margin-inline-start:6px}
+.dungeon-import-field{min-width:0}
+.dungeon-confirm-default{display:block;color:var(--dungeon-review-red);margin-inline-start:auto;font-size:11px}
+.dungeon-confirm-default:hover{color:var(--dungeon-review-red);text-decoration:underline}
+#dungeon-member .gear-row>.dungeon-confirm-default{grid-column:1/-1}
 @container character-build (width <= 420px){
  .dungeon-roles{grid-template-columns:repeat(6,minmax(0,1fr))}
  .dungeon-roles button{grid-column:span 2}
  .dungeon-roles button:nth-child(n+4){grid-column:span 3}
 }
-#dungeon-member .character-build-fields>.potion select{width:auto;max-width:70%}
+#dungeon-member .character-build-fields>:is(.potion,.dungeon-import-field) select{width:auto;max-width:70%}
 #dungeon-settings{margin-bottom:18px}
 #dungeon-settings .import-actions{margin-top:12px}
 .dungeon-simulation-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
