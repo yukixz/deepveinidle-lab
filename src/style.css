@@ -329,7 +329,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 @media(min-width:741px){
  body:has(#app:is(.split-scroll,.single-scroll)){overflow:hidden}
  #app:is(.split-scroll,.single-scroll){height:100dvh;overflow:hidden}
- #app:is(.split-scroll,.single-scroll)>.app-workspace{display:flex;flex-direction:column;overflow:hidden}
+ #app:is(.split-scroll,.single-scroll)>.app-workspace{display:flex;flex-direction:column;height:100%;overflow:hidden}
  #app:is(.split-scroll,.single-scroll)>.app-workspace>:is(#combat-section,#gather-section,#craft-section,#boss-feed-section,#dungeon-section,#enhance-section,#mastery-section){flex:1;min-height:0;width:100%;margin:0 auto;overflow:hidden}
  #app.split-scroll #dungeon-content{height:100%;min-height:0;align-items:stretch}
  #app.single-scroll :is(.page-stack,.page-stack>.results){height:100%;min-height:0}

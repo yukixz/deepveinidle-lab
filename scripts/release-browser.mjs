@@ -61,12 +61,25 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    assert.equal(await routingPage.locator('.workspace-header').count(),0);
    assert.equal(await mobileTitle.textContent(),'战斗');
    await mobileNav.getByRole('button',{name:'导入脚本 已连接'}).waitFor();
-   for(const width of [320,1000,390]){
+   for(const width of [320,740,741,1000,390]){
     await routingPage.setViewportSize({width,height:900});
     const [menuBox,scriptBox,pricesBox]=await Promise.all([menu,scriptShortcut,pricesShortcut].map(button=>button.boundingBox()));
     for(const {width,height} of [menuBox,scriptBox,pricesBox])assert.ok(width>=44&&height>=44);
     assert.ok(menuBox.x<scriptBox.x&&scriptBox.x+scriptBox.width<=pricesBox.x);
     assert.ok(pricesBox.x+pricesBox.width<=width);
+
+    const scrollTarget=width<=740?'document':'combat-information';
+    await routingPage.mouse.move(width-75,150);
+    await routingPage.mouse.wheel(0,400);
+    await routingPage.waitForFunction(target=>{
+     const scroller=target==='document'?document.scrollingElement:document.querySelector(`[data-scroll-column="${target}"]`);
+     return scroller.scrollTop>0;
+    },scrollTarget);
+    if(width>740)assert.equal(await routingPage.evaluate(()=>scrollY),0,'Compact layout scrolled the document');
+    await routingPage.evaluate(()=>{
+     document.scrollingElement.scrollTop=0;
+     document.querySelector('[data-scroll-column="combat-information"]').scrollTop=0;
+    });
    }
    await routingPage.screenshot({path:path.join(screenshots,'mobile-navigation-zh-390.png')});
    await menu.press('Enter');
