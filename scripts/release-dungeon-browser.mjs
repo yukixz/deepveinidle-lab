@@ -461,6 +461,7 @@ export async function verifyDungeonPartyImport(page,base){
  assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),defaultNames);
  assert.equal(await page.locator('[data-dungeon-review-pending]').count(),0);
  await page.reload({waitUntil:'networkidle'});
+ await selectLanguage(page,'en');
  assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),defaultNames);
 
  await page.goto(new URL('/combat',base).href,{waitUntil:'networkidle'});
