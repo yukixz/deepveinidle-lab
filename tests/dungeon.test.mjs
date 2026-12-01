@@ -68,7 +68,7 @@ test('native Worker receives five valid seats and reports deterministic wipes an
  const {tally:initial,observation}=await compareWorkers(input);
  assert.equal(observation.failures.reduce((count,row)=>count+row.count,0),10);
  assert.ok(observation.failures.every(row=>row.reason==='allFightersDown'&&row.level===1&&row.foe));
- assert.ok(observation.failures.every(row=>row.latest.firstDown!==null));
+ assert.ok(observation.failures.every(({firstDownCounts,count})=>Object.values(firstDownCounts).reduce((sum,n)=>sum+n,0)===count));
  assert.ok(Object.values(observation.members).some(member=>member.taken>0));
  assert.ok(observation.elapsedTicks>=observation.fightTicks);
  assert.deepEqual(initial,{runs:10,cleared:0,wipes:{1:10},chests:0,seats:50,clearTicks:0,cycleTicks:2406});
@@ -185,7 +185,7 @@ test('a dungeon seed reproduces a batch and changing it changes the simulated ev
  assert.throws(()=>createDungeonJob(state,{seed:4294967296}),/Invalid simulation seed/);
 });
 
-test('dungeon observations count actual consumption, accepted boosts and latest failure diagnostics',()=>{
+test('dungeon observations count actual consumption, accepted boosts and each first down on the failed level',()=>{
  const job=createDungeonJob(normalizeDungeon({members:[{},{},{},{path:'alchemist'},{path:'smith'}]}));
  const report=createDungeonObservation(job.members);
  report.begin();
@@ -200,10 +200,10 @@ test('dungeon observations count actual consumption, accepted boosts and latest 
   {kind:'campMade',id:5,path:'smith',did:'wasted'},
   {kind:'partyGave',from:5,n:3}
  ]);
- report.down(1,3,true);
- report.down(2,2,false);
- report.down(2,1,true);
- report.fail('allFightersDown',2,'Foe',8);
+ report.down(1,3);
+ report.down(2,2);
+ report.down(2,1);
+ report.fail('allFightersDown',2,'Foe');
  report.finish({tally:{dealt:{1:90},taken:{1:10},fought:40}},75);
  const first=structuredClone(report.result());
  assert.equal(first.members[1].meals,2);
@@ -213,10 +213,10 @@ test('dungeon observations count actual consumption, accepted boosts and latest 
  assert.equal(first.members[5].rolls,5);
  assert.equal(first.members[5].effective,4);
  assert.equal(first.members[5].foodGiven,3);
- assert.deepEqual(first.failures[0].latest,{foeHp:8,firstDown:2,noFood:[1]});
+ assert.deepEqual(first.failures[0].firstDownCounts,{2:1});
  report.begin();
- report.down(2,3,true);
- report.fail('allFightersDown',2,'Foe',2);
+ report.down(2,3);
+ report.fail('allFightersDown',2,'Foe');
  report.finish({tally:{dealt:{1:10},taken:{1:12},fought:20}},40);
  const final=report.result();
  assert.equal(final.members[1].dealt,100);
@@ -224,7 +224,22 @@ test('dungeon observations count actual consumption, accepted boosts and latest 
  assert.equal(final.fightTicks,60);
  assert.equal(final.elapsedTicks,115);
  assert.deepEqual(final.failures,[{reason:'allFightersDown',level:2,foe:'Foe',count:2,
-  latest:{foeHp:2,firstDown:3,noFood:[3]}}]);
+  firstDownCounts:{2:1,3:1}}]);
+ report.begin();
+ report.down(2,2);
+ report.fail('allFightersDown',2,'Foe');
+ report.finish({},0);
+ report.begin();
+ report.down(1,1);
+ report.fail('fightTimeout',2,'Foe');
+ report.finish({},0);
+ report.begin();
+ report.down(2,1);
+ report.finish({},0);
+ assert.deepEqual(report.result().failures,[
+  {reason:'allFightersDown',level:2,foe:'Foe',count:3,firstDownCounts:{2:2,3:1}},
+  {reason:'fightTimeout',level:2,foe:'Foe',count:1,firstDownCounts:{}}
+ ]);
 });
 
 test('the original single-fight and total simulation limits report distinct failures',async()=>{
@@ -237,6 +252,7 @@ test('the original single-fight and total simulation limits report distinct fail
   const end=(await runWorker(input,observed.replace(from,to))).at(-1);
   assert.equal(end.observation.failures.reduce((count,row)=>count+row.count,0),10);
   assert.ok(end.observation.failures.every(row=>row.reason===reason));
-  if(reason==='fightTimeout')assert.ok(end.observation.failures.every(row=>row.foe&&row.latest.foeHp>0));
+  assert.ok(end.observation.failures.every(row=>Object.keys(row.firstDownCounts).length===0));
+  if(reason==='fightTimeout')assert.ok(end.observation.failures.every(row=>row.foe));
  }
 });

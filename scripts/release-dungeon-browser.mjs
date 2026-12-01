@@ -40,6 +40,9 @@ export async function verifyDungeonChinese(page){
 
 export async function verifyDungeonEmptyResults(page,language){
  const results=page.locator('#dungeon-outcome');
+ assert.deepEqual(await results.locator('.stat span').allTextContents(),language==='zh'
+  ?['通关率','平均通关时间','每人每次宝箱','每人每小时宝箱']
+  :['Clear chance','Average clear time','Chests per player per run','Chests per player per hour']);
  assert.deepEqual(await results.locator('.stat strong').allTextContents(),['—','—','—','—']);
  const tables=results.locator('.dungeon-observation-table');
  assert.equal(await tables.count(),3);
@@ -193,10 +196,10 @@ export async function verifyDungeonLifecycle(page,base){
    postMessage(input){this.input=input;}
    terminate(){this.stopped=true;}
   };
-  window.finishDungeonSample=(index,runs,done,clearTicks=0)=>{
+  window.finishDungeonSample=(index,runs,done,clearTicks=0,{chests=0,observation}={})=>{
    const task=window.dungeonJobs[index];
    const cleared=clearTicks?2:0;
-   task.onmessage({data:{job:task.input.job,tally:{runs,cleared,wipes:{1:runs-cleared},chests:0,seats:runs*5,clearTicks,cycleTicks:runs*2000},done}});
+   task.onmessage({data:{job:task.input.job,tally:{runs,cleared,wipes:{1:runs-cleared},chests,seats:runs*5,clearTicks,cycleTicks:runs*2000},observation,done}});
   };
  });
  await field('runs').fill('10');
@@ -229,8 +232,14 @@ export async function verifyDungeonLifecycle(page,base){
  await start.click();
  await page.evaluate(ticks=>window.finishDungeonSample(4,4,false,ticks),Math.round(60600/tickMs));
  await cards.getByText('30.30 s',{exact:true}).waitFor();
- await page.evaluate(ticks=>window.finishDungeonSample(4,10,true,ticks),Math.round(239400/tickMs));
+ await page.evaluate(ticks=>window.finishDungeonSample(4,10,true,ticks,{chests:25,observation:{
+  failures:[{reason:'allFightersDown',level:1,foe:null,count:8,firstDownCounts:{1:5,3:3}}]
+ }}),Math.round(239400/tickMs));
  await cards.getByText('2 min 0 s',{exact:true}).waitFor();
+ assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['2 min 0 s','0.50','1.5']);
+ const failures=page.getByRole('table',{name:'Failure reasons'});
+ assert.equal(await failures.getByRole('columnheader',{name:'First down count'}).count(),1);
+ assert.deepEqual((await failures.locator('tbody td').last().innerText()).split('\n'),['Fighter 1: 5','Fighter 2: 0','Fighter 3: 3']);
  await start.click();
  await page.evaluate(ticks=>window.finishDungeonSample(5,10,true,ticks),Math.round(246600/tickMs));
  await selectLanguage(page,'zh');

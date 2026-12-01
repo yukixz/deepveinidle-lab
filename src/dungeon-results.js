@@ -16,7 +16,6 @@ export function dungeonObservationMarkup(observation,members,language){
  const fightSeconds=(observation?.fightTicks??0)*tickMs/1000;
  const runMinutes=(observation?.elapsedTicks??0)*tickMs/60000;
  const empty=text('暂无模拟结果','No simulation results yet');
- const name=id=>members[id-1]?.label??'—';
 
  function table(title,headers,rows,emptyMessage=empty){
   const body=rows.length?rows.map(([label,...cells])=>`<tr><th scope="row">${label}</th>${cells.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')
@@ -44,15 +43,12 @@ export function dungeonObservationMarkup(observation,members,language){
   fightTimeout:text('单场战斗超时','Fight timed out'),
   simulationLimit:text('达到模拟上限','Simulation limit reached')
  };
+ const fighters=members.flatMap(({label,role},index)=>role==='camp'?[]:[{label,id:index+1}]);
  const failedRows=[...(observation?.failures??[])].sort((a,b)=>b.count-a.count||a.level-b.level).map(failure=>{
-  const {reason,level,foe,count,latest}=failure;
-  const diagnostics=[
-   latest.firstDown!==null?text(`最先倒下：${name(latest.firstDown)}`,`First down: ${name(latest.firstDown)}`):'',
-   latest.noFood.length?text(`倒下时无可用食物：${latest.noFood.map(name).join('、')}`,`No usable food when downed: ${latest.noFood.map(name).join(', ')}`):'',
-   latest.foeHp!==null?text(`怪物剩余生命：${integer(latest.foeHp)}`,`Foe HP remaining: ${integer(latest.foeHp)}`):''
-  ].filter(Boolean).map(esc).join('<br>');
+  const {reason,level,foe,count,firstDownCounts}=failure;
+  const firstDown=fighters.map(({label,id})=>`${esc(label)}${text('：',': ')}${integer(firstDownCounts[id]??0)}`).join('<br>');
   const foeName=foe?(zh?(dungeonFoeNames[foe]??foe):foe):'—';
-  return [reasons[reason],integer(count),integer(level),esc(foeName),diagnostics||'—'];
+  return [reasons[reason],integer(count),integer(level),esc(foeName),firstDown];
  });
 
  const fighterTitle=text('战斗贡献','Fighter contributions');
@@ -69,6 +65,6 @@ export function dungeonObservationMarkup(observation,members,language){
   ${observation&&members.some(({path})=>path==='alchemist')?`<p class="micro">${text('炼金师的有效次数按实际提高队友加成品质的次数统计。','Alchemist effectiveness counts increases in another skiller’s boost rarity.')}</p>`:''}
   <h3>${failureTitle}</h3>
   ${table(failureTitle,[text('原因','Reason'),text('次数','Runs'),text('层数','Level'),text('交战怪物','Foe'),
-   text('最近一次的线索','Latest observations')],failedRows,observation?text('暂无失败记录','No failures recorded'):empty)}
+   text('最先倒下次数','First down count')],failedRows,observation?text('暂无失败记录','No failures recorded'):empty)}
  </div>`;
 }

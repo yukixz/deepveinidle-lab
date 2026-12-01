@@ -8,7 +8,7 @@ export function createDungeonObservation(entries){
  let fightTicks=0,elapsedTicks=0,sample;
  return {
   begin(){
-   sample={failure:null,downByLevel:new Map()};
+   sample={failure:null,firstDownByLevel:new Map()};
   },
   permanent(party,bonuses,elixir){
    for(const {id,camp} of party){
@@ -38,13 +38,11 @@ export function createDungeonObservation(entries){
     }
    }
   },
-  down(level,id,noFood){
-   const details=sample.downByLevel.get(level)??{firstDown:id,noFood:[]};
-   if(noFood)details.noFood.push(id);
-   sample.downByLevel.set(level,details);
+  down(level,id){
+   if(!sample.firstDownByLevel.has(level))sample.firstDownByLevel.set(level,id);
   },
-  fail(reason,level,foe=null,foeHp=null){
-   sample.failure={reason,level,foe,foeHp};
+  fail(reason,level,foe=null){
+   sample.failure={reason,level,foe};
   },
   finish(run,ticks){
    elapsedTicks+=ticks;
@@ -54,12 +52,13 @@ export function createDungeonObservation(entries){
     member.taken+=run.tally?.taken[id]??0;
    }
    if(!sample.failure)return;
-   const {reason,level,foe,foeHp}=sample.failure;
-   const details=sample.downByLevel.get(level);
+   const {reason,level,foe}=sample.failure;
+   const firstDown=sample.firstDownByLevel.get(level);
    const key=JSON.stringify([reason,level,foe]);
-   failures.set(key,{reason,level,foe,count:(failures.get(key)?.count??0)+1,latest:{
-    foeHp,firstDown:details?.firstDown??null,noFood:details?.noFood??[]
-   }});
+   const failure=failures.get(key)??{reason,level,foe,count:0,firstDownCounts:{}};
+   failure.count++;
+   if(firstDown!==undefined)failure.firstDownCounts[firstDown]=(failure.firstDownCounts[firstDown]??0)+1;
+   failures.set(key,failure);
   },
   result(){
    return {members,fightTicks,elapsedTicks,failures:[...failures.values()]};
@@ -74,11 +73,11 @@ export function instrumentDungeonWorker(source){
   ['if(!e.members.some(Xt)){Ma(e,n,o,!1);return}',
    'if(!e.members.some(Xt)){observe.fail("allFightersDown",a.level);Ma(e,n,o,!1);return}'],
   ['if(++a.fightTicks>ca){Ma(e,n,o,!1);return}',
-   'if(++a.fightTicks>ca){observe.fail("fightTimeout",a.level,I.fight.name,e.foeHp);Ma(e,n,o,!1);return}'],
+   'if(++a.fightTicks>ca){observe.fail("fightTimeout",a.level,I.fight.name);Ma(e,n,o,!1);return}'],
   ['A.p.hp<=0&&(A.down=!0,o.push({kind:"partyMemberDown",id:A.id}))',
-   'A.p.hp<=0&&(A.down=!0,observe.down(a.level,A.id,A.p.eatAt>0&&mt(A.p)===null),o.push({kind:"partyMemberDown",id:A.id}))'],
+   'A.p.hp<=0&&(A.down=!0,observe.down(a.level,A.id),o.push({kind:"partyMemberDown",id:A.id}))'],
   ['e.members.some(Xt)||Ma(e,n,o,!1)}function XL',
-   'e.members.some(Xt)||(observe.fail("allFightersDown",a.level,I.fight.name,e.foeHp),Ma(e,n,o,!1))}function XL'],
+   'e.members.some(Xt)||(observe.fail("allFightersDown",a.level,I.fight.name),Ma(e,n,o,!1))}function XL'],
   ['Js(e.p,t,n===null?1:n.heal,i,o);let a=!1',
    'Js(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r);let a=!1'],
   ['function fC(e,t,n,o,i,s){','function fC(e,t,n,o,i,s,batchSeed){'],
@@ -96,7 +95,7 @@ for(;l.over===null&&u<o+2e6;u++){
 if(l.over===null){
  const run=l.run,step=run.open?.[0]?.step;
  const foe=step===undefined?null:Ti(run.level,run.seed)[step];
- observe.fail("simulationLimit",run.level,foe?Di(run.level,foe,run.foeMult).fight.name:null,foe?l.foeHp:null);
+ observe.fail("simulationLimit",run.level,foe?Di(run.level,foe,run.foeMult).fight.name:null);
  // The native cycle tally requires an end tick even at the simulation limit.
  l.over={cleared:false,tick:u-1};
 }
