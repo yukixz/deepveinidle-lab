@@ -102,6 +102,52 @@ test('dungeon import maps chosen equipment, mastery, supplies and unlimited cons
  assert.deepEqual(configured.food,{id:64,tier:3});
  assert.equal(configured.supply[1],3);
  assert.equal(configured.dust,'sunder');
+ const cleared=dungeonPartyFixture();
+ cleared.player.depths.dust=null;
+ const [ownWithoutDust]=importedState(current,cleared).members;
+ assert.equal(ownWithoutDust.dust,null);
+ assert.ok(!ownWithoutDust.missing.includes('dust'));
+});
+
+test('imports door potions and food rules, and marks camp buffs that the card cannot confirm',()=>{
+ const snapshot=dungeonPartyFixture(),{player}=snapshot;
+ const rareWarrior=game.withRarity(222,4);
+ const [ward,balm,tonic]=game.dungeonZones.map(({potion})=>potion);
+ player.bank={ [rareWarrior]:2,[balm]:1,[tonic]:1 };
+ player.pack=[{itemId:ward,qty:1}];
+ player.doorChanged=[rareWarrior,tonic];
+ player.foodKeepFree=4;
+ player.depths.food={foodMaxTier:3};
+ const smith=snapshot.cards.value.find(({id})=>id===15).card;
+ smith.gear.earring=game.encode(game.earringIds.warden,5);
+ smith.lifts.keepFree=0;
+ smith.brews=[{kind:'hunter',item:game.withRarity(221,3),left:4},{kind:'blessing',left:7}];
+ const smithPicks=snapshot.group.value.members.find(({id})=>id===15).picks;
+ smithPicks.dust='blinding';
+ snapshot.groupAtCards=structuredClone(snapshot.group);
+ const [own,ally,,camp,chef]=importedState(normalizeDungeon(),snapshot).members;
+ assert.equal(own.build.brews.warrior,4);
+ assert.deepEqual(own.zonePotion,{1:true,2:true,3:false});
+ assert.equal(own.foodKeepFree,4);
+ assert.equal(own.foodMaxTier,3);
+ assert.ok(!own.missing.some(path=>path.startsWith('zonePotion.')));
+ assert.ok(ally.missing.includes('foodMaxTier'));
+ assert.ok(ally.missing.includes('foodKeepFree'));
+ assert.equal(camp.foodKeepFree,0);
+ assert.equal(camp.build.gear.earring.id,game.earringIds.warden);
+ assert.equal(camp.build.brews.hunter,3);
+ assert.equal(camp.build.blessing,true);
+ assert.equal(camp.dust,'blinding');
+ assert.ok(!camp.missing.includes('dust'));
+ assert.ok(!camp.missing.includes('build.blessing'));
+ assert.ok(chef.missing.includes('build.brews.hunter'));
+ assert.ok(chef.missing.includes('build.blessing'));
+ assert.ok(chef.missing.includes('dust'));
+ smithPicks.dust=null;
+ snapshot.groupAtCards=structuredClone(snapshot.group);
+ const cleared=importedState(normalizeDungeon(),snapshot).members[3];
+ assert.equal(cleared.dust,null);
+ assert.ok(!cleared.missing.includes('dust'));
 });
 
 test('marks unavailable settings without marking known zero, disabled or empty game settings',()=>{
@@ -172,6 +218,7 @@ test('imports the local skiller mastery page and matching route data from 1232 c
  const fighter=snapshot.cards.value.find(({id})=>id===15);
  fighter.card={levels:[40,30,20,40,50],gear:{weapon:110}};
  const ally=snapshot.cards.value.find(({id})=>id===14);
+ snapshot.group.value.members.find(({id})=>id===14).picks.eatAt=0;
  ally.card.path='smith';
  ally.card.camp={gather:86,make:93};
  ally.paths={quartermaster:{gather:84,make:91},thief:{gather:0,make:99}};
@@ -179,18 +226,22 @@ test('imports the local skiller mastery page and matching route data from 1232 c
   ironman:true,depthsSkillerPagePick:'depths3',masteryDepthsMore:{depths3:{craft:16,rare:8}}
  });
  snapshot.player.depths.campPath='alchemist';
+ snapshot.player.depths.food={eatAt:0,foodItemId:game.withRarity(67,2)};
  snapshot.player.skills.woodcutting=game.levelXp(88);
  snapshot.groupAtCards=structuredClone(snapshot.group);
  const state=importedState(normalizeDungeon(),snapshot);
  const {members}=state;
  assert.equal(members[3].path,'alchemist');
  assert.deepEqual(members[3].build.masteries,{craft:16,rare:8});
+ assert.deepEqual(members[3].food,{id:67,tier:2});
+ assert.deepEqual(members[4].food,{id:64,tier:0});
  assert.equal(members[4].build.levels.fishing,84);
  assert.equal(members[4].build.levels.cooking,91);
  assert.equal(members[4].build.levels.thieving,1);
  members[3].path='carpenter';
  members[4].path='smith';
  const job=createDungeonJob(normalizeDungeon(JSON.parse(JSON.stringify(state))));
+ assert.equal(job.members[3].p.bank[game.withRarity(67,2)],10000);
  assert.equal(game.level(job.members[3].p.skills.woodcutting),88);
  assert.equal(game.level(job.members[4].p.skills.smithing),93);
 });

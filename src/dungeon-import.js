@@ -1,6 +1,6 @@
 import * as game from './upstream.js';
 import {foodThresholdPercent,skills,slots} from './model.js';
-import {allCampRooms,allCampSlots,campMasteryIds,campSkills,campSkillTypes,campSlots,dungeonBrews,dungeonFoods,dungeonMasteries,dungeonPaths,dungeonRooms,normalizeDungeon} from './dungeon-model.js';
+import {allCampRooms,allCampSlots,campBrews,campMasteryIds,campSkills,campSkillTypes,campSlots,dungeonBrews,dungeonFoods,dungeonMasteries,dungeonPaths,dungeonRooms,normalizeDungeon} from './dungeon-model.js';
 
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
@@ -8,6 +8,15 @@ const memberId=value=>natural(value)&&value>0;
 const hasName=value=>typeof value==='string'&&value.trim().length>0;
 const slotsFor=member=>member.role==='camp'?campSlots(member.path):slots;
 const requireData=condition=>{if(!condition)throw Error('invalidDungeonParty');};
+const flippedAtDoor=(player,id)=>player.doorChanged.includes(id);
+
+function doorBrewTier(player,itemId){
+ if(!player||!Array.isArray(player.doorChanged)||!record(player.bank))return undefined;
+ return [4,3,2,1,0].find(tier=>{
+  const id=game.withRarity(itemId,tier);
+  return player.bank[id]>0&&(tier<=1)!==flippedAtDoor(player,id);
+ });
+}
 
 function decodeItem(value){
  if(!natural(value)||value===0)return null;
@@ -65,9 +74,17 @@ function ownBuild(player,member,missing){
   masteryAway:player.masteryAway??{},masteryDepthsMore:player.masteryDepthsMore??{},masteryPage:player.masteryPage??1
  },member.role);
  const house=Object.fromEntries(Object.entries(player.house??{}).filter(([id])=>record(player.houseFurniture?.[id])));
- const brews=Object.fromEntries(dungeonBrews.filter(({kind})=>Number.isFinite(player.lastTick)&&player.brews?.[kind]>player.lastTick)
-  .map(({kind})=>[kind,game.activeBrewTier(player,kind)]));
- return {levels,gear:decodeGear(ownEquipment(player,member),member,missing),masteries,house,brews,perks:player.perks??{}};
+ const brews=Object.fromEntries((camp?campBrews:dungeonBrews).flatMap(({kind,itemId})=>{
+  const active=Number.isFinite(player.lastTick)&&player.brews?.[kind]>player.lastTick;
+  const activeTier=active?game.activeBrewTier(player,kind):-1;
+  const doorTier=camp?undefined:doorBrewTier(player,itemId);
+  const tier=Math.max(activeTier,doorTier??-1);
+  return tier>=0?[[kind,tier]]:[];
+ }));
+ const blessing=Number.isFinite(player.lastTick)&&record(player.brews)
+  &&(!Object.hasOwn(player.brews,'blessing')||natural(player.brews.blessing))
+  ?player.brews.blessing>player.lastTick:undefined;
+ return {levels,gear:decodeGear(ownEquipment(player,member),member,missing),masteries,house,brews,blessing,perks:player.perks??{}};
 }
 
 const validLevel=level=>natural(level)&&level>0&&level<=game.maxLevel;
@@ -101,11 +118,13 @@ function cardBuild({card={},paths}={},member,picks,missing,hidden){
  const gear=decodeGear(hidden?undefined:picks.set??card.gear,member,missing);
  const {masteries,house,meals,pockets,quick}=card.lifts??{};
  const brews=Object.fromEntries((Array.isArray(card.brews)?card.brews:[]).flatMap(brew=>{
-  const potion=dungeonBrews.find(({kind})=>kind===brew?.kind);
+  const potion=(member.role==='camp'?campBrews:dungeonBrews).find(({kind})=>kind===brew?.kind);
   const item=decodeItem(brew?.item);
   return potion&&item?.id===potion.itemId&&item.tier<=4&&(brew.left===undefined||brew.left>0)?[[potion.kind,item.tier]]:[];
  }));
- return {levels,gear,masteries,house,perks:{meals,pockets,quick},brews};
+ const blessings=Array.isArray(card.brews)?card.brews.filter(brew=>brew?.kind==='blessing'&&natural(brew.left)):[];
+ const blessing=blessings.length?blessings.some(({left})=>left>0):undefined;
+ return {levels,gear,masteries,house,perks:{meals,pockets,quick},brews,blessing};
 }
 
 function foodFromPick(value){
@@ -142,40 +161,53 @@ function missingBuildFields(member,build,own,card){
  const perks=camp?{quick:'build.perks.quick',pockets:'build.perks.pockets'}
   :{meals:'build.meals',pockets:'build.manual.perks.pockets'};
  for(const [id,path] of Object.entries(perks))if(!natural(build.perks[id]))missing.push(path);
- if(!camp)for(const {kind} of dungeonBrews){
-  // Absent entries in a complete brew list mean inactive.
-  const known=own?record(own.brews)&&Number.isFinite(own.lastTick)
+ for(const {kind,itemId} of camp?campBrews:dungeonBrews){
+  // Shared cards can omit camp buffs, while the personal snapshot records active buffs.
+  const ownedDoorTier=camp?undefined:doorBrewTier(own,itemId);
+  const ownedDoorStock=ownedDoorTier!==undefined&&ownedDoorTier===build.brews[kind];
+  const known=own?ownedDoorStock||record(own.brews)&&Number.isFinite(own.lastTick)
    &&(!Object.hasOwn(own.brews,kind)||natural(own.brews[kind]))
    &&(!Object.hasOwn(build.brews,kind)||natural(own.brewTier?.[kind])||Array.isArray(own.brewBuckets?.[kind])&&own.brewBuckets[kind].length>0)
-   :Array.isArray(card?.brews)&&(Object.hasOwn(build.brews,kind)||!card.brews.some(brew=>brew?.kind===kind&&!(brew.left<=0)));
+   :Array.isArray(card?.brews)&&(Object.hasOwn(build.brews,kind)
+    ||(camp?card.brews.some(brew=>brew?.kind===kind&&brew.left===0):!card.brews.some(brew=>brew?.kind===kind&&!(brew.left<=0))));
   if(!known)missing.push(`build.brews.${kind}`);
  }
+ if(camp&&build.blessing===undefined)missing.push('build.blessing');
  return missing;
 }
 
 function memberConfig(member,build,picks,sourceZone,{own,card,unread=[]}){
  const camp=member.role==='camp';
  const threshold=foodThresholdPercent(picks.eatAt);
- const food=threshold===0?null:foodFromPick(picks.food);
+ const food=!camp&&threshold===0?null:foodFromPick(picks.food);
  const supplies=Object.fromEntries((Array.isArray(own?.depths?.supplies)?own.depths.supplies:[])
   .map(value=>supplyFromPick(value)).filter(Boolean));
  const supply=supplyFromPick(picks.supply,sourceZone);
  if(supply&&!Object.hasOwn(supplies,supply[0]))supplies[supply[0]]=supply[1];
  const missing=[...new Set([...missingBuildFields(member,build,own,card),...unread])];
+ const keepFree=own?own.foodKeepFree:card?.lifts?.keepFree;
+ const maxTier=(own?.depths?.food??own)?.foodMaxTier;
+ const zonePotion={};
  if(food===undefined)missing.push('food.id');
+ if(!Object.hasOwn(game.dungeonDust,picks.dust)&&picks.dust!==null)missing.push('dust');
+ if(!natural(keepFree)||keepFree>63)missing.push('foodKeepFree');
  if(member.pathMissing)missing.push('path');
  if(!camp){
+  if(!natural(maxTier)||maxTier>4)missing.push('foodMaxTier');
   if(member.roleMissing)missing.push('role');
   if(food!==null&&threshold===undefined)missing.push('build.eatAt');
-  if(!Object.hasOwn(game.dungeonDust,picks.dust)&&picks.dust!==null
-     &&!(picks.dust===undefined&&own?.depths?.dust===null))missing.push('dust');
-  for(const {id} of game.dungeonZones){
+  for(const {id,potion} of game.dungeonZones){
    if(!Object.hasOwn(supplies,id)&&!(id===sourceZone&&picks.supply===null))missing.push(`supply.${id}`);
-   missing.push(`zonePotion.${id}`);
+   if(Array.isArray(own?.doorChanged)&&flippedAtDoor(own,potion))zonePotion[id]=false;
+   else if(Array.isArray(own?.doorChanged)&&record(own.bank)&&Array.isArray(own.pack)){
+    zonePotion[id]=own.bank[potion]>0||own.pack.some(item=>item?.itemId===potion&&item.qty>0);
+   }else missing.push(`zonePotion.${id}`);
   }
  }
  return {
-  role:member.role,name:member.name,path:member.path,food,supply:supplies,dust:picks.dust,missing,
+  role:member.role,name:member.name,path:member.path,food,supply:supplies,dust:picks.dust,zonePotion,missing,
+  foodKeepFree:natural(keepFree)&&keepFree<=63?keepFree:undefined,
+  foodMaxTier:natural(maxTier)&&maxTier<=4?maxTier:undefined,
   build:camp?build:{...build,eatAt:threshold,meals:build.perks.meals,manual:{perks:{pockets:build.perks.pockets}}}
  };
 }
@@ -276,7 +308,8 @@ export function importDungeonParty(current,snapshot){
    const picks={food:food.foodItemId,eatAt:food.eatAt,...sharedPicks};
    if(own.depths?.food&&foodThresholdPercent(food.eatAt)!==undefined)picks.eatAt=food.eatAt;
    if(foodFromPick(food.foodItemId))picks.food=food.foodItemId;
-   if(Object.hasOwn(game.dungeonDust,own.depths?.dust))picks.dust=own.depths.dust;
+   const dust=own.depths?.dust;
+   if(dust===null||Object.hasOwn(game.dungeonDust,dust))picks.dust=dust;
    config=memberConfig(target,ownBuild(own,target,unread),picks,sourceZone,{own,unread});
   }else{
    const {entry,hidden}=member;

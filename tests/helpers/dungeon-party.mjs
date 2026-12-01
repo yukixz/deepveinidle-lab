@@ -5,6 +5,7 @@ export function dungeonPartyFixture(){
  player.skills.melee=game.levelXp(70);
  player.perks.meals=2;
  player.depths.gearSet=0;
+ player.depths.dust='sunder';
  player.gearSets=[{name:'Dungeon',items:{weapon:game.encode(game.withRarity(110,2),4)}}];
  player.masteryDepths={hp:8};
  player.brews.warrior=101;

@@ -71,12 +71,13 @@ export async function verifyDungeonLifecycle(page,base){
  const member=index=>page.locator(`[data-dungeon-member="${index}"]`);
  const field=key=>page.locator(`[data-dungeon-field="${key}"]`);
  const perks=page.locator('#dungeon-character-panel details[id$="-perks"]');
- assert.equal(await perks.getAttribute('open'),null);
+ const collapsed=page.locator('#dungeon-character-panel details:not([open])');
+ assert.equal(await collapsed.count(),0);
  await perks.locator('summary').press('Enter');
  await member(1).click();
- assert.equal(await perks.getAttribute('open'),null);
+ assert.equal(await collapsed.count(),0);
  await member(0).click();
- assert.notEqual(await perks.getAttribute('open'),null);
+ assert.equal(await perks.getAttribute('open'),null);
  const start=page.locator('#dungeon-start'),stop=page.locator('#dungeon-stop');
  const status=page.locator('#dungeon-progress-text'),cards=page.locator('#dungeon-outcome .stat');
  const seed=page.locator('#dungeon-seed');
@@ -87,12 +88,17 @@ export async function verifyDungeonLifecycle(page,base){
  await seed.fill('42');
  await selectLanguage(page,'zh');
  await selectLanguage(page,'en');
+ assert.equal(await perks.getAttribute('open'),null);
  assert.equal(await seed.inputValue(),'42');
  const threshold=field('build.eatAt');
  assert.deepEqual(await threshold.evaluate(input=>[input.type,input.min,input.max,input.step]),['number','20','90','5']);
  await field('food.id').selectOption('0');
  assert.equal(await threshold.isDisabled(),true);
  await field('food.id').selectOption('64');
+ assert.equal(await field('foodMaxTier').getAttribute('disabled'),null);
+ await field('foodMaxTier').selectOption('3');
+ await field('foodKeepFree').fill('2');
+ for(const id of [1,2,3])await field(`zonePotion.${id}`).selectOption('1');
  await threshold.fill('50');
  await threshold.press('ArrowUp');
  assert.equal(await threshold.inputValue(),'55');
@@ -103,6 +109,8 @@ export async function verifyDungeonLifecycle(page,base){
  }
  const gear=key=>page.locator(`[data-dungeon-gear="gear.${key}"]`);
  await gear('body.id').selectOption('919');
+ assert.equal(await start.isDisabled(),true);
+ await page.locator('#dungeon-equipment-error').getByText(/Fighter 1.*Melee level 99/).waitFor();
  await gear('body.tier').selectOption('4');
  await gear('body.plus').fill('10');
  await gear('body.relics').fill('2200');
@@ -124,8 +132,12 @@ export async function verifyDungeonLifecycle(page,base){
  await member(1).click();
  assert.equal(await field('build.levels.melee').inputValue(),'1');
  await member(3).click();
- assert.equal(await perks.getAttribute('open'),null);
+ assert.equal(await collapsed.count(),0);
  await field('build.levels.fishing').fill('47');
+ await field('build.brews.hunter').selectOption('4');
+ await field('build.blessing').selectOption('1');
+ await field('dust').selectOption('sunder');
+ assert.equal(await page.locator('#dungeon-member-3-supplies select').count(),1);
  await field('path').selectOption('herbalist');
  await field('build.levels.farming').fill('33');
  await field('path').selectOption('quartermaster');
@@ -133,9 +145,12 @@ export async function verifyDungeonLifecycle(page,base){
 
  await page.reload({waitUntil:'networkidle'});
  assert.equal(new URL(page.url()).pathname,'/dungeon/');
- assert.equal(await perks.getAttribute('open'),null);
+ assert.equal(await collapsed.count(),0);
  await selectLanguage(page,'en');
  assert.equal(await threshold.inputValue(),'55');
+ assert.equal(await field('foodMaxTier').inputValue(),'3');
+ assert.equal(await field('foodKeepFree').inputValue(),'2');
+ for(const id of [1,2,3])assert.equal(await field(`zonePotion.${id}`).inputValue(),'1');
  assert.equal(await seed.inputValue(),'');
  assert.equal(await draws(),initialDraws);
  assert.equal(await start.isEnabled(),true);
@@ -158,8 +173,12 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await field('build.levels.melee').inputValue(),'51');
  await member(3).click();
  assert.equal(await field('build.levels.fishing').inputValue(),'47');
+ assert.equal(await field('build.brews.hunter').inputValue(),'4');
+ assert.equal(await field('build.blessing').inputValue(),'1');
+ assert.equal(await field('dust').inputValue(),'sunder');
  await page.locator('#dungeon-reset').click();
  assert.equal(await field('build.levels.fishing').inputValue(),'1');
+ assert.equal(await field('dust').inputValue(),'');
  await member(0).click();
  assert.equal(await field('build.levels.melee').inputValue(),'51');
 
@@ -318,8 +337,11 @@ export async function verifyDungeonPartyImport(page,base){
  assert.equal(await marked(forge),null);
  assert.equal(await field(forge).evaluate(el=>document.activeElement===el),true);
  const smithTab=page.locator('[data-dungeon-member="3"]');
- await page.locator('#dungeon-member-3-perks > summary').click();
  await page.locator('[data-dungeon-confirm="build.perks.quick"]').click();
+ assert.equal(await smithTab.getAttribute('data-dungeon-review-pending'),'');
+ for(const field of ['foodKeepFree','build.brews.hunter','build.blessing','dust']){
+  await page.locator(`[data-dungeon-confirm="${field}"]`).click();
+ }
  assert.equal(await smithTab.getAttribute('data-dungeon-review-pending'),null);
  assert.equal(await page.getByText('These results use the previous configuration.').count(),0);
  await page.evaluate(()=>{window.dungeonPartyFixture.player.name='Replacement fighter';});
@@ -422,9 +444,15 @@ export async function verifyDungeonPartyImport(page,base){
  await status.getByText('Update the Lab Assistant and refresh the game and the Lab.').waitFor();
  assert.equal(await saved(),imported);
  await page.locator('#dungeon-reset').click();
- assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),names);
+ assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),['Fighter 1',...names.slice(1)]);
  assert.equal(await page.locator('[data-dungeon-member="0"]').getAttribute('data-dungeon-review-pending'),null);
  assert.equal(await page.locator('[data-dungeon-member="3"]').getAttribute('data-dungeon-review-pending'),'');
+ await page.locator('#dungeon-reset-all').click();
+ const defaultNames=['Fighter 1','Fighter 2','Fighter 3','Skiller 1','Skiller 2'];
+ assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),defaultNames);
+ assert.equal(await page.locator('[data-dungeon-review-pending]').count(),0);
+ await page.reload({waitUntil:'networkidle'});
+ assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),defaultNames);
 
  await page.goto(new URL('/combat',base).href,{waitUntil:'networkidle'});
  const combatButton=page.locator('#import-character'),combatStatus=page.locator('#import-status');

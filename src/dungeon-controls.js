@@ -9,7 +9,7 @@ import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fi
 import {potionEffectNote} from './potion-effects.js';
 import {translatedName} from './i18n.js';
 import {equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
-import {campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
+import {campBrews,campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonEquipmentIssues,dungeonFoodKeepFreeLimit,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
 
 const pathNames={
  quartermaster:['厨师','Chef'],smith:['铁匠','Smith'],carpenter:['制箭师','Fletcher'],
@@ -50,7 +50,7 @@ function save(){
 const select=(path,label,choices,value,disabled=false)=>`<label class="potion"><span>${esc(label)}</span><select data-dungeon-field="${path}" ${disabled?'disabled':''}>${characterOptions(choices,value)}</select></label>`;
 const levelField=(skill,value)=>`<label class="number-field"><span>${esc(named(skill))}</span><input type="number" min="1" max="${game.maxLevel}" step="1" value="${value}" data-dungeon-field="build.levels.${skill}"></label>`;
 const grid=(content,extra='')=>`<div class="character-field-grid${extra?' '+extra:''}">${content}</div>`;
-const group=(id,label,content,open)=>characterGroup(`dungeon-member-${activeMember}-${id}`,label,content,open);
+const group=(id,label,content)=>characterGroup(`dungeon-member-${activeMember}-${id}`,label,content);
 const storageText=()=>storageStatus==='read'?text('已保存的地牢配置无法读取，当前使用默认配置。','Saved dungeon settings could not be read. Default settings are shown.')
  :storageStatus==='write'?characterStorageFailureText(language)
  :text('● 队伍配置独立保存在此浏览器','● Party settings saved separately in this browser');
@@ -90,11 +90,17 @@ function gearRow(member,slot){
 }
 
 function foodGroup(member){
- const camp=member.role==='camp',label=camp?text('给战斗成员的食物','Food for fighters'):text('食物','Food');
- const fields=select('food.id',label,[[0,empty()],...dungeonFoods.map(({id})=>[id,itemName(id)])],member.food?.id??0)
+ const camp=member.role==='camp';
+ const caps=text(['仅普通','最高罕见','最高稀有','最高史诗','任意品质'],['Normal only','Up to uncommon','Up to rare','Up to epic','Any rarity']);
+ const fields=select('food.id',camp?text('装入','Packs'):text('吃','Eats'),[[0,camp?empty():text('从不进食','Never eats')],...dungeonFoods.map(({id})=>[id,itemName(id)])],member.food?.id??0)
   +select('food.tier',text('食物稀有度','Food rarity'),rarityOptions(),member.food?.tier??0,!member.food||!game.itemSupportsRarity(member.food.id))
-  +(camp?'':characterFoodThreshold(language,'data-dungeon-field="build.eatAt"',member.build.eatAt,!member.food));
- return group('food',label,grid(fields));
+  +(camp?'':characterFoodThreshold(language,'data-dungeon-field="build.eatAt"',member.build.eatAt,!member.food,text('进食于 (%)','Eat at (%)'))
+   +`<div>${select('foodMaxTier',text('可吃','May eat'),caps.map((label,tier)=>[tier,label]),member.foodMaxTier,!member.food)}
+   <p class="micro">${text('适用于未指定的食物。','Applies to food other than the selected item.')}</p></div>`)
+  +`<div><label class="number-field"><span>${text('预留空格','Keep free')}</span>
+   <input type="number" min="0" max="${dungeonFoodKeepFreeLimit(member)}" step="1" value="${member.foodKeepFree}" data-dungeon-field="foodKeepFree"></label>
+   <p class="micro">${text('入场装食物时留出的背包格数。','Bag slots left free when packing food.')}</p></div>`;
+ return group('food',text('食物','Food'),grid(fields));
 }
 
 function dungeonSupply(member,zone){
@@ -102,19 +108,29 @@ function dungeonSupply(member,zone){
  return game.dungeonSupplyItem({depths:{gearSet:null},equipment:{weapon:gear.id?equippedItemId(gear):null}},zone.id);
 }
 
-function fighterConsumables(member){
- const zone=getZone(),item=dungeonSupply(member,zone);
+function potionsGroup(member){
+ const camp=member.role==='camp';
  const inactive=text('未启用','Inactive');
- const brews=dungeonBrews.map(({kind,itemId})=>{
+ const brews=(camp?campBrews:dungeonBrews).map(({kind,itemId})=>{
   const tier=member.build.brews[kind];
   return `<div>${select(`build.brews.${kind}`,itemName(itemId),[[-1,inactive],...rarityOptions()],tier)}
   <p class="micro">${esc(potionEffectNote(kind,tier,language))}</p></div>`;
  }).join('');
- return group('potions',text('药剂','Potions'),grid(brews,'character-potions'))
-  +group('supplies',text('地牢补给','Dungeon supplies'),grid(
+ return group('potions',text('药剂','Potions'),grid(brews+(camp
+  ?select('build.blessing',text('矿脉祝福','Vein Blessing'),[[0,inactive],[1,text('启用','Enabled')]],Number(member.build.blessing)):''),
+  'character-potions'));
+}
+
+function suppliesGroup(member){
+ const dust=select('dust',text('粉尘','Dust'),[['',empty()],...Object.entries(game.dungeonDust).map(([key,id])=>[key,itemName(id)])],member.dust??'');
+ const label=text('地牢补给','Dungeon supplies');
+ if(member.role==='camp')return group('supplies',label,grid(dust));
+ const zone=getZone(),item=dungeonSupply(member,zone);
+ const inactive=text('未启用','Inactive'),enabled=text('启用','Enabled');
+ return group('supplies',label,grid(
    select(`supply.${zone.id}`,item?itemName(item):text('招牌技补给','Signature supply'),[[-1,empty()],...rarityOptions()],member.supply[zone.id],!item)
-   +select(`zonePotion.${zone.id}`,itemName(zone.potion),[[0,inactive],[1,text('启用','Enabled')]],Number(member.zonePotion[zone.id]))
-   +select('dust',text('粉尘','Dust'),[['',empty()],...Object.entries(game.dungeonDust).map(([key,id])=>[key,itemName(id)])],member.dust??'')
+   +dust
+   +game.dungeonZones.map(({id,potion})=>select(`zonePotion.${id}`,itemName(potion),[[0,inactive],[1,enabled]],Number(member.zonePotion[id]))).join('')
   ));
 }
 
@@ -142,10 +158,10 @@ function memberFields(member){
   const value=camp?build.perks[id]:id==='meals'?build.meals:build.manual.perks[id];
   return characterBonusField('dungeon',`perks.${id}`,name(perk.name),value,language,{inputPath:path});
  }).join('');
- const groups=foodGroup(member)+(camp?'':fighterConsumables(member))
+ const groups=foodGroup(member)+potionsGroup(member)+suppliesGroup(member)
   +bonusGroup('masteries',text('精通','Masteries'),masteries,build.masteries)
   +bonusGroup('house',text('家园','Home'),camp?campRooms(member.path):dungeonRooms,build.house)
-  +group('perks',text('特权','Perks'),grid(perkFields),false);
+  +group('perks',text('特权','Perks'),grid(perkFields));
  return roleControls(member)+characterLoadout(levels,equipment,groups);
 }
 
@@ -231,8 +247,7 @@ function pendingReview(member,zone){
  }
  return missing.some(field=>{
   if(field.startsWith('supply.'))return field===`supply.${zone.id}`&&dungeonSupply(member,zone);
-  if(field.startsWith('zonePotion.'))return field===`zonePotion.${zone.id}`;
-  return field!=='build.eatAt'||member.food!==null;
+  return !['build.eatAt','foodMaxTier'].includes(field)||member.food!==null;
  });
 }
 
@@ -302,7 +317,8 @@ function renderMember(){
   return `<button type="button" data-dungeon-member="${i}" aria-pressed="${i===activeMember}" class="${i===activeMember?'selected':''}">${esc(label)}<span class="dungeon-review-marker" aria-hidden="true"></span></button>`;
  }).join('');
  host.innerHTML=characterBuildPanel(language,{page:'dungeon',importId:'dungeon-import',statusId:'dungeon-import-status',
-  importLabel:text('导入游戏队伍','Import game party'),automatic:false,content:`
+  importLabel:text('导入游戏队伍','Import game party'),automatic:false,
+  resetLabel:text('清空当前角色','Clear current character'),resetAllLabel:text('清空所有角色','Clear all characters'),content:`
   <div class="presets dungeon-roles" role="group" aria-label="${text('队伍成员','Party members')}">${buttons}</div>
   <p id="${reviewNoteId}" class="micro dungeon-import-review" hidden>${text('红色标记表示游戏数据未提供可用配置。可手动修改，或接受当前值。','Red marks indicate settings unavailable from the game. Edit them or accept the current values.')}</p>
   ${memberFields(member)}
@@ -334,14 +350,21 @@ function renderOutcome(){
  const session=outcome,tally=session?.tally,summary=tally?.runs?game.summarizeDungeon(tally):null;
  const status=session?.status, count=session?` · ${tally?.runs??0} / ${session.runs}`:'';
  const duplicate=!validDungeonLineup(state);
+ const equipmentIssues=dungeonEquipmentIssues(state);
  const message=duplicate?text('两名后勤须选择不同路线。','Choose a different path for each skiller.'):({
   running:text('正在模拟','Simulating')+count,stopped:text('已停止','Stopped')+count,
   done:text('已完成','Complete')+count,error:text('地牢模拟失败。','Dungeon simulation failed.'),
   rejected:text('原版模拟未能让队伍入场。','The original simulator could not admit the party.')
  }[status]??'');
- document.getElementById('dungeon-start').disabled=runsDraft!==null||enteredSeed()===null||duplicate||status==='running';
+ document.getElementById('dungeon-start').disabled=runsDraft!==null||enteredSeed()===null||duplicate||equipmentIssues.length>0||status==='running';
  document.getElementById('dungeon-stop').disabled=status!=='running';
  document.getElementById('dungeon-progress-text').textContent=message;
+ const equipmentError=document.getElementById('dungeon-equipment-error');
+ equipmentError.innerHTML=equipmentIssues.map(({index,id,skill,level})=>{
+  const requirement=text(`需要${named(skill)} ${level} 级`,`requires ${named(skill)} level ${level}`);
+  return `<li>${esc(`${memberLabel(state.members[index],index)} · ${itemName(id)} · ${requirement}`)}</li>`;
+ }).join('');
+ equipmentError.hidden=!equipmentIssues.length;
  const progress=document.getElementById('dungeon-progress');
  progress.hidden=status!=='running';
  progress.max=session?.runs??1;
@@ -384,7 +407,7 @@ export function leaveDungeon(){
 
 function start(){
  const requestedSeed=enteredSeed();
- if(worker||runsDraft!==null||requestedSeed===null||!validDungeonLineup(state))return;
+ if(worker||runsDraft!==null||requestedSeed===null||!validDungeonLineup(state)||dungeonEquipmentIssues(state).length)return;
  const current=++job;
  outcome={runs:state.runs,status:'running',tally:null,stale:false,
   members:state.members.map(({name,role,path})=>({name,role,path}))};
@@ -421,7 +444,7 @@ function commit(host,edit,{refresh=true,persist=true}={}){
   const selector=focused?.dataset.dungeonField? `[data-dungeon-field="${focused.dataset.dungeonField}"]`
    :focused?.dataset.dungeonGear?`[data-dungeon-gear="${focused.dataset.dungeonGear}"]`
    :focused?.dataset.dungeonStyle?`[data-dungeon-style="${focused.dataset.dungeonStyle}"]`
-   :['dungeon-reset','dungeon-import'].includes(focused?.id)?'#'+focused.id:null;
+   :['dungeon-reset','dungeon-reset-all','dungeon-import'].includes(focused?.id)?'#'+focused.id:null;
   renderMember();
   if(selector)host.querySelector(selector)?.focus({preventScroll:true});
  }else document.getElementById('dungeon-save').textContent=storageText();
@@ -435,7 +458,7 @@ function setMemberField(input){
  if(path==='food.id'){member.food=Number(value)?{id:Number(value),tier:member.food?.tier??0}:null;return;}
  const keys=path.split('.'),key=keys.pop(),owner=keys.reduce((target,part)=>target[part],member);
  if(['role','path','dust'].includes(key)){owner[key]=value||null;return;}
- owner[key]=path.startsWith('zonePotion.')?value==='1':Number(value);
+ owner[key]=path.startsWith('zonePotion.')||path==='build.blessing'?value==='1':Number(value);
  if(input.dataset.dungeonGear&&key==='id'&&member.role!=='camp'){
   if(gearRelicLimit(owner.id))owner.relics=1;
   else delete owner.relics;
@@ -460,6 +483,12 @@ function numberEdit(host,input,normalizeInput){
   }else if(input.closest('.character-bonus-field')){
    const bonusPath=path==='build.meals'?'perks.meals':path.replace(/^build\.(?:manual\.)?/,'');
    updateCharacterBonusNote(input,'dungeon',bonusPath,value(),language);
+   if(bonusPath==='perks.pockets'){
+    const member=state.members[activeMember];
+    const keepFree=host.querySelector('[data-dungeon-field="foodKeepFree"]');
+    keepFree.max=dungeonFoodKeepFreeLimit(member);
+    keepFree.value=member.foodKeepFree;
+   }
   }
  }
  if(normalizeInput)input.value=value()??'';
@@ -516,7 +545,8 @@ function renderSettings(){
   <button type="button" id="dungeon-stop" class="secondary">${text('停止','Stop')}</button>
  </div>
  <progress id="dungeon-progress" aria-label="${text('地牢模拟进度','Dungeon simulation progress')}" hidden></progress>
- <p id="dungeon-progress-text" class="micro" role="status"></p>`;
+ <p id="dungeon-progress-text" class="micro" role="status"></p>
+ <div role="status"><ul id="dungeon-equipment-error" class="micro" hidden></ul></div>`;
 }
 
 export function renderDungeon(nextLanguage){
@@ -557,7 +587,10 @@ export function renderDungeon(nextLanguage){
    }
   }
   if(el.dataset.dungeonStyle)commit(host,()=>{const member=state.members[activeMember];member.build=selectStyle(member.build,el.dataset.dungeonStyle,{switchMasteries:false});});
-  if(el.id==='dungeon-reset')commit(host,()=>{const {role,path,name}=state.members[activeMember];state.members[activeMember]={...resetDungeonMember(role,path),name};});
+  if(el.id==='dungeon-reset'||el.id==='dungeon-reset-all')commit(host,()=>{
+   state.members=state.members.map((member,index)=>el.id==='dungeon-reset-all'||index===activeMember
+    ?resetDungeonMember(member.role,member.path):member);
+  });
  };
  host.oninput=({target})=>{
   if(target.id==='dungeon-seed')editSeed(target);

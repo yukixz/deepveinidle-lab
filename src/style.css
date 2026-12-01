@@ -502,6 +502,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 12px;margin-bottom:6px
 }
 .character-build-heading h1{margin:0}
+.character-reset-actions{display:flex;gap:4px 12px;justify-content:flex-end;flex-wrap:wrap}
 .character-import-tools{display:flex;align-items:center;gap:12px}
 .character-build .character-import-action{font-size:12px;min-height:32px;padding-block:4px}
 .character-build .character-import-action:disabled{opacity:.65}

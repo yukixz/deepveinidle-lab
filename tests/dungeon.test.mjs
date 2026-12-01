@@ -5,20 +5,20 @@ import vm from 'node:vm';
 import * as game from '../src/upstream.js';
 import {createDungeonObservation} from '../scripts/dungeon-observation.mjs';
 import {gearForStyle,selectStyle,slots} from '../src/model.js';
-import {campSkillTypes,campSlots,createDungeonJob,dungeonWorkerUrl,normalizeDungeon,resetDungeonMember} from '../src/dungeon-model.js';
+import {campSkillTypes,campSlots,createDungeonJob,dungeonEquipmentIssues,dungeonWorkerUrl,normalizeDungeon,resetDungeonMember} from '../src/dungeon-model.js';
 
 const manifest=JSON.parse(fs.readFileSync(new URL('../vendor/manifest.json',import.meta.url),'utf8'));
 const original=fs.readFileSync(new URL('../'+manifest.dungeonWorker.path,import.meta.url),'utf8');
 const observed=fs.readFileSync(dungeonWorkerUrl,'utf8');
 
-function runWorker(input,source){
+function runWorker(input,source,globals={}){
  return new Promise((resolve,reject)=>{
   const reports=[];
   const self={postMessage(report){
    reports.push(structuredClone(report));
    if(report.done)resolve(reports);
   }};
-  vm.runInNewContext(source,{self,setTimeout,Promise});
+  vm.runInNewContext(source,{self,setTimeout,Promise,...globals});
   const capture=self.onmessage;
   try{capture({data:structuredClone(input)});}catch(error){reject(error);}
  });
@@ -105,8 +105,74 @@ test('native Worker receives five valid seats and reports deterministic wipes an
  assert.ok(Object.values(completed.observation.members).some(member=>member.effective>0&&member.permanent>0));
  const summary=game.summarizeDungeon(completed.tally);
  assert.deepEqual({...summary,chestsPer:Number(summary.chestsPer.toFixed(2))},
-  {runs:10,pct:100,plus:28,wipeLevel:null,chestsPer:2.62,clearTicks:1338.6,
+  {runs:10,pct:100,plus:28,wipeLevel:null,chestsPer:2.62,clearTicks:817.5,
    chestsPerHour:summary.chestsPer*summary.runs/(completed.tally.cycleTicks*game.tickMs/3600000)});
+});
+
+test('original dungeon entry drinks all selected qualities and applies camp buffs and food rules',async()=>{
+ const entry='YL(l,r,o,i),l.run.seed=hC(s);';
+ assert.ok(original.includes(entry));
+ const instrumented=original.replace(entry,entry+'checkEntry(l,{campLift:ya,save:eC,topUp:$4,countFood:iC,foodContext:qt});');
+ const reported=new Set();
+ for(let tier=0;tier<=4;tier++){
+  const state=normalizeDungeon({runs:1});
+  const [fighter,,,skiller,secondSkiller]=state.members;
+  fighter.food={id:67,tier:0};
+  fighter.foodMaxTier=tier;
+  fighter.foodKeepFree=4;
+  fighter.zonePotion={1:true,2:true,3:true};
+  for(const kind of game.dungeonBrewKinds)fighter.build.brews[kind]=tier;
+  skiller.food={id:67,tier:4};
+  skiller.foodKeepFree=2;
+  skiller.dust='sunder';
+  secondSkiller.dust=tier===4?'drowse':'sunder';
+  skiller.build.gear.earring={id:game.earringIds.warden,tier:0,plus:5};
+  skiller.build.brews.hunter=4;
+  skiller.build.blessing=true;
+  await runWorker(createDungeonJob(state),instrumented,{checkEntry(party,api){
+   reported.add(tier);
+   const [front,,,camp,secondCamp]=party.members;
+   for(const kind of game.dungeonBrewKinds){
+    assert.ok(front.p.brews[kind]>front.p.lastTick);
+    assert.equal(front.p.brewTier[kind],tier);
+   }
+   assert.equal(front.potions,7);
+   assert.ok(api.save(party)>0);
+   const dust=game.dungeonDust.sunder;
+   assert.equal(camp.p.bank[dust],camp.bank0[dust]-1);
+   assert.ok(party.dusts.on.includes('sunder'));
+   const secondDust=game.dungeonDust[secondSkiller.dust];
+   assert.equal(secondCamp.p.bank[secondDust],secondCamp.bank0[secondDust]-(tier===4?1:0));
+   assert.equal(party.dusts.on.includes('drowse'),tier===4);
+   const context={...game.createContext(game.world,0),hypothetical:true},tick=game.predictionStartTick;
+   const unbuffed=api.campLift({...camp.p,brews:{}},context,tick,'fishing');
+   const withoutBlessing=api.campLift({...camp.p,brews:{hunter:camp.p.brews.hunter}},context,tick,'fishing');
+   assert.ok(withoutBlessing>unbuffed&&camp.camp.lift>withoutBlessing);
+   assert.equal(front.p.pack.length,game.packCapacity(front.p)-4);
+   assert.equal(camp.p.pack.length,game.packCapacity(camp.p)-2);
+   front.p.pack.splice(0);
+   api.foodContext(front.p,()=>{
+    api.topUp(party,front,[]);
+    assert.equal(api.countFood(front.p),tier===4?10:0);
+   });
+  }});
+ }
+ assert.equal(reported.size,5);
+});
+
+test('dungeon entry rejects equipment requiring higher levels for fighters and current camp skills',()=>{
+ const state=normalizeDungeon();
+ const fighter=state.members[0],smith=state.members[4];
+ fighter.build.gear.body={id:919,tier:0,plus:0,relics:1};
+ smith.build.gear.shield={id:721,tier:0,plus:0};
+ assert.deepEqual(dungeonEquipmentIssues(state),[
+  {index:0,id:919,skill:'melee',level:99},
+  {index:4,id:721,skill:'smithing',level:85}
+ ]);
+ assert.throws(()=>createDungeonJob(state),/dungeonEquipmentLevel/);
+ fighter.build.levels.melee=99;
+ smith.build.levels.smithing=85;
+ assert.equal(createDungeonJob(state).members.length,5);
 });
 
 test('a dungeon seed reproduces a batch and changing it changes the simulated events',async()=>{

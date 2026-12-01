@@ -99,8 +99,10 @@ export function mountScriptDialog(language){
   scriptDialog.showModal();
  };
 }
-export function characterBuildPanel(language,{page,importId,statusId,content,importLabel,automatic=true}){
+export function characterBuildPanel(language,{page,importId,statusId,content,importLabel,automatic=true,resetLabel,resetAllLabel}){
  const zh=language==='zh';
+ const resetId=page==='combat'?'reset':`${page}-reset`;
+ const reset=`<button type="button" id="${resetId}" class="text-button${resetAllLabel?'':' character-build-reset'}">${resetLabel??(zh?'清空配置':'Reset settings')}</button>`;
  return `<aside id="${page}-character-panel" class="panel config character-build" aria-labelledby="${page}-character-title">
  <div class="character-build-heading">
   <h1 id="${page}-character-title">${zh?'角色配置':'Character build'}</h1>
@@ -108,7 +110,7 @@ export function characterBuildPanel(language,{page,importId,statusId,content,imp
    <button type="button" id="${importId}" class="character-import-action">${importLabel??(zh?'导入游戏角色':'Import game character')}</button>
    ${automatic?characterUpdateOptions(page,language):''}
   </div>`:''}
-  <button type="button" id="${page==='combat'?'reset':`${page}-reset`}" class="text-button character-build-reset">${zh?'清空配置':'Reset settings'}</button>
+  ${resetAllLabel?`<div class="character-build-reset character-reset-actions">${reset}<button type="button" id="${resetId}-all" class="text-button">${resetAllLabel}</button></div>`:reset}
  </div>
  ${importId&&automatic?characterUpdateStatus(page,language):''}
  ${statusId?`<p class="micro import-status" id="${statusId}" role="status"${automatic?' aria-atomic="false" aria-relevant="additions"':''}></p>`:''}
