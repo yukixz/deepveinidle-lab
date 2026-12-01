@@ -14,15 +14,15 @@ import {bindSimulationHours,simulationHoursField} from './simulation-hours-contr
 import {simulationHotMarkup,rewardAmount} from './combat-hot.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
-import {worldBuffWarningText} from './world-buffs.js';
-import {registerCharacterUpdates,characterBuildPanel,characterImportFeedbackText} from './import-controls.js';
+import {workCharacterImportWarnings} from './character-import-copy.js';
+import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus} from './import-controls.js';
 import {workEnhancementLimit,workEquipmentSlots,gatheringStorageKey,gatheringDefaults,normalizeGathering,gatheringSkills,gatheringSlots,slotItems,gatheringGear,gatheringPotions,gatheringRooms,gatheringMasteries,gatheringPerks,selectedGatheringJobs,gatheringStats,gatheringJobStats,importGathering} from './gathering-model.js';
 
 let state=gatheringDefaults(),language='zh',query='',sort='levelReq',direction='desc',saveOK=true,status=null,busy=false,active=false;
 let worker=null,timer=null,signature='',current=null;
 export const getGatheringConfig=()=>structuredClone(state);
 const detailState=new Map();
-try{const saved=localStorage.getItem(gatheringStorageKey);if(saved)state=normalizeGathering(JSON.parse(saved));}catch{status={error:'savedGatheringInvalid'};}
+try{const saved=localStorage.getItem(gatheringStorageKey);if(saved)state=normalizeGathering(JSON.parse(saved));}catch{status={error:'savedInvalid'};}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const text=(zh,en)=>language==='zh'?zh:en;
 const name=s=>translatedName(s,language);
@@ -85,7 +85,12 @@ const periodSuffix=()=>text('/天','/day');
 function headers(){const suffix=periodSuffix(),entries=[[text('任务','Task'),'levelReq'],[text('经验','XP')+suffix,'xp'],[text('收入','Income')+suffix,'totalIncome'],[text('利润','Profit')+suffix,'profit'],[text('额外耗时','Extra time'),'movingRatio'],[text('采集次数','Gathering')+suffix,'completed'],[text('金币','Coins')+suffix,'coins'],[text('主要产物','Main items')+suffix,'normalValue'],[text('额外掉落','Extra drops')+suffix,'rareValue'],[text('消耗品','Consumables')+suffix,'potionCost']];
  return entries.map(([label,key])=>`<th aria-sort="${sort===key?(direction==='asc'?'ascending':'descending'):'none'}"><button class="sort-header" data-gather-sort="${key}">${label} <span class="sort-arrow">${sort===key?(direction==='asc'?'↑':'↓'):'↕'}</span></button></th>`).join('');
 }
-function renderStatus(){const worldWarnings=(status?.warnings??[]).filter(w=>w==='worldBuffs.upgrade'||w==='weeklyXp.reset'),warnings=(status?.warnings??[]).filter(w=>!worldWarnings.includes(w));const el=document.getElementById('gather-import-status');if(el){el.textContent=characterImportFeedbackText(language,status,busy)+(warnings.length?`\n${text('以下字段未导入，已保留原值：','These fields were not imported; previous values were kept: ')}${[...new Set(warnings.map(field=>({skills:text('技能','Skills'),equipment:text('工具与装备','Tools & equipment'),brews:text('药水','Potions'),brewBuckets:text('药水','Potions'),brewTier:text('药水','Potions'),house:text('家园','Home'),masteries:text('精通','Masteries'),perks:text('特权','Perks'),guildBonus:text('公会经验','Guild XP'),guild:text('公会','Guild'),blessing:text('祝福','Blessing'),weeklyXp:text('世界增益经验','World buff XP'),ironman:text('铁人模式','Ironman')}[field.split('.')[0]]??text('角色配置','Character build'))))].join(text('、',', '))}`:'')+worldWarnings.map(w=>'\n'+worldBuffWarningText(language,w)).join('');document.getElementById('gather-import').disabled=busy;}}
+function renderStatus(){
+ const el=document.getElementById('gather-import-status');if(!el)return;
+ const warnings=workCharacterImportWarnings(language,status?.warnings);
+ renderCharacterImportStatus(el,language,status,busy,{warnings});
+ document.getElementById('gather-import').disabled=busy;
+}
 function valuedResult(result){try{const snapshot=getSnapshot(),price=pageValuation('gather',snapshot);return valueCombatRewards(result,snapshot,{rewards:id=>price(id,'products'),consumables:id=>price(id,'consumables')});}catch(error){return result?{...result,normalValue:null,rareValue:null,totalIncome:null,profit:null,potionCost:null,valuationError:error.message}:result;}}
 function renderResults({tableOnly=false}={}){const host=document.getElementById('gather-result-body');if(!host)return;rememberDetails('#gather-results');
  const jobs=selectedGatheringJobs(state).filter(j=>`${j.name} ${translatedName(j.name,'zh')}`.toLowerCase().includes(query.toLowerCase()));
@@ -166,7 +171,7 @@ function characterPanel(){
  </div>`);
  return characterBuildPanel(language,{page:'gather',importId:'gather-import',statusId:'gather-import-status',content:`
   ${characterLoadout(skills,equipment,potions+masteries+home+perks+other)}
-  <p class="save-note">${saveOK?text('● 采集配置独立保存在此浏览器','● Gathering settings saved separately in this browser'):text('浏览器存储不可用，配置无法保存','Browser storage unavailable; settings could not be saved')}</p>`});
+  <p class="save-note"${saveOK?'':' data-import-problem'}>${saveOK?text('● 采集配置独立保存在此浏览器','● Gathering settings saved separately in this browser'):characterStorageFailureText(language)}</p>`});
 }
 export function renderGathering(nextLanguage,{isActive=active}={}){
  language=nextLanguage;active=isActive;const host=document.getElementById('gather-content');if(!host)return;rememberDetails();

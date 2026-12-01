@@ -12,8 +12,8 @@ import {translatedName,translatedItemName} from './i18n.js';
 import {slotItems,gatheringGear,workEnhancementLimit} from './gathering-model.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {compactNumber,formatCardPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
-import {registerCharacterUpdates,characterBuildPanel,characterImportFeedbackText} from './import-controls.js';
-import {worldBuffWarningText} from './world-buffs.js';
+import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,setImportProblem} from './import-controls.js';
+import {workCharacterImportWarnings} from './character-import-copy.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
 import {craftingDefaults,craftingTiers,normalizeCrafting,craftingSkills,craftingSlots,craftingToolSlots,craftingJobs,craftingPotions,craftingRooms,craftingMasteries,craftingPerks,recipeKey,craftingMaterials,priceItems,craftingJobStats,craftingStats,importCrafting} from './crafting-model.js';
@@ -40,7 +40,9 @@ const itemLabel=id=>`${translatedItemName(id,language)} · ${rarities()[game.ite
 function save(){try{if(storageBlocked)throw Error('savedInvalid');saveCraftingConfig(localStorage,state);saveOK=true;if(notice==='saveFailed')notice='';}catch{saveOK=false;}renderNotice();}
 function renderNotice(){
  const el=document.getElementById('craft-notice');if(el)el.textContent=notice?(errors[notice]?errorText(notice):notice):'';
- const saveEl=document.getElementById('craft-save');if(saveEl)saveEl.textContent=storageBlocked?text('制造存档无法读取，请重置后恢复保存。','Crafting storage could not be read; reset it to restore saving.'):saveOK?text('● 制造配置独立保存在此浏览器','● Crafting settings saved separately in this browser'):text('浏览器存储不可用，制造配置无法保存','Browser storage unavailable; crafting settings could not be saved');
+ const saveEl=document.getElementById('craft-save');if(!saveEl)return;
+ setImportProblem(saveEl,storageBlocked||!saveOK);
+ saveEl.textContent=storageBlocked?text('制造存档无法读取，请重置后恢复保存。','Crafting storage could not be read; reset it to restore saving.'):saveOK?text('● 制造配置独立保存在此浏览器','● Crafting settings saved separately in this browser'):characterStorageFailureText(language);
 }
 function rememberDetails(root){root?.querySelectorAll('details[id]').forEach(el=>details.set(el.id,el.open));}
 function restoreDetails(root){root.querySelectorAll('details[id]').forEach(el=>{if(details.has(el.id))el.open=details.get(el.id);el.ontoggle=()=>{if(el.isConnected)details.set(el.id,el.open);};});}
@@ -188,7 +190,12 @@ function gearRow(slot){
   canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
   note:g?(['shield','helmet','body','legs'].includes(slot)?workEquipmentNote(slot):text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' +'+format(g.bonus*100,2)+'%'):'—'});
 }
-function renderImport(){const worldWarnings=(importStatus?.warnings??[]).filter(w=>w==='worldBuffs.upgrade'||w==='weeklyXp.reset'),warnings=(importStatus?.warnings??[]).filter(w=>!worldWarnings.includes(w));const el=document.getElementById('craft-import-status');if(!el)return;const categories={skills:text('技能','Skills'),equipment:text('工具与装备','Tools & equipment'),brews:text('药水','Potions'),brewBuckets:text('药水','Potions'),brewTier:text('药水','Potions'),house:text('家园','Home'),masteries:text('精通','Masteries'),perks:text('特权','Perks'),guildBonus:text('公会经验','Guild XP'),guild:text('公会','Guild'),weeklyXp:text('世界增益经验','World buff XP'),blessing:text('祝福','Blessing'),ironman:text('铁人模式','Ironman')};el.textContent=characterImportFeedbackText(language,importStatus,importBusy)+(warnings.length?'\n'+text('部分配置未导入，已保留原值：','Some settings could not be imported; previous values kept: ')+[...new Set(warnings.map(w=>categories[w.split('.')[0]]??text('角色配置','Character build')))].join(text('、',', ')):'')+worldWarnings.map(w=>'\n'+worldBuffWarningText(language,w,{rarity:false})).join('');document.getElementById('craft-import').disabled=importBusy;}
+function renderImport(){
+ const el=document.getElementById('craft-import-status');if(!el)return;
+ const warnings=workCharacterImportWarnings(language,importStatus?.warnings, {rarity:false});
+ renderCharacterImportStatus(el,language,importStatus,importBusy,{warnings});
+ document.getElementById('craft-import').disabled=importBusy;
+}
 function characterPanel(){
  const skills=characterSkills(text('技能与等级','Skills and levels'),craftingSkills.map(k=>({
   button:`<button type="button" data-craft-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg></span>${skillName(k)}</button>`,

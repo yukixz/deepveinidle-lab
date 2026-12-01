@@ -27,7 +27,8 @@ th.column-highlight,td.column-highlight{color:var(--gold);font-weight:650}.sort-
 .import-actions>a.secondary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .import-status{overflow-wrap:anywhere;white-space:pre-line}
 .import-status:empty{display:none}
-.import-warning{white-space:pre-line;display:block;margin-top:8px;color:var(--gold);font-weight:700;line-height:1.8}
+.import-warning{white-space:pre-line}
+[data-import-problem],.script-dialog-status [data-import-problem]{color:var(--gold);font-weight:700}
 
 /* Shared sidebar and workspace. */
 #app:has(>.app-workspace){--sidebar-width:216px;display:grid;grid-template-columns:var(--sidebar-width) minmax(0,1fr)}

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {captureHarness} from './helpers/capture-harness.mjs';
 import {importCharacter,importWarningText} from '../src/character-import.js';
+import {workCharacterImportWarnings} from '../src/character-import-copy.js';
 import {game,defaults,preset,slots,normalize} from '../src/model.js';
 const fixture=()=>({version:2,worldBuffsVersion:1,capturedAt:Date.now(),player:{bankLocked:[],lastTick:100,skills:{melee:game.levelXp(37)+20,ranged:game.levelXp(82),magic:0,defence:game.levelXp(42),hitpoints:game.levelXp(51)},equipment:Object.fromEntries(slots.map(k=>[k,null])),foodItemId:game.withRarity(64,2),eatAt:.75,foodMaxTier:3,foodPerTrip:-2,brews:{warrior:200,haste:100,fed:200,rooted:99,blessing:200},brewTier:{warrior:2},house:{post:49,storeroom:4,target:50},houseFurniture:{post:{placed:true}},masteries:{xp:9,move:7},perks:{pockets:3,meals:4,rest:2},guildBonus:.12,homeBank:null,ironman:true}});
 test('nine categories import into existing manual rules, including sparse maps and inactive buffs',()=>{
@@ -225,9 +226,20 @@ test('the common indicator uses a shared probe and bilingual status messages',as
   assert.equal(page.importStatusText(language,null),'');
   assert.match(page.importStatusText(language,{ready:true}),language==='zh'?/脚本已连接/:/Script connected/);
   assert.match(page.importStatusText(language,{ready:true},true),language==='zh'?/正在读取角色配置/:/Reading character configuration/);
-  assert.match(page.importStatusText(language,{capturedAt:1700000000000}),language==='zh'?/已导入 · 读取时间/:/Imported · Captured/);
+  assert.match(page.importStatusText(language,{capturedAt:1700000000000}),language==='zh'?/已导入 · 快照时间：.*秒前/:/Imported · Snapshot: .*s ago/);
   for(const error of ['scriptMissing','scriptOutdated','scriptReadFailed','noSnapshot','invalidSnapshot','incompleteSnapshot'])assert.notEqual(page.importStatusText(language,{error}),error);
   assert.equal(page.importStatusText(language,{error:'unexpected detail'}),'unexpected detail');
+ }
+});
+
+test('snapshot age rolls over from seconds through days in both languages',()=>{
+ const page=simulatorWorld(new EventTarget()),now=1700000000000;
+ for(const [seconds,zh,en] of [
+  [-1,'0秒','0s'],[59,'59秒','59s'],[60,'1分0秒','1m 0s'],[3600,'1时0分0秒','1h 0m 0s'],
+  [86400,'1天0时0分0秒','1d 0h 0m 0s'],[93784,'1天2时3分4秒','1d 2h 3m 4s'],
+ ]){
+  assert.equal(page.characterSnapshotText('zh',now-seconds*1000,now),`已导入 · 快照时间：${zh}前`);
+  assert.equal(page.characterSnapshotText('en',now-seconds*1000,now),`Imported · Snapshot: ${en} ago`);
  }
 });
 
@@ -341,13 +353,16 @@ test('food buffs import independently when only one value is invalid',()=>{
  assert.ok(result.warnings.includes('food: food.fed'));
 });
 
-test('import warning text separates food and groups other failed categories without internal field names',()=>{
+test('partial import warnings share one grouped summary and preserve useful details',()=>{
  assert.equal(importWarningText('zh',[]),'');
- assert.equal(importWarningText('zh',['food: foodItemId','food: eatAt']), '【食物】部分配置未导入，已保留原值，请手动检查');
- assert.equal(importWarningText('zh',['equipment: equipment.ring','skills: skills.magic','equipment: equipment.weapon']), '【技能、装备】导入失败，请手动配置');
+ assert.equal(importWarningText('zh',['food: foodItemId','food: eatAt']), '以下配置未导入，请检查：食物');
+ assert.equal(importWarningText('zh',['equipment: equipment.ring','skills: skills.magic','equipment: equipment.weapon']), '以下配置未导入，请检查：技能、装备');
  const warnings=['potions: brewBuckets.warrior','food: foodItemId','guild: weeklyXp.reset','potions: brews'];
- assert.equal(importWarningText('zh',warnings),'【食物】部分配置未导入，已保留原值，请手动检查\n【药水、公会与祝福】导入失败，请手动配置');
- assert.equal(importWarningText('en',warnings),'[Food] Some settings were not imported; previous values were kept. Please check manually.\n[Potions, Guild & blessing] import failed. Please configure manually.');
+ assert.equal(importWarningText('zh',warnings),'以下配置未导入，请检查：食物、药水\n【世界增益】数据缺失或无效，世界增益经验与稀有度已重置为 0%，请手动配置。');
+ assert.match(importWarningText('en',warnings),/^Some settings were not imported\. Check: Food, Potions\n\[World buffs\]/);
+ const workWarnings=['brews.haste','brewBuckets.haste','equipment.shield','weeklyXp.reset'];
+ assert.match(workCharacterImportWarnings('zh',workWarnings),/^以下配置未导入，请检查：药水、工具与装备\n【世界增益】.*经验与稀有度/);
+ assert.match(workCharacterImportWarnings('en',workWarnings,{rarity:false}),/^Some settings were not imported\. Check: Potions, Tools & equipment\n\[World buffs\].*XP was reset/);
 });
 
 

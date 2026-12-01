@@ -6,7 +6,7 @@ import {searchSelectMarkup,bindSearchSelect} from './search-select.js';
 import * as game from './upstream.js';
 import {translatedName} from './i18n.js';
 import {enhancementPercentiles} from './enhancement-distribution.js';
-import {registerCharacterUpdates,characterBuildPanel,characterImportFeedbackText} from './import-controls.js';
+import {registerCharacterUpdates,characterBuildPanel,renderCharacterImportStatus,setImportProblem} from './import-controls.js';
 import {enhancementStorageKey,enhancementDefaults,enhanceableItems,validateEnhancement,calculateEnhancement,enhancementMinimum,enhancementFee,importEnhancement,resolveEnhancementPrices} from './enhancement.js';
 
 let distributionWorker=null,distributionTimer=null,distributionRevision=0;
@@ -56,7 +56,9 @@ function currentPrices(){
 }
 function save(){try{localStorage.setItem(enhancementStorageKey,JSON.stringify(validateEnhancement(state)));saveOK=true;}catch(error){saveOK=false;}}
 function renderStatus(){const el=document.getElementById('enhance-import-status');if(!el)return;
- el.textContent=characterImportFeedbackText(language,status,busy);
+ const error=status?.error;
+ const errorText=error==='targetAboveLimit'||Object.hasOwn(errors,error)?errorMessage(error):undefined;
+ renderCharacterImportStatus(el,language,status,busy,{errorText});
  document.getElementById('enhance-import').disabled=busy;
 }
 function cancelDistribution(){
@@ -90,6 +92,7 @@ function startDistribution(priced,result,revision){
 }
 function renderResults(){const revision=cancelDistribution();const host=document.getElementById('enhance-results');if(!host)return;
  const note=document.getElementById('enhance-save-note');note.textContent=saveOK?text('● 强化配置独立保存在此浏览器','● Enhancement settings saved separately in this browser'):text('配置未保存：请检查输入或浏览器存储。','Settings were not saved. Check inputs or browser storage.');
+ setImportProblem(note,!saveOK);
  let result,priced;try{
   priced=currentPrices();
   const pricePanel=document.getElementById('enhance-price-settings');

@@ -4,18 +4,21 @@ import {readWorldBuffs,worldBuffWarningText} from './world-buffs.js';
 import {defaults,normalize,slots,skills,combatStyles,foods,foodThresholdPercent,gearDetails,gearEnhancementLimit,gearRelicLimit} from './model.js';
 import {combatRooms,combatMasteries,combatPerks,combatPotions} from './combat-options.js';
 import {characterMasteries} from './character-masteries.js';
+import {partialCharacterImportText} from './character-import-copy.js';
 const importTypes=[['skills','技能','Skills'],['equipment','装备','Equipment'],['food','食物','Food'],['potions','药水','Potions'],['home','家园','Home'],['masteries','精通','Masteries'],['guild','公会与祝福','Guild & blessing'],['supplies','补给','Supplies'],['perks','特权','Perks']];
 export function importWarningText(language,warnings=[]){
- const zh=language==='zh',categories=new Set(warnings.filter(item=>item!=='guild: worldBuffs.upgrade').map(item=>item.split(': ')[0])),lines=[];
+ const zh=language==='zh',locale=zh?1:2;
+ const worldWarnings=warnings.filter(item=>item==='guild: worldBuffs.upgrade'||item==='guild: weeklyXp.reset');
+ const categories=new Set(warnings.filter(item=>!worldWarnings.includes(item)).map(item=>item.split(': ')[0]));
+ const fields=importTypes.filter(([id])=>categories.has(id)).map(type=>type[locale]);
+ const lines=[partialCharacterImportText(language,fields)];
  if(categories.has('food')){
   const reasons=[['food.bankMissing','仓库数据缺失','Warehouse data is missing'],['food.bankInvalid','仓库数据异常','Warehouse data is invalid'],['food.bankLockedMissing','缺少仓库锁定数据，请更新角色脚本并刷新游戏重新捕获','Warehouse lock data is missing; update the character script and refresh the game to capture again'],['food.bankLockedInvalid','仓库锁定数据异常','Warehouse lock data is invalid'],['food.noCandidate','仓库没有符合策略及稀有度上限的食物','No warehouse food matches the strategy and rarity cap'],['foodMaxTier','自动进食稀有度上限无效','The automatic food rarity cap is invalid']];
-  const details=reasons.filter(([key])=>warnings.includes(`food: ${key}`)).map(r=>r[zh?1:2]);
-  lines.push((zh?'【食物】部分配置未导入，已保留原值，请手动检查':'[Food] Some settings were not imported; previous values were kept. Please check manually.')+(details.length?(zh?'：': ' ')+details.join(zh?'；':'; '):''));
+  const details=reasons.filter(([key])=>warnings.includes(`food: ${key}`)).map(reason=>reason[locale]);
+  if(details.length)lines.push(zh?`【食物】${details.join('；')}`:`[Food] ${details.join('; ')}`);
  }
- if(warnings.includes('guild: worldBuffs.upgrade'))lines.push(worldBuffWarningText(language,'worldBuffs.upgrade'));
- const others=importTypes.filter(([id])=>id!=='food'&&categories.has(id)).map(type=>type[zh?1:2]);
- if(others.length)lines.push(zh?`【${others.join('、')}】导入失败，请手动配置`:`[${others.join(', ')}] import failed. Please configure manually.`);
- return lines.join('\n');
+ for(const warning of worldWarnings)lines.push(worldBuffWarningText(language,warning.split(': ')[1]));
+ return lines.filter(Boolean).join('\n');
 }
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const valid=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;

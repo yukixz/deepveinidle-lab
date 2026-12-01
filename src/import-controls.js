@@ -46,7 +46,11 @@ function paintConnection(language){
   indicator.dataset.connectionState=state;
   indicator.querySelector('[data-script-label]').textContent=label;
  }
- if(scriptDialog)scriptDialog.querySelector('#script-connection-detail').textContent=connectionText(language);
+ if(scriptDialog){
+  const detail=scriptDialog.querySelector('#script-connection-detail');
+  detail.textContent=connectionText(language);
+  setImportProblem(detail,Boolean(connectionStatus?.error));
+ }
 }
 function updateConnection(request,status){
  if(request<lastConnectionRequest)return;
@@ -115,24 +119,29 @@ export function characterBuildPanel(language,{page,importId,statusId,content,imp
   <button type="button" id="${page==='combat'?'reset':`${page}-reset`}" class="text-button character-build-reset">${zh?'清空配置':'Reset settings'}</button>
  </div>
  ${importId&&automatic?characterUpdateStatus(page,language):''}
- ${statusId?`<p class="micro import-status" id="${statusId}" role="status"></p>`:''}
+ ${statusId?`<p class="micro import-status" id="${statusId}" role="status"${automatic?' aria-atomic="false" aria-relevant="additions"':''}></p>`:''}
  <div class="character-build-fields">${content}</div>
  </aside>`;
 }
 
-const importErrors={savedGatheringInvalid:['已保存的采集配置无法读取，当前使用默认配置。','Saved gathering settings could not be read; defaults are shown.'],savedInvalid:['已保存的强化配置无法读取，当前使用默认配置。','Saved enhancement settings could not be read; defaults are shown.'],scriptOutdated:['检测到旧版脚本桥接，请更新脚本并刷新游戏和实验室。','An older script bridge responded. Update the script, then refresh the game and the lab.'],incompleteSnapshot:['角色数据不完整或缺少必要字段，请更新脚本、刷新游戏并重新读取。','Character data is incomplete or missing required fields. Update the script, refresh the game and recapture.'],scriptMissing:['未连接到脚本，请安装或更新至最新版本，确认此网址已启用脚本后刷新模拟器。','Script not connected. Install or update it, enable it on this URL, then refresh the simulator.'],scriptReadFailed:['脚本存储读取失败，请检查脚本管理器。','Script storage could not be read. Check your userscript manager.'],noSnapshot:['没有角色数据，请安装脚本后刷新游戏并等待“角色配置已读取”。','No character data. Refresh the game after installing the script and wait for “Character captured”.'],invalidSnapshot:['角色数据格式不兼容，已有配置保留。','Incompatible character data; existing configuration was kept.']};
+const importErrors={savedInvalid:['已保存的配置无法读取，当前使用默认配置。','Saved settings could not be read. Showing defaults.'],scriptOutdated:['检测到旧版脚本桥接，请更新脚本并刷新游戏和实验室。','An older script bridge responded. Update the script, then refresh the game and the lab.'],incompleteSnapshot:['角色数据不完整或缺少必要字段，请更新脚本、刷新游戏并重新读取。','Character data is incomplete or missing required fields. Update the script, refresh the game and recapture.'],scriptMissing:['未连接到脚本，请安装或更新至最新版本，确认此网址已启用脚本后刷新模拟器。','Script not connected. Install or update it, enable it on this URL, then refresh the simulator.'],scriptReadFailed:['脚本存储读取失败，请检查脚本管理器。','Script storage could not be read. Check your userscript manager.'],noSnapshot:['没有角色数据，请安装脚本后刷新游戏并等待“角色配置已读取”。','No character data. Refresh the game after installing the script and wait for “Character captured”.'],invalidSnapshot:['角色数据格式不兼容，已有配置保留。','Incompatible character data; existing configuration was kept.']};
 let connectionProbe;
 export function probeCharacter(){return connectionProbe??=requestCharacter('probe');}
+function characterSnapshotText(language,capturedAt,now=Date.now()){
+ const seconds=Math.max(0,Math.floor((now-capturedAt)/1000));
+ const values=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
+ const first=values.findIndex(Boolean);
+ const zh=language==='zh',units=zh?['天','时','分','秒']:['d','h','m','s'];
+ const age=values.map((value,index)=>value+units[index]).slice(first<0?3:first).join(zh?'':' ');
+ return zh?`已导入 · 快照时间：${age}前`:`Imported · Snapshot: ${age} ago`;
+}
 export function importStatusText(language,status,busy=false){
  const zh=language==='zh';
  if(busy)return zh?'正在读取角色配置…':'Reading character configuration…';
  if(!status)return '';
  if(status.error)return (importErrors[status.error]??[status.error,status.error])[zh?0:1];
  if(status.ready)return zh?'脚本已连接；可读取最近游戏角色数据。':'Script connected; ready to read the latest game character.';
- const label=zh?'已导入 · 读取时间：':'Imported · Captured: ';
- const captured=label+new Date(status.capturedAt).toLocaleString(zh?'zh-CN':'en');
- if(status.masteryFallback||status.masterySource?.fallback)return captured+(zh?'\n部分精通绑定不可用，已使用游戏当前设置。':'\nSome mastery bindings are unavailable. Used the current in-game settings.');
- return captured;
+ return characterSnapshotText(language,status.capturedAt);
 }
 
 export function characterImportFeedbackText(language,status,busy){
@@ -140,6 +149,43 @@ export function characterImportFeedbackText(language,status,busy){
   return language==='zh'?'导入失败，请查看菜单中的「导入脚本」。':'Import failed. Open “Import script” in the menu.';
  }
  return importStatusText(language,status,busy);
+}
+
+export function characterStorageFailureText(language){
+ return language==='zh'?'浏览器存储不可用，配置无法保存。':'Browser storage is unavailable. Settings cannot be saved.';
+}
+
+export function setImportProblem(element,problem){
+ if(problem)element.setAttribute('data-import-problem','');
+ else element.removeAttribute('data-import-problem');
+}
+
+export function renderCharacterImportStatus(element,language,status,busy,{warnings='',errorText}={}){
+ const failed=!busy&&Boolean(status?.error);
+ element.textContent=(failed&&errorText)||characterImportFeedbackText(language,status,busy);
+ setImportProblem(element,failed);
+ element.removeAttribute('data-import-captured-at');
+ if(busy||!Number.isFinite(status?.capturedAt)||failed)return;
+ element.setAttribute('data-import-captured-at',status.capturedAt);
+ element.setAttribute('data-import-language',language);
+ const fallback=status.masteryFallback||status.masterySource?.fallback;
+ const masteryWarning=fallback?(language==='zh'?'部分精通绑定不可用，已使用游戏当前设置。':'Some mastery bindings are unavailable. Used the current in-game settings.') : '';
+ const details=[masteryWarning,warnings].filter(Boolean).join('\n');
+ if(details){
+  const warning=document.createElement('span');
+  warning.className='import-warning';
+  warning.textContent='\n'+details;
+  setImportProblem(warning,true);
+  element.append(warning);
+ }
+}
+
+export function refreshCharacterSnapshotTime(){
+ if(!activeImportPage)return;
+ const status=document.querySelector(`#${activeImportPage}-section [data-import-captured-at]`);
+ if(!status)return;
+ const message=characterSnapshotText(status.dataset.importLanguage,Number(status.dataset.importCapturedAt));
+ if(status.firstChild.nodeValue!==message)status.firstChild.nodeValue=message;
 }
 
 const updaters=new Map(),drafts=new Set();let activeImportPage=null;
@@ -171,11 +217,14 @@ function characterUpdateOptions(page,language){
 }
 function characterUpdateStatus(page,language){
  const updater=updaters.get(page);if(!updater)return '';
- return `<p class="micro import-status" data-character-settings-status="${page}" data-language="${language}" role="status">${settingsText(language,updater.settingsError)}</p>`;
+ return `<p class="micro import-status" data-character-settings-status="${page}" data-language="${language}" role="status"${updater.settingsError?' data-import-problem':''}>${settingsText(language,updater.settingsError)}</p>`;
 }
 function updateCharacterOptions(page){
  const updater=updaters.get(page);
- document.querySelectorAll(`[data-character-settings-status="${page}"]`).forEach(el=>el.textContent=settingsText(el.dataset.language,updater.settingsError));
+ for(const element of document.querySelectorAll(`[data-character-settings-status="${page}"]`)){
+  element.textContent=settingsText(element.dataset.language,updater.settingsError);
+  setImportProblem(element,updater.settingsError);
+ }
 }
 function belongsToImportPage(event){return event.composedPath().some(el=>el.id===`${activeImportPage}-section`);}
 document.addEventListener('change',event=>{

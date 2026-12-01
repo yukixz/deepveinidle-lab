@@ -1,6 +1,6 @@
 import {formatCardNumber,formatCardPercent} from './number-format.js';
 import {compactSelectLabel} from './character-bonus-fields.js';
-import {registerCharacterUpdates,characterBuildPanel,characterImportFeedbackText} from './import-controls.js';
+import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,setImportProblem} from './import-controls.js';
 import {masteryValue} from './model.js';
 import {renderMasteryOptimizer} from './mastery-optimizer-controls.js';
 import {translatedName} from './i18n.js';
@@ -22,7 +22,7 @@ const errorText=code=>({invalidInteger:text(`等级须为 0–${format(masteryLi
 function save(){invalidDraft=false;try{writeMasterySettings(localStorage,state);saveOK=true;loadFailed=false;}catch{saveOK=false;}}
 function renderImportStatus(){
  const host=document.getElementById('mastery-content');if(!host)return;
- host.querySelector('#mastery-import-status').textContent=characterImportFeedbackText(language,status,busy);
+ renderCharacterImportStatus(host.querySelector('#mastery-import-status'),language,status,busy);
  host.querySelector('#mastery-import').disabled=busy;
 }
 export function applyMasteryImport(snapshot){
@@ -49,7 +49,9 @@ function updateResults(){
  }
  const limited=state.mode==='limited';
  host.querySelectorAll('[data-mastery-action="max"]').forEach(el=>el.hidden=!limited);
- host.querySelector('#mastery-save-note').textContent=invalidDraft?text('目标已填入，请填写有效总点数后保存。','Targets filled. Enter valid total points to save.'):loadFailed?text('已保存的精通配置无法读取，已恢复默认；请检查浏览器存储。','Saved mastery settings could not be read. Defaults restored; check browser storage.'):saveOK?text('● 精通方案独立保存在此浏览器','● Mastery plan saved separately in this browser'):text('浏览器存储不可用，精通方案无法保存。','Browser storage unavailable; mastery plan cannot be saved.');
+ const saveNote=host.querySelector('#mastery-save-note');
+ setImportProblem(saveNote,invalidDraft||loadFailed||!saveOK);
+ saveNote.textContent=invalidDraft?text('目标已填入，请填写有效总点数后保存。','Targets filled. Enter valid total points to save.'):loadFailed?text('已保存的精通配置无法读取，已恢复默认；请检查浏览器存储。','Saved mastery settings could not be read. Defaults restored; check browser storage.'):saveOK?text('● 精通方案独立保存在此浏览器','● Mastery plan saved separately in this browser'):characterStorageFailureText(language);
  let r;try{r=calculateMastery(state);}catch(error){
   host.querySelector('#mastery-summary').innerHTML='';host.querySelector('#mastery-issue').textContent=errorText(error.message);
   host.querySelectorAll('[data-mastery-value]').forEach(el=>el.textContent='—');host.querySelectorAll('[data-mastery-status]').forEach(el=>el.textContent='');host.querySelectorAll('[data-mastery-action]').forEach(el=>el.disabled=true);return;

@@ -5,7 +5,8 @@ import {bossText,escape,option} from './boss-feed-copy.js';
 import {categoryLabel,renderBossFuelRanking,renderBossResults} from './boss-feed-results.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {bindResultSettings,pagePriceSettings,resultSettings} from './page-prices.js';
-import {characterBuildPanel,characterImportFeedbackText,registerCharacterUpdates} from './import-controls.js';
+import {characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,registerCharacterUpdates,setImportProblem} from './import-controls.js';
+import {partialCharacterImportText} from './character-import-copy.js';
 import {worldBuffWarningText} from './world-buffs.js';
 
 const storageKey = 'dvi-boss-feed-v1';
@@ -89,7 +90,9 @@ function save() {
 
 function paintStorage() {
   const {text:t} = bossText(language);
-  find('storage').textContent = saveFailed ? t('浏览器存储不可用，配置无法保存。','Browser storage is unavailable. Settings could not be saved.')
+  const storage = find('storage');
+  setImportProblem(storage,saveFailed||loadFailed);
+  storage.textContent = saveFailed ? characterStorageFailureText(language)
     : loadFailed ? t('已保存的配置无法读取，当前使用默认配置。','Saved settings could not be read. Showing defaults.')
       : t('● 技能首领配置独立保存在此浏览器','● Skilling boss settings saved separately in this browser');
 }
@@ -181,24 +184,23 @@ function warningLabel(warning, {text:t,skill}) {
   return t(...labels[group]);
 }
 
-function paintImport() {
-  if (!host?.isConnected) return;
-  const copy = bossText(language), {text:t} = copy;
-  find('import').disabled = importBusy;
-  const status = find('import-status');
-  status.textContent = characterImportFeedbackText(language,importStatus,importBusy);
-  if (importBusy || !importStatus?.warnings?.length) return;
-  const lines = [];
-  const world = importStatus.warnings.find(key => ['worldBuffs.upgrade','weeklyXp.reset'].includes(key));
-  const warnings = new Set(importStatus.warnings.filter(warning => {
+function bossImportWarnings() {
+  const warnings = importStatus?.warnings ?? [];
+  const world = warnings.find(key => ['worldBuffs.upgrade','weeklyXp.reset'].includes(key));
+  const copy = bossText(language);
+  const fields = warnings.filter(warning => {
     if (warning === world) return false;
     if (importStatus.bossId === boss.id) return true;
     const [group,key] = warning.split('.');
     return group !== 'house' && !(group === 'equipment' && Object.values(toolSlots).includes(key));
-  }).map(key => warningLabel(key,copy)));
-  if (warnings.size) lines.push(t(`请核对${[...warnings].join('、')}。`,`Check ${[...warnings].join(', ')}.`));
-  if (world) lines.push(worldBuffWarningText(language,world,{rarity:false}));
-  status.textContent += '\n' + lines.join('\n');
+  }).map(key => warningLabel(key,copy));
+  return [partialCharacterImportText(language,fields),worldBuffWarningText(language,world,{rarity:false})].filter(Boolean).join('\n');
+}
+
+function paintImport() {
+  if (!host?.isConnected) return;
+  find('import').disabled = importBusy;
+  renderCharacterImportStatus(find('import-status'),language,importStatus,importBusy,{warnings:bossImportWarnings()});
 }
 
 const updater = registerCharacterUpdates('boss-feed',{

@@ -338,7 +338,12 @@ try{
   const before=await page.evaluate(()=>window.bridge.reads);await flag(p,'config').check();await wait(p);assert.equal(await page.evaluate(()=>window.bridge.reads),before+1);
   const settings=await page.evaluate(p=>JSON.parse(localStorage.getItem(`dvi-character-auto-import-${p}-v1`)),p);assert.equal(settings.config,true);assert.equal(settings.inventory,undefined);
   const imported=await status(p).innerText();
-  assert.match(imported,/已导入/);
+  assert.match(imported,/^已导入 · 快照时间：.*秒前/);
+  assert.equal(await status(p).getAttribute('data-import-problem'),null);
+  if(p==='combat'){
+   await page.waitForFunction(previous=>document.querySelector('#import-status').firstChild.nodeValue!==previous,imported.split('\n')[0]);
+   assert.equal(await page.evaluate(()=>window.bridge.reads),before+1);
+  }
   if(['combat','gather','craft'].includes(p))assert.equal(await page.locator(`#${p}-bonus-perks-pockets`).textContent(),'背包容量 +2 格');
   if(p==='craft')await page.evaluate(xp=>window.bridge.snapshot.player.skills.smithing=xp,game.levelXp(56));
   if(p==='craft'){
@@ -403,6 +408,8 @@ try{
  await page.locator('#craft-import').click();await wait('craft');
  assert.equal((await stock()).build.masteries.xp,4);
  assert.match(await status('craft').innerText(),/精通绑定不可用，已使用游戏当前设置/);
+ assert.equal(await status('craft').locator('[data-import-problem]').evaluate(el=>getComputedStyle(el).fontWeight),'700');
+ assert.equal(await status('craft').locator('[data-import-problem]').evaluate(el=>getComputedStyle(el).color),'rgb(228, 179, 108)');
  await selectLanguage(page,'en');
  assert.match(await status('craft').innerText(),/Some mastery bindings are unavailable\. Used the current in-game settings\./);
  await page.evaluate(()=>window.bridge.snapshot.player.masteryAway={2:{xp:7}});
@@ -412,11 +419,19 @@ try{
  for(const width of [1440,390])for(const lang of ['zh','en']){
   await page.setViewportSize({width,height:1000});await selectLanguage(page,lang);
   const imported=await status('craft').innerText();
-  assert.match(imported,lang==='zh'?/已导入/:/Imported/);
+  assert.match(imported,lang==='zh'?/^已导入 · 快照时间：.*秒前/:/^Imported · Snapshot: .*s ago/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await flag('craft','config').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,`craft-${lang}-${width}.png`)});
  }
  await showSettings('craft');await flag('craft','config').uncheck();
+ const validCapture=await page.evaluate(()=>{const snapshot=window.bridge.snapshot;window.bridge.snapshot=null;return snapshot;});
+ await page.locator('#craft-import').click();await wait('craft');
+ assert.match(await status('craft').innerText(),/No character data/);
+ assert.equal(await status('craft').getAttribute('data-import-problem'),'');
+ assert.equal(await status('craft').getAttribute('data-import-captured-at'),null);
+ await page.evaluate(snapshot=>{window.bridge.snapshot=snapshot;},validCapture);
+ await page.locator('#craft-import').click();await wait('craft');
+ assert.equal(await status('craft').getAttribute('data-import-problem'),null);
  const craftXp=page.locator('[data-craft-field="masteries.xp"]');
  await craftXp.evaluate(input=>input.closest('details').open=true);
  await craftXp.fill('13');
