@@ -59,20 +59,112 @@ export function pageValuation(page,snapshot){
 
 const storageWarning=language=>language==='zh'?'无法读取或保存物品价格设置。':'Could not read or save item price settings.';
 
-export function simulationPanel(page,language,content=''){
- const index=language==='zh'?0:1;
+let activeSetting=null;
+let headingObserver;
+const labels={simulation:['模拟配置','Simulation settings'],prices:['物品价格','Item prices']};
+const localize=(language,strings)=>strings[language==='zh'?0:1];
+const settingId=(page,kind)=>`${page}-${kind}-panel`;
+const settingToggleId=(page,kind)=>`${page}-${kind}-title`;
+const resetButton=(page,kind,language)=>`<button id="${page}-${kind}-defaults" type="button" class="text-button">${localize(language,['重置设置','Reset settings'])}</button>`;
+const quotesButton=language=>`<button type="button" class="secondary" data-open-global-prices>${localize(language,['全局行情与锁定','Global quotes & locks'])}</button>`;
+
+function priceFields(page,language){
  const {values,error}=pagePriceSettings(page);
- const labels=missingPricePages.has(page)?{...groups[page],missing:['缺价时','When price is missing']}:groups[page];
- const title=`<h2 id="${page}-simulation-title">${index===0?'模拟配置':'Simulation settings'}</h2>`;
- const reset=`<button id="${page}-simulation-defaults" type="button" class="text-button">${index===0?'重置设置':'Reset settings'}</button>`;
- const body=`${content}
- <section class="simulation-prices" data-page-prices="${page}"><div class="panel-heading"><h3>${index===0?'物品价格':'Item prices'}</h3><button type="button" class="secondary" data-open-global-prices>${index===0?'全局行情与锁定':'Global quotes & locks'}</button></div>
- ${Object.entries(labels).map(([key,label])=>`<label class="potion"><span>${label[index]}</span><select data-page-price="${key}" aria-label="${label[index]}">${Object.entries(optionLabels(key)).map(([value,name])=>`<option value="${value}" ${values[key]===value?'selected':''}>${name[index]}</option>`).join('')}</select></label>`).join('')}
- <p class="save-note" role="status" data-page-price-status ${error?'':'hidden'}>${storageWarning(language)}</p></section>`;
- return `<section id="${page}-simulation-panel" class="panel config simulation-config" aria-labelledby="${page}-simulation-title"><div class="panel-heading configuration-heading">${title}${reset}</div>${body}</section>`;
+ const fields=missingPricePages.has(page)?{...groups[page],missing:['缺价时','When price is missing']}:groups[page];
+ return `${Object.entries(fields).map(([key,label])=>`<label class="potion"><span>${localize(language,label)}</span><select data-page-price="${key}" aria-label="${localize(language,label)}">${Object.entries(optionLabels(key)).map(([value,name])=>`<option value="${value}" ${values[key]===value?'selected':''}>${localize(language,name)}</option>`).join('')}</select></label>`).join('')}
+ <p class="save-note" role="status" data-page-price-status ${error?'':'hidden'}>${storageWarning(language)}</p>`;
 }
 
-export function bindSimulationPanel(page,onChange,onReset=onChange){
+export function resultSettings(page,language,content,rerunId){
+ const kinds=content===undefined?['prices']:Object.keys(labels);
+ const rerun=rerunId?`<button type="button" id="${rerunId}" class="secondary">${localize(language,['重新模拟','Rerun simulation'])}</button>`:'';
+ return `<div class="result-settings-buttons">${rerun}${kinds.map(kind=>{
+  const id=settingId(page,kind),button=settingToggleId(page,kind),open=activeSetting?.id===id;
+  const prices=kind==='prices';
+  return `<button type="button" id="${button}" class="secondary" aria-controls="${id}" aria-expanded="${open}">${localize(language,labels[kind])}</button>
+  <section id="${id}" class="panel result-settings-panel${prices?' simulation-prices':''}" aria-labelledby="${button}" ${prices?`data-page-prices="${page}"`:''} ${open?'':'hidden'}>
+   <div class="settings-actions">${prices?quotesButton(language):''}${resetButton(page,kind,language)}
+    <button type="button" class="text-button result-settings-close" aria-label="${localize(language,['关闭设置','Close settings'])}">×</button>
+   </div>${prices?priceFields(page,language):content}
+  </section>`;
+ }).join('')}</div>`;
+}
+
+function positionResultSettings(){
+ if(!activeSetting)return;
+ const {id,button}=activeSetting;
+ const panel=document.getElementById(id),trigger=document.getElementById(button);
+ const heading=trigger.closest('.result-panel-heading');
+ const bounds=heading.getBoundingClientRect(),anchor=trigger.getBoundingClientRect();
+ if(!bounds.width)return;
+ const scroller=heading.closest('[data-scroll-column]');
+ const viewportBottom=Math.min(window.innerHeight,scroller?.getBoundingClientRect().bottom??window.innerHeight);
+ const edge=8;
+ const anchorInset=bounds.right-anchor.right;
+ panel.style.insetInlineEnd=Math.max(0,Math.min(anchorInset,bounds.width-panel.offsetWidth-edge))+'px';
+ panel.style.setProperty('--settings-height',Math.max(84,viewportBottom-anchor.bottom-14)+'px');
+ panel.style.insetBlockStart=(anchor.bottom-bounds.top+6)+'px';
+}
+
+export function closeResultSettings(restoreFocus=false){
+ if(!activeSetting)return;
+ const {id,button}=activeSetting;
+ activeSetting=null;
+ headingObserver.disconnect();
+ const trigger=document.getElementById(button);
+ document.getElementById(id).hidden=true;
+ trigger.setAttribute('aria-expanded','false');
+ if(restoreFocus)trigger.focus({preventScroll:true});
+}
+
+export function bindResultSettings(page,onSimulationReset,onPriceChange){
+ if(!headingObserver){
+  headingObserver=new ResizeObserver(positionResultSettings);
+  document.addEventListener('scroll',positionResultSettings,{capture:true,passive:true});
+  window.addEventListener('resize',positionResultSettings);
+  document.addEventListener('pointerdown',event=>{
+   if(!activeSetting||event.target.closest('.result-settings-panel,.result-settings-buttons > [aria-controls],dialog[open]'))return;
+   closeResultSettings();
+  });
+  document.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||event.defaultPrevented||!activeSetting||document.querySelector('dialog[open]'))return;
+   event.preventDefault();
+   closeResultSettings(true);
+  });
+ }
+ const kinds=onSimulationReset?Object.keys(labels):['prices'];
+ for(const kind of kinds){
+  const id=settingId(page,kind),button=settingToggleId(page,kind);
+  const panel=document.getElementById(id),trigger=document.getElementById(button);
+  const observeHeading=()=>headingObserver.observe(trigger.closest('.result-panel-heading'));
+  if(activeSetting?.id===id){headingObserver.disconnect();positionResultSettings();observeHeading();}
+  panel.querySelector('.result-settings-close').onclick=()=>closeResultSettings(true);
+  trigger.onclick=()=>{
+   const alreadyOpen=activeSetting?.id===id;
+   closeResultSettings();
+   if(alreadyOpen)return;
+   activeSetting={id,button};
+   panel.hidden=false;
+   trigger.setAttribute('aria-expanded','true');
+   if(window.innerHeight-trigger.getBoundingClientRect().bottom<Math.min(290,window.innerHeight/2)){
+    trigger.scrollIntoView({block:'center',inline:'nearest'});
+   }
+   positionResultSettings();
+   observeHeading();
+  };
+ }
+ const resetPrices=bindPagePrices(page,onPriceChange);
+ if(onSimulationReset){
+  const resetId=page+'-simulation-defaults';
+  document.getElementById(resetId).onclick=()=>{
+   onSimulationReset();
+   document.getElementById(resetId).focus({preventScroll:true});
+  };
+ }
+ return resetPrices;
+}
+
+export function bindPagePrices(page,onChange){
  const root=document.querySelector(`[data-page-prices="${page}"]`);
  const record=pagePriceSettings(page);
  const save=()=>{
@@ -85,11 +177,15 @@ export function bindSimulationPanel(page,onChange,onReset=onChange){
   record.values[key]=event.target.value;
   save();onChange();
  };
- document.getElementById(page+'-simulation-defaults').onclick=()=>{
+ const reset=()=>{
   for(const input of root.querySelectorAll('[data-page-price]')){
    const key=input.dataset.pagePrice;
    input.value=record.values[key]=defaultPriceSource(page,key);
   }
-  save();onReset();
+  save();
  };
+ document.getElementById(page+'-prices-defaults').onclick=()=>{
+  reset();onChange();
+ };
+ return reset;
 }

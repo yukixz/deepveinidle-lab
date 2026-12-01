@@ -1,3 +1,4 @@
+import {clickMenu,selectLanguage} from './helpers/sidebar.mjs';
 import {gatheringDefaults,gatheringStorageKey} from '../src/gathering-model.js';
 import {craftingStorageKey} from '../src/crafting-model.js';
 import assert from 'node:assert/strict';
@@ -41,7 +42,7 @@ try{
    if(!localStorage.getItem('dvi-simulator-v1'))localStorage.setItem('dvi-simulator-v1',JSON.stringify({language,state}));if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({version:1,build:craft}));
    if(!localStorage.getItem('dvi-item-prices-v1'))localStorage.setItem('dvi-item-prices-v1',JSON.stringify(prices));
   },{state,craft,key:craftingStorageKey,language,prices});
-  await page.goto(base+'/combat');await page.selectOption('#language',language);
+  await page.goto(base+'/combat');await selectLanguage(page,language);
   if(args.includes('--combat-1225')){
    await page.locator('#equipment-settings').evaluate(el=>el.open=true);
    const field=path=>page.locator(`[data-path="gear.${path}"]`);
@@ -187,7 +188,7 @@ try{
   await page.waitForFunction(()=>document.getElementById('gather-344-level')&&document.querySelector('#gather-results .gather-progress')?.hidden&&!/计算中|Calculating/.test(document.querySelector('#gather-results tbody').textContent));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const gatherScreenshot=`gather-${language}-${width}.png`;await page.screenshot({path:path.join(output,gatherScreenshot),fullPage:true});
-  await page.locator('#craft-nav').click();
+  await clickMenu(page,'#craft-nav');
   assert.equal(await page.locator('[data-craft-field="house.forge"]').getAttribute('max'),'50');await page.locator('[data-craft-rarity="4"]').click();
   await page.selectOption('#craft-group','Upgrades');await page.locator('#craft-search').fill('Colossus blade');
   const upgradeRow=page.locator('.craft-table tbody tr').filter({has:page.locator('[id="craft-upgrade-271:4-recipe"]')});
@@ -222,7 +223,8 @@ try{
   assert.match(await page.locator('#enhance-results').innerText(),/\+20/);
   await page.reload();assert.equal(await target.inputValue(),'100');
   await page.locator('#enhance-mastery-settings').evaluate(el=>el.open=true);
-  assert.equal(await mastery.inputValue(),'50');assert.equal(await mastery.getAttribute('max'),'50');
+  assert.equal(await mastery.inputValue(),'200');assert.equal(await mastery.getAttribute('max'),'200');
+  assert.equal(await page.locator('#enhance-bonus-mastery').textContent(),'+50.00%');
   await target.fill('20');await page.locator('.enhance-table tbody tr').first().waitFor();
   assert.equal(await page.locator('.enhance-table tbody tr').count(),20);
   assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).mastery,enhancementStorageKey),200);
@@ -234,9 +236,9 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const enhanceScreenshot=`enhance-${language}-${width}.png`;await page.screenshot({path:path.join(output,enhanceScreenshot),fullPage:true});
   await page.locator('#enhance-mastery-settings').evaluate(el=>el.open=true);
-  await mastery.fill('51');await page.locator('#enhance-results [role="alert"]').waitFor();
+  await mastery.fill('201');await page.locator('#enhance-results [role="alert"]').waitFor();
   assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).mastery,enhancementStorageKey),200);
-  await mastery.fill('50');
+  await mastery.fill('200');
   await page.locator('[data-enhance-field="current"]').fill('100');await page.locator('[data-enhance-field="current"]').dispatchEvent('change');
   await target.fill('100');await page.locator('.enhance-table tbody').waitFor();
   assert.match(await page.locator('.enhance-table tbody').innerText(),language==='zh'?/无需强化/:/no enhancement needed/);
@@ -245,14 +247,14 @@ try{
   const highScreenshot=`enhance-existing-${language}-${width}.png`;await page.screenshot({path:path.join(output,highScreenshot),fullPage:true});
   await page.locator('#enhance-home-settings').evaluate(el=>el.open=true);await page.locator('#enhance-mastery-settings').evaluate(el=>el.open=true);
   await page.locator('[data-enhance-field="current"]').fill('0');await page.locator('[data-enhance-field="current"]').dispatchEvent('change');await target.fill('1');await lectern.fill('0');await mastery.fill('0');
-  assert.equal(await page.locator('.enhance-inputs .stat').last().locator('strong').innerText(),language==='zh'?'2.4 秒':'2.4 s');
+  assert.equal(await page.locator('.enhance-inputs .stat').last().locator('strong').innerText(),language==='zh'?'2.40 秒':'2.40 s');
   const masteryState=masteryDefaults();masteryState.totalPoints=100000;masteryState.current.enhance=200;masteryState.target.enhance=200;
   await page.evaluate(({key,state})=>localStorage.setItem(key,JSON.stringify(state)),{key:masteryStorageKey,state:masteryState});
   await page.goto(base+'/mastery');
   const card=page.locator('[data-mastery-row="enhance"]');
   assert.equal(await card.locator('[data-mastery-current="enhance"]').innerText(),'200');
   assert.equal(await card.locator('[data-mastery-field="target"]').getAttribute('max'),'200');
-  assert.equal(await card.locator('[data-mastery-value="target"]').innerText(),'+50%');
+  assert.equal(await card.locator('[data-mastery-value="target"]').innerText(),'+50.00%');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const masteryScreenshot=`mastery-${language}-${width}.png`;await page.screenshot({path:path.join(output,masteryScreenshot),fullPage:true});
   result.cases.push({language,width,status:'passed',screenshots:[gatherScreenshot,combatScreenshot,craftScreenshot,fireworksScreenshot,enhanceScreenshot,highScreenshot,masteryScreenshot]});await context.close();

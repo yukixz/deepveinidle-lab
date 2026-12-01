@@ -1,3 +1,4 @@
+import {focusSidebarTool} from './sidebar.js';
 let dialog,copyRequest;
 const copyURL='https://cdn.jsdelivr.net/gh/vikiboss/v50@main/static/v50.json';
 
@@ -35,7 +36,7 @@ export function mountAppreciation(language){
   dialog.className='item-prices-dialog appreciation-dialog';
   dialog.setAttribute('aria-labelledby','appreciation-title');
   document.body.append(dialog);
-  dialog.addEventListener('close',()=>{cancelCopyRequest();document.getElementById('appreciation-open')?.focus();});
+  dialog.addEventListener('close',()=>{cancelCopyRequest();focusSidebarTool('appreciation-open');});
   let outsidePointer=false;
   const outside=event=>{const rect=dialog.getBoundingClientRect();return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom;};
   dialog.addEventListener('pointerdown',event=>{outsidePointer=event.target===dialog&&outside(event);});

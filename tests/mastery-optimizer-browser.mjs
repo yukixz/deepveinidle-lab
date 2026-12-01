@@ -1,3 +1,4 @@
+import {clickMenu,selectLanguage} from './helpers/sidebar.mjs';
 import {isMonsterValuable} from '../src/item-prices.js';
 import {openMasteryBrowser,masteryBrowserBuild} from './helpers/mastery-browser.mjs';
 import fs from 'node:fs/promises';
@@ -34,7 +35,7 @@ try{
  assert.equal(await maxhitCard.locator('.mastery-current-rank [data-mastery-delta]').textContent(),'+1 级');
  assert.equal(await maxhitCard.locator('.mastery-card-footer [data-mastery-value="next"]').textContent(),'下一级：44 点');
  assert.equal(await maxhitCard.locator('.mastery-card-footer [data-mastery-status]').textContent(),'还缺 3 点');
- for(const lang of ['zh','en']){await page.selectOption('#language',lang);for(const width of [1440,390]){
+ for(const lang of ['zh','en']){await selectLanguage(page,lang);for(const width of [1440,390]){
   await page.setViewportSize({width,height:1000});
   await maxhitCard.screenshot({path:path.join(directory,`card-${lang}-${width}.png`)});
   const labels=()=>page.locator('#mastery-summary .stat span').allTextContents(),values=()=>page.locator('#mastery-summary .stat strong').allTextContents();
@@ -52,7 +53,7 @@ try{
   const layout=await maxhitCard.evaluate(el=>{const current=el.querySelector('[data-mastery-current]').getBoundingClientRect(),delta=el.querySelector('[data-mastery-delta]').getBoundingClientRect(),next=el.querySelector('[data-mastery-value="next"]').getBoundingClientRect(),need=el.querySelector('[data-mastery-status]').getBoundingClientRect();return {deltaRight:delta.left>=current.right,needRight:need.left>next.left,footerAligned:Math.abs(need.bottom-next.bottom)<1,overflow:document.documentElement.scrollWidth>innerWidth};});
   assert.deepEqual(layout,{deltaRight:true,needRight:true,footerAligned:true,overflow:false});
  }}
- await page.selectOption('#language','zh');await page.setViewportSize({width:1440,height:1000});
+ await selectLanguage(page,'zh');await page.setViewportSize({width:1440,height:1000});
  await maxhitCard.locator('[data-mastery-field="target"]').fill('0');assert.equal(await maxhitCard.locator('.mastery-current-rank [data-mastery-delta]').textContent(),'−1 级');assert.equal(await page.locator('#mastery-issue').textContent(),'');assert.equal(await maxhitCard.locator('[data-mastery-value="cost"]').textContent(),'-40');
  await maxhitCard.locator('[data-mastery-field="target"]').fill('1');assert.equal(await maxhitCard.locator('[data-mastery-delta]').textContent(),'');
  results.cases.push('summary cards show total and full target investment in both modes; signed difference covers surplus, balance and deficit in both languages and desktop/mobile');
@@ -99,7 +100,7 @@ try{
  appliedBuild=await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-mastery-v1')));assert.deepEqual(appliedBuild.target,resetPlan.plans[1].ranks);
  await page.locator('[data-mastery-row="xp"] [data-mastery-field="target"]').fill(String(resetPlan.plans[0].ranks.xp+1));
  assert.equal(await page.locator('[data-optimizer-apply="0"]').isEnabled(),true);
- const editedTargets=await ranksInFields('target');await page.selectOption('#language','en');assert.deepEqual(await ranksInFields('target'),editedTargets);await page.selectOption('#language','zh');
+ const editedTargets=await ranksInFields('target');await selectLanguage(page,'en');assert.deepEqual(await ranksInFields('target'),editedTargets);await selectLanguage(page,'zh');
  await page.click('[data-optimizer-apply="0"]');assert.deepEqual(await ranksInFields('target'),resetPlan.plans[0].ranks);
  assert.deepEqual(await page.locator('#mastery-summary .stat strong').allTextContents(),[123,resetPlan.plans[0].cost,123-resetPlan.plans[0].cost].map(n=>n.toLocaleString('zh-CN')));
  results.cases.push('applying alternatives updates targets, cost and storage without clearing candidates; editing targets re-enables apply and language redraw never auto-applies again');
@@ -142,7 +143,7 @@ try{
  assert.equal(await page.evaluate(()=>window.optimizerWorkers.length),completedWorkerCount);
  assert.doesNotMatch(await page.locator('#optimizer-status').innerText(),/价格已变化/);
  for(const width of [1440,390])for(const language of ['zh','en']){
-  await page.setViewportSize({width,height:1100});await page.selectOption('#language',language);
+  await page.setViewportSize({width,height:1100});await selectLanguage(page,language);
   assert.equal(await page.locator('#mastery-optimizer').evaluate(el=>el.open),true);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.equal(await page.locator('#optimizer-goal option:disabled').count(),0);
@@ -170,12 +171,12 @@ try{
  await page.click('#optimizer-start');assert.doesNotMatch(await page.locator('#optimizer-status').innerText(),/Prices changed/);
  assert.equal(await page.evaluate(id=>window.optimizerWorkers.at(-1).request.prices[id].price,priceItemId),107);await page.click('#optimizer-start');
  results.cases.push('price changes preserve completed results and running Workers; no stale-price warning; rerun captures latest prices');
- await page.selectOption('#language','zh');
+ await selectLanguage(page,'zh');
  await page.evaluate(()=>window.optimizerMode='wait');await page.click('#optimizer-start');
  assert.equal(await page.locator('#optimizer-start').textContent(),'取消计算');assert.equal(await page.locator('#optimizer-start').isEnabled(),true);
  await page.locator('#mastery-optimizer>summary').click();assert.equal(await page.locator('#mastery-optimizer').evaluate(el=>el.open),false);
  assert.ok(!await page.evaluate(()=>window.optimizerWorkers.at(-1).wasTerminated));
- await page.selectOption('#language','en');assert.equal(await page.locator('#optimizer-start').textContent(),'Cancel calculation');
+ await selectLanguage(page,'en');assert.equal(await page.locator('#optimizer-start').textContent(),'Cancel calculation');
  assert.equal(await page.locator('#mastery-optimizer').evaluate(el=>el.open),false);
  await page.evaluate(result=>window.optimizerWorkers.at(-1).onmessage({data:{result}}),remainingPlan);
  assert.equal(await page.locator('#mastery-optimizer').evaluate(el=>el.open),false);assert.equal(await page.locator('#optimizer-start').textContent(),'Start calculation');
@@ -209,9 +210,9 @@ try{
  await page.evaluate(async id=>{const service=await import('/src/price-service.js');service.setPrice(id,0);},missingId);await page.click('#optimizer-start');assert.equal(await page.locator('#optimizer-start').textContent(),'Cancel calculation');await page.click('#optimizer-start');
  results.cases.push('invalid budget and missing prices block start; zero price is accepted; target drafts are independent; live prices leave frozen estimates intact');
  await page.evaluate(()=>window.optimizerMode='error');await page.click('#optimizer-start');await page.waitForFunction(()=>document.querySelector('#optimizer-status').textContent.includes('controlled failure'));assert.equal(await page.locator('#optimizer-start').isEnabled(),true);
- await page.evaluate(()=>window.optimizerMode='wait');await page.click('#optimizer-start');await page.click('#optimizer-edit-combat');await page.waitForURL('**/combat');assert.ok(await page.evaluate(()=>window.optimizerWorkers.at(-1).wasTerminated));await page.click('[data-preset="melee"]');await page.click('#mastery-nav');assert.match(await page.locator('#optimizer-scenario').innerText(),/Melee/);assert.ok(await page.locator('.optimizer-plan').count()>0);
+ await page.evaluate(()=>window.optimizerMode='wait');await page.click('#optimizer-start');await page.click('#optimizer-edit-combat');await page.waitForURL('**/combat');assert.ok(await page.evaluate(()=>window.optimizerWorkers.at(-1).wasTerminated));await page.click('[data-preset="melee"]');await clickMenu(page,'#mastery-nav');assert.match(await page.locator('#optimizer-scenario').innerText(),/Melee/);assert.ok(await page.locator('.optimizer-plan').count()>0);
  results.cases.push('Worker errors restore controls; leaving cancels; edited Combat build is read on return without overwriting mastery settings');
- await page.click('#combat-nav');await page.click('[data-preset="ranged"]');await page.click('#mastery-nav');await page.locator('#mastery-total').fill('0');await selectSearchOption(page,'optimizer-monster',game.monsters.find(m=>m.id===7));await page.evaluate(()=>window.optimizerMode=undefined);await page.click('#optimizer-start');await page.waitForFunction(()=>!!window.optimizerWorkers.at(-1)?.result&&document.querySelector('#optimizer-start').textContent!=='取消计算'&&document.querySelector('#optimizer-start').textContent!=='Cancel calculation'&&document.querySelector('[data-optimizer-apply="0"]')?.disabled);assert.match(await page.locator('#optimizer-output').innerText(),/exceeded its budget/);
+ await clickMenu(page,'#combat-nav');await page.click('[data-preset="ranged"]');await clickMenu(page,'#mastery-nav');await page.locator('#mastery-total').fill('0');await selectSearchOption(page,'optimizer-monster',game.monsters.find(m=>m.id===7));await page.evaluate(()=>window.optimizerMode=undefined);await page.click('#optimizer-start');await page.waitForFunction(()=>!!window.optimizerWorkers.at(-1)?.result&&document.querySelector('#optimizer-start').textContent!=='取消计算'&&document.querySelector('#optimizer-start').textContent!=='Cancel calculation'&&document.querySelector('[data-optimizer-apply="0"]')?.disabled);assert.match(await page.locator('#optimizer-output').innerText(),/exceeded its budget/);
  for(const effort of ['standard','deep','comprehensive']){
   await page.selectOption('#optimizer-effort',effort);await page.click('#optimizer-start');await page.waitForFunction(()=>!!window.optimizerWorkers.at(-1)?.result&&document.querySelector('#optimizer-start').textContent!=='取消计算'&&document.querySelector('#optimizer-start').textContent!=='Cancel calculation'&&document.querySelector('[data-optimizer-apply="0"]')?.disabled);
   assert.equal(await page.evaluate(()=>window.optimizerWorkers.at(-1).request.effort),effort);assert.equal(await page.evaluate(()=>window.optimizerWorkers.at(-1).result.effort),effort);
@@ -221,7 +222,7 @@ try{
  assert.equal(await page.locator('#mastery-optimizer').evaluate(el=>el.open),false);await page.locator('#mastery-optimizer>summary').click();
  assert.equal(await page.locator('#optimizer-allocation-mode').inputValue(),'reset');
  assert.equal(await page.locator('#optimizer-monster').inputValue(),`${game.monsters.find(m=>m.id===7).name} · ${game.monsters.find(m=>m.id===7).level}`);
- await selectSearchOption(page,'optimizer-monster',game.monsters.find(m=>m.id===6));await page.selectOption('#language','zh');assert.equal(await page.locator('#optimizer-monster').inputValue(),`${translatedName(game.monsters.find(m=>m.id===6).name,'zh')} · ${game.monsters.find(m=>m.id===6).level}`);
+ await selectSearchOption(page,'optimizer-monster',game.monsters.find(m=>m.id===6));await selectLanguage(page,'zh');assert.equal(await page.locator('#optimizer-monster').inputValue(),`${translatedName(game.monsters.find(m=>m.id===6).name,'zh')} · ${game.monsters.find(m=>m.id===6).level}`);
  assert.equal(await page.locator('#optimizer-start').textContent(),'开始计算');
  results.cases.push('zero-point search permits an over-budget baseline reference and reload restores manual settings without cached recommendations');
 
@@ -254,7 +255,7 @@ try{
   assert.equal(await page.locator('.optimizer-plan').first().locator('dt').nth(2).textContent(),objective.endsWith('Collection')?'计算时评分':'计算时收入');
   assert.deepEqual(await ranksInFields('target'),actual.plans[0].ranks);
   for(const language of ['en','zh']){
-   await page.selectOption('#language',language);assert.equal(await page.locator('#optimizer-goal').inputValue(),objective);
+   await selectLanguage(page,language);assert.equal(await page.locator('#optimizer-goal').inputValue(),objective);
    await page.setViewportSize({width:390,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.locator('#mastery-optimizer').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${objective}-${language}-390.png`)});
   }

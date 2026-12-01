@@ -85,7 +85,7 @@ class DomEvent extends Event{constructor(type,{detail}){super(type);this.detail=
 const controls=fs.readFileSync(new URL('../src/import-controls.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('export function','function');
 function simulatorWorld(document,timers={setTimeout,clearTimeout,setInterval,clearInterval}){
  document.querySelectorAll??=()=>[];
- const context=vm.createContext({document,window:{world:'page'},CustomEvent:DomEvent,Date,console,...timers});
+ const context=vm.createContext({document,window:{world:'page'},CustomEvent:DomEvent,sidebarIcon:()=>'',Date,console,...timers});
  vm.runInContext(controls,context);return context;
 }
 function userscriptWorld(document,getValue){
@@ -113,6 +113,7 @@ test('bridge ignores malformed requests and reports asynchronous storage rejecti
  userscriptWorld(doc,async()=>{reads++;throw new Error('storage blocked');});
  for(const detail of ['invalid JSON',JSON.stringify({source:'other',action:'read',id:'1'})])doc.dispatchEvent(new DomEvent('dvi-character-request',{detail}));
  assert.equal(reads,0);await assert.rejects(page.requestCharacter('read'),/scriptReadFailed/);
+ assert.match(page.scriptConnectionButton('en'),/data-connection-state="warning".*Read failed/);
 });
 test('a script starting after the first probe is detected on retry, with timers stopped after success',async()=>{
  const doc=new EventTarget();let retry,timeout,clearedRetry=0,clearedTimeout=0;
@@ -122,12 +123,10 @@ test('a script starting after the first probe is detected on retry, with timers 
 });
 test('unanswered requests fail after the bounded deadline and stop retries',async()=>{
  const doc=new EventTarget();let timeout,cleared=0;
- const indicator={dataset:{scriptConnection:'zh'},textContent:''};
- doc.querySelectorAll=()=>[indicator];
  const page=simulatorWorld(doc,{setInterval:()=>1,setTimeout:fn=>(timeout=fn,2),clearInterval:()=>cleared++,clearTimeout(){}});
  const response=page.requestCharacter('read');timeout();await assert.rejects(response,/scriptMissing/);assert.equal(cleared,1);
- assert.match(indicator.textContent,/未连接到脚本/);
- assert.equal(page.characterImportFeedbackText('zh',{error:'scriptMissing'},false),'导入失败，请查看「脚本连接」。');
+ assert.match(page.scriptConnectionButton('zh'),/data-connection-state="error".*未连接/);
+ assert.equal(page.characterImportFeedbackText('zh',{error:'scriptMissing'},false),'导入失败，请查看菜单中的「导入脚本」。');
 });
 test('capture badge displays success after storage and is not rebuilt after removal',async()=>{
  let finish;const stored=new Promise(resolve=>finish=resolve);
@@ -210,19 +209,18 @@ test('old bridge replies do not win over the current script and are reported if 
  const page=simulatorWorld(doc,{setInterval:()=>1,setTimeout:fn=>(timeout=fn,2),clearInterval(){},clearTimeout(){}});
  doc.addEventListener('dvi-character-request',event=>{const request=JSON.parse(event.detail);doc.dispatchEvent(new DomEvent('dvi-character-response',{detail:JSON.stringify({source:'dvi-character-script',id:request.id,version:'2.1',snapshot:fixture()})}));});
  const old=page.requestCharacter('read');timeout();await assert.rejects(old,/scriptOutdated/);
+ assert.match(page.scriptConnectionButton('en'),/data-connection-state="warning".*Update required/);
  userscriptWorld(doc,async()=>fixture());const current=await page.requestCharacter('read');assert.equal(current.version,'2.4');
 });
 
-test('both panels share one probe and common bilingual status messages',async()=>{
+test('the common indicator uses a shared probe and bilingual status messages',async()=>{
  const doc=new EventTarget();
- const indicators=['zh','en'].map(scriptConnection=>({dataset:{scriptConnection},textContent:''}));
- doc.querySelectorAll=()=>indicators;
  const page=simulatorWorld(doc);let probes=0;
  doc.addEventListener('dvi-character-request',event=>{if(JSON.parse(event.detail).action==='probe')probes++;});
  userscriptWorld(doc,()=>null);
  const first=page.probeCharacter(),second=page.probeCharacter();assert.equal(first,second);assert.equal((await first).ready,true);assert.equal(probes,1);
- assert.match(indicators[0].textContent,/脚本已连接/);
- assert.match(indicators[1].textContent,/Script connected/);
+ assert.match(page.scriptConnectionButton('zh'),/data-connection-state="ready".*已连接/);
+ assert.match(page.scriptConnectionButton('en'),/data-connection-state="ready".*Connected/);
  for(const language of ['zh','en']){
   assert.equal(page.importStatusText(language,null),'');
   assert.match(page.importStatusText(language,{ready:true}),language==='zh'?/脚本已连接/:/Script connected/);
@@ -234,18 +232,19 @@ test('both panels share one probe and common bilingual status messages',async()=
 });
 
 
-test('combat import shows auto-update beside the action and keeps script tools in their own panel',()=>{
+test('combat import shows auto-update beside the action and keeps script tools in the sidebar',()=>{
  const page=simulatorWorld(new EventTarget());
  vm.runInContext("updaters.set('combat',{options:{config:false}})",page);
  for(const language of ['zh','en']){
   const html=page.characterBuildPanel(language,{page:'combat',importId:'import-character',statusId:'import-status',content:''});
-  const connection=page.scriptConnectionPanel(language,'combat');
-  assert.ok(html.indexOf('data-character-update="config"')<html.indexOf('id="import-character"'));
-  assert.doesNotMatch(html,/character-import-settings|character-import\.user\.js|data-script-connection/);
+  const connection=page.scriptConnectionButton(language);
+  assert.ok(html.indexOf('id="import-character"')<html.indexOf('data-character-update="config"'));
+  assert.doesNotMatch(html,/character-import-settings|character-import\.user\.js|data-script-indicator/);
   assert.match(html,language==='zh'?/>导入游戏角色<\//:/>Import game character<\//);
-  assert.match(connection,language==='zh'?/>脚本连接<\//:/>Script connection<\//);
-  assert.match(connection,/character-import\.user\.js/);
-  assert.match(connection,/data-script-connection/);
+  assert.match(connection,language==='zh'?/>导入脚本</:/>Game data import script</);
+  assert.match(connection,/aria-controls="script-connection-dialog"/);
+  assert.match(connection,/data-connection-state="checking"/);
+  assert.match(connection,/data-script-indicator/);
   assert.doesNotMatch(html,/import-snapshot|导入快照|Import snapshot/);
  }
  assert.doesNotMatch(script,/auditedBuilds|predictorRead|observePlayer|page.JSON/);

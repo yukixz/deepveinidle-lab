@@ -1,3 +1,5 @@
+import {openPriceSettings} from './helpers/simulation-settings.mjs';
+import {clickMenu,openMenu,selectLanguage} from './helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -36,12 +38,13 @@ try{
  assert.deepEqual(await imageResponse.body(),await fs.readFile('src/assets/appreciation.jpg'));
  assert.ok((await packageFiles(process.cwd())).some(file=>file.path==='src/assets/appreciation.jpg'));
  for(const width of [1920,1441,1280,390])for(const language of ['zh','en']){
-  await page.setViewportSize({width,height:900});await page.selectOption('#language',language);
-  const button=page.locator('header #appreciation-open');
+  await page.setViewportSize({width,height:900});await selectLanguage(page,language);
+  const button=page.locator('#app-sidebar .sidebar-preferences #appreciation-open');
   assert.equal(await button.count(),1);
-  assert.equal(await button.getAttribute('class'),'secondary');
+  const returnTo=width>1000?'appreciation-open':'sidebar-toggle';
+  assert.equal(await button.locator('svg').count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}/${language}: page overflow`);
-  await button.click();await page.locator('#appreciation-dialog[open]').waitFor();
+  await clickMenu(page,'#appreciation-open');await page.locator('#appreciation-dialog[open]').waitFor();
   await page.waitForFunction(expected=>document.querySelector('.appreciation-copy').textContent===expected,sample);
   assert.equal(await page.locator('.appreciation-copy img').count(),0);
   assert.equal(await page.locator('.appreciation-prompt').innerText(),language==='zh'?'觉得好用？微信扫一扫打赏一下～':'Finding it useful? Scan with WeChat to leave a tip.');
@@ -54,24 +57,24 @@ try{
   assert.equal(await page.locator('#language').evaluate(el=>el===document.activeElement),false);
   await page.screenshot({path:path.join(directory,`${language}-${width}.png`)});
   await page.locator('#appreciation-close').click();
-  await page.waitForFunction(()=>document.activeElement.id==='appreciation-open');
-  await button.press('Enter');await page.keyboard.press('Escape');
-  await page.waitForFunction(()=>!document.querySelector('#appreciation-dialog').open&&document.activeElement.id==='appreciation-open');
-  await button.click();await page.mouse.click(1,1);
-  await page.waitForFunction(()=>!document.querySelector('#appreciation-dialog').open&&document.activeElement.id==='appreciation-open');
+  await page.waitForFunction(id=>document.activeElement.id===id,returnTo);
+  await openMenu(page);await button.press('Enter');await page.keyboard.press('Escape');
+  await page.waitForFunction(id=>!document.querySelector('#appreciation-dialog').open&&document.activeElement.id===id,returnTo);
+  await clickMenu(page,'#appreciation-open');await page.mouse.click(1,1);
+  await page.waitForFunction(id=>!document.querySelector('#appreciation-dialog').open&&document.activeElement.id===id,returnTo);
   assert.equal(new URL(page.url()).pathname,'/forecast');
-  await page.locator('#combat-nav').click();await page.locator('#combat-section [data-open-global-prices]').click();await page.locator('#item-prices-dialog[open]').waitFor();await page.keyboard.press('Escape');await page.locator('#forecast-nav').click();
+  await clickMenu(page,'#combat-nav');await openPriceSettings(page,'combat');await page.locator('#combat-section [data-open-global-prices]').click();await page.locator('#item-prices-dialog[open]').waitFor();await page.keyboard.press('Escape');await clickMenu(page,'#forecast-nav');
   result.cases.push({width,language,status:'passed'});
  }
  for(const section of ['combat','gather','craft','enhance','mastery','debug']){
-  await page.goto(base+'/'+section);await page.locator('#appreciation-open').click();await page.locator('#appreciation-dialog[open]').waitFor();await page.keyboard.press('Escape');
+  await page.goto(base+'/'+section);await clickMenu(page,'#appreciation-open');await page.locator('#appreciation-dialog[open]').waitFor();await page.keyboard.press('Escape');
  }
  await page.route('**/src/assets/appreciation.jpg',route=>route.abort());
- await page.reload();await page.locator('#appreciation-open').click();await page.locator('#appreciation-error:not([hidden])').waitFor();
- await page.unroute('**/src/assets/appreciation.jpg');await page.keyboard.press('Escape');await page.locator('#appreciation-open').click();
+ await page.reload();await clickMenu(page,'#appreciation-open');await page.locator('#appreciation-error:not([hidden])').waitFor();
+ await page.unroute('**/src/assets/appreciation.jpg');await page.keyboard.press('Escape');await clickMenu(page,'#appreciation-open');
  await page.locator('.appreciation-image').evaluate(el=>el.decode());assert.equal(await page.locator('#appreciation-error').isVisible(),false);
  await page.keyboard.press('Escape');
- const open=async()=>{await page.locator('#appreciation-open').click();};
+ const open=async()=>{await clickMenu(page,'#appreciation-open');};
  const close=async()=>{await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#appreciation-dialog').open);};
  copyMode='choices';
  await page.evaluate(()=>{window.savedRandom=Math.random;Math.random=()=>0;});await open();
@@ -87,7 +90,9 @@ try{
  copyMode='slow';await open();await page.waitForTimeout(20);await close();
  copyMode='success';await open();await page.waitForTimeout(200);
  assert.equal(await page.locator('.appreciation-copy').textContent(),sample);await close();
- copyMode='slow';await open();await page.selectOption('#language','zh');await page.waitForTimeout(200);
+ copyMode='slow';await open();await page.locator('#language').evaluate(el=>{
+  el.value='zh';el.dispatchEvent(new Event('change',{bubbles:true}));
+ });await page.waitForTimeout(200);
  assert.equal(await page.locator('.appreciation-copy').isVisible(),false);await close();
  copyMode='slow';await page.evaluate(()=>{const timer=window.setTimeout;window.setTimeout=(fn,ms,...args)=>timer(fn,ms===10000?10:ms,...args);});
  await open();await page.waitForTimeout(200);assert.equal(await page.locator('.appreciation-copy').isVisible(),false);await close();

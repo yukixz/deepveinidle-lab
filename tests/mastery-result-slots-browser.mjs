@@ -1,3 +1,4 @@
+import {selectLanguage} from './helpers/sidebar.mjs';
 import {openMasteryBrowser,masteryBrowserBuild} from './helpers/mastery-browser.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -22,8 +23,8 @@ try{
  const scenarioBefore=await page.locator('#optimizer-scenario').textContent();
  await page.locator('#optimizer-explanation>summary').focus();await page.keyboard.press('Enter');
  assert.match(await page.locator('#optimizer-explanation').innerText(),/1／3／10／30／100/);
- await page.selectOption('#language','en');assert.equal(await page.locator('#optimizer-explanation').evaluate(el=>el.open),true);
- await page.selectOption('#language','zh');assert.equal(await page.locator('#optimizer-scenario').textContent(),scenarioBefore);
+ await selectLanguage(page,'en');assert.equal(await page.locator('#optimizer-explanation').evaluate(el=>el.open),true);
+ await selectLanguage(page,'zh');assert.equal(await page.locator('#optimizer-scenario').textContent(),scenarioBefore);
  await page.locator('#optimizer-explanation>summary').click();
  assert.equal(await page.locator('#optimizer-status').getAttribute('data-kind'),'normal');
  results.cases.push('top warning and current build remain unchanged; both brief explanations are removed while full keyboard-accessible calculation details preserve disclosure state');
@@ -36,7 +37,7 @@ try{
  const manual=(await stored()).manual;assert.deepEqual(manual.input,first.input);
  assert.equal(await page.locator('[data-optimizer-save]').first().textContent(),'保存');
  for(const lang of ['zh','en'])for(const width of [1440,390]){
-  await page.selectOption('#language',lang);await page.setViewportSize({width,height:1000});
+  await selectLanguage(page,lang);await page.setViewportSize({width,height:1000});
   const card=page.locator('.optimizer-plan').first(),save=card.locator('[data-optimizer-save]'),apply=card.locator('[data-optimizer-apply]');
   assert.equal(await save.textContent(),lang==='zh'?'保存':'Save');
   const geometry=await card.evaluate(el=>{const save=el.querySelector('[data-optimizer-save]'),apply=el.querySelector('[data-optimizer-apply]'),a=save.getBoundingClientRect(),b=apply.getBoundingClientRect();return {sameRow:Math.abs(a.top-b.top)<1,sameSize:a.width===b.width&&a.height===b.height,inHeading:save.parentElement===apply.parentElement,overflow:document.documentElement.scrollWidth>innerWidth};});
@@ -53,7 +54,7 @@ try{
   }
   await card.screenshot({path:path.join(directory,`actions-${lang}-${width}.png`)});
  }
- await page.selectOption('#language','zh');await page.setViewportSize({width:1440,height:1000});
+ await selectLanguage(page,'zh');await page.setViewportSize({width:1440,height:1000});
  results.cases.push('real Worker automatically stores best; chosen recommendation is independently saved in manual slot');
 
  await page.evaluate(async()=>{
@@ -71,13 +72,13 @@ try{
 
  const snapshot=JSON.stringify(await stored());await page.evaluate(()=>window.optimizerMode='wait');await page.click('#optimizer-start');const worker=await page.evaluate(()=>window.optimizerWorkers.length);
  for(const lang of ['zh','en'])for(const width of [1440,390]){
-  await page.selectOption('#language',lang);await page.setViewportSize({width,height:1000});
+  await selectLanguage(page,lang);await page.setViewportSize({width,height:1000});
   await page.locator('#optimizer-status').scrollIntoViewIfNeeded();
   const style=await page.locator('#optimizer-status').evaluate(el=>{const rect=el.getBoundingClientRect(),row=document.querySelector('#optimizer-start').parentElement.getBoundingClientRect(),css=getComputedStyle(el);return {running:el.dataset.running,gap:rect.top-row.bottom,highlighted:css.color===getComputedStyle(document.querySelector('#mastery-optimizer .simulation-caveat')).color,bold:Number(css.fontWeight)>=600,overflow:document.documentElement.scrollWidth>innerWidth};});
   assert.equal(style.running,'true');assert.ok(style.gap>=12);assert.equal(style.highlighted,true);assert.equal(style.bold,true);assert.equal(style.overflow,false);
   await page.locator('#optimizer-status').screenshot({path:path.join(directory,`running-${lang}-${width}.png`)});
  }
- await page.selectOption('#language','zh');await page.setViewportSize({width:1440,height:1000});
+ await selectLanguage(page,'zh');await page.setViewportSize({width:1440,height:1000});
  await page.evaluate(()=>window.optimizerWorkers.at(-1).onmessage({data:{progress:{phase:'review',candidates:4,maxCandidates:60,simulations:18}}}));
  assert.equal(await page.locator('#optimizer-status').getAttribute('data-running'),'true');assert.match(await page.locator('#optimizer-status').innerText(),/独立种子复核/);
  results.cases.push('running search/review status has a 12px action-row gap and gold bold text across Chinese/English desktop/mobile redraw');
@@ -96,7 +97,7 @@ try{
  results.cases.push('import, reset and refresh retain both slots; expanding optimizer reveals both restored result cards without auto-application');
 
  for(const language of ['zh','en'])for(const width of [1440,390]){
-  await page.selectOption('#language',language);await page.setViewportSize({width,height:1000});
+  await selectLanguage(page,language);await page.setViewportSize({width,height:1000});
   assert.equal(await page.locator('#optimizer-history-note').count(),0);assert.doesNotMatch(await page.locator('#mastery-optimizer').innerText(),/指标为计算时估算|Metrics are estimates from the calculation/);
   assert.equal(await saved.locator('details').count(),0);
   assert.equal(await saved.locator('.saved-rank-list').count(),0);

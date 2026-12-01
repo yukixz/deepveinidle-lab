@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPriceSnapshot} from '../src/price-protocol.js';
 import {lockItemPrices,setItemPrice,priceDefaults,valueCombatRewards} from '../src/item-prices.js';
-import {bindSimulationPanel,pageIncomeUnitPrice,pagePriceSettings,pageValuation,selectedUnitPrice} from '../src/page-prices.js';
+import {bindPagePrices,pageIncomeUnitPrice,pagePriceSettings,pageValuation,selectedUnitPrice} from '../src/page-prices.js';
 import {vendorPrice} from '../src/upstream.js';
 
 test('page settings select quotes by use and distinguish missing prices from deliberate zeros', t=>{
@@ -23,7 +23,7 @@ test('page settings select quotes by use and distinguish missing prices from del
  t.after(()=>{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;});
  const field={dataset:{pagePrice:'materials'},value:'buyPrice'},reset={},root={querySelector:()=>({}),querySelectorAll:()=>[field]};
  globalThis.document={querySelector:()=>root,getElementById:()=>reset};
- bindSimulationPanel('enhance',()=>{});
+ bindPagePrices('enhance',()=>{});
  root.onchange({target:field});
  assert.equal(pagePriceSettings('enhance').values.materials,'buyPrice');
  reset.onclick();

@@ -1,10 +1,10 @@
 import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
-import {bindSimulationPanel,pageValuation,simulationPanel} from './page-prices.js';
+import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
-import {bonusPercent,compactNumber,formatOneDecimal,formatUnitPrice} from './number-format.js';
+import {bonusPercent,compactNumber,formatCardPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {valueCombatRewards} from './item-prices.js';
 import * as game from './upstream.js';
@@ -15,7 +15,7 @@ import {simulationHotMarkup,rewardAmount} from './combat-hot.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
 import {worldBuffWarningText} from './world-buffs.js';
-import {registerCharacterUpdates,characterBuildPanel,scriptConnectionPanel,characterImportFeedbackText} from './import-controls.js';
+import {registerCharacterUpdates,characterBuildPanel,characterImportFeedbackText} from './import-controls.js';
 import {workEnhancementLimit,workEquipmentSlots,gatheringStorageKey,gatheringDefaults,normalizeGathering,gatheringSkills,gatheringSlots,slotItems,gatheringGear,gatheringPotions,gatheringRooms,gatheringMasteries,gatheringPerks,selectedGatheringJobs,gatheringStats,gatheringJobStats,importGathering} from './gathering-model.js';
 
 let state=gatheringDefaults(),language='zh',query='',sort='levelReq',direction='desc',saveOK=true,status=null,busy=false,active=false;
@@ -87,7 +87,7 @@ function headers(){const suffix=periodSuffix(),entries=[[text('任务','Task'),'
 }
 function renderStatus(){const worldWarnings=(status?.warnings??[]).filter(w=>w==='worldBuffs.upgrade'||w==='weeklyXp.reset'),warnings=(status?.warnings??[]).filter(w=>!worldWarnings.includes(w));const el=document.getElementById('gather-import-status');if(el){el.textContent=characterImportFeedbackText(language,status,busy)+(warnings.length?`\n${text('以下字段未导入，已保留原值：','These fields were not imported; previous values were kept: ')}${[...new Set(warnings.map(field=>({skills:text('技能','Skills'),equipment:text('工具与装备','Tools & equipment'),brews:text('药水','Potions'),brewBuckets:text('药水','Potions'),brewTier:text('药水','Potions'),house:text('家园','Home'),masteries:text('精通','Masteries'),perks:text('特权','Perks'),guildBonus:text('公会经验','Guild XP'),guild:text('公会','Guild'),blessing:text('祝福','Blessing'),weeklyXp:text('世界增益经验','World buff XP'),ironman:text('铁人模式','Ironman')}[field.split('.')[0]]??text('角色配置','Character build'))))].join(text('、',', '))}`:'')+worldWarnings.map(w=>'\n'+worldBuffWarningText(language,w)).join('');document.getElementById('gather-import').disabled=busy;}}
 function valuedResult(result){try{const snapshot=getSnapshot(),price=pageValuation('gather',snapshot);return valueCombatRewards(result,snapshot,{rewards:id=>price(id,'products'),consumables:id=>price(id,'consumables')});}catch(error){return result?{...result,normalValue:null,rareValue:null,totalIncome:null,profit:null,potionCost:null,valuationError:error.message}:result;}}
-function renderResults({tableOnly=false}={}){const host=document.getElementById('gather-results');if(!host)return;rememberDetails('#gather-results');
+function renderResults({tableOnly=false}={}){const host=document.getElementById('gather-result-body');if(!host)return;rememberDetails('#gather-results');
  const jobs=selectedGatheringJobs(state).filter(j=>`${j.name} ${translatedName(j.name,'zh')}`.toLowerCase().includes(query.toLowerCase()));
  const rows=sortEnemies(jobs,sort,direction,j=>sort==='levelReq'?j.levelReq:valuedResult(current?.results.get(j.id))?.[sort]);
  const rewardRow=job=>{const r=valuedResult(current?.results.get(job.id)),error=current?.errors.get(job.id),locked=state.levels[job.skill]<job.levelReq,preview=gatheringJobStats(state,job);const workInfo=[[text('平均采集耗时','Average gathering time'),formatOneDecimal(preview.seconds,language)+' '+text('秒','s')],[text('每刻完成概率','Completion chance per tick'),formatOneDecimal(preview.chance*100,language)+'%']].map(([label,value])=>detailLine(label,value)).join('');
@@ -102,20 +102,19 @@ function renderResults({tableOnly=false}={}){const host=document.getElementById(
  };
  const running=current?.running,progress=current?.progress;
  const status=document.querySelector('#gather-results .gather-progress');
- const statusText=current?.error?esc(errorText(current.error)):text('正在模拟采集任务','Simulating gathering tasks')+' · '+(progress?`${progress.completed}/${progress.total}`:'…')+' · '+state.simulationHours+'h';
+ const statusText=current?.error?errorText(current.error):text('正在模拟采集任务','Simulating gathering tasks')+' · '+(progress?`${progress.completed}/${progress.total}`:'…')+' · '+state.simulationHours+'h';
  const rowsHtml=rows.length?rows.map(rewardRow).join(''):`<tr><td colspan="10" class="empty-results">${text('没有匹配的任务','No matching tasks')}</td></tr>`;
- if(tableOnly&&status){
-  status.hidden=!running&&!current?.error;
-  status.innerHTML=statusText;
-  host.querySelector('tbody').innerHTML=rowsHtml;
+ status.hidden=!running&&!current?.error;
+ status.textContent=statusText;
+ const tbody=host.querySelector('tbody');
+ if(tableOnly&&tbody){
+  tbody.innerHTML=rowsHtml;
   restoreDetails('#gather-results');
   return;
  }
  const stats=gatheringStats(state);
- document.getElementById('gather-overview').innerHTML=`<div class="result-heading"><div><span class="eyebrow">GATHERING OVERVIEW</span><h2>${text('采集属性','Gathering stats')}</h2></div><span class="style-badge">${skillName(state.skill)}</span></div><div class="stats gather-stats">${[[text('技能等级','Skill level'),stats.level],[text('采集速度加成','Gather speed bonus'),`${format(stats.speedBonus*100,2)}%`],[text('幸运加成','Luck bonus'),`${format(stats.luckBonus*100,2)}%`],[text('移动速度','Movement speed'),`${format(stats.moveSpeed,2)}×`],[text("背包格子",'Inventory slots'),stats.capacity]].map(([label,value])=>`<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>`;
- host.innerHTML=`<section class="panel enemies"><div class="enemies-heading simulation-heading"><h2>${text('采集任务','Gathering tasks')}</h2><p class="simulation-progress gather-progress" role="status" ${!running&&!current?.error?'hidden':''}>${statusText}</p></div><div class="toolbar"><div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="gather-search" type="search" value="${esc(query)}" placeholder="${text('搜索任务名称（中 / 英）','Search tasks in English or Chinese')}" aria-label="${text('搜索采集任务','Search gathering tasks')}"></div><button id="gather-rerun" class="secondary rerun-simulation">${text('重新模拟','Rerun simulation')}</button></div><div class="table-scroll"><table class="gather-table"><thead><tr>${headers()}</tr></thead><tbody>${rowsHtml}</tbody></table></div><p class="table-note">${text(state.discardGathered?'初始背包为空，仓库无限，满包丢弃当前任务产物，必要时仍回仓；药水和祝福全程生效。未保留实际库存、队列、级内经验、建设进度、增益到期或账号随机种子。':'初始背包为空，仓库无限，满包回仓；药水和祝福全程生效。未保留实际库存、队列、级内经验、建设进度、增益到期或账号随机种子。',state.discardGathered?'Starts with an empty pack and unlimited storage; drops current task products when full and banks if still needed. Potions and blessing stay active. Actual inventory, queues, within-level XP, construction, buff expiry and account seeds are not preserved.':'Starts with an empty pack and unlimited storage; banks when full. Potions and blessing stay active. Actual inventory, queues, within-level XP, construction, buff expiry and account seeds are not preserved.')} <strong class="simulation-caveat">${text('结果可能与游戏内预测及实际情况不同，单次模拟不代表长期随机期望。','Results may differ from in-game predictions and gameplay; one simulation is not a long-run random expectation.')}</strong> ${text('按全局设置价格估价；未设置价格使用商人价；每种启用药剂按每小时 1 个计费，祝福不计费。','Uses configured prices; unset prices use vendor prices. Each enabled potion costs one item per hour; blessing has no cost.')}<br>${methodNote()}</p></section>`;
- document.getElementById('gather-search').oninput=event=>{query=event.target.value;renderResults({tableOnly:true});};
- document.getElementById('gather-rerun').onclick=()=>startSimulation(true);
+ document.getElementById('gather-overview').innerHTML=`<div class="result-heading"><div><span class="eyebrow">GATHERING OVERVIEW</span><h2>${text('采集属性','Gathering stats')}</h2></div><span class="style-badge">${skillName(state.skill)}</span></div><div class="stats gather-stats">${[[text('经验加成','XP bonus'),formatCardPercent(stats.xpBonus,language,{signed:true})],[text('采集速度加成','Gather speed bonus'),formatCardPercent(stats.speedBonus,language,{signed:true})],[text('幸运加成','Luck bonus'),formatCardPercent(stats.luckBonus,language,{signed:true})],[text('移动速度','Movement speed'),formatCardPercent(stats.moveSpeed,language)]].map(([label,value])=>`<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>`;
+ host.innerHTML=`<div class="table-scroll"><table class="gather-table"><thead><tr>${headers()}</tr></thead><tbody>${rowsHtml}</tbody></table></div><p class="table-note">${text(state.discardGathered?'初始背包为空，仓库无限，满包丢弃当前任务产物，必要时仍回仓；药水和祝福全程生效。未保留实际库存、队列、级内经验、建设进度、增益到期或账号随机种子。':'初始背包为空，仓库无限，满包回仓；药水和祝福全程生效。未保留实际库存、队列、级内经验、建设进度、增益到期或账号随机种子。',state.discardGathered?'Starts with an empty pack and unlimited storage; drops current task products when full and banks if still needed. Potions and blessing stay active. Actual inventory, queues, within-level XP, construction, buff expiry and account seeds are not preserved.':'Starts with an empty pack and unlimited storage; banks when full. Potions and blessing stay active. Actual inventory, queues, within-level XP, construction, buff expiry and account seeds are not preserved.')} <strong class="simulation-caveat">${text('结果可能与游戏内预测及实际情况不同，单次模拟不代表长期随机期望。','Results may differ from in-game predictions and gameplay; one simulation is not a long-run random expectation.')}</strong> ${text('按全局设置价格估价；未设置价格使用商人价；每种启用药剂按每小时 1 个计费，祝福不计费。','Uses configured prices; unset prices use vendor prices. Each enabled potion costs one item per hour; blessing has no cost.')}<br>${methodNote()}</p>`;
  host.querySelectorAll('[data-gather-sort]').forEach(el=>el.onclick=()=>{const key=el.dataset.gatherSort;direction=key===sort?(direction==='asc'?'desc':'asc'):'asc';sort=key;renderResults();});
  restoreDetails('#gather-results');
 }
@@ -156,7 +155,7 @@ function characterPanel(){
  const perks=section('perks',text('特权','Perks'),`<div class="character-field-grid">${gatheringPerks.map(p=>{
   const label=name(p.name)+(p.id==='hands'?text('（偷窃）',' (Thieving)'):'');
   return characterBonusField('gather',`perks.${p.id}`,label,state.perks[p.id],language);
- }).join('')}</div>`,true);
+ }).join('')}</div>`);
  const other=section('other',text('其它','Other'),`<div class="character-field-grid">
   ${field('guildXp',text('公会经验 (%)','Guild XP (%)'),state.guildXp,0,1e7,.1)}
   ${field('weeklyXp',text('世界增益经验 (%)','World buff XP (%)'),state.weeklyXp,0,1e7,.1)}
@@ -164,20 +163,28 @@ function characterPanel(){
   ${check('blessing',text('矿脉祝福','Vein Blessing'))}
   ${characterFieldWithNote(check('discardGathered',text('丢弃采集物','Drop what I gather')),text('满包时才会丢弃，模拟结束时背包可能仍有剩余产物。','Items are discarded only when the pack is full; some may remain when the simulation ends.'))}
   ${characterFieldWithNote(check('ironman',text('铁人模式','Ironman')),text('不掉落坐骑','No mount drops'))}
- </div>`,true);
+ </div>`);
  return characterBuildPanel(language,{page:'gather',importId:'gather-import',statusId:'gather-import-status',content:`
   ${characterLoadout(skills,equipment,potions+masteries+home+perks+other)}
   <p class="save-note">${saveOK?text('● 采集配置独立保存在此浏览器','● Gathering settings saved separately in this browser'):text('浏览器存储不可用，配置无法保存','Browser storage unavailable; settings could not be saved')}</p>`});
 }
 export function renderGathering(nextLanguage,{isActive=active}={}){
  language=nextLanguage;active=isActive;const host=document.getElementById('gather-content');if(!host)return;rememberDetails();
- const simulation=select('jobSelection',text('任务','Task'),[['all',text('全部','All')],...selectedGatheringJobs({...state,jobSelection:'all'}).sort((a,b)=>b.levelReq-a.levelReq).map(j=>[j.id,name(j.name)])])+`<p class="micro">${text('按初始位置选择最近采集点，与游戏客户端规则一致。','Selects the nearest gathering site from the starting position, following the game client.')}</p>`+simulationHoursField(language,state.simulationHours,'data-gather-field','simulationHours')+select('hotSetting',text('热门加成','Hot bonuses'),[['game',text('沿用游戏设置','Use game settings')],['current',text('按照当前时间','Use current time')],['off',text('不计入','Exclude')]])+'<div id="gather-hot-schedule"></div>';
- host.innerHTML=`<div class="config-column">${scriptConnectionPanel(language,'gather')}${simulationPanel('gather',language,`<div id="gather-simulation">${simulation}</div>`)}</div><div class="results"><div id="gather-overview"></div>${characterPanel()}<div id="gather-results"></div></div>`;
- bindSimulationPanel('gather',renderResults,()=>{
-  const {jobSelection,simulationHours,hotSetting}=gatheringDefaults();
-  Object.assign(state,{jobSelection,simulationHours,hotSetting});
+ const taskOptions=[['all',text('全部','All')],...selectedGatheringJobs({...state,jobSelection:'all'}).sort((a,b)=>b.levelReq-a.levelReq).map(j=>[j.id,name(j.name)])];
+ const task=`<select data-gather-field="jobSelection" aria-label="${text('任务','Task')}">${options(taskOptions,state.jobSelection)}</select>`;
+ const simulation=simulationHoursField(language,state.simulationHours,'data-gather-field','simulationHours')+select('hotSetting',text('热门加成','Hot bonuses'),[['game',text('沿用游戏设置','Use game settings')],['current',text('按照当前时间','Use current time')],['off',text('不计入','Exclude')]])+'<div id="gather-hot-schedule"></div>';
+ host.innerHTML=`<div class="results"><div id="gather-overview"></div>${characterPanel()}<div id="gather-results"><section class="panel enemies">
+  <div class="enemies-heading simulation-heading result-panel-heading"><h2>${text('采集任务','Gathering tasks')}</h2><p class="simulation-progress gather-progress" role="status" hidden></p>${resultSettings('gather',language,`<div id="gather-simulation">${simulation}</div>`,'gather-rerun')}</div>
+  <div class="toolbar target-toolbar">${task}<div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="gather-search" type="search" value="${esc(query)}" placeholder="${text('搜索任务名称（中 / 英）','Search tasks in English or Chinese')}" aria-label="${text('搜索采集任务','Search gathering tasks')}"></div><p class="micro">${text('按初始位置选择最近采集点，与游戏客户端规则一致。','Selects the nearest gathering site from the starting position, following the game client.')}</p></div>
+  <div id="gather-result-body"></div>
+ </section></div></div>`;
+ document.getElementById('gather-search').oninput=event=>{query=event.target.value;renderResults({tableOnly:true});};
+ document.getElementById('gather-rerun').onclick=()=>startSimulation(true);
+ bindResultSettings('gather',()=>{
+  const {simulationHours,hotSetting}=gatheringDefaults();
+  Object.assign(state,{simulationHours,hotSetting});
   save();renderGathering(language,{isActive:active});
- });
+ },renderResults);
  bindSimulationHours(host.querySelector('[data-simulation-hours]'),hours=>{
   if(state.simulationHours===hours)return;
   state.simulationHours=hours;save();
@@ -198,8 +205,8 @@ export function renderGathering(nextLanguage,{isActive=active}={}){
   el.onchange=()=>{
    if(el.type==='number'&&!validNumberInput(el)){el.reportValidity();return;}
    saveField();
-   if(group==='levels'||showsBonus){
-    el.value=state[group][last];
+   if(key==='jobSelection'||group==='levels'||showsBonus){
+    el.value=key==='jobSelection'?state.jobSelection:state[group][last];
     if(active)startSimulation();else renderResults();
    }else renderGathering(language,{isActive:active});
   };

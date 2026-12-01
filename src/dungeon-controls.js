@@ -1,7 +1,8 @@
+import {formatCardNumber,formatCardPercent} from './number-format.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import * as game from './upstream.js';
 import {characterGearRow,characterGroup,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
-import {characterBuildPanel,importStatusText,probeCharacter,requestCharacter,scriptConnectionPanel} from './import-controls.js';
+import {characterBuildPanel,importStatusText,probeCharacter,requestCharacter} from './import-controls.js';
 import {importDungeonParty} from './dungeon-import.js';
 import {dungeonObservationMarkup} from './dungeon-results.js';
 import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fields.js';
@@ -49,7 +50,7 @@ function save(){
 const select=(path,label,choices,value,disabled=false)=>`<label class="potion"><span>${esc(label)}</span><select data-dungeon-field="${path}" ${disabled?'disabled':''}>${characterOptions(choices,value)}</select></label>`;
 const levelField=(skill,value)=>`<label class="number-field"><span>${esc(named(skill))}</span><input type="number" min="1" max="${game.maxLevel}" step="1" value="${value}" data-dungeon-field="build.levels.${skill}"></label>`;
 const grid=(content,extra='')=>`<div class="character-field-grid${extra?' '+extra:''}">${content}</div>`;
-const group=(id,label,content)=>characterGroup(`dungeon-member-${activeMember}-${id}`,label,content);
+const group=(id,label,content,open)=>characterGroup(`dungeon-member-${activeMember}-${id}`,label,content,open);
 const storageText=()=>storageStatus==='read'?text('已保存的地牢配置无法读取，当前使用默认配置。','Saved dungeon settings could not be read. Default settings are shown.')
  :storageStatus==='write'?text('浏览器存储不可用，配置无法保存。','Browser storage is unavailable. Settings could not be saved.')
  :text('● 队伍配置独立保存在此浏览器','● Party settings saved separately in this browser');
@@ -140,7 +141,7 @@ function memberFields(member){
  const groups=foodGroup(member)+(camp?'':fighterConsumables(member))
   +bonusGroup('masteries',text('精通','Masteries'),masteries,build.masteries)
   +bonusGroup('house',text('家园','Home'),camp?campRooms(member.path):dungeonRooms,build.house)
-  +group('perks',text('特权','Perks'),grid(perkFields));
+  +group('perks',text('特权','Perks'),grid(perkFields),false);
  return roleControls(member)+characterLoadout(levels,equipment,groups);
 }
 
@@ -230,7 +231,9 @@ function stat(label,value){
 
 function clearTime(ticks){
  if(ticks===null)return text('未通关','No clears');
- const seconds=Math.round(ticks*game.tickMs/1000);
+ const duration=ticks*game.tickMs/1000;
+ if(duration<60)return `${formatCardNumber(duration,language)} ${text('秒','s')}`;
+ const seconds=Math.round(duration);
  const minutes=Math.floor(seconds/60),remainder=seconds%60;
  return text(`${minutes}分${remainder}秒`,`${minutes} min ${remainder} s`);
 }
@@ -256,11 +259,15 @@ function renderOutcome(){
  const members=(session?.members??[]).map((member,index)=>({
   ...member,label:memberLabel(member,index),route:member.path?text(...pathNames[member.path]):null
  }));
+ const uncertainty=summary&&formatCardNumber(summary.plus,language,0);
+ const clearChance=summary
+  ?formatCardPercent(summary.pct/100,language,{digits:0})+text(`（±${uncertainty} 个百分点）`,` (±${uncertainty} pp)`)
+  :'—';
  host.innerHTML=`
   ${session?.stale?`<p class="table-note">${text('结果来自修改前的配置。','These results use the previous configuration.')}</p>`:''}
   <div class="stats dungeon-stats">
-   ${stat(text('通关率','Clear chance'),summary?`${summary.pct}% (±${summary.plus})`:'—')}
-   ${stat(text('最常团灭的层','Most wipes on level'),summary?(summary.wipeLevel??text('没有团灭','No wipes')):'—')}
+   ${stat(text('通关率','Clear chance'),clearChance)}
+   ${stat(text('最常团灭的层','Most wipes on level'),summary?(summary.wipeLevel===null?text('没有团灭','No wipes'):formatCardNumber(summary.wipeLevel,language,0)):'—')}
    ${stat(text('平均通关用时','Average clear time'),summary?clearTime(summary.clearTicks):'—')}
   </div>
   ${dungeonObservationMarkup(session?.observation,members,language)}`;
@@ -414,7 +421,7 @@ export function renderDungeon(nextLanguage){
  load();
  const host=document.getElementById('dungeon-content');
  if(!host)return;
- host.innerHTML=`<div class="config-column">${scriptConnectionPanel(language,'dungeon')}<section id="dungeon-settings" class="panel config simulation-config" aria-labelledby="dungeon-title"></section></div>
+ host.innerHTML=`<div class="config-column"><section id="dungeon-settings" class="panel config simulation-config" aria-labelledby="dungeon-title"></section></div>
  <div class="results scroll-information"><div id="dungeon-member"></div>
   <section class="panel enemies" aria-labelledby="dungeon-result-title">
    <div class="enemies-heading"><h2 id="dungeon-result-title">${text('模拟结果','Simulation results')}</h2></div>

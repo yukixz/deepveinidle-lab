@@ -1,3 +1,4 @@
+import {selectLanguage} from './helpers/sidebar.mjs';
 import {openMasteryBrowser} from './helpers/mastery-browser.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -26,7 +27,7 @@ try{
   await page.selectOption('#optimizer-goal',c.objective);
   await selectSearchOption(page,c.id,c.item);
   for(const language of ['zh','en']){
-   await page.selectOption('#language',language);
+   await selectLanguage(page,language);
    assert.deepEqual(await page.locator('#optimizer-effort option').allTextContents(),language==='zh'?['快速：最多 120 个配置','标准：最多 360 个配置','全面：最多 720 个配置']:['Fast: up to 120 configurations','Standard: up to 360 configurations','Comprehensive: up to 720 configurations']);
    assert.equal(await page.locator('#optimizer-effort').inputValue(),'deep');
    const input=page.locator(`#${c.id}`),list=page.locator(`#${c.id}-list`);
@@ -67,7 +68,7 @@ try{
     await page.locator(`#${c.id}`).press('Escape');
    }
   }
-  await page.setViewportSize({width:1440,height:1100});await page.selectOption('#language','zh');
+  await page.setViewportSize({width:1440,height:1100});await selectLanguage(page,'zh');
   await page.evaluate(()=>window.optimizerMode='wait');await page.click('#optimizer-start');
   assert.equal(await page.evaluate(key=>window.optimizerWorkers.at(-1).request[key],c.key),c.item.id);
   assert.equal(await page.evaluate(()=>window.optimizerWorkers.at(-1).request.effort),'deep');
@@ -78,10 +79,10 @@ try{
   assert.equal(await page.evaluate(()=>window.optimizerWorkers.at(-1).wasTerminated===true),false);
   const alternative=c.catalog.find(j=>j.id!==c.item.id);await selectSearchOption(page,c.id,alternative);
   assert.equal(await page.evaluate(()=>window.optimizerWorkers.at(-1).wasTerminated),true);
-  await page.selectOption('#language','en');assert.equal(await page.locator(`#${c.id}`).inputValue(),`${alternative.name} · ${alternative.levelReq??alternative.level}`);
+  await selectLanguage(page,'en');assert.equal(await page.locator(`#${c.id}`).inputValue(),`${alternative.name} · ${alternative.levelReq??alternative.level}`);
   results.cases.push(`${c.id}: sorted complete catalog; bilingual case-insensitive search; keyboard, no-match, escape, tab and blur; desktop/mobile; confirmed-only cancellation and correct Worker target`);
  }
- await page.selectOption('#optimizer-effort','standard');await page.selectOption('#language','zh');assert.equal(await page.locator('#optimizer-effort').inputValue(),'standard');
+ await page.selectOption('#optimizer-effort','standard');await selectLanguage(page,'zh');assert.equal(await page.locator('#optimizer-effort').inputValue(),'standard');
  await page.reload();await page.locator('#mastery-optimizer>summary').click();assert.equal(await page.locator('#optimizer-effort').inputValue(),'deep');
  results.cases.push('three bilingual search allowances; default 360, session selection and refresh; ordered options share an equal-width desktop row and fit mobile');
  assert.deepEqual(results.errors,[]);await context.close();

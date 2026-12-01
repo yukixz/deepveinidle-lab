@@ -1,3 +1,4 @@
+import {selectLanguage} from './helpers/sidebar.mjs';
 import {openMasteryBrowser} from './helpers/mastery-browser.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -48,7 +49,7 @@ try{
   await page.locator('[data-optimizer-save="0"]').click();
   await page.waitForFunction(objective=>JSON.parse(localStorage.getItem('dvi-mastery-results-v1'))?.manual?.input.objective===objective,objective);
   for(const lang of ['en','zh']){
-   await page.selectOption('#language',lang);await page.setViewportSize({width:390,height:1000});
+   await selectLanguage(page,lang);await page.setViewportSize({width:390,height:1000});
    assert.equal(await page.locator('#optimizer-goal').inputValue(),objective);
    if(work)assert.deepEqual(await page.locator('#optimizer-work-mode option').allTextContents(),lang==='zh'?['快速模式（静态算法估算）','标准模式（真实过程模拟）']:['Fast mode (static estimate)','Standard mode (full simulation)']);
    assert.equal(await page.locator('.optimizer-plan').first().locator('dt').nth(2).innerText(),lang==='zh'?'计算时经验':'XP at calculation');

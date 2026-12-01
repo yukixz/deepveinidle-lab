@@ -38,7 +38,7 @@ test('character import preserves enemy choice and controls offer translated scop
  const imported=importCharacter(state,{version:2,capturedAt:Date.now(),player:{lastTick:1}});
  assert.equal(imported.state.manual.enemySelection,state.manual.enemySelection);
  for(const language of ['zh','en']){
-  const html=manualControls(state,{language,number:()=>'',esc:v=>v,name:v=>v,options:choices=>choices.map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}).simulation;
+  const html=manualControls(state,{language,number:()=>'',esc:v=>v,name:v=>v,options:choices=>choices.map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}).enemies;
   assert.ok(!html.includes('boss'));
   assert.ok(html.includes('data-path="manual.enemySelection"'));
   assert.ok(!html.includes('value="normal"'));

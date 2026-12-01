@@ -1,10 +1,12 @@
-import {bindSimulationPanel,pagePriceSettings,selectedUnitPrice,simulationPanel} from './page-prices.js';
+import {characterGroup} from './character-build.js';
+import {formatCardNumber,formatCardPercent} from './number-format.js';
+import {bindResultSettings,pagePriceSettings,resultSettings,selectedUnitPrice} from './page-prices.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {searchSelectMarkup,bindSearchSelect} from './search-select.js';
 import * as game from './upstream.js';
 import {translatedName} from './i18n.js';
 import {enhancementPercentiles} from './enhancement-distribution.js';
-import {registerCharacterUpdates,characterImportPanel,scriptConnectionPanel,characterImportFeedbackText} from './import-controls.js';
+import {registerCharacterUpdates,characterBuildPanel,characterImportFeedbackText} from './import-controls.js';
 import {enhancementStorageKey,enhancementDefaults,enhanceableItems,validateEnhancement,calculateEnhancement,enhancementMinimum,enhancementFee,importEnhancement,resolveEnhancementPrices} from './enhancement.js';
 
 let distributionWorker=null,distributionTimer=null,distributionRevision=0;
@@ -28,9 +30,25 @@ const errors={
 const errorMessage=code=>code==='targetAboveLimit'?text(`这件装备的新目标最高为 +${itemLimit()}。请调整目标。`,`New targets for this item are capped at +${itemLimit()}. Adjust the target.`):(errors[code]??[code,code])[language==='zh'?0:1];
 const format=v=>v>=1e12?v.toExponential(4):v.toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:2});
 const missingPricePlaceholder=()=>text('暂无模拟价','No simulation price');
-const formatMoney=value=>Math.ceil(value).toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:0});
+const formatMoney=value=>formatCardNumber(Math.ceil(value),language,0);
 const profitText=(cost,rate,tax)=>text('税后利润：','Profit after tax: ')+(cost===null?text('未完整定价','Incomplete pricing'):formatMoney(enhancementFee(cost,rate,tax)*rate/100));
-const field=(key,label,min,max,step=1,value=state[key],placeholder='')=>`<label class="number-field"><span>${label}</span><input data-enhance-field="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value??''}"${placeholder?` placeholder="${esc(placeholder)}"`:''}></label>`;
+const lecternRoom=game.rooms.find(room=>room.id==='lectern');
+const roleFields={
+ level:{label:['强化技能等级','Enhancing skill level'],min:1,max:game.maxLevel,bonus:level=>(level-1)*0.002},
+ lectern:{label:['符文书台等级','Rune lectern level'],min:0,max:game.houseLevelLimit,bonus:level=>game.houseBonus(lecternRoom,level)},
+ mastery:{label:['强化精通等级','Enhance mastery level'],min:0,max:game.masteryRankLimit,bonus:rank=>Math.min(game.enhanceMasteryBonusCap,game.masteryMultiplier({enhance:rank},'enhance')-1)},
+};
+const bonusId=key=>`enhance-bonus-${key}`;
+const field=(key,label,min,max,step=1,value=state[key],placeholder='')=>`<label class="number-field"><span>${label}</span><input data-enhance-field="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value??''}"${placeholder?` placeholder="${esc(placeholder)}"`:''}${Object.hasOwn(roleFields,key)?` aria-describedby="${bonusId(key)}"`:''}></label>`;
+function roleBonusText(key){
+ const value=state[key],{min,max,bonus}=roleFields[key];
+ return Number.isInteger(value)&&value>=min&&value<=max?formatCardPercent(bonus(value),language,{signed:true}):'—';
+}
+function roleField(key){
+ const {label,min,max}=roleFields[key];
+ const input=field(key,text(...label),min,max);
+ return `<div class="character-field-grid"><div>${input}<p id="${bonusId(key)}" class="micro character-bonus-note">${roleBonusText(key)}</p></div></div>`;
+}
 function resetBaseOverride(){const id=game.encode(game.withRarity(state.itemId,state.tier),state.current);if(state.basePriceItem!==null&&state.basePriceItem!==id){state.priceModes.basePrice='global';state.basePrice=null;state.basePriceItem=null;}}
 function currentPrices(){
  const snapshot=getSnapshot(),{materials}=pagePriceSettings('enhance').values;
@@ -85,7 +103,7 @@ function renderResults(){const revision=cancelDistribution();const host=document
  const {totals,steps,pricedGold,purchaseTotal,expectedFee}=result;
  const incomplete=text('未完整定价','Incomplete pricing');
  const money=value=>value===null?incomplete:formatMoney(value);
- const duration=totals.seconds>=3600?`${format(totals.seconds/3600)} ${text('小时','h')}`:totals.seconds>=60?`${format(totals.seconds/60)} ${text('分钟','min')}`:`${format(totals.seconds)} ${text('秒','s')}`;
+ const duration=totals.seconds>=3600?`${format(totals.seconds/3600)} ${text('小时','h')}`:totals.seconds>=60?`${format(totals.seconds/60)} ${text('分钟','min')}`:`${formatCardNumber(totals.seconds,language)} ${text('秒','s')}`;
  const relevantSteps=steps.slice(enhancementMinimum(steps,state.current));
  const hasPity=relevantSteps.some(step=>step.chances.length>1);
  const inputs=[[text('金币','Coins'),totals.gold],[text('碎片','Shards'),totals.shards],[text('保护卷轴','Protection scrolls'),totals.scrolls],[text('精华','Essence'),totals.essence],[text('巨像核心','Colossus cores'),totals.cores],[text('次数','Attempts'),totals.attempts]];
@@ -97,7 +115,7 @@ function renderResults(){const revision=cancelDistribution();const host=document
  });
  host.innerHTML=`
  <div class="result-heading"><div><span class="eyebrow">ENHANCEMENT ESTIMATE</span><h2>${text('平均强化投入','Average enhancement inputs')}</h2></div><span class="style-badge">+${state.current} → +${state.target}</span></div>
- <div class="stats enhance-stats enhance-inputs">${[...inputs.map(([label,value])=>[label,format(value)]),[text('耗时','Time'),duration]].map(([label,value])=>`<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
+ <div class="stats enhance-stats enhance-inputs">${[...inputs.map(([label,value])=>[label,formatCardNumber(value,language)]),[text('耗时','Time'),duration]].map(([label,value])=>`<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
  <div class="result-heading"><h2>${text('收费测算','Fee estimates')}</h2></div>
  <p class="table-note">${text('计入强化金币、碎片、卷轴、精华和巨像核心，以及失败后的重做费用。', 'Includes enhancement gold, shards, scrolls, essence and Colossus cores, including rebuilding after failures.')}</p>
  <div class="stats enhance-stats enhance-fees"><div class="stat"><span>${text('平均投入成本','Mean enhancement cost')}</span><strong>${money(pricedGold)}</strong></div>${enhancementPercentiles.map(percent=>`<div class="stat" id="enhance-q${percent}"><span>${text(`${percent}%保本期望`,`${percent}% break-even cost`)}</span><strong>${pricedGold===null?incomplete:text('分位数计算中…','Calculating quantiles…')}</strong><small></small></div>`).join('')}
@@ -119,18 +137,25 @@ export function renderEnhancement(nextLanguage){
  language=nextLanguage;const host=document.getElementById('enhance-content');if(!host)return;
  const pricePlaceholder=missingPricePlaceholder();
  const unusedPlaceholder=text('留空不使用','Leave blank to skip');
- host.innerHTML=`<div class="config-column">${scriptConnectionPanel(language,'enhance')}<aside id="enhance-character-panel" class="panel config enhance-config" aria-labelledby="enhance-character-title"><div class="panel-heading configuration-heading"><h1 id="enhance-character-title">${text('角色配置','Character build')}</h1><button type="button" id="enhance-reset" class="text-button">${text('清空配置','Reset settings')}</button></div><p class="muted intro">${text('配置角色的强化技能与成功率加成。','Configure enhancing skill and success chance bonuses.')}</p>
- ${characterImportPanel(language,'enhance')}
- <details class="config-detail" id="enhance-skill-settings"><summary>${text('技能','Skills')}</summary><div class="skill-grid">${field('level',text('强化技能等级','Enhancing skill level'),1,game.maxLevel)}</div><p class="micro">${text('强化技能每比 1 级高一级，成功率倍率增加 0.2%。','Each enhancing level above level 1 adds 0.2% to the success chance multiplier.')}</p></details>
- <details class="config-detail" id="enhance-home-settings"><summary>${text('家园','Home')}</summary><div class="skill-grid">${field('lectern',text('符文书台等级','Rune lectern level'),0,game.houseLevelLimit)}</div><p class="micro">${text('符文书台只计已放置的等级，每级将成功率乘以额外 1%。','Only placed rune lectern levels apply; +1% of the chance per level.')}</p></details>
- <details class="config-detail" id="enhance-mastery-settings"><summary>${text('精通','Masteries')}</summary><label class="number-field"><span>${text('强化精通实际加成 (%)','Effective enhance mastery bonus (%)')}</span><input data-enhance-field="mastery" type="number" min="0" max="${game.enhanceMasteryBonusCap*100}" step="0.25" value="${state.mastery===null?'':Math.min(game.enhanceMasteryBonusCap*100,state.mastery*0.25)}"></label></details>
- <p class="save-note" id="enhance-save-note"></p></aside>${simulationPanel('enhance',language)}</div><div class="results enhance-workspace"><section class="panel enhance-equipment"><div class="panel-heading"><h2>${text('强化配置','Enhancement settings')}</h2><button id="enhance-equipment-reset" class="text-button">${text('清空配置','Reset settings')}</button></div>
+ const groups=`
+ ${characterGroup('enhance-skill-settings',text('技能','Skills'),roleField('level'))}
+ ${characterGroup('enhance-home-settings',text('家园','Home'),roleField('lectern'))}
+ ${characterGroup('enhance-mastery-settings',text('精通','Masteries'),roleField('mastery'))}`;
+ const character=characterBuildPanel(language,{page:'enhance',importId:'enhance-import',statusId:'enhance-import-status',content:`<div class="character-groups compact-character-groups">${groups}</div><p class="save-note" id="enhance-save-note"></p>`});
+ host.innerHTML=`<div class="results enhance-workspace">
+ <div class="enhance-config-layout">
+ ${character}
+ <section class="panel enhance-equipment" aria-labelledby="enhance-equipment-title">
+ <div class="panel-heading result-panel-heading"><h2 id="enhance-equipment-title">${text('强化配置','Enhancement settings')}</h2>
+ <div class="enhance-heading-actions">${resultSettings('enhance',language)}<button id="enhance-equipment-reset" type="button" class="text-button">${text('清空配置','Reset settings')}</button></div></div>
  <div class="enhance-item-row">${searchSelectMarkup('enhance-item-search',text('装备 / 工具','Equipment / tool'))}
  <label class="enhance-select"><span>${text("稀有度",'Rarity')}</span><select data-enhance-field="tier">${options(rarities().map((x,i)=>[i,x]),state.tier)}</select></label></div>
  <div class="enhance-item-row enhance-level-row">${field('current',text('当前强化值','Current enhancement'),0,game.maxEnhancement)}${field('target',text('目标强化值','Target enhancement'),0,Math.max(itemLimit(),state.current??0))}${field('protectFrom',text('保护卷轴起始等级','Protection scroll starting level'),game.protectionMin,game.maxEnhancement,1,state.protect?state.protectFrom:null,unusedPlaceholder)}${field('coreFrom',text('巨像核心起始等级','Colossus core starting level'),0,game.maxEnhancement,1,state.useCore?state.coreFrom:null,unusedPlaceholder)}</div>
- <section class="config-detail" id="enhance-price-settings"><h3>${text('价格与收费设置','Prices and fees')}</h3><div class="enhance-item-row enhance-price-row">${Object.entries(priceLabels).map(([key,labels])=>field(key,text(...labels),0,Number.MAX_SAFE_INTEGER,'any',state.priceModes[key]==='owned'?0:state.priceModes[key]==='manual'?state[key]:null,pricePlaceholder)).join('')}</div><div class="enhance-item-row">${field('taxRate',text('市场税率 (%)','Market tax rate (%)'),0,100,'any')}${field('profitRate',text('期望利润率 (%)','Expected profit margin (%)'),0,100,'any')}</div></section></section><div id="enhance-results" aria-live="polite"></div></div>`;
+ <section class="config-detail" id="enhance-price-settings"><h3>${text('价格与收费设置','Prices and fees')}</h3><div class="enhance-item-row enhance-price-row">${Object.entries(priceLabels).map(([key,labels])=>field(key,text(...labels),0,Number.MAX_SAFE_INTEGER,'any',state.priceModes[key]==='owned'?0:state.priceModes[key]==='manual'?state[key]:null,pricePlaceholder)).join('')}</div><div class="enhance-item-row">${field('taxRate',text('市场税率 (%)','Market tax rate (%)'),0,100,'any')}${field('profitRate',text('期望利润率 (%)','Expected profit margin (%)'),0,100,'any')}</div></section></section>
+ </div>
+ <div id="enhance-results" aria-live="polite"></div></div>`;
 
- bindSimulationPanel('enhance',renderResults);
+ bindResultSettings('enhance',null,renderResults);
  host.querySelectorAll('[data-enhance-field]').forEach(el=>{
   const update=()=>{
    const key=el.dataset.enhanceField;
@@ -138,8 +163,8 @@ export function renderEnhancement(nextLanguage){
     const enabled=el.value!==''||el.validity.badInput;
     state[key==='protectFrom'?'protect':'useCore']=enabled;
     state[key]=enabled?el.valueAsNumber:enhancementDefaults()[key];
-   }else state[key]=el.value===''?null:Number(el.value)/(key==='mastery'?0.25:1);
-   if(key==='mastery'&&Number(el.value)>game.enhanceMasteryBonusCap*100)state.mastery=NaN;
+   }else state[key]=el.value===''?null:Number(el.value);
+   if(Object.hasOwn(roleFields,key))document.getElementById(bonusId(key)).textContent=roleBonusText(key);
    if(Object.hasOwn(state.priceModes,key)){
     if(el.validity.badInput)state[key]=NaN;
     const manual=state[key]!==null;

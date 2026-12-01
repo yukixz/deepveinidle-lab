@@ -1,3 +1,18 @@
+function formatCardValue(value, language, digits, options) {
+ if (!Number.isFinite(value)) return '—';
+ return (value === 0 ? 0 : value).toLocaleString(language === 'zh' ? 'zh-CN' : 'en', {
+  minimumFractionDigits: digits, maximumFractionDigits: digits, ...options
+ });
+}
+
+export function formatCardNumber(value, language, digits = 2, signed = false) {
+ return formatCardValue(value, language, digits, {signDisplay:signed ? 'exceptZero' : 'auto'});
+}
+
+export function formatCardPercent(value, language, {signed = false, digits = 2} = {}) {
+ return formatCardValue(value, language, digits, {style:'percent',signDisplay:signed ? 'exceptZero' : 'auto'});
+}
+
 export function formatOneDecimal(value, language) {
  return value.toLocaleString(language==='zh'?'zh-CN':'en',{minimumFractionDigits:1,maximumFractionDigits:1});
 }

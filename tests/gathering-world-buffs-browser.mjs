@@ -1,3 +1,4 @@
+import {selectLanguage} from './helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -51,7 +52,7 @@ try{
   assert.ok(await page.evaluate(()=>window.gatherRuns.slice(0,-1).every(run=>run.terminated)));
   await page.reload();await completed();await page.locator('#gather-other').evaluate(element=>element.open=true);assert.equal(await xp.inputValue(),'20.75');assert.equal(await rare.inputValue(),'10.25');
   await page.locator('[data-gather-skill="fishing"]').click();await completed();assert.equal(await xp.inputValue(),'20.75');assert.equal(await rare.inputValue(),'10.25');
-  const workers=await page.evaluate(()=>window.gatherRuns.length);await page.selectOption('#language',language==='zh'?'en':'zh');assert.equal(await page.evaluate(()=>window.gatherRuns.length),workers);await page.selectOption('#language',language);
+  const workers=await page.evaluate(()=>window.gatherRuns.length);await selectLanguage(page,language==='zh'?'en':'zh');assert.equal(await page.evaluate(()=>window.gatherRuns.length),workers);await selectLanguage(page,language);
   await page.locator('[data-gather-field="discardGathered"]').check();await completed();assert.equal(await page.evaluate(()=>window.gatherRuns.at(-1).input.worldRarity),10.25);
   await page.evaluate(()=>delete window.worldSnapshot.worldBuffsVersion);await page.locator('#gather-import').click();
   await page.waitForFunction(()=>document.querySelector('#gather-import-status').textContent.includes('2.8.0'));await completed();assert.equal(await xp.inputValue(),'0');assert.equal(await rare.inputValue(),'0');

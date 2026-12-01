@@ -1,5 +1,5 @@
 import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
-import {bindSimulationPanel,pageValuation,simulationPanel} from './page-prices.js';
+import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
@@ -11,8 +11,8 @@ import * as game from './upstream.js';
 import {translatedName,translatedItemName} from './i18n.js';
 import {slotItems,gatheringGear,workEnhancementLimit} from './gathering-model.js';
 import {getSnapshot,subscribe} from './price-service.js';
-import {compactNumber,formatOneDecimal,formatUnitPrice} from './number-format.js';
-import {registerCharacterUpdates,characterBuildPanel,scriptConnectionPanel,characterImportFeedbackText} from './import-controls.js';
+import {compactNumber,formatCardPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
+import {registerCharacterUpdates,characterBuildPanel,characterImportFeedbackText} from './import-controls.js';
 import {worldBuffWarningText} from './world-buffs.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
@@ -60,7 +60,6 @@ function replaceResults(host,html,keepToolbar){
   // Keep the toolbar and its ancestors attached while replacing surrounding content.
   const nextToolbar=fragment.content.querySelector('.craft-toolbar');
   replaceSiblings(toolbar,nextToolbar);
-  replaceSiblings(toolbar.parentElement,nextToolbar.parentElement);
  }else host.replaceChildren(fragment.content);
  host.querySelectorAll('.table-scroll').forEach((el,i)=>{if(scrolls[i]){el.scrollLeft=scrolls[i].left;el.scrollTop=scrolls[i].top;}});restoreDetails(host);if(input?.isConnected&&document.activeElement!==input)input.focus({preventScroll:true});
 }
@@ -116,23 +115,26 @@ function recipeRow(recipe){
   return lead+`<td class="column-highlight">${r&&!r.error?detail(`${key}-xp`,formatResult(r.xp*factor),detailLine(text('平均单次经验','Average XP per action'),r.completed>0?formatOneDecimal(r.xp/r.completed,language):'—')):label}</td><td class="column-highlight">${r&&!r.error?warn(missing)+formatResult(profit*factor):label}</td><td>${r&&!r.error?(r.elapsedTicks>0?detail(`${key}-timing`,formatOneDecimal(r.extraTicks/r.elapsedTicks*100,language)+'%',timingDetails(r,language,text('制造耗时','Crafting time'))+detailLine(text('初始仓库','Starting depot'),r.homeBank)+detailLine(text('回仓次数','Deposits'),format(r.deposits??0))):'—'):label}</td><td>${r&&!r.error?detail(`${key}-completed`,format(r.completed*factor),workInfo):label}</td>`+unitValues+'</tr>';
  }catch(error){return lead+['column-highlight','column-highlight','hourly-muted','hourly-muted','hourly-muted','hourly-muted'].map(style=>`<td class="${style}">${esc(errorText(error.message))}</td>`).join('')+'</tr>';}
 }
-function craftingProgress(){
+function paintCraftingProgress(){
+ const status=document.querySelector('#craft-results .craft-progress');
  const message=workerError?errorText(workerError):text('正在计算','Calculating')+(progress?` · ${progress.completed}/${progress.total}`:'…');
- return `<div class="simulation-progress craft-progress${!running&&!workerError?' is-idle':''}" role="status" title="${esc(message)}">${esc(message)}</div>`;
+ status.classList.toggle('is-idle',!running&&!workerError);
+ status.title=message;
+ status.textContent=message;
 }
 function renderResults({keepToolbar=false}={}){
- const host=document.getElementById('craft-results');if(!host)return;
+ const host=document.getElementById('craft-result-body');if(!host)return;
+ paintCraftingProgress();
  const stats=craftingStats(state),jobs=sortedJobs();
  const groups=[...new Set(craftingJobs.filter(j=>j.skill===state.skill).map(j=>j.group))];if(group&&!groups.includes(group))groups.push(group);
- document.getElementById('craft-overview').innerHTML=`<div class="result-heading"><div><span class="eyebrow">CRAFTING OVERVIEW</span><h2>${text('制造属性','Crafting stats')}</h2></div><span class="style-badge">${skillName(state.skill)}</span></div><div class="stats gather-stats">${[[text('技能等级','Skill level'),format(stats.level)],[text('制造速度加成','Craft speed bonus'),format(stats.speedBonus*100,2)+'%'],[text('经验加成','XP bonus'),format(stats.xpBonus*100,2)+'%'],[text('移动速度','Movement speed'),format(stats.moveSpeed,2)+'×'],[text("背包格子",'Inventory slots'),format(stats.capacity)]].map(([label,v])=>`<div class="stat"><span>${label}</span><strong>${v}</strong></div>`).join('')}</div>`;
- replaceResults(host,`<section id="craft-recipes-panel" class="panel enemies"><div class="enemies-heading simulation-heading craft-recipe-heading"><div class="craft-recipe-title"><h2>${text('配方选择','Recipe selection')}</h2></div>${craftingProgress()}</div><div class="toolbar craft-toolbar"><div class="craft-search-filters"><div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）','Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方','Search crafting recipes')}"></div><select id="craft-group" aria-label="${text('配方分类','Recipe group')}">${options([['',text('全部分类','All groups')],...groups.map(g=>[g,name(g)])],group)}</select></div>${rarityFilters()}<button id="craft-rerun" class="secondary rerun-simulation">${text('重新模拟','Rerun simulation')}</button></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length?jobs.map(recipeRow).join(''):`<tr><td colspan="7" class="empty-results">${text('没有匹配的配方','No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p></section>`,keepToolbar);
+ document.getElementById('craft-overview').innerHTML=`<div class="result-heading"><div><span class="eyebrow">CRAFTING OVERVIEW</span><h2>${text('制造属性','Crafting stats')}</h2></div><span class="style-badge">${skillName(state.skill)}</span></div><div class="stats gather-stats">${[[text('经验加成','XP bonus'),formatCardPercent(stats.xpBonus,language,{signed:true})],[text('制造速度加成','Craft speed bonus'),formatCardPercent(stats.speedBonus,language,{signed:true})],[text('移动速度','Movement speed'),formatCardPercent(stats.moveSpeed,language)]].map(([label,v])=>`<div class="stat"><span>${label}</span><strong>${v}</strong></div>`).join('')}</div>`;
+ replaceResults(host,`<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类','Recipe group')}">${options([['',text('全部分类','All groups')],...groups.map(g=>[g,name(g)])],group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）','Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方','Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length?jobs.map(recipeRow).join(''):`<tr><td colspan="7" class="empty-results">${text('没有匹配的配方','No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,keepToolbar);
  bindResults();renderNotice();
 }
 function bindResults(){
  document.getElementById('craft-search').oninput=e=>{query=e.target.value;renderResults({keepToolbar:true});};
  document.getElementById('craft-group').onchange=e=>{group=e.target.value;refreshTaskSelection();};
  document.querySelectorAll('[data-craft-rarity]').forEach(el=>el.onclick=()=>{const tier=Number(el.dataset.craftRarity);if(selectedTiers.has(tier))selectedTiers.delete(tier);else selectedTiers.add(tier);refreshTaskSelection();});
- document.getElementById('craft-rerun').onclick=()=>{schedule();renderResults();};
  document.querySelectorAll('[data-craft-sort]').forEach(el=>el.onclick=()=>{const key=el.dataset.craftSort;direction=sort===key&&direction==='asc'?'desc':'asc';sort=key;renderResults();});
 }
 function stopWorker(){clearTimeout(renderTimer);renderTimer=null;generation++;worker?.terminate();worker=null;running=false;progress=null;}
@@ -205,13 +207,13 @@ function characterPanel(){
  const perks=section('perks',text('特权','Perks'),`<div class="character-field-grid">${craftingPerks.map(p=>{
   const label=name(p.name)+(p.id==='hands'?text('（烹饪）',' (Cooking)'):'');
   return characterBonusField('craft',`perks.${p.id}`,label,state.perks[p.id],language);
- }).join('')}</div>`,true);
+ }).join('')}</div>`);
  const other=section('other',text('其它','Other'),`<div class="character-field-grid">
   ${field('guildXp',text('公会经验 (%)','Guild XP (%)'),state.guildXp,0,1e7,.1)}
   ${field('weeklyXp',text('世界增益经验 (%)','World buff XP (%)'),state.weeklyXp,0,1e7,.1)}
   <label class="check"><span>${text('矿脉祝福','Vein Blessing')}</span><input type="checkbox" data-craft-field="blessing" ${state.blessing?'checked':''}></label>
   ${characterFieldWithNote(`<label class="check"><span>${text('铁人模式','Ironman')}</span><input type="checkbox" data-craft-field="ironman" ${state.ironman?'checked':''}></label>`,text('不掉落坐骑','No mount drops'))}
- </div>`,true);
+ </div>`);
  return characterBuildPanel(language,{page:'craft',importId:'craft-import',statusId:'craft-import-status',content:`
   ${characterLoadout(skills,equipment,potions+masteries+home+perks+other)}
   <p id="craft-save" class="save-note"></p>${storageBlocked?`<button id="craft-reset-storage" class="text-button">${text('重置制造存档','Reset crafting storage')}</button>`:''}`});
@@ -220,15 +222,19 @@ export function renderCrafting(lang,{isActive=false}={}){
  language=lang;active=isActive;const host=document.getElementById('craft-content');if(!host)return;
  rememberDetails(host);
  const simulation=simulationHoursField(language,state.simulationHours,'data-craft-field','simulationHours')+select('hotSetting',text('热门加成','Hot bonuses'),[['game',text('沿用游戏设置','Use game settings')],['current',text('按照当前时间','Use current time')],['off',text('不计入','Exclude')]],state.hotSetting)+'<div id="craft-hot-schedule"></div>'+`<p class="micro">${text('按原始距离规则选择最近制造点；各配方从相同初始配置独立模拟。','Uses the nearest crafting site by upstream distance rules; each recipe starts independently.')}</p>`;
- host.innerHTML=`<div class="config-column">${scriptConnectionPanel(language,'craft')}${simulationPanel('craft',language,`<div id="craft-settings">${simulation}</div>`)}</div><div class="results"><div id="craft-overview"></div>${characterPanel()}<div id="craft-results"></div></div>`;
- bindSimulationPanel('craft',()=>renderResults({keepToolbar:true}),()=>{
+ host.innerHTML=`<div class="results"><div id="craft-overview"></div>${characterPanel()}<div id="craft-results"><section id="craft-recipes-panel" class="panel enemies">
+  <div class="enemies-heading simulation-heading craft-recipe-heading result-panel-heading"><div class="craft-recipe-title"><h2>${text('制造任务','Crafting tasks')}</h2></div><div class="simulation-progress craft-progress is-idle" role="status"></div>${resultSettings('craft',language,`<div id="craft-settings">${simulation}</div>`,'craft-rerun')}</div>
+  <div id="craft-result-body"></div>
+ </section></div></div>`;
+ document.getElementById('craft-rerun').onclick=()=>{schedule();renderResults();};
+ bindResultSettings('craft',()=>{
   const {simulationHours,hotSetting}=craftingDefaults();
   const changed=state.simulationHours!==simulationHours||state.hotSetting!==hotSetting;
   Object.assign(state,{simulationHours,hotSetting});
   save();
   if(changed)schedule();
   renderCrafting(language,{isActive:active});
- });
+ },()=>renderResults({keepToolbar:true}));
  bindSimulationHours(host.querySelector('[data-simulation-hours]'),hours=>{
   if(state.simulationHours===hours)return;
   state.simulationHours=hours;save();schedule();renderResults({keepToolbar:true});

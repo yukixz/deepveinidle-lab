@@ -1,4 +1,5 @@
 import {legacyPriceState} from './fixtures/legacy-price-state.mjs';
+import {openPriceSettings} from './helpers/simulation-settings.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -51,6 +52,7 @@ try{
   },{saved,language});
   await page.goto(base+'/enhance');
   const opener=page.locator('#enhance-section [data-open-global-prices]');
+  await openPriceSettings(page,'enhance');
   await opener.click();assert.equal(requests,0);
   assert.equal(await page.locator('#price-import-settings, #price-import-reset, [data-price-category]').count(),0);
   assert.equal(await page.locator('.price-sync #price-import, .price-sync #price-auto-import').count(),2);
@@ -102,8 +104,8 @@ try{
   const saved=priceDefaults();saved.preferences.autoImport=false;
   await context.addInitScript(saved=>{if(!localStorage.getItem('dvi-item-prices-v1'))localStorage.setItem('dvi-item-prices-v1',JSON.stringify(saved));},saved);
   await context.route('https://deepveinidle.com/api/market/prices.json',route=>{requests++;return route.fulfill({status:503,body:'Unavailable'});});
-  await page.goto(base+'/enhance');await page.locator('#enhance-section [data-open-global-prices]').click();assert.equal(requests,0);assert.equal(await page.locator('#price-auto-import').isChecked(),false);
-  await page.reload();await page.locator('#enhance-section [data-open-global-prices]').click();assert.equal(requests,0);assert.equal(await page.locator('#price-auto-import').isChecked(),false);
+  await page.goto(base+'/enhance');await openPriceSettings(page,'enhance');await page.locator('#enhance-section [data-open-global-prices]').click();assert.equal(requests,0);assert.equal(await page.locator('#price-auto-import').isChecked(),false);
+  await page.reload();await openPriceSettings(page,'enhance');await page.locator('#enhance-section [data-open-global-prices]').click();assert.equal(requests,0);assert.equal(await page.locator('#price-auto-import').isChecked(),false);
   await page.locator('#price-auto-import').check();assert.equal(requests,0);await page.reload();await page.locator('#price-auto-notice').waitFor();assert.equal(requests,1);
   result.cases.push('automatic import checkbox persists across reloads, prevents requests while off, and enables the next visit');await context.close();
  }

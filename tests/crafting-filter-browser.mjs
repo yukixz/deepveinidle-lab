@@ -1,3 +1,4 @@
+import {selectLanguage} from './helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -66,8 +67,13 @@ try{
  results.cases.push('rerun with no selected quality sends no work');
  await query.fill('');await group.selectOption('');await page.locator('[data-craft-rarity="0"]').click();await settle();
  for(const width of [1440,390])for(const language of ['zh','en']){
-  await page.setViewportSize({width,height:1000});await page.selectOption('#language',language);await settle();
-  assert.ok(await group.evaluate(el=>{const search=el.previousElementSibling,a=search.getBoundingClientRect(),b=el.getBoundingClientRect();return search.classList.contains('search-wrap')&&b.left>=a.right&&Math.abs(a.top-b.top)<1;}));
+  await page.setViewportSize({width,height:1000});await selectLanguage(page,language);await settle();
+  assert.ok(await group.evaluate((el,desktop)=>{
+   const rarities=el.nextElementSibling,search=rarities.nextElementSibling;
+   const [a,b,c]=[el,rarities,search].map(control=>control.getBoundingClientRect());
+   return rarities.matches('.craft-rarity-filters')&&search.matches('.search-wrap')
+    &&(!desktop||(a.right<=b.left&&b.right<=c.left&&Math.abs(a.top-c.top)<1));
+  },width>740));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.locator('.craft-recipe-heading').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${language}-${width}.png`)});
  }

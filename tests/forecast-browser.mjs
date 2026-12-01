@@ -1,3 +1,4 @@
+import {clickMenu,selectLanguage} from './helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -45,9 +46,9 @@ try{
   const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),forecastStorageKey);
   assert.deepEqual(stored,{version:1,...expected});
   await page.reload();assert.deepEqual(await selected(page),expected);
-  await page.locator('#combat-nav').click();await page.locator('#forecast-nav').click();
-  await page.selectOption('#language',language==='zh'?'en':'zh');assert.deepEqual(await selected(page),expected);
-  await page.selectOption('#language',language);
+  await clickMenu(page,'#combat-nav');await clickMenu(page,'#forecast-nav');
+  await selectLanguage(page,language==='zh'?'en':'zh');assert.deepEqual(await selected(page),expected);
+  await selectLanguage(page,language);
   const second=await context.newPage();await second.goto(base+'/forecast');assert.deepEqual(await selected(second),expected);await second.close();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.mouse.move(0,0);await page.evaluate(()=>scrollTo(0,0));
@@ -89,7 +90,7 @@ try{
   await button(page,'skill','mining').click();assert.deepEqual((await selected(page)).skills,['mining']);assert.equal(await rows(page).count(),10);
   if(mode==='writeFailure'){
    assert.ok((await page.locator('.forecast-storage').textContent()).includes('保存失败'));
-   await page.selectOption('#language','en');assert.ok((await page.locator('.forecast-storage').textContent()).includes('Could not save'));
+   await selectLanguage(page,'en');assert.ok((await page.locator('.forecast-storage').textContent()).includes('Could not save'));
    await page.evaluate(()=>globalThis.forecastStorageBlocked=false);await button(page,'skill','fishing').click();
   }
   assert.equal(await page.locator('.forecast-storage').count(),0);

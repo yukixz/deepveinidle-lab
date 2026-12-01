@@ -1,3 +1,4 @@
+import {clickMenu,selectLanguage} from '../tests/helpers/sidebar.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -42,9 +43,41 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    await routingPage.locator('#combat-section').waitFor({state:'visible'});
    await routingPage.locator('#search').fill('route-state');
    assert.equal(await routingPage.locator('.brand-home').getAttribute('href'),'/combat');
-   await routingPage.locator('#gather-nav').click();
+   const menu=routingPage.locator('#sidebar-toggle');
+   const drawer=routingPage.locator('#sidebar-drawer');
+   assert.equal(await routingPage.locator('.workspace-header').count(),0);
+   await menu.press('Enter');
+   assert.equal(await drawer.isVisible(),true);
+   await routingPage.waitForFunction(()=>document.activeElement.id==='sidebar-close');
+   await routingPage.mouse.click(380,200);
+   await drawer.waitFor({state:'hidden'});
+   await routingPage.waitForFunction(()=>document.activeElement.id==='sidebar-toggle');
+   await menu.press('Enter');
+   const languagePicker=drawer.locator('#language');
+   await languagePicker.focus();
+   await languagePicker.selectOption('en');
+   assert.equal(await drawer.isVisible(),true);
+   assert.equal(await routingPage.locator('html').getAttribute('lang'),'en');
+   await routingPage.waitForFunction(()=>document.activeElement.id==='language');
+   await routingPage.screenshot({path:path.join(screenshots,'sidebar-drawer-en-390.png')});
+   await languagePicker.selectOption('zh');
+   await routingPage.locator('#sidebar-close').click();
+   await clickMenu(routingPage,'#sidebar-script');
+   const script=routingPage.locator('#script-connection-dialog');
+   await script.waitFor();
+   assert.equal(await drawer.isVisible(),false);
+   assert.equal(await script.locator('a[href="/src/character-import.user.js"]').count(),1);
+   assert.equal(routingPage.url(),new URL('/combat?unused=1#anchor',base).href);
+   await routingPage.keyboard.press('Escape');
+   await script.waitFor({state:'hidden'});
+   await routingPage.waitForFunction(()=>document.activeElement.id==='sidebar-toggle');
+   await clickMenu(routingPage,'#sidebar-prices');
+   await routingPage.locator('#price-close').click();
+   await routingPage.waitForFunction(()=>document.activeElement.id==='sidebar-toggle');
+   assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
+   await clickMenu(routingPage,'#gather-nav');
    await routingPage.locator('#gather-section').waitFor({state:'visible'});
-   await routingPage.locator('.brand-home').click();
+   await clickMenu(routingPage,'.brand-home');
    assert.equal(routingPage.url(),new URL('/combat',base).href);
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
    await routingPage.goBack();
@@ -78,14 +111,30 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    assert.equal(routingPage.url(),historyUrl);
    await routingPage.goForward();
    await routingPage.locator('#combat-section').waitFor({state:'visible'});
-   results.routing={home:true,navigation:true,notFound:true,history:true};
+   await routingPage.setViewportSize({width:1280,height:900});
+   const sidebar=routingPage.locator('#app-sidebar');
+   const collapse=routingPage.locator('#app > #sidebar-collapse');
+   const sidebarWidth=()=>sidebar.evaluate(el=>el.getBoundingClientRect().width);
+   assert.equal(await sidebarWidth(),216);
+   assert.equal(await sidebar.locator('.section-nav a svg').count(),7);
+   await collapse.press('Enter');
+   assert.equal(await sidebarWidth(),64);
+   assert.equal(await collapse.getAttribute('aria-expanded'),'false');
+   await routingPage.screenshot({path:path.join(screenshots,'sidebar-collapsed-zh-1280.png')});
+   await clickMenu(routingPage,'#forecast-nav');
+   await selectLanguage(routingPage,'en');
+   assert.equal(await sidebarWidth(),64);
+   assert.equal(await sidebar.locator('#forecast-nav').getAttribute('aria-current'),'page');
+   await collapse.press('Enter');
+   assert.equal(await sidebarWidth(),216);
+   results.routing={home:true,navigation:true,notFound:true,history:true,sidebarDialogs:true};
   }finally{await routingPage.close();}
   await page.goto(new URL('/combat',base).href,{waitUntil:'networkidle'});
   for(const width of [1280,390])for(const language of ['zh','en']){
-   await page.setViewportSize({width,height:900});await page.selectOption('#language',language);
+   await page.setViewportSize({width,height:900});await selectLanguage(page,language);
    for(const id of pages){
-    if(['debug','dungeon','usage'].includes(id)){await page.goto(new URL('/'+id,base).href,{waitUntil:'networkidle'});await page.selectOption('#language',language);}
-    else await page.locator(`#${id}-nav`).click();
+    if(['debug','dungeon','usage'].includes(id)){await page.goto(new URL('/'+id,base).href,{waitUntil:'networkidle'});await selectLanguage(page,language);}
+    else await clickMenu(page,`#${id}-nav`);
     await page.locator(`#${id}-section`).waitFor({state:'visible'});
     if(id==='boss-feed')await page.locator('#boss-feed-comparison-title').waitFor();
     if(id==='debug'){
@@ -130,55 +179,82 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     assert.equal(new URL(page.url()).pathname,'/'+id,'Navigation did not preserve path');
     assert.equal(await page.locator('.beta').textContent(),version,'UI version mismatch');
     assert.equal(await page.locator('html').getAttribute('lang'),language==='zh'?'zh-CN':'en','Language mismatch');
+    const oneColumn=['combat','gather','craft','enhance','mastery','boss-feed'].includes(id);
+    const twoColumns=id==='dungeon';
+    const configured=oneColumn||twoColumns;
     const layout=await page.evaluate(id=>{
      const root=document.documentElement,section=document.getElementById(id+'-section');
      const left=section.querySelector('[data-scroll-column$="-config"]'),right=section.querySelector('[data-scroll-column$="-information"]');
      const build=section.querySelector('.character-build');
-     let characterLayout=null;
-     if(build&&['combat','gather','craft'].includes(id)){
-      const rect=selector=>section.querySelector(selector).getBoundingClientRect();
-      const panel=build.getBoundingClientRect();
-      const simulation=rect('.simulation-config'),results=rect('.results');
-      const leftBounds=left.getBoundingClientRect();
-      characterLayout={
-       ordered:rect('.stats').bottom<=panel.top&&panel.bottom<=rect('.enemies').top,
-       fillsResults:Math.abs(panel.left-results.left)<1&&Math.abs(panel.width-build.parentElement.clientWidth)<1,
-       sidebar:leftBounds.right<=results.left&&Math.abs(leftBounds.top-results.top)<1,
-       stacked:results.top>=leftBounds.bottom&&Math.abs(leftBounds.right-panel.right)<1&&Math.abs(results.left-panel.left)<1,
-       connectionAbove:rect('.script-connection').bottom<=simulation.top&&left.querySelectorAll('[data-script-connection]').length===1,
-       fixedPanels:[build,...left.children].every(element=>!element.matches('details')&&!element.querySelector(':scope > summary')),
-       importOrder:rect('.character-build .character-update-options').right<rect('.character-import-action').left,
-       resetOnRight:Math.abs(rect('.character-build-reset').right-rect('.character-build-heading').right)<1,
+     const resultSettings=['combat','gather','craft','boss-feed'].includes(id);
+     const panel=resultSettings?section.querySelector('.enemies'):id==='enhance'?section.querySelector('.enhance-equipment'):section.querySelector('#mastery-optimizer');
+     const rect=element=>element.getBoundingClientRect();
+     return {
+      width:root.scrollWidth,bodyHeight:root.scrollHeight,height:innerHeight,
+      split:document.getElementById('app').classList.contains('split-scroll'),
+      single:document.getElementById('app').classList.contains('single-scroll'),
+      leftOverflow:left?getComputedStyle(left).overflowY:null,rightOverflow:right?getComputedStyle(right).overflowY:null,
+      rightBelow:left&&right?rect(right).top>=rect(left).bottom-1:null,
+      footerInRight:right?.contains(document.querySelector('.project-footer')),
+      characterLayout:build&&panel?{
+       hasSidebar:Boolean(section.querySelector('.config-column')),
+       settingsReady:resultSettings||id==='enhance'
+        ?(['combat','gather','craft'].includes(id)?['simulation','prices']:['prices']).every(kind=>{
+         const toggle=panel.querySelector('#'+id+'-'+kind+'-title');
+         return toggle?.closest('.result-panel-heading')&&toggle.getAttribute('aria-expanded')==='false'
+          &&panel.querySelector('#'+toggle.getAttribute('aria-controls'))?.hidden;
+        })
+        :panel.matches('details:not([open])'),
+       aligned:id==='enhance'&&rect(build.parentElement).width>=800
+        ?Math.abs(rect(build).top-rect(panel).top)<1&&rect(build).right<rect(panel).left&&Math.abs(rect(build).width*2-rect(panel).width)<1
+        :Math.abs(rect(build).width-rect(panel).width)<1
+         &&Math.abs(rect(build).left-rect(panel).left)<1&&rect(build).bottom<=rect(panel).top,
+       ordered:id==='mastery'
+        ?panel.previousElementSibling.matches('.result-heading')&&panel.nextElementSibling.id==='mastery-summary'
+        :resultSettings?rect(section.querySelector('.stats,.boss-attribute-grid')).bottom<=rect(build).top&&rect(build).bottom<=rect(panel).top
+         :panel.previousElementSibling===build,
+       tools:!!build.querySelector('.character-import-tools .character-import-action')&&!!build.querySelector('.character-import-tools [data-character-update="config"]'),
+       resetOnRight:Math.abs(rect(build.querySelector('.character-build-reset')).right-rect(build.querySelector('.character-build-heading')).right)<1,
        equipment:build.querySelectorAll('.character-equipment .gear-row').length,
-       pairs:[...build.querySelectorAll('.character-skill')].every(pair=>pair.querySelector('button').getBoundingClientRect().right<pair.querySelector('input').getBoundingClientRect().left)
-      };
-     }
-     return {width:root.scrollWidth,viewport:innerWidth,split:document.getElementById('app').classList.contains('split-scroll'),bodyHeight:root.scrollHeight,height:innerHeight,leftOverflow:left?getComputedStyle(left).overflowY:null,rightOverflow:right?getComputedStyle(right).overflowY:null,rightBelow:left&&right?right.getBoundingClientRect().top>=left.getBoundingClientRect().bottom-1:null,footerInRight:right?right.contains(document.querySelector('.project-footer')):false,characterLayout};
+       pairs:[...build.querySelectorAll('.character-skill')].every(pair=>rect(pair.querySelector('button')).right<rect(pair.querySelector('input')).left)
+      }:null
+     };
     },id);
     assert.ok(layout.width<=width,`${id} ${language} ${width}: horizontal overflow`);
-    const configured=['combat','gather','craft','boss-feed','enhance','mastery','dungeon'].includes(id);
-    if(configured&&width>740){assert.equal(layout.split,true);assert.equal(layout.leftOverflow,'auto');assert.equal(layout.rightOverflow,'auto');assert.equal(layout.footerInRight,true);assert.ok(layout.bodyHeight<=layout.height+1,'Desktop body should not scroll');}
-    else if(configured){assert.notEqual(layout.leftOverflow,'auto');assert.notEqual(layout.rightOverflow,'auto');assert.equal(layout.rightBelow,true,'Mobile columns overlap');}
-    else assert.equal(layout.split,false,`${id} should use normal scrolling`);
-    if(['combat','gather','craft'].includes(id)){
+    assert.equal(layout.split,twoColumns);
+    assert.equal(layout.single,oneColumn);
+    if(configured&&width>740){
+     assert.equal(layout.leftOverflow,twoColumns?'auto':null);
+     assert.equal(layout.rightOverflow,'auto');
+     assert.equal(layout.footerInRight,true);
+     assert.ok(layout.bodyHeight<=layout.height+1,'Desktop body should not scroll');
+    }
+    if(configured&&width<=740){
+     assert.notEqual(layout.leftOverflow,'auto');assert.notEqual(layout.rightOverflow,'auto');
+     if(twoColumns)assert.equal(layout.rightBelow,true,'Mobile columns overlap');
+    }
+    if(oneColumn){
      const build=layout.characterLayout;
-     assert.ok(build.ordered&&build.fillsResults&&build.connectionAbove&&build.fixedPanels&&build.importOrder&&build.resetOnRight&&build.pairs,`${id}: character configuration alignment`);
-     assert.ok(width>740?build.sidebar:build.stacked,`${id}: simulation configuration placement`);
-     assert.equal(build.equipment,{combat:9,gather:11,craft:10}[id]);
+     assert.ok(build&&!build.hasSidebar&&build.settingsReady&&build.aligned&&build.ordered&&build.tools&&build.resetOnRight&&build.pairs,`${id} ${language} ${width}: character or settings layout ${JSON.stringify(build)}`);
+     assert.equal(build.equipment,({combat:9,gather:11,craft:10,'boss-feed':8})[id]??0);
     }
     if(configured&&width>740){
-     const left=page.locator(`[data-scroll-column="${id}-config"]`),right=page.locator(`[data-scroll-column="${id}-information"]`);
-     await left.locator('details').evaluateAll(es=>es.forEach(e=>e.open=true));await settle();
-     await left.evaluate(e=>e.scrollTop=0);await right.evaluate(e=>e.scrollTop=0);
-     const scrollable=await left.evaluate(e=>e.scrollHeight>e.clientHeight);
-     await left.focus();
-     if(scrollable)await left.evaluate(e=>{e.dataset.releaseKeyEnded='false';e.addEventListener('scrollend',()=>{e.dataset.releaseKeyEnded='true';},{once:true});});
-     await page.keyboard.press('PageDown');
-     if(scrollable){await page.waitForFunction(id=>document.querySelector(`[data-scroll-column="${id}-config"]`).dataset.releaseKeyEnded==='true',id);await left.evaluate(e=>{delete e.dataset.releaseKeyEnded;});}
-     if(scrollable)await page.waitForFunction(id=>document.querySelector(`[data-scroll-column="${id}-config"]`).scrollTop>0,id);
-     assert.equal(await right.evaluate(e=>e.scrollTop),0,'Left keyboard scroll affected right column');
-     await left.evaluate(e=>e.scrollTop=e.scrollHeight);await left.hover();await page.mouse.wheel(0,1000);await settle();
-     assert.equal(await right.evaluate(e=>e.scrollTop),0,'Wheel boundary affected right column');assert.equal(await page.evaluate(()=>scrollY),0,'Wheel boundary moved desktop body');
+     const right=page.locator(`[data-scroll-column="${id}-information"]`);
+     await right.evaluate(e=>e.scrollTop=0);
+     if(twoColumns){
+      const left=page.locator(`[data-scroll-column="${id}-config"]`);
+      await left.locator('details').evaluateAll(es=>es.forEach(e=>e.open=true));await settle();
+      await left.evaluate(e=>e.scrollTop=0);
+      const scrollable=await left.evaluate(e=>e.scrollHeight>e.clientHeight);
+      await left.focus();
+      if(scrollable)await left.evaluate(e=>{e.dataset.releaseKeyEnded='false';e.addEventListener('scrollend',()=>{e.dataset.releaseKeyEnded='true';},{once:true});});
+      await page.keyboard.press('PageDown');
+      if(scrollable){await page.waitForFunction(id=>document.querySelector(`[data-scroll-column="${id}-config"]`).dataset.releaseKeyEnded==='true',id);await left.evaluate(e=>{delete e.dataset.releaseKeyEnded;});}
+      if(scrollable)await page.waitForFunction(id=>document.querySelector(`[data-scroll-column="${id}-config"]`).scrollTop>0,id);
+      assert.equal(await right.evaluate(e=>e.scrollTop),0,'Left keyboard scroll affected right column');
+      await left.evaluate(e=>e.scrollTop=e.scrollHeight);await left.hover();await page.mouse.wheel(0,1000);await settle();
+      assert.equal(await right.evaluate(e=>e.scrollTop),0,'Wheel boundary affected right column');assert.equal(await page.evaluate(()=>scrollY),0,'Wheel boundary moved desktop body');
+     }
      await right.hover();await right.focus();
      // Import status can add a line after End. Retry only for changed geometry.
      let atBottom=false;
@@ -204,17 +280,17 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      await page.waitForFunction(({id,target})=>{const e=document.querySelector(`[data-scroll-column="${id}-information"]`);return e.dataset.releaseScrollEnded==='true'&&Math.abs(e.scrollTop-target)<=1;},{id,target:requestedTop});
      await right.evaluate(e=>{delete e.dataset.releaseScrollEnded;});await settle();
      const before=await right.evaluate(e=>e.scrollTop);const other=id==='combat'?'enhance':'combat';
-     await page.locator(`#${other}-nav`).click();
-     if(id==='dungeon')await page.goBack();else await page.locator(`#${id}-nav`).click();
+     await clickMenu(page,`#${other}-nav`);
+     if(id==='dungeon')await page.goBack();else await clickMenu(page,`#${id}-nav`);
      await settle();
      assert.ok(Math.abs(await right.evaluate(e=>e.scrollTop)-before)<=1,`Page switch lost scroll position: ${id}, before ${before}, after ${await right.evaluate(e=>e.scrollTop)}`);
-     await page.selectOption('#language',language==='zh'?'en':'zh');await page.selectOption('#language',language);await settle();
+     await selectLanguage(page,language==='zh'?'en':'zh');await selectLanguage(page,language);await settle();
      assert.ok(Math.abs(await right.evaluate(e=>e.scrollTop)-before)<=1,'Language redraw lost scroll position');
     }
     const screenshot=`${id}-${language}-${width}.png`;await page.screenshot({path:path.join(screenshots,screenshot),fullPage:true});
     results.cases.push({page:id,language,width,status:'passed',layout,screenshot:'screenshots/'+screenshot});
    }
-   await page.locator('#combat-nav').click();
+   await clickMenu(page,'#combat-nav');
    assert.equal(await page.locator('#world-bosses').count(),0);
    await page.waitForFunction(count=>document.querySelectorAll('#rows tr[data-enemy]').length===count&&document.querySelector('#simulation-status').hidden&&!document.querySelector('#rows .pending'),game.monsters.length,{timeout:180000});
    const failed=await page.locator('#rows').innerText();assert.ok(!/Simulation failed|模拟失败/.test(failed),'Combat row failed');

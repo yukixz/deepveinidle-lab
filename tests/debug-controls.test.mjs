@@ -19,8 +19,7 @@ test('debug configuration download preserves captured fields and reports errors'
   const {renderDebug}=await import('../src/debug-controls.js');
   let language='zh';
   const callbacks={refresh:()=>renderDebug(language,callbacks)};
-  callbacks.refresh();assert.match(host.innerHTML,/character-import.user.js/);
-  assert.doesNotMatch(host.innerHTML,/type="file"|data-debug-import/);
+  callbacks.refresh();assert.doesNotMatch(host.innerHTML,/character-import\.user\.js|type="file"|data-debug-import/);
   await host.querySelector('#debug-export-config').onclick();assert.ok(clicked);
   assert.equal(download,`dvi-character-config-${capturedAt}.json`);
   assert.deepEqual(JSON.parse(await blob.text()),source);

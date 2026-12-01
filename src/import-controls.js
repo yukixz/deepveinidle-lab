@@ -1,6 +1,8 @@
 import {createCharacterUpdater} from './character-auto-import.js';
 import {reportUsage} from './usage-statistics.js';
+import {focusSidebarTool,sidebarIcon} from './sidebar.js';
 const pending=new Map();let counter=0,lastConnectionRequest=0,connectionStatus=null;
+let scriptDialog,scriptLanguage;
 function receiveCharacter(event){
  if(typeof event.detail!=='string')return;
  let data;try{data=JSON.parse(event.detail);}catch{return;}
@@ -25,30 +27,77 @@ export function requestCharacter(action){
  });
 }
 function connectionText(language){
+ if(connectionStatus?.ready)return language==='zh'
+  ?'脚本已响应，可尝试读取最近一次捕获的游戏数据。'
+  :'The script responded. You can try importing the latest captured game data.';
  return connectionStatus?importStatusText(language,connectionStatus):language==='zh'?'正在检测脚本连接…':'Checking script connection…';
+}
+function connectionIndicator(language){
+ const zh=language==='zh';
+ if(!connectionStatus)return {state:'checking',label:zh?'检测中':'Checking'};
+ if(connectionStatus.ready)return {state:'ready',label:zh?'已连接':'Connected'};
+ if(connectionStatus.error==='scriptOutdated')return {state:'warning',label:zh?'脚本需更新':'Update required'};
+ if(connectionStatus.error==='scriptReadFailed')return {state:'warning',label:zh?'读取失败':'Read failed'};
+ return {state:'error',label:zh?'未连接':'Not connected'};
+}
+function paintConnection(language){
+ const {state,label}=connectionIndicator(language);
+ for(const indicator of document.querySelectorAll('[data-script-indicator]')){
+  indicator.dataset.connectionState=state;
+  indicator.querySelector('[data-script-label]').textContent=label;
+ }
+ if(scriptDialog)scriptDialog.querySelector('#script-connection-detail').textContent=connectionText(language);
 }
 function updateConnection(request,status){
  if(request<lastConnectionRequest)return;
  lastConnectionRequest=request;connectionStatus=status;
- document.querySelectorAll('[data-script-connection]').forEach(el=>el.textContent=connectionText(el.dataset.scriptConnection));
+ if(scriptLanguage)paintConnection(scriptLanguage);
 }
-export function scriptConnectionPanel(language,page){
- return `<section id="${page}-script-connection" class="panel config script-connection" aria-labelledby="${page}-script-connection-title">
- <div class="panel-heading configuration-heading"><h2 id="${page}-script-connection-title">${language==='zh'?'脚本连接':'Script connection'}</h2></div>
- <div class="import-actions"><a class="secondary" href="/src/character-import.user.js" target="_blank" rel="noopener">${language==='zh'?'安装 / 更新 userscript':'Install / update userscript'} ↗</a></div>
- <p class="micro import-status" data-script-connection="${language}" role="status">${connectionText(language)}</p>
- </section>`;
+const scriptTitle=language=>language==='zh'?'游戏数据导入脚本':'Game data import script';
+function scriptIndicator(language){
+ const {state,label}=connectionIndicator(language);
+ return `<span class="script-indicator" data-script-indicator data-connection-state="${state}"><span class="connection-light" aria-hidden="true"></span><span data-script-label>${label}</span></span>`;
 }
-export function characterImportPanel(language,page){
- const zh=language==='zh';
- return `<details class="config-detail character-import" id="${page}-import-settings" open>
- <summary>${zh?'导入游戏角色':'Import game character'}</summary>
- <div class="import-body">
-  <div class="import-actions"><button id="${page}-import" type="button" class="secondary">${zh?'导入配置':'Import configuration'}</button></div>
-  ${characterUpdateOptions(page,language)}
-  ${characterUpdateStatus(page,language)}
-  <p class="micro import-status" id="${page}-import-status" role="status"></p>
- </div></details>`;
+export function scriptConnectionButton(language){
+ const label=language==='zh'?'导入脚本':scriptTitle(language);
+ return `<button id="sidebar-script" class="sidebar-action" type="button" aria-haspopup="dialog" aria-controls="script-connection-dialog" title="${label}">${sidebarIcon('script')}<span><span class="sidebar-label">${label}</span>${scriptIndicator(language)}</span></button>`;
+}
+export function mountScriptDialog(language){
+ const text=(zh,en)=>language==='zh'?zh:en;
+ if(!scriptDialog){
+  scriptDialog=document.createElement('dialog');
+  scriptDialog.id='script-connection-dialog';
+  scriptDialog.className='item-prices-dialog script-dialog';
+  scriptDialog.setAttribute('aria-labelledby','script-connection-title');
+  document.body.append(scriptDialog);
+  scriptDialog.addEventListener('close',()=>focusSidebarTool('sidebar-script'));
+  let outsidePointer=false;
+  const outside=event=>{
+   const rect=scriptDialog.getBoundingClientRect();
+   return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom;
+  };
+  scriptDialog.addEventListener('pointerdown',event=>{outsidePointer=event.target===scriptDialog&&outside(event);});
+  scriptDialog.addEventListener('click',event=>{
+   if(outsidePointer&&event.target===scriptDialog&&outside(event))scriptDialog.close();
+   outsidePointer=false;
+  });
+ }
+ if(scriptLanguage!==language){
+  scriptLanguage=language;
+  scriptDialog.innerHTML=`
+   <div class="price-heading"><h2 id="script-connection-title">${scriptTitle(language)}</h2><button type="button" class="secondary" autofocus>${text('关闭','Close')}</button></div>
+   <div class="script-dialog-status" role="status">${scriptIndicator(language)}<p id="script-connection-detail"></p></div>
+   <div class="price-actions"><a class="secondary" href="/src/character-import.user.js" target="_blank" rel="noopener">${text('安装 / 更新 userscript','Install / update userscript')} ↗</a></div>
+   <h3>${text('安装与更新指引','Installation and update guide')}</h3>
+   <ol>
+    <li>${text('在浏览器安装并启用脚本管理器，例如 Tampermonkey。','Install and enable a userscript manager, such as Tampermonkey.')}</li>
+    <li>${text('点击「安装 / 更新 userscript」，在脚本管理器中确认安装或覆盖更新。','Select “Install / update userscript” and confirm the installation or update in your userscript manager.')}</li>
+    <li>${text('刷新游戏和实验室，进入游戏角色，再回到实验室对应的配置区导入数据。','Refresh the game and the lab, open your character in the game, then return to the relevant configuration panel in the lab to import data.')}</li>
+   </ol>`;
+  scriptDialog.querySelector('button').onclick=()=>scriptDialog.close();
+ }
+ paintConnection(language);
+ document.getElementById('sidebar-script').onclick=()=>scriptDialog.showModal();
 }
 export function characterBuildPanel(language,{page,importId,statusId,content,importLabel,automatic=true}){
  const zh=language==='zh';
@@ -56,8 +105,8 @@ export function characterBuildPanel(language,{page,importId,statusId,content,imp
  <div class="character-build-heading">
   <h1 id="${page}-character-title">${zh?'角色配置':'Character build'}</h1>
   ${importId?`<div class="character-import-tools">
-   ${automatic?characterUpdateOptions(page,language,{compact:true}):''}
    <button type="button" id="${importId}" class="character-import-action">${importLabel??(zh?'导入游戏角色':'Import game character')}</button>
+   ${automatic?characterUpdateOptions(page,language):''}
   </div>`:''}
   <button type="button" id="${page==='combat'?'reset':`${page}-reset`}" class="text-button character-build-reset">${zh?'清空配置':'Reset settings'}</button>
  </div>
@@ -67,7 +116,7 @@ export function characterBuildPanel(language,{page,importId,statusId,content,imp
  </aside>`;
 }
 
-const importErrors={savedGatheringInvalid:['已保存的采集配置无法读取，当前使用默认配置。','Saved gathering settings could not be read; defaults are shown.'],savedInvalid:['已保存的强化配置无法读取，当前使用默认配置。','Saved enhancement settings could not be read; defaults are shown.'],scriptOutdated:['请更新至 2.4 脚本并刷新游戏。','Update to script 2.4 and refresh the game.'],incompleteSnapshot:['角色数据不完整或缺少必要字段，请更新脚本、刷新游戏并重新读取。','Character data is incomplete or missing required fields. Update the script, refresh the game and recapture.'],scriptMissing:['未连接到脚本，请安装或更新至最新版本，确认此网址已启用脚本后刷新模拟器。','Script not connected. Install or update it, enable it on this URL, then refresh the simulator.'],scriptReadFailed:['脚本存储读取失败，请检查脚本管理器。','Script storage could not be read. Check your userscript manager.'],noSnapshot:['没有角色数据，请安装脚本后刷新游戏并等待“角色配置已读取”。','No character data. Refresh the game after installing the script and wait for “Character captured”.'],invalidSnapshot:['角色数据格式不兼容，已有配置保留。','Incompatible character data; existing configuration was kept.']};
+const importErrors={savedGatheringInvalid:['已保存的采集配置无法读取，当前使用默认配置。','Saved gathering settings could not be read; defaults are shown.'],savedInvalid:['已保存的强化配置无法读取，当前使用默认配置。','Saved enhancement settings could not be read; defaults are shown.'],scriptOutdated:['检测到旧版脚本桥接，请更新脚本并刷新游戏和实验室。','An older script bridge responded. Update the script, then refresh the game and the lab.'],incompleteSnapshot:['角色数据不完整或缺少必要字段，请更新脚本、刷新游戏并重新读取。','Character data is incomplete or missing required fields. Update the script, refresh the game and recapture.'],scriptMissing:['未连接到脚本，请安装或更新至最新版本，确认此网址已启用脚本后刷新模拟器。','Script not connected. Install or update it, enable it on this URL, then refresh the simulator.'],scriptReadFailed:['脚本存储读取失败，请检查脚本管理器。','Script storage could not be read. Check your userscript manager.'],noSnapshot:['没有角色数据，请安装脚本后刷新游戏并等待“角色配置已读取”。','No character data. Refresh the game after installing the script and wait for “Character captured”.'],invalidSnapshot:['角色数据格式不兼容，已有配置保留。','Incompatible character data; existing configuration was kept.']};
 let connectionProbe;
 export function probeCharacter(){return connectionProbe??=requestCharacter('probe');}
 export function importStatusText(language,status,busy=false){
@@ -84,7 +133,7 @@ export function importStatusText(language,status,busy=false){
 
 export function characterImportFeedbackText(language,status,busy){
  if(!busy&&['scriptMissing','scriptOutdated','scriptReadFailed'].includes(status?.error)){
-  return language==='zh'?'导入失败，请查看「脚本连接」。':'Import failed. Check Script connection.';
+  return language==='zh'?'导入失败，请查看菜单中的「导入脚本」。':'Import failed. Open “Game data import script” in the menu.';
  }
  return importStatusText(language,status,busy);
 }
@@ -110,10 +159,10 @@ export function registerCharacterUpdates(page,adapter){
 export function setCharacterImportPage(page){
  activeImportPage=page;for(const [id,updater]of updaters)updater.setActive(id===page);
 }
-function characterUpdateOptions(page,language,{compact=false}={}){
+function characterUpdateOptions(page,language){
  const updater=updaters.get(page);if(!updater)return '';
  const fullLabel=language==='zh'?'自动更新角色配置':'Automatically update character configuration';
- const label=compact?(language==='zh'?'自动更新':'Auto-update'):fullLabel;
+ const label=language==='zh'?'自动更新':'Auto-update';
  return `<div class="character-update-options"><label class="check"><input type="checkbox" aria-label="${fullLabel}" data-character-update="config" data-character-page="${page}" ${updater.options.config?'checked':''}><span>${label}</span></label></div>`;
 }
 function characterUpdateStatus(page,language){

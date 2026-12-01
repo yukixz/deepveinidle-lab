@@ -2,7 +2,7 @@
 
 ### 6.1 角色导入组件与 userscript 协议
 
-六个个人角色导入页面与地牢页复用 `src/import-controls.js` 的 `scriptConnectionPanel` 渲染脚本安装入口和连接状态。战斗、采集、制造使用 `characterBuildPanel` 在角色配置标题区提供导入操作，强化、精通、技能首领使用 `characterImportPanel` 渲染角色配置内的导入子分组。空状态隐藏，长文本换行。界面规则见[导入游戏角色与自动更新](shared.md#导入游戏角色与自动更新)。
+全站侧栏复用 `src/import-controls.js` 中的连接状态与脚本安装弹窗。启动探测和后续导入请求共用桥接。战斗、采集、制造、强化、精通和技能首领使用 `characterBuildPanel` 在角色配置标题区提供导入操作。空状态隐藏，长文本换行。界面规则见[导入游戏角色与自动更新](shared.md#导入游戏角色与自动更新)。
 
 角色自动更新统一使用 `src/character-auto-import.js` 管理各页角色配置选项、进入／焦点调度、忙碌合并、响应代际与按页内存捕获时间去重；`src/import-controls.js` 负责共用开关、页面激活、输入保护及只读桥接。各页面提供角色配置应用适配器并返回保存结果，手动导入也复用同一调度。具体规则见[共用角色自动更新](shared.md#导入游戏角色与自动更新)。快照的 `masteryPage` 标识当前页，`masteries` 保存该页等级，`masteryAway` 按页号保存备用页等级，`masterySkills` 将技能映射到页号。Lab 在导入时解析对应技能，战斗、采集和制造将结果保存在可选的 `masteriesBySkill` 字段，技能首领沿用按技能保存的精通配置。捕获沿用原有字段、桥接、数据协议和存储键。
 
@@ -89,6 +89,7 @@
 | `src/price-protocol.js`、`src/price-service.js` | 物品价格八项数据的只读快照、固定公开协议、统一设价命令及分类变更通知 |
 | `src/item-prices.js`、`src/item-price-store.js`、`src/market-import.js`、`src/item-price-controls.js`、`src/price-auto-import.js` | 价格模块内部规则、存储、官方价格及挂单总量解析、管理弹窗与自动导入通知 |
 | `src/app.js`、`src/style.css` | 双语交互、呈现、本地保存和响应式布局 |
+| `src/sidebar.js` | 共用品牌与导航、窄屏抽屉、侧栏弹窗关闭后的焦点回退 |
 | `scripts/release.mjs`、`scripts/release-*.mjs` | 发布三阶段编排、证据摘要、隔离提取、HTTP／浏览器验收与完整日志 |
 | `scripts/native-audit.mjs` | 全部页面独立原始计算对照，常规发布唯一完整对照入口 |
 | `scripts/serve.mjs` | 仅监听本机的静态预览服务 |

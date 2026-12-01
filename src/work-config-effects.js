@@ -26,6 +26,11 @@ export function workStrideSpeed(player) {
     game.masteryMultiplier(player.masteries,'move'));
 }
 
+export function workXpBonus(player, skill, worldXp, gathering = false) {
+  return game.combine(game.workXpMultiplier(player, gathering, skill),
+    game.masteryMultiplier(player.masteries, 'xp'), 1 + worldXp / 100) - 1;
+}
+
 export function packmasterEffectsNote(equipment, language) {
   const movement = bonusPercent(game.packmasterMoveBonus(equipment), language);
   const slots = game.packmasterSlotBonus(equipment);

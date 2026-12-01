@@ -1,3 +1,5 @@
+import {openPriceSettings} from './helpers/simulation-settings.mjs';
+import {selectLanguage} from './helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -40,19 +42,29 @@ try{
  results.cases.push('legacy build migrates despite invalid removed fields; no removed controls; seven columns; real Worker daily XP and extra time');
  await row('61:0').locator('td').nth(3).locator('summary').click();await row('61:0').locator('td').nth(4).locator('summary').click();
  await page.locator('[data-craft-sort="xp"]').click();assert.equal(await page.locator('[id="craft-61:0-timing"]').getAttribute('open'),'');
- for(const width of [1440,390])for(const language of ['zh','en']){
-  await page.setViewportSize({width,height:1000});await page.selectOption('#language',language);await ready();
+ for(const width of [1440,390,320])for(const language of ['zh','en']){
+  await page.setViewportSize({width,height:1000});await selectLanguage(page,language);await ready();
   assert.equal(await page.locator('.craft-table th').count(),7);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.ok(await page.locator('.craft-toolbar').evaluate(toolbar=>{
+   const [group,rarity,search]=toolbar.children;
+   const precedes=(a,b)=>a.bottom<=b.top||a.right<=b.left;
+   return group.id==='craft-group'&&rarity.matches('.craft-rarity-filters')&&search.querySelector('#craft-search')
+    &&precedes(group.getBoundingClientRect(),rarity.getBoundingClientRect())&&precedes(rarity.getBoundingClientRect(),search.getBoundingClientRect());
+  }));
+  await page.locator('#craft-group').press('Tab');
+  assert.equal(await page.locator(':focus').getAttribute('data-craft-rarity'),'0');
+  await page.locator('[data-craft-rarity="4"]').press('Tab');
+  assert.equal(await page.locator(':focus').getAttribute('id'),'craft-search');
   assert.match(await page.locator('[id="craft-61:0-completed"]').innerText(),language==='zh'?/每刻完成概率/:/Completion chance per tick/);
   assert.doesNotMatch(await page.locator('[id="craft-61:0-timing"]').innerText(),/随机种子|Random seed|坐标/);
   await page.locator('.craft-recipe-heading').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${language}-${width}.png`)});
  }
- results.cases.push('Chinese/English desktop and 390px layout, sort, work probability, timing details retained across redraw');
- await page.setViewportSize({width:1440,height:1000});await page.selectOption('#language','zh');
+ results.cases.push('Chinese/English desktop, 390px and 320px layout, category/rarity/search order, tab order, sort, and retained work details');
+ await page.setViewportSize({width:1440,height:1000});await selectLanguage(page,'zh');
  const cost=row('61:0').locator('td').nth(5).locator('details');
  await cost.locator('summary').click();
  const count=await page.evaluate(()=>window.runs.length);
- await page.locator('#craft-section [data-open-global-prices]').click();
+ await openPriceSettings(page,'craft');await page.locator('#craft-section [data-open-global-prices]').click();
  const priceSearch=page.locator('#price-search');
  await priceSearch.fill('Shrimp');await priceSearch.blur();
  const globalPrice=page.locator('[data-price-value="20"]');
@@ -69,6 +81,7 @@ try{
  const powder=page.locator('.craft-table .gather-item').filter({hasText:'烟花火药'}).first();
  await powder.locator('xpath=ancestor::details').evaluate(e=>e.open=true);
  assert.equal(await powder.locator('[aria-label="缺价"]').count(),1);
+ await openPriceSettings(page,'craft');
  const missing=page.locator('[data-page-prices="craft"] [data-page-price="missing"]');
  const powderRuns=await page.evaluate(()=>window.runs.length);
  for(const mode of ['vendorPrice','none']){

@@ -3,7 +3,7 @@ import {createScenario} from './simulation.js';
 import {DEFAULT_HOT_SETTING,normalizeManual} from './manual-settings.js';
 import {readGuild} from './guild.js';
 import {gatheringGear,normalizeWorkGear,workEquipmentSlots} from './gathering-model.js';
-import {workStrideSpeed} from './work-config-effects.js';
+import {workStrideSpeed,workXpBonus} from './work-config-effects.js';
 import {importWorkConfig} from './work-import.js';
 import {valuationPrice} from './item-prices.js';
 import {restoreSkillMasteries} from './character-masteries.js';
@@ -73,7 +73,7 @@ export function craftingJobStats(raw,job){
 }
 export function craftingStats(raw){
  const {state:s,player:p}=craftingPlayer(raw);return {level:s.levels[s.skill],speedBonus:game.workModifiers(p,s.skill).combined-1,
- xpBonus:game.combine(game.workXpMultiplier(p,false,s.skill),game.masteryMultiplier(p.masteries,'xp'),1+s.weeklyXp/100)-1,
+ xpBonus:workXpBonus(p,s.skill,s.weeklyXp),
  moveSpeed:workStrideSpeed(p)/1000,capacity:game.packCapacity(p)};
 }
 export function importCrafting(current,snapshot){return importWorkConfig(current,snapshot,{skills:craftingSkills,slots:craftingSlots,potions:craftingPotions,rooms:craftingRooms,masteries:craftingMasteries,perks:craftingPerks,normalize:normalizeCrafting,gear:gatheringGear,reset:{hotSetting:DEFAULT_HOT_SETTING}});}

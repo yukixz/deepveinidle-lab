@@ -1,10 +1,10 @@
 import {questlessTick} from '../scripts/native-questless.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preset,defaults} from '../src/model.js';
+import {preset,defaults,makePlayer} from '../src/model.js';
 import * as game from '../src/upstream.js';
 import {createScenario,simulateMonster,START_TICK} from '../src/simulation.js';
-import {rarityProbabilities,expectedGold,createCombatExpectation} from '../src/combat-expectation.js';
+import {rarityProbabilities,expectedGold,configuredCombatDropBonus,createCombatExpectation} from '../src/combat-expectation.js';
 import {valueCombatRewards} from '../src/item-prices.js';
 
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} != ${expected}`);
@@ -54,6 +54,22 @@ test('kill expectations use event-time rarity windows, shrine changes both norma
  close(during.rareItems[280],before.rareItems[280]);close(during.rareItems[208],before.rareItems[208]);
  player.brews.hunter=Number.MAX_SAFE_INTEGER;player.brewTier.hunter=4;
  const hunter=result();engine.kill(hunter,player,context,START_TICK+9);close(hunter.rareItems[201],.0004*1.85);
+});
+
+test('combat overview combines static drop bonuses independently of the hot schedule',()=>{
+ const state=defaults();
+ const bonus=()=>configuredCombatDropBonus(makePlayer(state).player,state.manual.worldRarity);
+ assert.equal(bonus(),0);
+ state.gear.amulet={id:184,tier:0,plus:0};
+ state.house.shrine=20;
+ state.brews.hunter=4;
+ state.manual.worldRarity=25;
+ state.manual.blessing=true;
+ state.masteries.rare=20;
+ for(const hotSetting of ['game','current','off']){
+  state.manual.hotSetting=hotSetting;
+  close(bonus(),1.875);
+ }
 });
 
 test('mount expectations use all attempts, base interval, luck qualities and ironman',()=>{

@@ -1,11 +1,11 @@
 import {bossList,calculateFuelRows,estimateRoutes,rarityCount,refreshRouteQuotes,valueRoutes} from './boss-feed-model.js';
-import {importLabCharacter,normalizeCharacter,toolSlots} from './boss-feed-character.js';
+import {importLabCharacter,normalizeCharacter,resetBossCharacter,toolSlots} from './boss-feed-character.js';
 import {renderBossAttributes,renderCharacterPanel} from './boss-feed-character-panel.js';
 import {bossText,escape,option} from './boss-feed-copy.js';
 import {categoryLabel,renderBossFuelRanking,renderBossResults} from './boss-feed-results.js';
 import {getSnapshot,subscribe} from './price-service.js';
-import {bindSimulationPanel,pagePriceSettings,simulationPanel} from './page-prices.js';
-import {characterImportFeedbackText,characterImportPanel,registerCharacterUpdates,scriptConnectionPanel} from './import-controls.js';
+import {bindResultSettings,pagePriceSettings,resultSettings} from './page-prices.js';
+import {characterBuildPanel,characterImportFeedbackText,registerCharacterUpdates} from './import-controls.js';
 import {worldBuffWarningText} from './world-buffs.js';
 
 const storageKey = 'dvi-boss-feed-v1';
@@ -224,19 +224,14 @@ function paintCategoryFilter(filters) {
   find('category').value = filters.category;
 }
 
-function paintBossSettings() {
-  const {text:t,named,skill} = bossText(language);
-  const current = settings(), {filters} = current;
-  find('boss-badge').textContent = named(boss.label,boss.name);
-  for (const button of find('picker').querySelectorAll('button')) {
-    const selected = Number(button.value) === boss.id;
-    button.setAttribute('aria-pressed',String(selected));
-    button.classList.toggle('selected',selected);
-  }
+function paintComparisonSettings() {
+  find('daily-profit').value = dailyProfit / 1e6;
+  const {fire,chargeCraftTime,filters} = settings();
+  find('fire').checked = fire;
+  find('charge-craft-time').checked = chargeCraftTime;
+  const {text:t,skill} = bossText(language);
   paintFilterButtons(find('quality'),filters.qualities);
   find('strategy').value = filters.strategy;
-  find('fire').checked = current.fire;
-  find('charge-craft-time').checked = current.chargeCraftTime;
   find('search').value = filters.search;
   find('skill').innerHTML = option('',t('全部技能','All skills')) +
     boss.skills.map(key => option(key,skill(key))).join('');
@@ -244,6 +239,17 @@ function paintBossSettings() {
   paintCategoryFilter(filters);
   find('supply').value = filters.minimumSupply ?? '';
   find('eligible').checked = filters.eligibleOnly;
+}
+
+function paintBossSettings() {
+  const {named} = bossText(language);
+  find('boss-badge').textContent = named(boss.label,boss.name);
+  for (const button of find('picker').querySelectorAll('button')) {
+    const selected = Number(button.value) === boss.id;
+    button.setAttribute('aria-pressed',String(selected));
+    button.classList.toggle('selected',selected);
+  }
+  paintComparisonSettings();
   paintCharacter();
 }
 
@@ -255,7 +261,7 @@ function paintFilterButtons(group,selected) {
   }
 }
 
-function wireControls() {
+function wireControls(resetPrices) {
   find('picker').onclick = event => {
     const button = event.target.closest('button');
     if (!button || Number(button.value) === boss.id) return;
@@ -277,10 +283,21 @@ function wireControls() {
     save();
     scheduleCalculation();
   };
+  find('feeding-defaults').onclick = () => {
+    dailyProfit = 0;
+    Object.assign(settings(),{fire:true,chargeCraftTime:true,filters:normalizeFilters(undefined,boss)});
+    sort = defaultSort;
+    resultPage = 1;
+    expanded.clear();
+    paintComparisonSettings();
+    resetPrices();
+    save();
+    scheduleCalculation();
+  };
   find('import').onclick = () => updater.read();
   find('reset').onclick = () => {
     updater.reset();
-    config = normalizeCharacter();
+    config = resetBossCharacter(config,boss);
     importStatus = null;
     paintImport();
     paintCharacter();
@@ -378,6 +395,8 @@ function comparisonFilters({text:t,rarity}) {
       <label class="check"><input type="checkbox" id="boss-feed-eligible"><span>${t('只看等级符合','Eligible levels only')}</span></label>
       <label class="check"><input id="boss-feed-fire" type="checkbox"><span>${t('使用经验炉火','Use XP fire')}</span></label>
       <label class="check"><input id="boss-feed-charge-craft-time" type="checkbox"><span>${t('自制计算时间成本','Charge crafting time')}</span></label>
+      <label class="boss-inline-field"><span>${t('时间金币参数（M 金币／天）','Time-to-coin rate (M coins/day)')}</span><input id="boss-feed-daily-profit" type="number" min="0" step="any" aria-describedby="boss-feed-daily-profit-note"></label>
+      <span id="boss-feed-daily-profit-note" hidden>${t('用于将时间成本换算成金币成本','Converts time costs into coin costs')}</span>
     </div>
   </div>`;
 }
@@ -402,24 +421,21 @@ export function renderBossFeed(nextLanguage) {
   host = target;
   language = nextLanguage;
   const copy = bossText(language), {text:t,named} = copy;
-  host.innerHTML = `<div class="config-column">${scriptConnectionPanel(language,'boss-feed')}<aside id="boss-feed-character-panel" class="panel config gather-config" aria-labelledby="boss-feed-character-title">
-    <div class="panel-heading configuration-heading"><h1 id="boss-feed-character-title">${t('角色配置','Character build')}</h1><button class="text-button" type="button" id="boss-feed-reset">${t('清空配置','Reset settings')}</button></div>
-    <p class="muted intro">${t('配置角色，对比技能首领投喂物品的性价比','Configure your character and compare feeding items for skilling bosses.')}</p>
-    ${characterImportPanel(language,'boss-feed')}
-    <div class="presets gather-skills" id="boss-feed-picker" role="group" aria-label="${t('首领','Boss')}">
+  const character = characterBuildPanel(language,{
+    page:'boss-feed',importId:'boss-feed-import',statusId:'boss-feed-import-status',
+    content:'<div id="boss-feed-character"></div><p class="save-note" role="status" id="boss-feed-storage"></p>'
+  });
+  host.innerHTML = `<div class="results" id="boss-feed-results">
+    <div class="presets gather-skills boss-picker" id="boss-feed-picker" role="group" aria-label="${t('首领','Boss')}">
       ${bossList.map(entry => `<button type="button" value="${entry.id}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${bossIcons[entry.key]}</svg></span>${escape(named(entry.label,entry.name))}</button>`).join('')}
     </div>
-    <div>
-      <label class="number-field"><span>${t('时间金币参数（M 金币／天）','Time-to-coin rate (M coins/day)')}</span><input id="boss-feed-daily-profit" type="number" min="0" step="any" value="${dailyProfit / 1e6}" aria-describedby="boss-feed-daily-profit-note"></label>
-      <p class="micro" id="boss-feed-daily-profit-note">${t('用于将时间成本换算成金币成本','Converts time costs into coin costs')}</p>
-    </div>
-    <div id="boss-feed-character"></div>
-    <p class="save-note" role="status" id="boss-feed-storage"></p>
-  </aside>${simulationPanel('boss-feed',language)}</div><div class="results" id="boss-feed-results">
-    <div class="result-heading"><div><span class="eyebrow" lang="en">SKILLING BOSSES FEEDING OVERVIEW</span><h2 id="boss-feed-title">${t('生效角色配置','Effective character build')}</h2></div><span class="style-badge" id="boss-feed-boss-badge"></span></div>
-    <div class="boss-attribute-grid" id="boss-feed-attributes" role="group" aria-labelledby="boss-feed-title" tabindex="0"></div>
+    <div class="result-heading"><div><span class="eyebrow" lang="en">SKILLING BOSSES FEEDING OVERVIEW</span><h2 id="boss-feed-title">${t('生效属性','Effective stats')}</h2></div><span class="style-badge" id="boss-feed-boss-badge"></span></div>
+    <div class="boss-attribute-grid" id="boss-feed-attributes" role="group" aria-labelledby="boss-feed-title"></div>
+    ${character}
     <section class="panel enemies" id="boss-feed-comparison" aria-labelledby="boss-feed-comparison-title">
-      <div class="enemies-heading boss-comparison-heading"><h2 id="boss-feed-comparison-title">${t('投喂物品性价比','Feeding item value')}</h2><span id="boss-feed-box-basis">${t('每100箱','Per 100 chests')}</span></div>
+      <div class="enemies-heading boss-comparison-heading result-panel-heading"><h2 id="boss-feed-comparison-title">${t('投喂物品性价比','Feeding item value')}</h2><span id="boss-feed-box-basis">${t('每100箱','Per 100 chests')}</span>
+        <div class="boss-comparison-actions">${resultSettings('boss-feed',language)}<button type="button" class="text-button" id="boss-feed-feeding-defaults">${t('重置设置','Reset settings')}</button></div>
+      </div>
       ${comparisonFilters(copy)}
       <p class="table-note" id="boss-feed-results-status" role="status" hidden></p>
       <div class="table-scroll" tabindex="0" role="region" aria-labelledby="boss-feed-comparison-title"><table class="boss-feed-table"><thead></thead><tbody></tbody></table></div>
@@ -448,7 +464,7 @@ export function renderBossFeed(nextLanguage) {
   }
   paintStorage();
   paintImport();
-  wireControls();
-  bindSimulationPanel('boss-feed',()=>scheduleCalculation(false));
+  const resetPrices = bindResultSettings('boss-feed',null,()=>scheduleCalculation(false));
+  wireControls(resetPrices);
   calculate(true);
 }

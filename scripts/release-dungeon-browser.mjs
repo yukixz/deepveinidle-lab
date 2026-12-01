@@ -1,3 +1,4 @@
+import {selectLanguage} from '../tests/helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import {tickMs} from '../src/upstream.js';
 import {dungeonPartyFixture} from '../tests/helpers/dungeon-party.mjs';
@@ -9,7 +10,6 @@ export async function verifyDungeonChinese(page){
   const untranslated=await panel.evaluate(root=>{
    const content=root.cloneNode(true);
    content.querySelector('.project-footer')?.remove();
-   content.querySelector('.script-connection')?.remove();
    const strings=[content.textContent,...[...content.querySelectorAll('[aria-label],[title]')].flatMap(el=>[el.getAttribute('aria-label'),el.getAttribute('title')])];
    return strings.flatMap(value=>value?.match(/[A-Za-z]+(?:[ -][A-Za-z]+)*/g)??[]);
   });
@@ -67,9 +67,16 @@ export async function verifyDungeonLifecycle(page,base){
   };
  });
  await page.goto(new URL('/dungeon/',base).href,{waitUntil:'networkidle'});
- await page.selectOption('#language','en');
+ await selectLanguage(page,'en');
  const member=index=>page.locator(`[data-dungeon-member="${index}"]`);
  const field=key=>page.locator(`[data-dungeon-field="${key}"]`);
+ const perks=page.locator('#dungeon-character-panel details[id$="-perks"]');
+ assert.equal(await perks.getAttribute('open'),null);
+ await perks.locator('summary').press('Enter');
+ await member(1).click();
+ assert.equal(await perks.getAttribute('open'),null);
+ await member(0).click();
+ assert.notEqual(await perks.getAttribute('open'),null);
  const start=page.locator('#dungeon-start'),stop=page.locator('#dungeon-stop');
  const status=page.locator('#dungeon-progress-text'),cards=page.locator('#dungeon-outcome .stat');
  const seed=page.locator('#dungeon-seed');
@@ -78,8 +85,8 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await seed.inputValue(),'');
  assert.equal(await start.isEnabled(),true);
  await seed.fill('42');
- await page.selectOption('#language','zh');
- await page.selectOption('#language','en');
+ await selectLanguage(page,'zh');
+ await selectLanguage(page,'en');
  assert.equal(await seed.inputValue(),'42');
  await field('build.levels.melee').fill('51');
  await field('build.masteries.hp').fill('12');
@@ -88,6 +95,7 @@ export async function verifyDungeonLifecycle(page,base){
  await member(1).click();
  assert.equal(await field('build.levels.melee').inputValue(),'1');
  await member(3).click();
+ assert.equal(await perks.getAttribute('open'),null);
  await field('build.levels.fishing').fill('47');
  await field('path').selectOption('herbalist');
  await field('build.levels.farming').fill('33');
@@ -96,7 +104,8 @@ export async function verifyDungeonLifecycle(page,base){
 
  await page.reload({waitUntil:'networkidle'});
  assert.equal(new URL(page.url()).pathname,'/dungeon/');
- await page.selectOption('#language','en');
+ assert.equal(await perks.getAttribute('open'),null);
+ await selectLanguage(page,'en');
  assert.equal(await seed.inputValue(),'');
  assert.equal(await draws(),initialDraws);
  assert.equal(await start.isEnabled(),true);
@@ -153,6 +162,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
  assert.equal(await cards.count(),3);
  await cards.getByText('No clears',{exact:true}).waitFor();
+ assert.match(await cards.first().locator('strong').textContent(),/^0% \(±\d+ pp\)$/);
  await field('build.levels.melee').fill('52');
  await page.getByText('These results use the previous configuration.').waitFor();
  await start.click();
@@ -167,11 +177,13 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await status.textContent(),/Stopped.*1 \/ 10/);
  assert.deepEqual(await page.evaluate(()=>window.dungeonJobs.map(task=>task.stopped)),[true,true,true,true]);
  await start.click();
+ await page.evaluate(ticks=>window.finishDungeonSample(4,4,false,ticks),Math.round(60600/tickMs));
+ await cards.getByText('30.30 s',{exact:true}).waitFor();
  await page.evaluate(ticks=>window.finishDungeonSample(4,10,true,ticks),Math.round(239400/tickMs));
  await cards.getByText('2 min 0 s',{exact:true}).waitFor();
  await start.click();
  await page.evaluate(ticks=>window.finishDungeonSample(5,10,true,ticks),Math.round(246600/tickMs));
- await page.selectOption('#language','zh');
+ await selectLanguage(page,'zh');
  await cards.getByText('2分3秒',{exact:true}).waitFor();
  await seed.fill('43');
  await page.getByText('结果来自修改前的配置。',{exact:true}).waitFor();
@@ -211,7 +223,7 @@ export async function verifyDungeonPartyImport(page,base){
  await page.goto(new URL('/dungeon/',base).href,{waitUntil:'networkidle'});
  const field=key=>page.locator(`[data-dungeon-field="${key}"]`);
  const button=page.locator('#dungeon-import'),status=page.locator('#dungeon-import-status');
- await page.selectOption('#language','en');
+ await selectLanguage(page,'en');
  assert.equal(await page.locator('#dungeon-section .character-update-options').count(),0);
  assert.equal(await page.locator('#dungeon-section .character-import-action').count(),1);
  await field('zone').selectOption('2');
@@ -250,7 +262,7 @@ export async function verifyDungeonPartyImport(page,base){
  assert.equal(await saved(),imported);
 
  await page.reload({waitUntil:'networkidle'});
- await page.selectOption('#language','en');
+ await selectLanguage(page,'en');
  assert.equal(await field('build.levels.melee').inputValue(),'70');
  assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),names);
  await page.evaluate(()=>{
@@ -268,7 +280,7 @@ export async function verifyDungeonPartyImport(page,base){
 
  await page.evaluate(()=>sessionStorage.setItem('olderDungeonScript','1'));
  await page.reload({waitUntil:'networkidle'});
- await page.selectOption('#language','en');
+ await selectLanguage(page,'en');
  await button.click();
  await status.getByText('Update the Lab Assistant and refresh the game and the Lab.').waitFor();
  assert.equal(await saved(),imported);

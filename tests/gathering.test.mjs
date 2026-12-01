@@ -46,6 +46,13 @@ test('Packmaster coat changes work capacity and movement and retains the item ca
  assert.equal(moveSpeed,1.383);
 });
 
+test('gathering overview combines gathering potion, guild, mastery and world XP bonuses',()=>{
+ const state=gatheringDefaults();
+ state.guildXp=20;state.weeklyXp=12.5;state.masteries.xp=10;state.brews.gatherer=0;
+ assert.equal(gatheringStats(gatheringDefaults()).xpBonus,0);
+ assert.ok(Math.abs(gatheringStats(state).xpBonus-.475)<1e-12);
+});
+
 test('discard setting defaults safely, persists as a boolean and resets on character import',()=>{
  const defaults=gatheringDefaults();assert.equal(defaults.discardGathered,false);
  for(const value of [undefined,null,false,'true','false',1])assert.equal(normalizeGathering({...defaults,discardGathered:value}).discardGathered,false);

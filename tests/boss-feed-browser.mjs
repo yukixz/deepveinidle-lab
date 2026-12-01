@@ -1,3 +1,5 @@
+import {openPriceSettings} from './helpers/simulation-settings.mjs';
+import {clickMenu,selectLanguage} from './helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {spawn} from 'node:child_process';
@@ -74,10 +76,13 @@ try {
  const pressed=id=>find(id).locator('button[aria-pressed="true"]').evaluateAll(buttons=>buttons.map(button=>button.value));
  const toggle=(id,value)=>find(id).locator(`button[value="${value}"]`).click();
  async function updateMarket(status='已刷新'){
+  await openPriceSettings(page,'boss-feed');
   await page.click('[data-page-prices="boss-feed"] [data-open-global-prices]');
   await page.click('#price-import');
   await textIs('#price-status',status);
   await page.keyboard.press('Escape');
+  await page.locator('#item-prices-dialog').waitFor({state:'hidden'});
+  await find('prices-title').press('Escape');
  }
  await page.goto(base+'/craft');
  assert.equal(await page.evaluate(()=>{
@@ -99,7 +104,7 @@ try {
  assert.deepEqual(await page.locator('.section-nav a').evaluateAll(links=>links.map(link=>link.dataset.section)),
   ['combat','gather','craft','enhance','mastery','boss-feed','forecast']);
  assert.equal(await find('section').locator('h1').textContent(),'角色配置');
- assert.equal(await find('title').textContent(),'生效角色配置');
+ assert.equal(await find('title').textContent(),'生效属性');
  assert.equal(await find('boss-badge').count(),1);
  assert.equal(await find('boss-badge').textContent(),'熔炉之心');
  assert.equal(await find('picker').locator('button').count(),5);
@@ -115,13 +120,15 @@ try {
  assert.equal(await fuelRows.count(),5);
  assert.equal(await find('fuel-pagination').isVisible(),false);
  assert.equal(await find('box-basis').textContent(),'每100箱');
- assert.equal(await find('section').locator('.panel-heading + .intro').textContent(),'配置角色，对比技能首领投喂物品的性价比');
- assert.equal(await find('import-settings').evaluate(node=>node.previousElementSibling?.classList.contains('intro')),true);
- assert.match(await find('script-connection').getByRole('status').textContent(),/脚本已连接/);
+ assert.equal(await find('character-panel').locator('.character-import-tools button + .character-update-options').count(),1);
+ assert.equal(await find('section').locator('[data-script-indicator]').count(),0);
+ await page.waitForFunction(()=>document.querySelector('#sidebar-script [data-connection-state="ready"]'));
  assert.equal(await find('reset').textContent(),'清空配置');
  assert.equal(await find('storage').textContent(),'● 技能首领配置独立保存在此浏览器');
- assert.equal(await find('picker').evaluate(node=>Boolean(node.nextElementSibling?.querySelector('#boss-feed-daily-profit'))),true);
- assert.equal(await page.getByLabel('时间金币参数（M 金币／天）', {exact:true}).count(),1);
+ assert.ok(await find('picker').evaluate(node=>!node.closest('#boss-feed-character-panel')));
+ assert.equal(await find('simulation-title').count(),0);
+ assert.equal(await find('simulation-panel').count(),0);
+ assert.ok(await page.getByLabel('时间金币参数（M 金币／天）',{exact:true}).isVisible());
  assert.equal(await find('daily-profit-note').textContent(),'用于将时间成本换算成金币成本');
  assert.equal(await find('daily-profit').inputValue(),'0');
  assert.equal(await find('skill').inputValue(),'');
@@ -200,7 +207,7 @@ try {
  assert.match(await page.locator('[id="boss-feed-detail-778:buy"]').textContent(),/按.+栏持续投喂估算/);
  await find('category').selectOption('');
  const potionPanel=find('character-potions');
- await potionPanel.locator('summary').click();
+ await potionPanel.evaluate(el=>el.open=true);
  const tonic=potionPanel.locator('input[type="checkbox"]');
  await tonic.check();
  assert.equal((await state()).character.brews.bosskeeper,0);
@@ -226,6 +233,7 @@ try {
  assert.equal(preserved,true);
  const importedCost=await coin('1008:buy').textContent();
  assert.notEqual(importedCost,'—');
+ await openPriceSettings(page,'boss-feed');
  await page.click('[data-page-prices="boss-feed"] [data-open-global-prices]');
  await page.locator('#price-search').fill('1008');
  await page.locator('#price-search').blur();
@@ -239,30 +247,66 @@ try {
  assert.notEqual(manuallyPriced,'—');
  assert.equal(requests,1);
 
- const simulationPanel=page.locator('#boss-feed-simulation-panel');
- const materialSource=simulationPanel.getByLabel('材料',{exact:true});
+ const materialSource=find('prices-panel').getByLabel('材料',{exact:true});
  assert.equal(await materialSource.inputValue(),'avg7d');
  assert.deepEqual(await materialSource.locator('option').evaluateAll(rows=>rows.map(row=>row.value)),
   ['avg7d','sellPrice','buyPrice','vendorPrice','none']);
- await find('simulation-title').click();
- assert.equal(await materialSource.isVisible(),true);
  await materialSource.selectOption('none');
  await page.waitForFunction(()=>document.querySelector('[data-boss-feed-row="1008:buy"] .column-highlight')?.textContent==='0');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-page-prices-boss-feed')).materials),'none');
+ await find('prices-title').press('Escape');
+ assert.ok(await materialSource.isHidden());
+ await bossButton(1).click();
+ await find('fire').uncheck();
+ await find('search').fill('other boss');
+ await bossButton(0).click();
  await find('daily-profit').fill('12.5');
  await find('fire').uncheck();
  await find('charge-craft-time').uncheck();
+ await find('skill').selectOption('smithing');
+ await find('category').selectOption('bars');
+ await find('strategy').selectOption('craft');
+ await find('eligible').uncheck();
+ await find('search').fill('test reset');
+ await find('supply').fill('321');
+ await toggle('quality','2');
+ await page.locator('[data-boss-feed-sort="quantity"]').click();
  const beforeReset=await state();
  const pricesBeforeReset=await page.evaluate(key=>localStorage.getItem(key),priceStorageKey);
- await find('simulation-defaults').click();
+ await find('feeding-defaults').click();
+ assert.equal(await find('daily-profit').inputValue(),'0');
+ assert.equal(await find('fire').isChecked(),true);
+ assert.equal(await find('charge-craft-time').isChecked(),true);
+ beforeReset.dailyProfit=0;
+ beforeReset.bossSettings[beforeReset.bossId].fire=true;
+ beforeReset.bossSettings[beforeReset.bossId].chargeCraftTime=true;
+ beforeReset.bossSettings[beforeReset.bossId].filters={
+  search:'',qualities:['0','1'],strategy:'both',skill:'',category:'',minimumSupply:null,eligibleOnly:true,
+ };
+ assert.deepEqual(await state(),beforeReset);
+ for(const id of ['search','skill','category','supply'])assert.equal(await find(id).inputValue(),'');
+ assert.equal(await find('strategy').inputValue(),'both');
+ assert.equal(await find('eligible').isChecked(),true);
+ assert.deepEqual(await pressed('quality'),['0','1']);
+ await page.locator('th[aria-sort="ascending"] [data-boss-feed-sort="totalGold"]').waitFor();
+ assert.equal(await materialSource.inputValue(),'avg7d');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-page-prices-boss-feed')).materials),'avg7d');
+ await openPriceSettings(page,'boss-feed');
+ await materialSource.selectOption('none');
+ await find('prices-defaults').click();
  assert.equal(await materialSource.inputValue(),'avg7d');
  assert.deepEqual(await state(),beforeReset);
  assert.equal(await page.evaluate(key=>localStorage.getItem(key),priceStorageKey),pricesBeforeReset);
- await find('daily-profit').fill('0');
- await find('fire').check();
- await find('charge-craft-time').check();
+ await find('prices-title').press('Escape');
  await page.waitForFunction(value=>document.querySelector('[data-boss-feed-row="1008:buy"] .column-highlight')?.textContent===value,manuallyPriced);
+ await bossButton(1).click();
+ assert.equal(await find('fire').isChecked(),false);
+ assert.equal(await find('search').inputValue(),'other boss');
+ await find('fire').check();
+ await find('search').fill('');
+ await bossButton(0).click();
 
+ await find('search').fill('meteoric');
  await toggle('quality','2');
  await row('2044:buy').waitFor();
  await find('strategy').selectOption('craft');
@@ -289,9 +333,9 @@ try {
  await find('fuel-next-page').click();
  assert.equal(await find('fuel-page-label').textContent(),'第 2 / 4 页');
  assert.notEqual(await fuelRows.first().getAttribute('data-boss-fuel-item'),firstFuel);
- assert.equal(await find('character-masteries').locator('fieldset').nth(1).locator('input').last().inputValue(),'6');
+ assert.equal(await find('character-masteries').locator('fieldset').nth(1).locator('input').last().inputValue(),'12');
  const cookingSpeed=find('attributes').getByRole('group',{name:'烹饪',exact:true}).locator('.stat').filter({hasText:'制造速度加成'});
- assert.equal(await cookingSpeed.locator('strong').textContent(),'6%');
+ assert.equal(await cookingSpeed.locator('strong').textContent(),'+6.00%');
  assert.equal(await page.evaluate(()=>window.bossFeedReads),1);
  assert.equal(await find('search').inputValue(),'');
  assert.deepEqual(await pressed('quality'),['0','1']);
@@ -347,10 +391,11 @@ try {
  await miningLevel.fill('104');
  await miningLevel.blur();
  const masteries=find('character-masteries');
- await masteries.locator('summary').click();
+ await masteries.evaluate(el=>el.open=true);
  const miningXp=masteries.locator('fieldset').first().locator('input').first();
- assert.equal(await miningXp.getAttribute('step'),'0.5');
- await miningXp.fill('7.5');
+ assert.equal(await miningXp.getAttribute('step'),'1');
+ await miningXp.fill('15');
+ assert.equal(await masteries.locator('.boss-config-field').first().locator('.micro').textContent(),'+7.50%');
  await miningXp.blur();
  assert.equal((await state()).character.masteries.mining.xp,15);
  await bossButton(1).click();
@@ -360,15 +405,16 @@ try {
  assert.equal((await state()).character.masteries.cooking.craft,12);
  assert.equal((await state()).character.masteries.mining.xp,15);
 
- await page.click('#craft-nav');
+ await clickMenu(page,'#craft-nav');
  await page.goBack();
  await find('comparison').waitFor({state:'visible'});
  assert.equal(await selectedBoss(),'1');
  await find('reset').click();
  assert.equal((await state()).character.levels.fishing,1);
- assert.equal((await state()).character.levels.mining,1);
+ assert.equal((await state()).character.levels.mining,104);
+ assert.equal((await state()).character.masteries.mining.xp,15);
  assert.equal((await state()).character.capturedAt,null);
- assert.deepEqual((await state()).character.measuredSkills,[]);
+ assert.ok(!(await state()).character.measuredSkills.includes('fishing'));
  assert.equal((await state()).bossSettings[0].filters.minimumSupply,20);
  assert.equal(await selectedBoss(),'1');
  assert.equal(await auto.isChecked(),true);
@@ -381,20 +427,22 @@ try {
   .evaluateAll(fields=>fields.every(field=>document.getElementById(field.getAttribute('aria-describedby'))?.textContent.trim()));
  assert.equal(fieldsHaveNotes,true);
  const perks=find('character-perks');
+ assert.equal(await perks.getAttribute('open'),null);
+ assert.equal(await find('character-other').getAttribute('open'),null);
  await perks.locator('summary').click();
  assert.deepEqual(await perks.locator('.micro').allTextContents(),['+1 背包格','采集与制作速度提升 0.5%']);
  const perkRows=await perks.locator('.number-field').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().top));
- assert.ok(perkRows[1]>perkRows[0]);
+ assert.equal(perkRows[1],perkRows[0]);
  await perks.locator('summary').click();
  const worldXpNote=find('character-other').locator('.boss-config-field').filter({hasText:'世界增益经验'}).locator('.micro');
  assert.equal(await worldXpNote.textContent(),'导入捕获时生效的世界增益，整个模拟周期保持生效。');
  assert.equal(await selectedBoss(),'1');
  await find('eligible').uncheck();
- for(const width of [1440,390])for(const language of ['zh','en']){
+ for(const width of [1440,390,320])for(const language of ['zh','en']){
   await page.setViewportSize({width,height:950});
-  await page.selectOption('#language',language);
+  await selectLanguage(page,language);
   await find('section').locator('h1').filter({hasText:language==='zh'?'角色配置':'Character build'}).waitFor();
-  assert.equal(await find('title').textContent(),language==='zh'?'生效角色配置':'Effective character build');
+  assert.equal(await find('title').textContent(),language==='zh'?'生效属性':'Effective stats');
   assert.equal(await find('boss-badge').textContent(),language==='zh'?'海妖':'Kraken');
   assert.equal(await find('comparison-title').textContent(),language==='zh'?'投喂物品性价比':'Feeding item value');
   assert.equal(await find('fuel-page-label').textContent(),language==='zh'?'第 1 / 4 页':'Page 1 of 4');
@@ -409,7 +457,7 @@ try {
   assert.equal(await last.textContent(),language==='zh'?'末页':'Last');
   assert.equal(await next.isVisible(),true);
   assert.deepEqual(await options('skill'),language==='zh'?['全部技能','钓鱼','烹饪']:['All skills','Fishing','Cooking']);
-  assert.equal(await find('import-settings').evaluate(node=>node.previousElementSibling?.classList.contains('intro')),true);
+  assert.equal(await find('character-panel').locator('.character-import-tools button + .character-update-options').count(),1);
   const attributes=await find('attributes').evaluate(node=>({
    groups:[...node.querySelectorAll('.stats')].map(group=>group.querySelectorAll('.stat').length),
    rowTops:[...new Set([...node.querySelectorAll('.stat')].map(card=>card.getBoundingClientRect().top))],
@@ -425,10 +473,12 @@ try {
    ? [['钓鱼','采集速度加成'],['烹饪','制造速度加成']]
    : [['Fishing','Gather speed bonus'],['Cooking','Craft speed bonus']]){
    const speed=find('attributes').getByRole('group',{name:skillName,exact:true}).locator('.stat').filter({hasText:label});
-   assert.equal(await speed.locator('strong').textContent(),'0%');
+   assert.equal(await speed.locator('strong').textContent(),'0.00%');
+   const movement=find('attributes').getByRole('group',{name:skillName,exact:true}).locator('.stat').filter({hasText:language==='zh'?'移动速度':'Movement speed'});
+   assert.match(await movement.locator('strong').textContent(),/^\d[\d,]*\.\d{2}%$/);
   }
-  assert.equal(attributes.rowTops.length,2);
-  assert.equal(attributes.scrollWidth>0,width<=740);
+  assert.equal(attributes.rowTops.length,width>740?2:6);
+  assert.equal(attributes.scrollWidth,0);
   const pagination=await pageLabel.evaluate(label=>{
    const nav=label.parentElement;
    const navBounds=nav.getBoundingClientRect();
@@ -443,33 +493,41 @@ try {
   assert.ok(pagination.buttonWidths.every(width=>width<=80),JSON.stringify(pagination));
   assert.ok(Math.abs(pagination.centerOffset)<1,JSON.stringify(pagination));
   assert.ok(Math.max(...pagination.centers)-Math.min(...pagination.centers)<1,JSON.stringify(pagination));
-  if(width<=740){
-   assert.ok(attributes.widths.every(width=>width>=128),JSON.stringify(attributes.widths));
-   const offsets=await find('attributes').evaluate(node=>{
-    const firstCards=[...node.querySelectorAll('.stats .stat:first-child')];
-    const start=firstCards.map(card=>card.getBoundingClientRect().left);
-    node.scrollLeft=48;
-    const distances=firstCards.map((card,index)=>start[index]-card.getBoundingClientRect().left);
-    node.scrollLeft=0;
-    return distances;
-   });
-   assert.deepEqual(offsets,[48,48]);
-  }
   assert.deepEqual(attributes.levels,['1','1']);
   assert.equal(attributes.headingSize,attributes.gatheringHeadingSize);
   assert.ok(attributes.values.every(size=>size>=22));
   await page.waitForFunction(()=>document.querySelector('#boss-feed-content [data-scroll-column$="-information"]'));
   const layout=await find('section').evaluate(section=>{
-   const left=section.querySelector('[data-scroll-column$="-config"]');
    const right=section.querySelector('[data-scroll-column$="-information"]');
    const table=section.querySelector('.table-scroll');
-   return {overflow:document.documentElement.scrollWidth-innerWidth,split:getComputedStyle(left).overflowY==='auto',
-    stacked:right.getBoundingClientRect().top>=left.getBoundingClientRect().bottom-1,
+   return {overflow:document.documentElement.scrollWidth-innerWidth,
+    single:!section.querySelector('[data-scroll-column$="-config"]'),
+    scroll:getComputedStyle(right).overflowY,
     tableScroll:table.scrollWidth>table.clientWidth};
   });
   assert.ok(layout.overflow<=0,JSON.stringify({width,language,layout}));
-  assert.equal(layout.split,width>740);
-  assert.equal(layout.stacked,width<=740);
+  const feedingOptions=await find('eligible').evaluate(input=>{
+   const row=input.closest('.boss-filter-row');
+   const bounds=row.getBoundingClientRect();
+   return [...row.querySelectorAll('input,button')].slice(1).map(control=>{
+    const box=(control.closest('label')??control).getBoundingClientRect();
+    return {id:control.id,left:box.left,top:box.top,fits:box.right<=bounds.right+1};
+   });
+  });
+  assert.deepEqual(feedingOptions.map(control=>control.id),['eligible','fire','charge-craft-time','daily-profit'].map(id=>'boss-feed-'+id));
+  assert.ok(await find('feeding-defaults').evaluate(button=>{
+   const heading=button.closest('.result-panel-heading');
+   const price=heading.querySelector('#boss-feed-prices-title').getBoundingClientRect();
+   const reset=button.getBoundingClientRect();
+   const right=heading.getBoundingClientRect().right-parseFloat(getComputedStyle(heading).paddingRight);
+   return price.right<=reset.left&&Math.abs(reset.right-right)<2;
+  }));
+  assert.ok(feedingOptions.every(({left,top,fits},index)=>{
+   const previous=feedingOptions[index-1];
+   return fits&&(!previous||top>previous.top+8||left>previous.left);
+  }),JSON.stringify({width,language,feedingOptions}));
+  assert.equal(layout.single,true);
+  assert.equal(layout.scroll==='auto',width>740);
   if(width<=740)assert.equal(layout.tableScroll,true);
   else {
    const firstRow=await find('skill').evaluate(select=>[
@@ -479,7 +537,7 @@ try {
     return box.top+box.height/2;
    }));
    assert.ok(Math.max(...firstRow)-Math.min(...firstRow)<2,JSON.stringify({width,language,firstRow}));
-   const centers=await find('strategy').evaluate(select=>[select,...['supply','eligible','fire','charge-craft-time']
+   const centers=await find('strategy').evaluate(select=>[select,...['supply','eligible']
     .map(id=>document.getElementById('boss-feed-'+id))].map(control=>{
      const box=control.getBoundingClientRect();
      return box.top+box.height/2;
@@ -488,9 +546,10 @@ try {
   }
   await page.screenshot({path:`${directory}/${language}-${width}.png`});
   await find('attributes').screenshot({path:`${directory}/${language}-${width}-attributes.png`});
+  await find('comparison').locator('.boss-filters').screenshot({path:`${directory}/${language}-${width}-filters.png`});
  }
  await bossButton(3).click();
- await find('character-equipment').locator('summary').click();
+ await find('character-equipment').evaluate(el=>el.open=true);
  const offHand=find('character-equipment').locator('.gear-name').filter({has:page.getByText('Off-hand',{exact:true})});
  await offHand.locator('select').selectOption({label:'Blightroot Seed Satchel'});
  await page.setViewportSize({width:390,height:950});
@@ -525,17 +584,17 @@ try {
  await checkNarrowGear(find('character-equipment'));
  assert.match(await offHand.locator('..').locator('.gear-stats').textContent(),/Farming \+3%/);
  const potions=find('character-potions');
- await potions.locator('summary').click();
+ await potions.evaluate(el=>el.open=true);
  const elixir=potions.locator('label').filter({hasText:'Elixir of the vein'});
  await elixir.locator('select').selectOption('2');
  assert.equal(await elixir.locator('..').locator('.micro').textContent(),'All XP +16%');
  const farmingCards=find('attributes').getByRole('group',{name:'Farming',exact:true}).locator('.stat');
  assert.equal(await farmingCards.count(),6);
- assert.equal(await farmingCards.filter({hasText:'Gather speed bonus'}).locator('strong').textContent(),'3%');
- assert.equal(await farmingCards.filter({hasText:'Craft speed bonus'}).locator('strong').textContent(),'0%');
- assert.equal(await farmingCards.evaluateAll(cards=>new Set(cards.map(card=>card.getBoundingClientRect().top)).size),1);
+ assert.equal(await farmingCards.filter({hasText:'Gather speed bonus'}).locator('strong').textContent(),'+5.06%');
+ assert.equal(await farmingCards.filter({hasText:'Craft speed bonus'}).locator('strong').textContent(),'+2.00%');
+ assert.equal(await farmingCards.evaluateAll(cards=>new Set(cards.map(card=>card.getBoundingClientRect().top)).size),3);
  const home=find('character-home');
- await home.locator('summary').click();
+ await home.evaluate(el=>el.open=true);
  await home.locator('input').first().fill('5');
  await home.locator('input').first().blur();
  assert.match(await home.locator('.micro').first().textContent(),/current \+5%/);
@@ -552,7 +611,7 @@ try {
  await offHandMods.locator('input').blur();
  assert.equal((await state()).character.equipment.shield,21726);
  for (const [section,skill,other] of [['gather','mining','fishing'],['craft','smithing','cooking']]) {
-  await page.click('#'+section+'-nav');
+  await clickMenu(page,'#'+section+'-nav');
   await page.locator(`[data-${section}-skill="${skill}"]`).click();
   const equipment=page.locator(`#${section}-equipment`);
   await equipment.evaluate(node=>{node.open=true;});
@@ -572,7 +631,7 @@ try {
   assert.equal(await potionField.locator('xpath=../following-sibling::p[1]').textContent(),
    section==='gather'?'Rarity and rare finds +32.5%':'All XP +13%');
  }
- await page.click('#combat-nav');
+ await clickMenu(page,'#combat-nav');
  const combatEquipment=page.locator('#equipment-settings');
  await combatEquipment.evaluate(node=>{node.open=true;});
  await checkNarrowGear(combatEquipment);
@@ -586,7 +645,7 @@ try {
   await field.selectOption(tier);
   assert.equal(await field.locator('xpath=../following-sibling::p[1]').textContent(),description);
  }
- await page.selectOption('#language','zh');
+ await selectLanguage(page,'zh');
  const warrior=page.locator('[data-path="brews.warrior"]');
  const warriorNote=warrior.locator('xpath=../following-sibling::p[1]');
  assert.equal(await warriorNote.textContent(),'命中 +13 · 最大伤害 +13%');
@@ -596,7 +655,7 @@ try {
   ['combat','#equipment-settings'],['gather','#gather-equipment'],['craft','#craft-equipment'],
   ['boss-feed','#boss-feed-character-equipment'],
  ]){
-  await page.click('#'+section+'-nav');
+  await clickMenu(page,'#'+section+'-nav');
   const equipment=page.locator(selector);
   await equipment.evaluate(node=>{node.open=true;});
   await checkNarrowGear(equipment);

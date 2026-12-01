@@ -1,3 +1,4 @@
+import {selectLanguage} from './helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -50,7 +51,7 @@ try{
   assert.ok(await page.evaluate(()=>window.craftRuns.slice(0,-1).every(run=>run.terminated)));
   await page.reload();await completed();await page.locator('#craft-other').evaluate(element=>element.open=true);assert.equal(await xp.inputValue(),'20.75');assert.equal(await ironman.isChecked(),false);
   await page.locator('[data-craft-skill="herblore"]').click();await completed();assert.equal(await xp.inputValue(),'20.75');
-  const workers=await page.evaluate(()=>window.craftRuns.length);await page.selectOption('#language',language==='zh'?'en':'zh');assert.equal(await page.evaluate(()=>window.craftRuns.length),workers);await page.selectOption('#language',language);
+  const workers=await page.evaluate(()=>window.craftRuns.length);await selectLanguage(page,language==='zh'?'en':'zh');assert.equal(await page.evaluate(()=>window.craftRuns.length),workers);await selectLanguage(page,language);
   await page.evaluate(()=>delete window.worldSnapshot.worldBuffsVersion);await page.locator('#craft-import').click();
   await page.waitForFunction(()=>document.querySelector('#craft-import-status').textContent.includes('2.8.0'));await completed();assert.equal(await xp.inputValue(),'0');
   assert.doesNotMatch(await page.locator('#craft-import-status').innerText(),/已保留原值|previous values were kept|稀有度|rarity/);

@@ -4,11 +4,13 @@ import * as game from '../src/upstream.js';
 import {enhancementStorageKey} from '../src/enhancement.js';
 
 test('userscript bridge imports enhancement independently, retains state on errors, and never stores inventory',async()=>{
- const original={document:globalThis.document,localStorage:Object.getOwnPropertyDescriptor(globalThis,'localStorage'),CustomEvent:globalThis.CustomEvent};
+ const original={document:globalThis.document,window:globalThis.window,localStorage:Object.getOwnPropertyDescriptor(globalThis,'localStorage'),CustomEvent:globalThis.CustomEvent,ResizeObserver:globalThis.ResizeObserver};
  const elements=new Map(),storage=new Map([['dvi-simulator-v1','combat configuration sentinel']]);let failStorage=false;
- class Element{innerHTML='';textContent='';open=false;disabled=false;value='';setAttribute(){}removeAttribute(){}querySelector(){return null;}querySelectorAll(){return [];}addEventListener(){}}
+ class Element{innerHTML='';textContent='';open=false;disabled=false;value='';setAttribute(){}removeAttribute(){}querySelector(selector){return selector==='.result-settings-close'?new Element():null;}querySelectorAll(){return [];}addEventListener(){}}
  class Document extends EventTarget{getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id);}querySelector(selector){return this.getElementById(selector);}querySelectorAll(){return [];}}
  const document=new Document();
+ globalThis.ResizeObserver=class {observe(){} disconnect(){}};
+ globalThis.window=new EventTarget();
  globalThis.document=document;globalThis.CustomEvent=class extends Event{constructor(type,args){super(type);this.detail=args.detail;}};
  globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>{if(failStorage)throw Error('quota');storage.set(key,value);}};
  let snapshot={guild:{name:"Miners",tag:"MINE"},version:2,capturedAt:Date.now(),player:{skills:{enhancing:game.levelXp(42)},house:{lectern:7},houseFurniture:{lectern:{cell:1,slot:0}},masteries:{enhance:9},equipment:{mount:game.encode(game.withRarity(328,3),7)},bank:{328:3},pack:[],overflow:{}}};

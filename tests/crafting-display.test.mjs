@@ -42,12 +42,15 @@ test('rarity filter defaults to normal and combines with search',()=>{
 });
 
 test('calculation status keeps its layout slot when idle, running and failed',()=>{
- const p=page();assert.match(vm.runInContext('craftingProgress()',p),/craft-progress is-idle/);
+ const p=page(),status={classList:{toggle(name,value){assert.equal(name,'is-idle');status.idle=value;}}};
+ p.document={querySelector(selector){assert.equal(selector,'#craft-results .craft-progress');return status;}};
+ const paint=()=>vm.runInContext('paintCraftingProgress()',p);
+ paint();assert.equal(status.idle,true);
  vm.runInContext('running=true;progress={completed:1,total:5}',p);
- const running=vm.runInContext('craftingProgress()',p);assert.match(running,/1\/5/);assert.doesNotMatch(running,/is-idle|hidden/);
+ paint();assert.match(status.textContent,/1\/5/);assert.equal(status.title,status.textContent);assert.equal(status.idle,false);
  vm.runInContext("running=false;workerError='workerFailed'",p);
- assert.doesNotMatch(vm.runInContext('craftingProgress()',p),/is-idle/);
- assert.match(source,/craft-recipe-heading.*craftingProgress\(\)/);
+ paint();assert.equal(status.idle,false);
+ assert.match(source,/craft-recipe-heading.*craft-progress/);
  assert.doesNotMatch(source,/<p class="table-note gather-progress"/);
 });
 

@@ -4,7 +4,7 @@ import {DEFAULT_HOT_SETTING,normalizeManual} from './manual-settings.js';
 import {createScenario} from './simulation.js';
 import {readGuild} from './guild.js';
 import {restoreSkillMasteries} from './character-masteries.js';
-import {workStrideSpeed} from './work-config-effects.js';
+import {workStrideSpeed,workXpBonus} from './work-config-effects.js';
 
 export const gatheringStorageKey='dvi-gathering-v1';
 export const gatheringSkills=['mining','fishing','woodcutting','thieving'];
@@ -82,7 +82,7 @@ export function gatheringPlayer(raw){
 export function gatheringStats(raw){const {state:s,player:p}=gatheringPlayer(raw),mod=game.workModifiers(p,s.skill),v=s.gear[toolSlots[s.skill]],tool=v.id?game.tool(game.encode(game.withRarity(v.id,v.tier),v.plus)):null;
  const luck=(v.id?game.toolLuck(p.equipment[toolSlots[s.skill]]):0)+game.equipmentLuck(p.equipment);
  const luckBonus=(1+luck)*game.combine(game.brewRarityMultiplier(p),game.houseRarityMultiplier(p),game.masteryMultiplier(p.masteries,'rare'))-1;
- return {level:s.levels[s.skill],toolBonus:tool?.bonus??0,speedBonus:mod.combined-1,luck,luckBonus,moveSpeed:workStrideSpeed(p)/1000,capacity:game.packCapacity(p)};
+ return {level:s.levels[s.skill],toolBonus:tool?.bonus??0,speedBonus:mod.combined-1,luck,luckBonus,xpBonus:workXpBonus(p,s.skill,s.weeklyXp,true),moveSpeed:workStrideSpeed(p)/1000,capacity:game.packCapacity(p)};
 }
 export function gatheringJobStats(raw,job){const {player:p}=gatheringPlayer(raw),chance=game.workChance(job,p);return {chance,seconds:game.tickMs/1000/chance,caught:game.caughtChance(job,p)};}
 export function importGathering(current,snapshot){

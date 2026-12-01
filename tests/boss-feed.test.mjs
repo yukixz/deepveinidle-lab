@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {bossList,calculateFuelRows,calculateRows,estimateRoutes,gameSource,gameVersion,refreshRouteQuotes,valueRoutes} from '../src/boss-feed-model.js';
-import {importLabCharacter,normalizeCharacter} from '../src/boss-feed-character.js';
+import {importLabCharacter,normalizeCharacter,resetBossCharacter} from '../src/boss-feed-character.js';
 import {parseMarketPrices} from '../src/market-import.js';
 import {priceDefaults} from '../src/item-prices.js';
 import {createPriceSnapshot} from '../src/price-protocol.js';
@@ -34,6 +34,23 @@ const compare = (options = {}) => calculateRows({
   bossId:0, config:character, priceSnapshot, dailyProfit:150_000_000, ...options,
 });
 const find = (rows, itemId, kind) => rows.find(row => row.itemId === itemId && row.kind === kind);
+
+test('clearing the selected boss character preserves other bosses and restores shared fields',()=>{
+ const character=normalizeCharacter({
+  levels:{mining:65,smithing:70,fishing:75},masteries:{mining:{xp:10},fishing:{xp:15}},
+  equipment:{mount:328},guildXp:.2,blessing:true,bossMarks:[0,1]
+ });
+ const cleared=resetBossCharacter(character,{id:0,skills:['mining','smithing']});
+ assert.equal(cleared.levels.mining,1);
+ assert.equal(cleared.levels.smithing,1);
+ assert.equal(cleared.levels.fishing,75);
+ assert.equal(cleared.masteries.mining.xp,0);
+ assert.equal(cleared.masteries.fishing.xp,15);
+ assert.equal(cleared.equipment.mount,null);
+ assert.equal(cleared.guildXp,0);
+ assert.equal(cleared.blessing,false);
+ assert.deepEqual(cleared.bossMarks,[1]);
+});
 
 test('ranks boss fire fuel by hourly market cost for each quality', () => {
   const fuels = createPriceSnapshot({

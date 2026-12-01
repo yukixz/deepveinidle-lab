@@ -1,3 +1,4 @@
+import {selectLanguage} from './helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -47,7 +48,7 @@ try{
  await page.locator('[data-gather-skill="fishing"]').click();await completed();assert.equal(await checkbox().isChecked(),true);
  results.cases.push('refresh and skill switching preserve discard');
  for(const width of [1440,390])for(const language of ['zh','en']){
-  await page.setViewportSize({width,height:960});await page.selectOption('#language',language);await page.locator('#gather-other').evaluate(el=>el.open=true);
+  await page.setViewportSize({width,height:960});await selectLanguage(page,language);await page.locator('#gather-other').evaluate(el=>el.open=true);
   assert.equal(await checkbox().isChecked(),true);
   assert.match(await checkbox().locator('..').innerText(),language==='zh'?/丢弃采集物/:/Drop what I gather/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width} ${language} overflow`);

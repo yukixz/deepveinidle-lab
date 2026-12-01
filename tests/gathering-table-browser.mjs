@@ -1,3 +1,4 @@
+import {selectLanguage} from './helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -58,12 +59,11 @@ try{
  assert.match(await job.locator('.loot-line').nth(1).locator('span').last().innerText(),/\.\d%$/);
  await page.locator('[data-gather-sort="levelReq"]').click();values=await levels();assert.deepEqual(values,[...values].sort((a,b)=>a-b));assert.equal(await page.locator(`#${id}`).getAttribute('open'),'');
  results.cases.push('10-column order, name/level merge, default and ascending level sorting, highlighted data and locked rows');
- await page.locator('#gather-simulation').evaluate(el=>el.open=true);
  const runs=await page.evaluate(()=>window.gatherRuns.length);
  assert.equal(await page.locator('#gather-period').count(),0);assert.deepEqual(await headers(),daily);
  assert.equal(await potions.locator('.loot-line').last().locator('span').last().innerText(),'24.0');assert.equal(await xpDetail.getAttribute('open'),'');assert.equal(await xpDetail.locator('.loot-line span').last().innerText(),singleXp);
  await page.locator('#gather-search').fill('no-such-task');await checkRows();assert.equal(await page.locator('#gather-results .empty-results').getAttribute('colspan'),'10');await page.locator('#gather-search').fill('');
- await page.selectOption('#language','en');assert.deepEqual(await headers(),['Task','XP/day','Income/day','Profit/day','Extra time','Gathering/day','Coins/day','Main items/day','Extra drops/day','Consumables/day']);assert.equal(await page.locator(`#${id}`).getAttribute('open'),'');
+ await selectLanguage(page,'en');assert.deepEqual(await headers(),['Task','XP/day','Income/day','Profit/day','Extra time','Gathering/day','Coins/day','Main items/day','Extra drops/day','Consumables/day']);assert.equal(await page.locator(`#${id}`).getAttribute('open'),'');
 
  assert.equal(await page.evaluate(()=>window.gatherRuns.length),runs);
  results.cases.push('fixed daily bilingual headers, gather counts, empty results and expanded state survive redraw without new Workers');
@@ -84,7 +84,7 @@ try{
  results.cases.push('potion pricing updates costs and negative profit, zero and missing prices, both new sort keys, and no new Workers');
 
  for(const width of [1440,390])for(const language of ['zh','en']){
-  await page.setViewportSize({width,height:1000});await page.selectOption('#language',language);await checkRows();
+  await page.setViewportSize({width,height:1000});await selectLanguage(page,language);await checkRows();
   assert.equal(await xpDetail.locator('.loot-line span').first().innerText(),language==='zh'?'平均单次经验':'Average XP per action');assert.equal(await xpDetail.locator('p').count(),0);
   await page.locator(`#${id}`).evaluate(el=>el.open=false);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -95,7 +95,7 @@ try{
   if(width===390)assert.ok(await page.locator('#gather-results .gather-table').evaluate(el=>el.parentElement.scrollWidth>el.parentElement.clientWidth));
  }
  results.cases.push('Chinese/English desktop and 390px layouts, including expanded name and contained horizontal scrolling');
- await page.setViewportSize({width:1440,height:1000});await page.selectOption('#language','zh');
+ await page.setViewportSize({width:1440,height:1000});await selectLanguage(page,'zh');
  await page.evaluate(()=>window.tableMode='wait');await page.locator('#gather-rerun').click();await page.waitForFunction(()=>window.gatherRuns.at(-1)?.mode==='wait');await checkRows();assert.equal(await page.locator('#gather-results .gather-table tbody tr').first().locator('td').nth(1).innerText(),'…');
  await page.locator('#gather-results .gather-table tbody tr').first().locator('td').nth(4).locator('summary').click();assert.doesNotMatch(await page.locator('#gather-results .gather-table tbody tr').first().locator('td').nth(4).innerText(),/采集点|随机种子/);
  await page.locator('#gather-search').fill('no-such-task');

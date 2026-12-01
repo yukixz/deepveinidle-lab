@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {parse} from 'acorn';
-import {compactNumber,formatUnitPrice} from '../src/number-format.js';
+import {compactNumber,formatCardNumber,formatCardPercent,formatUnitPrice} from '../src/number-format.js';
 import {rewardAmount} from '../src/combat-hot.js';
 
 function formatters(file,names,context){
@@ -14,6 +14,21 @@ function formatters(file,names,context){
  vm.runInContext(code,c);
  return expression=>vm.runInContext(expression,c);
 }
+
+test('attribute cards preserve decimals, units, signs and missing values in both languages',()=>{
+ for(const language of ['zh','en']){
+  assert.equal(formatCardNumber(12500,language,0),'12,500');
+  assert.equal(formatCardNumber(1234.5,language),'1,234.50');
+  assert.equal(formatCardNumber(10,language,0,true),'+10');
+  assert.equal(formatCardNumber(null,language),'—');
+  assert.equal(formatCardPercent(1.383,language),'138.30%');
+  assert.equal(formatCardPercent(.125,language,{signed:true}),'+12.50%');
+  assert.equal(formatCardPercent(-.0225,language,{signed:true}),'-2.25%');
+  assert.equal(formatCardPercent(-0,language,{signed:true}),'0.00%');
+  assert.equal(formatCardPercent(.75,language,{digits:0}),'75%');
+  assert.equal(formatCardPercent(NaN,language),'—');
+ }
+});
 
 test('compact amounts retain two decimals and promote rounded unit boundaries',()=>{
  for(const [value,expected] of [[0,null],[999.99,null],[1000,'1.00K'],[12345,'12.35K'],[1.2e6,'1.20M'],[-3450,'-3.45K'],[1e9,'1.00B'],[1e12,'1.00T'],[999999,'1.00M']])assert.equal(compactNumber(value),expected);

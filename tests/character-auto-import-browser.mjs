@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {clickMenu,selectLanguage} from './helpers/sidebar.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import net from 'node:net';
@@ -45,25 +46,25 @@ try{
  const combatButtonSizes=new Map();
  const extraSections='#perk-settings,#other-settings,#gather-perks,#gather-other,#craft-perks,#craft-other';
  const perkLimits=Object.fromEntries(game.perks.map(({id,ranks})=>[id,ranks]));
- for(const width of [1600,1535,1534,1366,800,741,740,650,390,350,320])for(const language of ['zh','en'])for(const p of ['combat','gather','craft']){
+ for(const width of [1816,1751,1750,1366,1001,1000,800,741,740,650,390,350,320])for(const language of ['zh','en'])for(const p of ['combat','gather','craft']){
   await page.setViewportSize({width,height:768});
   await page.goto(`http://127.0.0.1:${port}/${p}`);
-  await page.selectOption('#language',language);
-  const connection=page.locator(`#${p}-script-connection`);
-  await connection.locator('[data-script-connection]').waitFor();
-  assert.equal(await connection.locator('a[href="/src/character-import.user.js"]').count(),1);
-  assert.match(await connection.locator('[data-script-connection]').textContent(),language==='zh'?/脚本已连接/:/Script connected/);
+  await selectLanguage(page,language);
+  await page.waitForFunction(()=>document.querySelector('#sidebar-script [data-connection-state="ready"]'));
+  assert.equal(await page.locator('#app a[href="/src/character-import.user.js"]').count(),0);
   assert.equal(await status(p).textContent(),'');
   const panel=page.locator(`#${p}-character-panel`);
-  const [connectionTitle,simulationTitle]=await page.locator(`#${p}-script-connection-title,#${p}-simulation-title`).evaluateAll(titles=>titles.map(title=>{
-   const {font,color,letterSpacing,margin}=getComputedStyle(title);
-   const {height,marginBottom}=getComputedStyle(title.parentElement);
-   return {font,color,letterSpacing,margin,height,marginBottom};
-  }));
-  assert.deepEqual(connectionTitle,simulationTitle,`${p} ${language} ${width}: sidebar panel headings`);
-  for(const id of [`${p}-script-connection`,`${p}-simulation-panel`,`${p}-character-panel`]){
+  for(const id of [`${p}-character-panel`]){
    assert.equal(await page.locator(`details[id="${id}"],[id="${id}"] > summary`).count(),0);
   }
+  const extra=panel.locator(extraSections);
+  assert.deepEqual(await extra.evaluateAll(groups=>groups.map(group=>group.open)),[false,false]);
+  if(width===1366&&language==='zh'){
+   for(const summary of await extra.locator('summary').all())await summary.press('Enter');
+   await selectLanguage(page,'en');
+   assert.deepEqual(await extra.evaluateAll(groups=>groups.map(group=>group.open)),[true,true]);
+   await selectLanguage(page,'zh');
+  }else await extra.evaluateAll(groups=>groups.forEach(group=>{group.open=true;}));
   const layout=await panel.evaluate((element,{extraSections,perkLimits})=>{
    const rect=el=>el.getBoundingClientRect();
    const near=(a,b)=>Math.abs(a-b)<.1;
@@ -88,8 +89,8 @@ try{
    const groupGrid=element.querySelector('.character-groups');
    const equipment=rect(gear.parentElement),groups=rect(groupGrid);
    const build=element.closest('.character-build'),panel=rect(build);
-   const results=rect(build.parentElement),left=build.parentElement.previousElementSibling;
-   const sidebar=rect(left),simulation=rect(left.querySelector('.simulation-config'));
+   const results=build.parentElement.querySelector('.enemies');
+   const simulation=results.querySelector('[id$="-simulation-panel"]');
    const stats=rect(build.parentElement.querySelector('.stats')),table=rect(build.parentElement.querySelector('.enemies'));
    const available=rect(element.querySelector('.character-loadout')).width;
    const labelStyle=label=>{
@@ -130,9 +131,9 @@ try{
      rowCount:new Set(pairs.map(pair=>rect(pair).top)).size,
      adjacent:pairs.slice(1).every((pair,index)=>rect(pair).top!==rect(pairs[index]).top||Math.abs(rect(pair).left-rect(pairs[index]).right-7)<1)
     }:null,
-    importOrder:automatic.right<action.left&&action.top<automatic.bottom&&automatic.top<action.bottom,
-    importToolsMoved:!element.querySelector('.character-import,[data-script-connection],a[href="/src/character-import.user.js"]')
-     &&rect(left.querySelector('.script-connection')).bottom<=simulation.top,
+    importOrder:action.right<automatic.left&&action.top<automatic.bottom&&automatic.top<action.bottom,
+    importToolsMoved:!element.querySelector('.character-import,[data-script-indicator],a[href="/src/character-import.user.js"]')
+     &&simulation.hidden&&results.querySelector('[id$="-prices-panel"]').hidden,
     extraOpen:[...element.querySelectorAll(extraSections)].filter(details=>details.open&&details.parentElement.matches('.character-groups')).length,
     depotSelectors:element.querySelectorAll('[data-path="homeBank"],[data-gather-field="homeBank"],[data-craft-field="homeBank"]').length,
     home:home.open,
@@ -186,13 +187,10 @@ try{
      equipmentColumns:getComputedStyle(gear).gridTemplateColumns.split(' ').length
     },
     simulationLayout:{
-     ordered:panel.top>=stats.bottom&&table.top>=panel.bottom,
-     inResults:near(results.left,panel.left)&&near(build.parentElement.clientWidth,panel.width),
-     sidebar:sidebar.right<=results.left&&near(sidebar.top,results.top),
-     stacked:results.top>=sidebar.bottom&&near(sidebar.right,panel.right)&&near(results.left,panel.left),
-     width:sidebar.width,panelWidth:panel.width,
-     leftOverflow:getComputedStyle(left).overflowY,
-     rightOverflow:getComputedStyle(build.parentElement).overflowY,
+     ordered:panel.top>=stats.bottom&&rect(results).top>=panel.bottom&&table.top>=rect(results).top,
+     aligned:near(rect(results).left,panel.left)&&near(rect(results).width,panel.width),
+     split:Boolean(element.closest('.page-stack').querySelector('.config-column')),
+     scrollMode:getComputedStyle(build.parentElement).overflowY,
      viewportFixed:document.documentElement.scrollHeight<=innerHeight+1,
     },
     overflow:document.documentElement.scrollWidth>innerWidth
@@ -202,20 +200,12 @@ try{
   assert.deepEqual(rest,{pairs:{combat:5,gather:4,craft:5}[p],aligned:true,buttonLabelsFit:true,importOrder:true,importToolsMoved:true,extraOpen:2,depotSelectors:0,home:true,homeNotes:p==='combat'?6:5,matchingFieldLabels:true,inlineFields:true,equalColumns:true,foodRow:true,bonusRows:true,gearRows:true,allGear:0,overflow:false},`${p} ${language} ${width}`);
   const wide=loadout.available>=1064;
   assert.equal(groupColumns,wide?2:width<=650?1:Math.max(1,Math.floor((loadout.available+14)/294)));
-  assert.equal(potionColumns,potionWidth<280?1:2);
-  assert.ok(simulationLayout.ordered&&simulationLayout.inResults,`${p} ${language} ${width}: character panel between stats and results`);
+  assert.equal(potionColumns,potionWidth<260?1:2);
+  assert.ok(simulationLayout.ordered&&simulationLayout.aligned&&!simulationLayout.split,`${p} ${language} ${width}: single-column panels`);
   if(width>740){
-   assert.ok(simulationLayout.sidebar,`${p} ${language} ${width}: simulation sidebar`);
-   assert.equal(simulationLayout.width,width>1050?345:300);
-   assert.equal(simulationLayout.leftOverflow,'auto');
-   assert.equal(simulationLayout.rightOverflow,'auto');
+   assert.equal(simulationLayout.scrollMode,'auto');
    assert.ok(simulationLayout.viewportFixed);
-  }else {
-   assert.ok(simulationLayout.stacked,`${p} ${language} ${width}: stacked simulation and results`);
-   assert.equal(simulationLayout.width,simulationLayout.panelWidth);
-   assert.notEqual(simulationLayout.leftOverflow,'auto');
-   assert.notEqual(simulationLayout.rightOverflow,'auto');
-  }
+  }else assert.notEqual(simulationLayout.scrollMode,'auto');
   const ironman=panel.getByRole('checkbox',{name:language==='zh'?'铁人模式':'Ironman',exact:true});
   assert.equal(await ironman.locator('xpath=../following-sibling::p').textContent(),language==='zh'?'不掉落坐骑':'No mount drops');
   if(p==='combat'){
@@ -282,12 +272,14 @@ try{
     await panel.locator('[data-path="brews.nourish"]').selectOption('4');
     assert.equal(await note.textContent(),'基础恢复 4 点生命值 · 实际恢复 8 点生命值');
     await page.reload();
+    assert.deepEqual(await extra.evaluateAll(groups=>groups.map(group=>group.open)),[false,false]);
+    await extra.evaluateAll(groups=>groups.forEach(group=>{group.open=true;}));
     assert.equal(await food.inputValue(),'170');
     assert.equal(await rarity.inputValue(),'1');
     assert.equal(await note.textContent(),'基础恢复 4 点生命值 · 实际恢复 8 点生命值');
-    await page.selectOption('#language','en');
+    await selectLanguage(page,'en');
     assert.equal(await note.textContent(),'Base healing 4 HP · Actual healing 8 HP');
-    await page.selectOption('#language','zh');
+    await selectLanguage(page,'zh');
    }
    await panel.locator('h1').click();
    assert.equal(await panel.locator('.character-import-action').isVisible(),true);
@@ -328,17 +320,18 @@ try{
     await input.blur();
    }
    await page.reload();
-   await page.selectOption('#language','en');
+   assert.deepEqual(await extra.evaluateAll(groups=>groups.map(group=>group.open)),[false,false]);
+   await selectLanguage(page,'en');
    assert.equal(await panel.locator(`#${p}-bonus-perks-pockets`).textContent(),'Pack slots +3');
-   await page.selectOption('#language','zh');
+   await selectLanguage(page,'zh');
   }
  }
  await page.setViewportSize({width:1440,height:1000});
- await page.selectOption('#language','zh');
- result.cases.push('three pages scroll in independent desktop columns and put character configuration between stats and results, with a 1064px two-column threshold');
+ await selectLanguage(page,'zh');
+ result.cases.push('single-column layout, result header settings, 1064px wide controls threshold, and Perks and Other collapsed by default with state preserved across language changes');
  for(const p of ['combat','gather','enhance','mastery','craft']){
   await page.goto(`http://127.0.0.1:${port}/${p==='combat'?'combat':p}`);await wait(p);
-  assert.match(await page.locator(`#${p}-script-connection [data-script-connection]`).textContent(),/脚本已连接/);
+  await page.waitForFunction(()=>document.querySelector('#sidebar-script [data-connection-state="ready"]'));
   await showSettings(p);
   assert.equal(await flag(p,'config').isChecked(),false);assert.equal(await flag(p,'inventory').count(),0);
 
@@ -354,9 +347,9 @@ try{
   }
   await page.evaluate(()=>window.bridge.snapshot.capturedAt++);
   const baseline=await page.evaluate(()=>{window.bridge.hold=true;window.dispatchEvent(new Event('focus'));return window.bridge.reads;});await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('focus'));});assert.equal(await page.evaluate(()=>window.bridge.reads),baseline);
-  await page.selectOption('#language','en');await page.selectOption('#language','zh');
+  await selectLanguage(page,'en');await selectLanguage(page,'zh');
   await page.evaluate(()=>{window.respond();window.bridge.hold=false;});await wait(p);if(p==='craft')assert.equal((await stock()).build.levels.smithing,56);
-  await page.selectOption('#language','en');await page.selectOption('#language','zh');assert.equal(await page.evaluate(()=>window.bridge.reads),baseline);
+  await selectLanguage(page,'en');await selectLanguage(page,'zh');assert.equal(await page.evaluate(()=>window.bridge.reads),baseline);
   if(p==='gather'||p==='combat'){
    await flag(p,'config').uncheck();
    const reads=await page.evaluate(()=>window.bridge.reads);
@@ -410,14 +403,14 @@ try{
  await page.locator('#craft-import').click();await wait('craft');
  assert.equal((await stock()).build.masteries.xp,4);
  assert.match(await status('craft').innerText(),/精通绑定不可用，已使用游戏当前设置/);
- await page.selectOption('#language','en');
+ await selectLanguage(page,'en');
  assert.match(await status('craft').innerText(),/Some mastery bindings are unavailable\. Used the current in-game settings\./);
  await page.evaluate(()=>window.bridge.snapshot.player.masteryAway={2:{xp:7}});
  await page.locator('#craft-import').click();await wait('craft');
  assert.equal((await stock()).build.masteries.xp,7);
  result.cases.push('stored masteries switch immediately, stale responses are discarded, and invalid bindings fall back');
  for(const width of [1440,390])for(const lang of ['zh','en']){
-  await page.setViewportSize({width,height:1000});await page.selectOption('#language',lang);
+  await page.setViewportSize({width,height:1000});await selectLanguage(page,lang);
   const imported=await status('craft').innerText();
   assert.match(imported,lang==='zh'?/已导入/:/Imported/);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -441,14 +434,19 @@ try{
  const collectionRequests=[];page.on('request',request=>{if(/\/src\/collection-/.test(request.url()))collectionRequests.push(request.url());});
  await page.evaluate(()=>localStorage.setItem('dvi-collection-v1','preserved-old-data'));
  for(const route of ['/collection','/collection/']){
-  await page.goto(`http://127.0.0.1:${port}${route}?removed=1`);await wait('combat');
-  assert.equal(new URL(page.url()).pathname,'/combat');assert.equal(new URL(page.url()).search,'?removed=1');
+  const url=`http://127.0.0.1:${port}${route}`;
+  assert.equal((await page.goto(url+'?removed=1')).status(),404);
+  assert.equal(page.url(),url+'?removed=1');
   assert.equal(await page.locator('#collection-section').count(),0);
+  await page.goto(`http://127.0.0.1:${port}/combat`);await wait('combat');
+  const response=page.waitForResponse(response=>response.url()===url+'?history=1'&&response.request().isNavigationRequest());
   await page.evaluate(route=>{history.pushState(null,'',route+'?history=1#anchor');window.dispatchEvent(new PopStateEvent('popstate'));},route);
-  assert.equal(new URL(page.url()).pathname,'/combat');assert.equal(new URL(page.url()).search,'?history=1');assert.equal(new URL(page.url()).hash,'#anchor');
+  assert.equal((await response).status(),404);
+  await page.getByRole('heading',{name:'404 · 页面未找到'}).waitFor();
+  await page.waitForURL(url+'?history=1#anchor');
  }
  assert.equal(await page.evaluate(()=>localStorage.getItem('dvi-collection-v1')),'preserved-old-data');assert.deepEqual(collectionRequests,[]);
- result.cases.push('removed collection routes redirect, history preserves query/hash, no collection DOM or requests, old storage preserved');
+ result.cases.push('removed collection routes return 404 at their original URLs, with query/hash and old storage preserved');
  assert.equal(usageRequests.length,0);
 
  const production='https://dvi-lab.pages.dev';
@@ -468,10 +466,10 @@ try{
  const session=first.headers()['x-session-id'];
  assert.match(session,/^[0-9a-f-]{36}$/);
  await showSettings('combat');await flag('combat','config').check();await wait('combat');
- await page.locator('#gather-nav').click();await wait('gather');
+ await clickMenu(page,'#gather-nav');await wait('gather');
  await page.locator('#gather-import').click();await wait('gather');
  assert.equal(usageRequests.length,1);
- await page.locator('#combat-nav').click();await wait('combat');
+ await clickMenu(page,'#combat-nav');await wait('combat');
  await Promise.all([posted(),page.reload()]);
  assert.equal(usageRequests.length,2);
  assert.notEqual(usageRequests[1].headers()['x-session-id'],session);

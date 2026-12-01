@@ -20,10 +20,10 @@ import {defaults} from '../src/model.js';
 try{
  if(server)await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('Server stopped');})]);
  browser=await chromium.launch({headless:true,executablePath:await browserPath()});
- for(const section of ['combat','gather','craft'])for(const language of ['zh','en'])for(const width of [1440,390]){
+ for(const section of ['combat','gather','craft'])for(const language of ['zh','en'])for(const width of section==='combat'?[1440,390]:[1440,390,320]){
   const context=await browser.newContext({viewport:{width,height:1000}}),page=await context.newPage();page.setDefaultTimeout(20000);
   page.on('pageerror',e=>results.errors.push(e.message));
-  const state=defaults();state.manual.enemySelection='monster-1';state.manual.simulationHours=1;
+  const state=defaults();state.manual.enemySelection='monster-1';state.manual.simulationHours=1;state.manual.worldRarity=12.5;
   const prices=priceDefaults();prices.preferences.autoImport=false;
   await context.addInitScript(({state,language,prices})=>{
    localStorage.setItem('dvi-simulator-v1',JSON.stringify({state,language}));localStorage.setItem('dvi-item-prices-v1',JSON.stringify(prices));
@@ -34,28 +34,76 @@ try{
    };
   },{state,language,prices});
   await page.goto(`${base}/${section}`);
+  if(section!=='combat'){
+   const stats=await page.locator('.gather-stats:visible').evaluate(grid=>({
+    labels:[...grid.children].map(card=>card.querySelector('span').textContent),
+    values:[...grid.children].map(card=>card.querySelector('strong').textContent),
+    rows:new Set([...grid.children].map(card=>card.offsetTop)).size,
+    fits:grid.scrollWidth===grid.clientWidth&&[...grid.children].every(card=>card.scrollWidth===card.clientWidth)
+   }));
+   const labels=language==='zh'
+    ?['经验加成',...(section==='gather'?['采集速度加成','幸运加成']:['制造速度加成']),'移动速度']
+    :['XP bonus',...(section==='gather'?['Gather speed bonus','Luck bonus']:['Craft speed bonus']),'Movement speed'];
+   assert.deepEqual(stats,{labels,values:[...labels.slice(1).map(()=> '0.00%'),'100.00%'],rows:width===1440?1:2,fits:true});
+  }
+  if(section==='combat'){
+   assert.ok(await page.locator('#stats .stat strong').evaluateAll(values=>values.every(value=>value.scrollWidth<=value.clientWidth)));
+   const values=await page.locator('#stats .stat strong').allTextContents();
+   assert.equal(values.length,6);
+   for(const index of [0,1,3])assert.match(values[index],/^\d[\d,]*$/);
+   for(const index of [2,5])assert.match(values[index],/^\d[\d,]*\.\d{2}(?: |$)/);
+   const drop=page.locator('#stats .stat').nth(4);
+   assert.equal(await drop.locator('span').textContent(),language==='zh'?'掉落加成':'Drop bonus');
+   assert.equal(values[4],'+12.50%');
+  }
   const root=section==='combat'?'#combat-section':section==='gather'?'#gather-results':'#craft-recipes-panel';
+  if(section==='craft')assert.equal(await page.locator(root+' h2').textContent(),language==='zh'?'制造任务':'Crafting tasks');
   const status=page.locator(root+' .simulation-progress');await status.waitFor({state:'visible'});
   await page.waitForFunction(section=>window.testWorkers.some(w=>w.testUrl.includes(section==='combat'?'simulation-worker':section==='gather'?'gathering-worker':'crafting-worker')),section);
+  const rerun=page.locator(section==='combat'?'#rerun-combat':section==='gather'?'#gather-rerun':'#craft-rerun');
+  assert.ok(await rerun.evaluate(button=>{
+   const next=button.nextElementSibling;
+   const a=button.getBoundingClientRect(),b=next.getBoundingClientRect();
+   return next.id.endsWith('-simulation-title')&&a.right<=b.left&&a.bottom>b.top&&b.bottom>a.top;
+  }));
+  if(section!=='craft'){
+   assert.ok(await page.locator(root+' .target-toolbar').evaluate((toolbar,label)=>{
+    const select=toolbar.querySelector('select'),search=toolbar.querySelector('input[type="search"]');
+    const a=select.getBoundingClientRect(),b=search.getBoundingClientRect();
+    return toolbar.firstElementChild===select&&!toolbar.querySelector('label')&&select.getAttribute('aria-label')===label
+     &&a.right<=b.left&&a.bottom>b.top&&b.bottom>a.top
+     &&!toolbar.closest('.enemies').querySelector('.result-settings-panel select[data-path="manual.enemySelection"],.result-settings-panel select[data-gather-field="jobSelection"]');
+   },section==='combat'?(language==='zh'?'敌人':'Enemies'):(language==='zh'?'任务':'Task')));
+  }
   const check=async()=>{
    assert.ok(await status.evaluate(el=>{
     const heading=el.parentElement,box=el.getBoundingClientRect(),parent=heading.getBoundingClientRect();
-    return heading.classList.contains('simulation-heading')&&heading.lastElementChild===el&&getComputedStyle(el).textAlign==='right'&&Math.abs(box.right-(parent.right-parseFloat(getComputedStyle(heading).paddingRight)))<2;
+    const buttons=heading.querySelector('.result-settings-buttons'),actions=buttons.getBoundingClientRect();
+    return heading.classList.contains('simulation-heading')&&heading.lastElementChild===buttons&&getComputedStyle(el).textAlign==='right'&&(box.right<=actions.left+1||box.bottom<=actions.top+1)&&Math.abs(actions.right-(parent.right-parseFloat(getComputedStyle(heading).paddingRight)))<2;
    }));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   };
   await check();
   if(section!=='combat'){
+   const priceToggle=page.locator(`#${section}-prices-title`);
+   await priceToggle.press('Enter');
+   const priceSource=page.locator(`#${section}-prices-panel select`).first();
+   await priceSource.focus();
    await page.evaluate(section=>window.testWorkers.find(w=>w.testUrl.includes(section==='gather'?'gathering-worker':'crafting-worker')).onmessage({data:{progress:{completed:1,total:8}}}),section);
    await page.waitForFunction(selector=>document.querySelector(selector).textContent.includes('1/8'),root+' .simulation-progress');await check();
+   assert.ok(await priceSource.evaluate(el=>el===document.activeElement));
+   assert.equal(await priceToggle.getAttribute('aria-expanded'),'true');
+   await priceToggle.press('Space');
   }
   await status.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${section}-${language}-${width}-running.png`)});
   await page.evaluate(section=>window.testWorkers.find(w=>w.testUrl.includes(section==='combat'?'simulation-worker':section==='gather'?'gathering-worker':'crafting-worker')).onmessage({data:{error:'invalidRoute',done:true}}),section);
   await page.waitForFunction(selector=>document.querySelector(selector).textContent.includes('invalidRoute')||document.querySelector(selector).textContent.includes('路线')||document.querySelector(selector).textContent.includes('route'),root+' .simulation-progress');await check();
   await status.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${section}-${language}-${width}-failed.png`)});
   await page.evaluate(()=>window.holdSimulation=false);
-  await page.locator(section==='combat'?'#rerun-combat':section==='gather'?'#gather-rerun':'#craft-rerun').click();
-  await status.waitFor({state:'hidden'});results.cases.push(`${section} ${language} ${width}: heading progress, failure and completion`);await context.close();
+  await page.locator(`#${section}-prices-title`).click();
+  await rerun.click();
+  assert.ok(await page.locator(`#${section}-prices-panel`).isHidden());
+  await status.waitFor({state:'hidden'});results.cases.push(`${section} ${language} ${width}: header controls, filters, progress, failure and rerun`);await context.close();
  }
  assert.deepEqual(results.errors,[]);
 }catch(error){results.errors.push(error.stack??String(error));process.exitCode=1;}

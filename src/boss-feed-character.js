@@ -83,6 +83,22 @@ export function normalizeCharacter(raw = {}) {
   };
 }
 
+export function resetBossCharacter(config,boss) {
+  const defaults = normalizeCharacter();
+  const levels = {...config.levels}, equipment = {...config.equipment};
+  const house = {...config.house}, masteries = {...config.masteries};
+  for (const skill of boss.skills) {
+    levels[skill] = defaults.levels[skill];
+    equipment[toolSlots[skill]] = defaults.equipment[toolSlots[skill]];
+    masteries[skill] = defaults.masteries[skill];
+  }
+  for (const slot of sharedEquipmentSlots) equipment[slot] = defaults.equipment[slot];
+  for (const room of roomsFor(boss.skills)) house[room.id] = defaults.house[room.id];
+  return {...defaults,levels,equipment,house,masteries,
+    measuredSkills:config.measuredSkills.filter(skill => !boss.skills.includes(skill)),
+    bossMarks:config.bossMarks.filter(id => id !== boss.id)};
+}
+
 export function createCharacterContext(input) {
   const config = normalizeCharacter(input);
   const actors = new Map();
