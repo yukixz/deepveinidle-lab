@@ -76,7 +76,7 @@ test('shared dungeon world rarity uses the native camp rarity calculation for bo
 
  const nativeContext='UC(e.members,KC,e.level';
  const nativeEntry='uC(l,r,o,i),l.run.seed=GC(s);';
- const observedEntry='observe.permanent(l.members,rA(l.members),ga(l.members));';
+ const observedEntry='l.run.seed=batchSeed===0?nativeSeed:W(nativeSeed,batchSeed,NC);';
  assert.ok(original.includes(nativeContext)&&original.includes(nativeEntry)&&observed.includes(observedEntry));
  const nativeWithWindow=original.replace(nativeContext,'UC(e.members,{...KC,windows:e.windows},e.level')
   .replace(nativeEntry,nativeEntry+'checkCamp(l.members);');
@@ -158,7 +158,11 @@ test('native Worker receives five valid seats and reports deterministic wipes an
  assert.ok(completed.observation.consumables[game.withRarity(67,4)]>0);
  assert.deepEqual(completed.observation.failures,[]);
  assert.ok(Object.values(completed.observation.members).some(member=>member.dealt>0));
- assert.ok(Object.values(completed.observation.members).some(member=>member.effective>0&&member.permanent>0));
+ for(const id of [4,5]){
+  const {effective,activeTicks}=completed.observation.members[id];
+  assert.ok(effective>0);
+  assert.ok(activeTicks>0&&activeTicks<=completed.observation.fightTicks);
+ }
  const summary=game.summarizeDungeon(completed.tally);
  assert.deepEqual({...summary,chestsPer:Number(summary.chestsPer.toFixed(2))},
   {runs:10,pct:100,plus:28,wipeLevel:null,chestsPer:2.62,clearTicks:817.5,
@@ -289,7 +293,7 @@ test('dungeon economics values party turnover, one key per chest and original lo
  assert.equal(noChests.missingIncome,false);
 });
 
-test('dungeon result columns show actual consumption and only show different counts in parentheses',()=>{
+test('dungeon result columns show actual consumption and nonzero differences in parentheses',()=>{
  const members=[{label:'A',role:'front'},{label:'B',role:'back'}];
  const report=createDungeonObservation([{p:{id:1,depths:{}}},{p:{id:2,depths:{}}}]);
  report.food(1,[{kind:'ate',itemId:64},{kind:'ate',itemId:64,kept:true}],0);
@@ -297,9 +301,22 @@ test('dungeon result columns show actual consumption and only show different cou
  report.food(2,[{kind:'ate',itemId:64}],0);
  const markup=dungeonObservationMarkup(report.result(),members,'zh');
  assert.match(markup,/<th scope="col">食物消耗<\/th><th scope="col">补给消耗<\/th>/);
- assert.match(markup,/<td>1 \(2\)<\/td><td>0 \(1\)<\/td><\/tr>/);
+ assert.match(markup,/<td>1 \(-1\)<\/td><td>0 \(-1\)<\/td><\/tr>/);
  assert.match(markup,/<td>1<\/td><td>0<\/td><\/tr>/);
  assert.match(dungeonObservationMarkup(null,members,'en'),/<th scope="col">Food used<\/th><th scope="col">Supplies used<\/th>/);
+});
+
+test('dungeon camp results show effective share and temporary combat coverage',()=>{
+ const members=[{label:'A',role:'camp',path:'smith',route:'铁匠'},{label:'B',role:'camp',path:'alchemist',route:'炼金师'}];
+ const stats={rolls:4,effective:3,activeTicks:10,foodGiven:0};
+ const observation={fightTicks:20,members:{1:stats,2:{...stats,rolls:0,effective:0,activeTicks:0}}};
+ const markup=dungeonObservationMarkup(observation,members,'zh');
+ assert.match(markup,/<th scope="col">有效次数<\/th><th scope="col">加成生效时间<\/th><th scope="col">转交食物<\/th>/);
+ assert.doesNotMatch(markup,/常驻加成|有效次数\/分钟|有效比例/);
+ assert.ok(markup.includes(`<td>3 (75%)</td><td>${game.tickMs/100} 秒 (50%)</td>`));
+ assert.ok(markup.includes('<td>0</td><td>0</td><td>—</td>'));
+ assert.ok(dungeonObservationMarkup({...observation,fightTicks:0},members,'zh').includes('<td>3 (75%)</td><td>—</td>'));
+ assert.match(dungeonObservationMarkup(null,members,'en'),/<th scope="col">Buff uptime<\/th>/);
 });
 
 test('dungeon observations count actual consumption, accepted boosts and each first down on the failed level',()=>{
@@ -317,6 +334,7 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
   {kind:'campMade',id:5,path:'smith',did:'wasted'},
   {kind:'partyGave',from:5,n:3}
  ]);
+ report.coverage([{path:'smith',left:1,then:{r:1,left:10}}]);
  report.down(1,3);
  report.down(2,2);
  report.down(2,1);
@@ -330,9 +348,12 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
  assert.equal(first.members[4].effective,1);
  assert.equal(first.members[5].rolls,5);
  assert.equal(first.members[5].effective,4);
+ assert.equal(first.members[5].activeTicks,1);
+ assert.equal(first.members[4].activeTicks,0);
  assert.equal(first.members[5].foodGiven,3);
  assert.deepEqual(first.failures[0].firstDownCounts,{2:1});
  report.begin();
+ report.coverage([{path:'smith',left:10}]);
  report.down(2,3);
  report.fail('allFightersDown',2,'Foe');
  report.finish({tally:{dealt:{1:10},taken:{1:12},fought:20}},40);
@@ -340,6 +361,7 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
  assert.equal(final.members[1].dealt,100);
  assert.equal(final.members[1].taken,22);
  assert.equal(final.fightTicks,60);
+ assert.equal(final.members[5].activeTicks,2);
  assert.equal(final.elapsedTicks,115);
  assert.deepEqual(final.failures,[{reason:'allFightersDown',level:2,foe:'Foe',count:2,
   firstDownCounts:{2:1,3:1}}]);

@@ -1,8 +1,10 @@
 // This function is embedded in the generated Worker. Keep dependencies local.
 export function createDungeonObservation(entries){
  const members=Object.fromEntries(entries.map(({p})=>[p.id,{
-  dealt:0,taken:0,meals:0,foodUsed:0,supplyTriggers:0,supplyUsed:0,foodGiven:0,rolls:0,effective:0,permanent:0
+  dealt:0,taken:0,meals:0,foodUsed:0,supplyTriggers:0,supplyUsed:0,foodGiven:0,rolls:0,effective:0,activeTicks:0
  }]));
+ const campByPath=Object.fromEntries(entries.filter(({p})=>p.depths.campPath)
+  .map(({p})=>[p.depths.campPath,members[p.id]]));
  const alchemist=entries.find(({p})=>p.depths.campPath==='alchemist')?.p.id;
  const failures=new Map(),consumables={};
  function consume(id,qty=1){
@@ -14,10 +16,8 @@ export function createDungeonObservation(entries){
    sample={failure:null,firstDownByLevel:new Map()};
   },
   consume,
-  permanent(party,bonuses,elixir){
-   for(const {id,camp} of party){
-    if(camp)members[id].permanent=camp.path==='alchemist'?elixir-1:(bonuses[camp.path]??0);
-   }
+  coverage(running){
+   for(const effect of running)campByPath[effect.path].activeTicks++;
   },
   food(id,events,start){
    const member=members[id];
@@ -87,6 +87,12 @@ export function instrumentDungeonWorker(source){
    'if(!e.members.some(en)){observe.fail("allFightersDown",a.level);Ca(e,n,o,!1);return}'],
   ['if(++a.fightTicks>ka){Ca(e,n,o,!1);return}',
    'if(++a.fightTicks>ka){observe.fail("fightTimeout",a.level,I.fight.name);Ca(e,n,o,!1);return}'],
+  [',e.camp&&(pk()?!d.held:d.fought)&&nA(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;(a||u!==null&&e.over===null&&Ft(u))&&r.fought++',
+   `;
+// nA replaces the running list on expiry, so use the list before advancing timers.
+const running=e.camp?.running;
+e.camp&&(pk()?!d.held:d.fought)&&nA(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;
+if(a||u!==null&&e.over===null&&Ft(u)){r.fought++;if(running?.length)observe.coverage(running);}`],
   ['A.p.hp<=0&&(A.down=!0,o.push({kind:"partyMemberDown",id:A.id}))',
    'A.p.hp<=0&&(A.down=!0,observe.down(a.level,A.id),o.push({kind:"partyMemberDown",id:A.id}))'],
   ['e.members.some(en)||Ca(e,n,o,!1)}function gC',
@@ -104,7 +110,6 @@ export function instrumentDungeonWorker(source){
    `uC(l,r,o,i);
 const nativeSeed=GC(s);
 l.run.seed=batchSeed===0?nativeSeed:W(nativeSeed,batchSeed,NC);
-observe.permanent(l.members,rA(l.members),ga(l.members));
 const c=[];
 let u=o+1;
 for(;l.over===null&&u<o+2e6;u++){

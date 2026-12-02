@@ -75,14 +75,13 @@ export async function verifyDungeonEmptyResults(page,language){
  assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(4).fill('—'));
  const tables=results.locator('.dungeon-observation-table');
  assert.equal(await tables.count(),3);
- assert.deepEqual(await tables.locator('thead th').evaluateAll(cells=>{
-  const counts=new Map();
-  for(const cell of cells){
-   const table=cell.closest('table');
-   counts.set(table,(counts.get(table)??0)+1);
-  }
-  return [...counts.values()];
- }),[6,8,5]);
+ assert.deepEqual(await tables.nth(0).locator('thead th').allTextContents(),language==='zh'
+  ?['角色','秒伤','总伤害','承受伤害','食物消耗','补给消耗']
+  :['Character','DPS','Damage dealt','Damage taken','Food used','Supplies used']);
+ assert.deepEqual(await tables.nth(1).locator('thead th').allTextContents(),language==='zh'
+  ?['角色','后勤路线','产出次数','有效次数','加成生效时间','转交食物']
+  :['Character','Camp path','Rolls','Effective','Buff uptime','Food given']);
+ assert.equal(await tables.nth(2).locator('thead th').count(),5);
  const message=language==='zh'?'暂无模拟结果':'No simulation results yet';
  assert.deepEqual(await tables.locator('tbody td.empty-results').allTextContents(),[message,message,message]);
 }
@@ -286,12 +285,20 @@ export async function verifyDungeonLifecycle(page,base){
  await start.click();
  await page.evaluate(ticks=>window.finishDungeonSample(4,4,false,ticks),Math.round(60600/tickMs));
  await cards.getByText('30.30 s',{exact:true}).waitFor();
- await page.evaluate(ticks=>window.finishDungeonSample(4,10,true,ticks,{chests:25,observation:{
-  elapsedTicks:19000,consumables:{64:2},
+ await page.evaluate(({ticks,fightTicks})=>window.finishDungeonSample(4,10,true,ticks,{chests:25,observation:{
+  elapsedTicks:19000,consumables:{64:2},fightTicks,
+  members:{
+   1:{dealt:100,taken:20,foodUsed:8,meals:10,supplyUsed:0,supplyTriggers:3},
+   4:{rolls:4,effective:3,activeTicks:fightTicks/2,foodGiven:2}
+  },
   failures:[{reason:'allFightersDown',level:1,foe:null,count:8,firstDownCounts:{1:5,3:3}}]
- }}),Math.round(239400/tickMs));
+ }}),{ticks:Math.round(239400/tickMs),fightTicks:20000/tickMs});
  await cards.getByText('2 min 0 s',{exact:true}).waitFor();
  assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['2 min 0 s','0.50','1.5']);
+ const fighters=page.getByRole('table',{name:'Fighter contributions'});
+ const skillers=page.getByRole('table',{name:'Skiller contributions'});
+ assert.deepEqual((await fighters.locator('tbody td').allTextContents()).slice(-2),['8 (-2)','0 (-3)']);
+ assert.deepEqual((await skillers.locator('tbody td').allTextContents()).slice(-3),['3 (75%)','10 s (50%)','2']);
  const failures=page.getByRole('table',{name:'Failure reasons'});
  assert.equal(await failures.getByRole('columnheader',{name:'First down count'}).count(),1);
  assert.deepEqual((await failures.locator('tbody td').last().innerText()).split('\n'),['Fighter 1: 5','Fighter 2: 0','Fighter 3: 3']);
