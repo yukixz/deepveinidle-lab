@@ -36,7 +36,7 @@ async function notifyAutomaticPriceImport(getLanguage){
   : (zh?'物品价格已更新':'Item prices updated');
  notification.setAttribute('role','button');notification.tabIndex=0;
  notification.setAttribute('aria-label',message.textContent+' '+(zh?'点击关闭':'Click to dismiss'));
- const timeout=setTimeout(()=>notification.remove(),30000);
+ const timeout=setTimeout(()=>notification.remove(),5000);
  const dismiss=()=>{clearTimeout(timeout);notification.remove();};
  notification.onclick=dismiss;
  notification.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();dismiss();}};

@@ -135,14 +135,14 @@ try{
   const [notice,nav]=await Promise.all([page.locator('#price-auto-notice'),page.locator('.mobile-nav')].map(element=>element.boundingBox()));
   assert.ok(nav&&Math.abs(nav.y)<=1&&notice&&notice.y>=nav.y+nav.height);
   assert.equal(await page.locator('#price-auto-notice button').count(),0);
-  await page.clock.runFor(29999);assert.equal(await page.locator('#price-auto-notice').count(),1);
+  await page.clock.runFor(4999);assert.equal(await page.locator('#price-auto-notice').count(),1);
   await page.clock.runFor(1);assert.equal(await page.locator('#price-auto-notice').count(),0);
   for(const key of ['Enter',' ']){
    await page.evaluate(()=>localStorage.removeItem('dvi-price-auto-import-at-v1'));await page.reload();await page.locator('#price-auto-notice').waitFor();
    await page.locator('#price-auto-notice').focus();await page.keyboard.press(key===' '?'Space':key);assert.equal(await page.locator('#price-auto-notice').count(),0);
-   await page.clock.runFor(30000);assert.equal(await page.locator('#price-auto-notice').count(),0);
+   await page.clock.runFor(5000);assert.equal(await page.locator('#price-auto-notice').count(),0);
   }
-  result.cases.push(`${fail?'Failure':'Success'} notification: no close button, visible before 30 seconds, dismissed at 30 seconds, Enter/Space dismiss and timer cleanup`);await context.close();
+  result.cases.push(`${fail?'Failure':'Success'} notification: no close button, visible before 5 seconds, dismissed at 5 seconds, Enter/Space dismiss and timer cleanup`);await context.close();
  }
  {
   const context=await browser.newContext(),page=await context.newPage();page.on('pageerror',e=>result.errors.push(e.message));
