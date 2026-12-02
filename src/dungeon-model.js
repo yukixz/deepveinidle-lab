@@ -69,7 +69,7 @@ function campBuild(raw={}){
   house:Object.fromEntries(allCampRooms.map(id=>[id,bounded(raw.house?.[id],0,game.houseLevelLimit)])),
   perks:Object.fromEntries(game.perks.filter(({id})=>campPerkIds.includes(id)).map(({id,ranks})=>[id,bounded(raw.perks?.[id],0,ranks)])),
   brews:Object.fromEntries(campBrews.map(({kind})=>[kind,bounded(raw.brews?.[kind],-1,4,-1)])),
-  blessing:raw.blessing===true
+  blessing:typeof raw.blessing==='boolean'?raw.blessing:true
  };
 }
 
@@ -81,7 +81,7 @@ function foodChoice(raw,fallback){
 
 export function resetDungeonMember(role,path=null){
  return role==='camp'?{role,path,build:campBuild(),food:null,dust:null}
-  :{role,build:normalize(defaults()),food:defaults().food,supply:{},dust:null,zonePotion:{}};
+  :{role,build:normalize({...defaults(),fed:true,rooted:true}),food:defaults().food,supply:{},dust:null,zonePotion:{}};
 }
 
 export function dungeonFoodKeepFreeLimit({role,build}){
@@ -108,8 +108,11 @@ export function normalizeDungeon(raw){
   }
   if(['front','back'].includes(member?.role))role=member.role;
   const fallback=resetDungeonMember(role);
+  for(const key of dungeonFoodBuffs){
+   build[key]=typeof member?.build?.[key]==='boolean'?member.build[key]:fallback.build[key];
+  }
   return {role,name,build,food:foodChoice(member?.food,fallback.food),foodKeepFree,
-   foodMaxTier:bounded(member?.foodMaxTier,0,4,1),
+   foodMaxTier:bounded(member?.foodMaxTier,0,4,4),
    supply:Object.fromEntries(game.dungeonZones.map(({id})=>[id,bounded(member?.supply?.[id],-1,4,-1)])),
    dust,
    zonePotion:Object.fromEntries(game.dungeonZones.map(({id})=>[id,member?.zonePotion?.[id]===true])),...review};

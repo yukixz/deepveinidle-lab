@@ -89,7 +89,7 @@ test('dungeon import maps chosen equipment, mastery, supplies and unlimited cons
  assert.equal(members[0].p.bank[game.withRarity(222,2)],10000);
  assert.equal(members[0].p.bank[game.withRarity(64,2)],10000);
  assert.equal(members[2].p.bank[game.withRarity(227,2)],10000);
- assert.deepEqual(members[2].p.brews,{});
+ assert.deepEqual(members[2].p.brews,{fed:Number.MAX_SAFE_INTEGER,rooted:Number.MAX_SAFE_INTEGER});
 
  const noStock=dungeonPartyFixture();
  noStock.player.depths.food={foodItemId:game.withRarity(64,3),eatAt:.75};

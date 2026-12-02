@@ -58,6 +58,25 @@ test('five dungeon profiles stay independent and camp skills form a deduplicated
  assert.throws(()=>createDungeonJob(restored),/duplicateCampPath/);
 });
 
+test('dungeon consumable defaults apply to new and reset profiles while saved choices survive',()=>{
+ const state=normalizeDungeon();
+ const fighterSettings=({foodMaxTier,build:{fed,rooted}})=>[foodMaxTier,fed,rooted];
+ const assertDefaults=({members})=>{
+  for(const fighter of members.slice(0,3))assert.deepEqual(fighterSettings(fighter),[4,true,true]);
+  for(const camp of members.slice(3))assert.equal(camp.build.blessing,true);
+ };
+ assertDefaults(state);
+ const [fighter,,,camp]=state.members;
+ fighter.foodMaxTier=1;
+ Object.assign(fighter.build,{fed:false,rooted:false});
+ camp.build.blessing=false;
+ const saved=normalizeDungeon(JSON.parse(JSON.stringify(state)));
+ assert.deepEqual(fighterSettings(saved.members[0]),[1,false,false]);
+ assert.equal(saved.members[3].build.blessing,false);
+ state.members=state.members.map(({role,path})=>resetDungeonMember(role,path));
+ assertDefaults(normalizeDungeon(state));
+});
+
 test('dungeon run counts default to 100 and accept any integer from 1 through 10000',()=>{
  assert.equal(normalizeDungeon().runs,100);
  for(const runs of [1,10,25,50,73,100,10000])assert.equal(createDungeonJob({runs}).runs,runs);
@@ -66,8 +85,9 @@ test('dungeon run counts default to 100 and accept any integer from 1 through 10
 
 test('shared dungeon world rarity uses the native camp rarity calculation for both members',async()=>{
  const state=normalizeDungeon({runs:1,worldRarity:50.25});
+ for(const member of state.members.slice(3))member.build.blessing=false;
  const input=createDungeonJob(JSON.parse(JSON.stringify(state)));
- const neutral=createDungeonJob({runs:1});
+ const neutral=createDungeonJob({...state,worldRarity:0});
  assert.deepEqual(neutral.windows,[]);
  const [window]=input.windows;
  assert.equal(window.fromTick,input.tick);
@@ -96,6 +116,11 @@ test('shared dungeon world rarity uses the native camp rarity calculation for bo
 
 test('native Worker receives five valid seats and reports deterministic wipes and full clears',async()=>{
  const state=normalizeDungeon({runs:10});
+ for(const member of state.members.slice(0,3)){
+  member.foodMaxTier=1;
+  Object.assign(member.build,{fed:false,rooted:false});
+ }
+ for(const member of state.members.slice(3))member.build.blessing=false;
  const input=createDungeonJob(state);
  const {tally:initial,observation}=await compareWorkers(input);
  assert.equal(observation.failures.reduce((count,row)=>count+row.count,0),10);
@@ -241,8 +266,9 @@ test('dungeon food buffs start independently and use original party effects',asy
  crop.food={id:170,tier:2};
  Object.assign(crop.build,{fed:true,rooted:true});
  fish.food={id:64,tier:3};
+ Object.assign(fish.build,{fed:false,rooted:false});
  noFood.food=null;
- noFood.build.fed=true;
+ Object.assign(noFood.build,{fed:true,rooted:false});
  const job=createDungeonJob(normalizeDungeon(JSON.parse(JSON.stringify(state))));
  assert.deepEqual(job.members.slice(0,3).map(({p})=>Object.keys(p.brews)),[['fed','rooted'],[],['fed']]);
  const entry='uC(l,r,o,i),l.run.seed=GC(s);';
