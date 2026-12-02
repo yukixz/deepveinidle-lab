@@ -60,6 +60,14 @@ export async function verifyDungeonChinese(page){
 }
 
 export async function verifyDungeonEmptyResults(page,language){
+ const warning=page.locator('.issue-box[role="alert"]:has(+ #dungeon-settings)');
+ await warning.waitFor({state:'visible'});
+ assert.equal(await warning.locator('strong').textContent(),language==='zh'
+  ?'地牢模拟仍在开发中'
+  :'Dungeon simulation is still in development');
+ assert.ok((await warning.textContent()).includes(language==='zh'
+  ?'模拟使用的参数可能与游戏内的实际情况不一致，结果仅供参考。'
+  :'Simulation inputs may differ from actual in-game conditions. Use the results as a guide.'));
  const results=page.locator('#dungeon-outcome');
  assert.deepEqual(await results.locator('.stat span').allTextContents(),language==='zh'
   ?['通关率','平均通关时间','每人每次宝箱','每人每小时宝箱','每小时地牢成本','开箱成本','开箱收入','开箱利润']

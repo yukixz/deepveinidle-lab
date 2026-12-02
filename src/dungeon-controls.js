@@ -615,6 +615,10 @@ export function renderDungeon(nextLanguage){
  host.innerHTML=`<div class="results">
   ${pageHeading('dungeon',language)}
   <div id="dungeon-member"></div>
+  <p class="issue-box dungeon-development-warning" role="alert">
+   <strong>${text('地牢模拟仍在开发中','Dungeon simulation is still in development')}</strong>
+   ${text('模拟使用的参数可能与游戏内的实际情况不一致，结果仅供参考。','Simulation inputs may differ from actual in-game conditions. Use the results as a guide.')}
+  </p>
   <section id="dungeon-settings" class="panel config simulation-config" aria-labelledby="dungeon-title"></section>
   <section class="panel enemies" aria-labelledby="dungeon-result-title">
    <div class="enemies-heading"><h2 id="dungeon-result-title">${text('模拟结果','Simulation results')}</h2></div>
