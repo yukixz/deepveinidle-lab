@@ -168,6 +168,27 @@ test('original dungeon entry drinks all selected qualities and applies camp buff
  assert.equal(reported.size,5);
 });
 
+test('dungeon food buffs start independently and use original party effects',async()=>{
+ const state=normalizeDungeon({runs:1});
+ const [crop,fish,noFood]=state.members;
+ crop.food={id:170,tier:2};
+ Object.assign(crop.build,{fed:true,rooted:true});
+ fish.food={id:64,tier:3};
+ noFood.food=null;
+ noFood.build.fed=true;
+ const job=createDungeonJob(normalizeDungeon(JSON.parse(JSON.stringify(state))));
+ assert.deepEqual(job.members.slice(0,3).map(({p})=>Object.keys(p.brews)),[['fed','rooted'],[],['fed']]);
+ const entry='uC(l,r,o,i),l.run.seed=GC(s);';
+ assert.ok(original.includes(entry));
+ let effects;
+ await runWorker(job,original.replace(entry,entry+'readFoodBuffs(l,o,S8,T8,Z.wellFed);'),{readFoodBuffs(party,tick,root,fed,multipliers){
+  effects=Array.from(party.members.slice(0,3),({p,fed:tier})=>[
+   fed(p,tick,multipliers[tier]),root(p,tick),fed(p,tick+2e6,multipliers[tier]),root(p,tick+2e6)
+  ]);
+ }});
+ assert.deepEqual(effects,[[.2,.2,.2,.2],[.25,0,0,0],[.15,0,.15,0]]);
+});
+
 test('dungeon entry rejects equipment requiring higher levels for fighters and current camp skills',()=>{
  const state=normalizeDungeon();
  const fighter=state.members[0],smith=state.members[4];

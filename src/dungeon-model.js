@@ -8,6 +8,7 @@ const dungeonDefaultRuns=100;
 export const dungeonMaxRuns=10000;
 export const dungeonWorkerUrl=new URL('./dungeon-observed-worker.js',import.meta.url);
 export const dungeonFoods=foods;
+export const dungeonFoodBuffs=['fed','rooted'];
 export const dungeonBrews=game.potions.filter(({kind})=>game.dungeonBrewKinds.includes(kind));
 export const campBrews=game.potions.filter(({kind})=>kind==='hunter');
 export const dungeonMasteries=game.masteries.filter(({id})=>['hp','maxhit','accuracy','move'].includes(id));
@@ -28,6 +29,7 @@ const campImportFields=new Set(['path','food.id','foodKeepFree','dust','build.bl
  ...fieldPaths('build.masteries',campMasteryIds),...fieldPaths('build.house',allCampRooms),...fieldPaths('build.perks',campPerkIds)
 ]);
 const fighterImportFields=new Set(['role','food.id','foodKeepFree','foodMaxTier','build.eatAt','dust','build.meals','build.manual.perks.pockets',
+ ...fieldPaths('build',dungeonFoodBuffs),
  ...fieldPaths('build.levels',skills),...fieldPaths('build.gear',slots,'.id'),...fieldPaths('build.masteries',dungeonMasteries.map(({id})=>id)),
  ...fieldPaths('build.house',dungeonRooms.map(({id})=>id)),...fieldPaths('build.brews',dungeonBrews.map(({kind})=>kind)),
  ...fieldPaths('supply',game.dungeonZones.map(({id})=>id)),...fieldPaths('zonePotion',game.dungeonZones.map(({id})=>id))
@@ -167,6 +169,7 @@ function equipFighter(player,member){
  Object.assign(player.skills,build.skills);
  player.perks.meals=member.build.meals;
  player.perks.pockets=member.build.manual.perks.pockets;
+ for(const buff of dungeonFoodBuffs)if(member.build[buff])player.brews[buff]=Number.MAX_SAFE_INTEGER;
  for(const {kind,itemId} of dungeonBrews){
   const tier=member.build.brews[kind];
   if(tier<0)continue;

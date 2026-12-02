@@ -659,6 +659,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 #dungeon-member{--dungeon-review-red:#ef9188}
 .dungeon-import-review{color:var(--dungeon-review-red);margin:0}
 #dungeon-member [data-dungeon-unread]{border-color:var(--dungeon-review-red)}
+#dungeon-member input[type=checkbox][data-dungeon-unread]{outline:1px solid var(--dungeon-review-red);outline-offset:2px}
 .dungeon-review-marker{display:none}
 .dungeon-roles [data-dungeon-review-pending] .dungeon-review-marker{display:inline}
 .dungeon-roles [data-dungeon-review-pending] .dungeon-review-marker::after,

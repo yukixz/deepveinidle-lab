@@ -1,6 +1,6 @@
 import * as game from './upstream.js';
 import {foodThresholdPercent,skills,slots} from './model.js';
-import {allCampRooms,allCampSlots,campBrews,campMasteryIds,campSkills,campSkillTypes,campSlots,dungeonBrews,dungeonFoods,dungeonMasteries,dungeonPaths,dungeonRooms,normalizeDungeon} from './dungeon-model.js';
+import {allCampRooms,allCampSlots,campBrews,campMasteryIds,campSkills,campSkillTypes,campSlots,dungeonBrews,dungeonFoodBuffs,dungeonFoods,dungeonMasteries,dungeonPaths,dungeonRooms,normalizeDungeon} from './dungeon-model.js';
 
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
@@ -57,6 +57,13 @@ function ownEquipment(player,member){
  return player.equipment;
 }
 
+function activeSnapshotBrew(player,kind){
+ const {brews,lastTick}=player;
+ if(!record(brews)||!Number.isFinite(lastTick))return undefined;
+ const end=Object.hasOwn(brews,kind)?brews[kind]:0;
+ return natural(end)?end>lastTick:undefined;
+}
+
 function ownBuild(player,member,missing){
  const camp=member.role==='camp';
  const keys=camp?campSkillTypes(member.path):skills;
@@ -81,10 +88,8 @@ function ownBuild(player,member,missing){
   const tier=Math.max(activeTier,doorTier??-1);
   return tier>=0?[[kind,tier]]:[];
  }));
- const blessing=Number.isFinite(player.lastTick)&&record(player.brews)
-  &&(!Object.hasOwn(player.brews,'blessing')||natural(player.brews.blessing))
-  ?player.brews.blessing>player.lastTick:undefined;
- return {levels,gear:decodeGear(ownEquipment(player,member),member,missing),masteries,house,brews,blessing,perks:player.perks??{}};
+ const buffs=Object.fromEntries((camp?['blessing']:dungeonFoodBuffs).map(kind=>[kind,activeSnapshotBrew(player,kind)]));
+ return {levels,gear:decodeGear(ownEquipment(player,member),member,missing),masteries,house,brews,...buffs,perks:player.perks??{}};
 }
 
 const validLevel=level=>natural(level)&&level>0&&level<=game.maxLevel;
@@ -122,9 +127,12 @@ function cardBuild({card={},paths}={},member,picks,missing,hidden){
   const item=decodeItem(brew?.item);
   return potion&&item?.id===potion.itemId&&item.tier<=4&&(brew.left===undefined||brew.left>0)?[[potion.kind,item.tier]]:[];
  }));
- const blessings=Array.isArray(card.brews)?card.brews.filter(brew=>brew?.kind==='blessing'&&natural(brew.left)):[];
- const blessing=blessings.length?blessings.some(({left})=>left>0):undefined;
- return {levels,gear,masteries,house,perks:{meals,pockets,quick},brews,blessing};
+ const flags=Array.isArray(card.brews)?card.brews.filter(brew=>natural(brew?.left)):[];
+ const buffs=Object.fromEntries((member.role==='camp'?['blessing']:dungeonFoodBuffs).flatMap(kind=>{
+  const matching=flags.filter(brew=>brew.kind===kind);
+  return matching.length?[[kind,matching.some(({left})=>left>0)]]:[];
+ }));
+ return {levels,gear,masteries,house,perks:{meals,pockets,quick},brews,...buffs};
 }
 
 function foodFromPick(value){
@@ -172,7 +180,7 @@ function missingBuildFields(member,build,own,card){
     ||(camp?card.brews.some(brew=>brew?.kind===kind&&brew.left===0):!card.brews.some(brew=>brew?.kind===kind&&!(brew.left<=0))));
   if(!known)missing.push(`build.brews.${kind}`);
  }
- if(camp&&build.blessing===undefined)missing.push('build.blessing');
+ for(const kind of camp?['blessing']:dungeonFoodBuffs)if(build[kind]===undefined)missing.push(`build.${kind}`);
  return missing;
 }
 

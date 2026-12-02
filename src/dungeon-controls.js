@@ -12,7 +12,7 @@ import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fi
 import {potionEffectNote} from './potion-effects.js';
 import {translatedName} from './i18n.js';
 import {equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
-import {campBrews,campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonEquipmentIssues,dungeonFoodKeepFreeLimit,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
+import {campBrews,campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonEquipmentIssues,dungeonFoodBuffs,dungeonFoodKeepFreeLimit,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
 
 const pathNames={
  quartermaster:['厨师','Chef'],smith:['铁匠','Smith'],carpenter:['制箭师','Fletcher'],
@@ -103,7 +103,16 @@ function foodGroup(member){
   +`<div><label class="number-field"><span>${text('预留空格','Keep free')}</span>
    <input type="number" min="0" max="${dungeonFoodKeepFreeLimit(member)}" step="1" value="${member.foodKeepFree}" data-dungeon-field="foodKeepFree"></label>
    <p class="micro">${text('入场装食物时留出的背包格数。','Bag slots left free when packing food.')}</p></div>`;
- return group('food',text('食物','Food'),grid(fields));
+ const buffs=camp?'':dungeonFoodBuffs.map(key=>{
+  const label=key==='fed'?text('饱食','Well fed'):text('扎根','Well rooted');
+  const note=key==='fed'?text('按食物品质加伤，最低 15%。','Food rarity sets the damage bonus, at least 15%.')
+   :text('受到伤害 −20%。','Damage taken −20%.');
+  const noteId=`dungeon-food-${key}-note`;
+  return `<div class="character-food-buff"><label class="check"><span>${label}</span>
+   <input type="checkbox" data-dungeon-field="build.${key}" aria-describedby="${noteId}" ${member.build[key]?'checked':''}></label>
+   <p class="micro" id="${noteId}">${note}</p></div>`;
+ }).join('');
+ return group('food',text('食物','Food'),grid(fields+buffs));
 }
 
 function dungeonSupply(member,zone){
@@ -487,6 +496,7 @@ function setMemberField(input){
  if(path==='food.id'){member.food=Number(value)?{id:Number(value),tier:member.food?.tier??0}:null;return;}
  const keys=path.split('.'),key=keys.pop(),owner=keys.reduce((target,part)=>target[part],member);
  if(['role','path','dust'].includes(key)){owner[key]=value||null;return;}
+ if(input.type==='checkbox'){owner[key]=input.checked;return;}
  owner[key]=path.startsWith('zonePotion.')||path==='build.blessing'?value==='1':Number(value);
  if(input.dataset.dungeonGear&&key==='id'&&member.role!=='camp'){
   if(gearRelicLimit(owner.id))owner.relics=1;

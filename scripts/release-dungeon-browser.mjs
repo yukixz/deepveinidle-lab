@@ -100,6 +100,10 @@ export async function verifyDungeonLifecycle(page,base){
  assert.deepEqual(await threshold.evaluate(input=>[input.type,input.min,input.max,input.step]),['number','20','90','5']);
  await field('food.id').selectOption('0');
  assert.equal(await threshold.isDisabled(),true);
+ await field('build.fed').check();
+ await field('build.rooted').check();
+ assert.ok(await field('build.fed').isChecked());
+ assert.ok(await field('build.rooted').isChecked());
  await field('food.id').selectOption('64');
  assert.equal(await field('foodMaxTier').getAttribute('disabled'),null);
  await field('foodMaxTier').selectOption('3');
@@ -139,6 +143,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await field('build.levels.melee').inputValue(),'1');
  await member(3).click();
  assert.equal(await collapsed.count(),0);
+ assert.equal(await field('build.fed').count(),0);
  await field('build.levels.fishing').fill('47');
  await field('build.brews.hunter').selectOption('4');
  await field('build.blessing').selectOption('1');
@@ -154,6 +159,8 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await collapsed.count(),0);
  await selectLanguage(page,'en');
  assert.equal(await threshold.inputValue(),'55');
+ assert.ok(await field('build.fed').isChecked());
+ assert.ok(await field('build.rooted').isChecked());
  assert.equal(await field('foodMaxTier').inputValue(),'3');
  assert.equal(await field('foodKeepFree').inputValue(),'2');
  for(const id of [1,2,3])assert.equal(await field(`zonePotion.${id}`).inputValue(),'1');
@@ -209,6 +216,7 @@ export async function verifyDungeonLifecycle(page,base){
  await start.click();
  assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.seed),42);
  assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.members[0].p.depths.food.eatAt),.55);
+ assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.members[0].p.brews.fed),Number.MAX_SAFE_INTEGER);
  await verifyDungeonEmptyResults(page,'en');
  await page.evaluate(()=>window.finishDungeonSample(0,2,false));
  assert.match(await status.textContent(),/2 \/ 10/);

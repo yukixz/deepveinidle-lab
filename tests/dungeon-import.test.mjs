@@ -150,6 +150,21 @@ test('imports door potions and food rules, and marks camp buffs that the card ca
  assert.ok(!cleared.missing.includes('dust'));
 });
 
+test('imports explicit food buff states and marks unshared states',()=>{
+ const snapshot=dungeonPartyFixture(),{player}=snapshot;
+ player.brews.fed=player.lastTick+10;
+ player.brews.rooted=player.lastTick;
+ const allyCard=snapshot.cards.value.find(({id})=>id===12).card;
+ allyCard.brews=[{kind:'fed',left:0},{kind:'rooted',left:3}];
+ const [own,ally,unshared]=importedState(normalizeDungeon(),snapshot).members;
+ assert.deepEqual([own.build.fed,own.build.rooted],[true,false]);
+ assert.deepEqual([ally.build.fed,ally.build.rooted],[false,true]);
+ assert.ok(!own.missing?.includes('build.fed'));
+ assert.ok(!ally.missing?.includes('build.rooted'));
+ assert.ok(unshared.missing.includes('build.fed'));
+ assert.ok(unshared.missing.includes('build.rooted'));
+});
+
 test('marks unavailable settings without marking known zero, disabled or empty game settings',()=>{
  const snapshot=dungeonPartyFixture();
  snapshot.player.house.altar=37;
