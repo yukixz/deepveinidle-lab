@@ -16,6 +16,7 @@ export function dungeonObservationMarkup(observation,members,language){
  const fightSeconds=(observation?.fightTicks??0)*tickMs/1000;
  const runMinutes=(observation?.elapsedTicks??0)*tickMs/60000;
  const empty=text('暂无模拟结果','No simulation results yet');
+ const consumption=(used,times)=>used===times?integer(used):`${integer(used)} (${integer(times)})`;
 
  function table(title,headers,rows,emptyMessage=empty){
   const body=rows.length?rows.map(([label,...cells])=>`<tr><th scope="row">${label}</th>${cells.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')
@@ -28,8 +29,9 @@ export function dungeonObservationMarkup(observation,members,language){
 
  const fighterRows=members.flatMap(({label,role},index)=>{
   if(role==='camp'||!stats[index+1])return [];
-  const {dealt,taken,meals,foodUsed}=stats[index+1];
-  return [[esc(label),ratio(dealt,fightSeconds),integer(dealt),integer(taken),integer(meals),integer(foodUsed)]];
+  const {dealt,taken,meals,foodUsed,supplyTriggers,supplyUsed}=stats[index+1];
+  return [[esc(label),ratio(dealt,fightSeconds),integer(dealt),integer(taken),
+   consumption(foodUsed,meals),consumption(supplyUsed,supplyTriggers)]];
  });
  const campRows=members.flatMap(({label,role,path,route},index)=>{
   if(role!=='camp'||!stats[index+1])return [];
@@ -57,7 +59,7 @@ export function dungeonObservationMarkup(observation,members,language){
  return `<div class="dungeon-observation">
   <h3>${fighterTitle}</h3>
   ${table(fighterTitle,[text('角色','Character'),text('秒伤','DPS'),text('总伤害','Damage dealt'),text('承受伤害','Damage taken'),
-   text('进食次数','Meals eaten'),text('消耗份数','Food used')],fighterRows)}
+   text('食物消耗','Food used'),text('补给消耗','Supplies used')],fighterRows)}
   <h3>${campTitle}</h3>
   ${table(campTitle,[text('角色','Character'),text('后勤路线','Camp path'),text('常驻加成','Permanent bonus'),
    text('产出次数','Rolls'),text('有效次数','Effective'),text('有效次数/分钟','Effective per min'),

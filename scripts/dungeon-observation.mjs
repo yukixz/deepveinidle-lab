@@ -1,7 +1,7 @@
 // This function is embedded in the generated Worker. Keep dependencies local.
 export function createDungeonObservation(entries){
  const members=Object.fromEntries(entries.map(({p})=>[p.id,{
-  dealt:0,taken:0,meals:0,foodUsed:0,foodGiven:0,rolls:0,effective:0,permanent:0
+  dealt:0,taken:0,meals:0,foodUsed:0,supplyTriggers:0,supplyUsed:0,foodGiven:0,rolls:0,effective:0,permanent:0
  }]));
  const alchemist=entries.find(({p})=>p.depths.campPath==='alchemist')?.p.id;
  const failures=new Map(),consumables={};
@@ -30,6 +30,12 @@ export function createDungeonObservation(entries){
      consume(event.itemId);
     }
    }
+  },
+  signatureSupply(id,itemId,qty){
+   const member=members[id];
+   member.supplyTriggers++;
+   member.supplyUsed+=qty;
+   consume(itemId,qty);
   },
   events(events){
    for(const event of events){
@@ -90,7 +96,8 @@ export function instrumentDungeonWorker(source){
   ['mk(e,s),g8(e,s,t),o.push(s)','mk(e,s),observe.consume(s),g8(e,s,t),o.push(s)'],
   ['mk(e,i),e.brews[ao]=t+Xs(H(i)).ticks','mk(e,i),observe.consume(i),e.brews[ao]=t+Xs(H(i)).ticks'],
   ['ho(e,i.itemId,1),o|=i.bit','observe.consume(i.itemId,ho(e,i.itemId,1)),o|=i.bit'],
-  ['||ho(t.p,d,je.perFire),l.fired++','||observe.consume(d,ho(t.p,d,je.perFire)),l.fired++'],
+  ['c>0&&ie(u5^e.id^(e.run?.start??0),t.id,l.landed)<c||ho(t.p,d,je.perFire),l.fired++',
+   'observe.signatureSupply(t.id,d,c>0&&ie(u5^e.id^(e.run?.start??0),t.id,l.landed)<c?0:ho(t.p,d,je.perFire)),l.fired++'],
   ['ho(o.p,cn[n],1),t.push(n)','observe.consume(cn[n],ho(o.p,cn[n],1)),t.push(n)'],
   ['function zC(e,t,n,o,i,s){','function zC(e,t,n,o,i,s,batchSeed){'],
   ['uC(l,r,o,i),l.run.seed=GC(s);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,fC(l,r,u,c);return l',

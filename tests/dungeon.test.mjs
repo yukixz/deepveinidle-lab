@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import * as game from '../src/upstream.js';
 import {createDungeonObservation} from '../scripts/dungeon-observation.mjs';
 import {dungeonChestExpectation,dungeonEconomics} from '../src/dungeon-economics.js';
+import {dungeonObservationMarkup} from '../src/dungeon-results.js';
 import {gearForStyle,selectStyle,slots} from '../src/model.js';
 import {campSkillTypes,campSlots,createDungeonJob,dungeonEquipmentIssues,dungeonWorkerUrl,normalizeDungeon,resetDungeonMember} from '../src/dungeon-model.js';
 
@@ -136,7 +137,24 @@ test('native Worker receives five valid seats and reports deterministic wipes an
  }
  assert.equal(completed.observation.consumables[game.dungeonZones[0].potion],30);
  assert.equal(completed.observation.consumables[game.dungeonDust.sunder],100);
- assert.ok(full.members.some(({p})=>p.depths.supplies.some(id=>completed.observation.consumables[id]>0)));
+ const fighters=full.members.slice(0,3);
+ assert.ok(fighters.some(({p})=>completed.observation.members[p.id].supplyTriggers>0));
+ for(const {p} of fighters){
+  const {supplyTriggers,supplyUsed}=completed.observation.members[p.id];
+  assert.equal(supplyUsed,supplyTriggers);
+  assert.equal(supplyUsed,completed.observation.consumables[p.depths.supplies[0]]??0);
+ }
+
+ const forceSaving=source=>source.replace('c>0&&ie(u5^e.id^(e.run?.start??0),t.id,l.landed)<c','true');
+ assert.notEqual(forceSaving(observed),observed);
+ const saved=await runWorker(full,forceSaving(observed));
+ assert.deepEqual(saved.map(({observation,...report})=>report),await runWorker(full,forceSaving(original)));
+ const savedStats=saved.at(-1).observation;
+ assert.ok(fighters.some(({p})=>savedStats.members[p.id].supplyTriggers>0));
+ for(const {p} of fighters){
+  assert.equal(savedStats.members[p.id].supplyUsed,0);
+  assert.equal(savedStats.consumables[p.depths.supplies[0]],undefined);
+ }
  assert.ok(completed.observation.consumables[game.withRarity(67,4)]>0);
  assert.deepEqual(completed.observation.failures,[]);
  assert.ok(Object.values(completed.observation.members).some(member=>member.dealt>0));
@@ -269,6 +287,19 @@ test('dungeon economics values party turnover, one key per chest and original lo
  assert.equal(noChests.profit,-noChests.openingCost);
  assert.equal(noChests.missingOpening,true);
  assert.equal(noChests.missingIncome,false);
+});
+
+test('dungeon result columns show actual consumption and only show different counts in parentheses',()=>{
+ const members=[{label:'A',role:'front'},{label:'B',role:'back'}];
+ const report=createDungeonObservation([{p:{id:1,depths:{}}},{p:{id:2,depths:{}}}]);
+ report.food(1,[{kind:'ate',itemId:64},{kind:'ate',itemId:64,kept:true}],0);
+ report.signatureSupply(1,100,0);
+ report.food(2,[{kind:'ate',itemId:64}],0);
+ const markup=dungeonObservationMarkup(report.result(),members,'zh');
+ assert.match(markup,/<th scope="col">食物消耗<\/th><th scope="col">补给消耗<\/th>/);
+ assert.match(markup,/<td>1 \(2\)<\/td><td>0 \(1\)<\/td><\/tr>/);
+ assert.match(markup,/<td>1<\/td><td>0<\/td><\/tr>/);
+ assert.match(dungeonObservationMarkup(null,members,'en'),/<th scope="col">Food used<\/th><th scope="col">Supplies used<\/th>/);
 });
 
 test('dungeon observations count actual consumption, accepted boosts and each first down on the failed level',()=>{
