@@ -1,3 +1,4 @@
+import {startUsageReporting} from './usage-statistics.js';
 import {pageHeading} from './page-heading.js';
 import {configuredCombatDropBonus} from './combat-expectation.js';
 import {mobileNavMarkup,mountSidebar,sidebarCollapseButton,sidebarMarkup} from './sidebar.js';
@@ -32,7 +33,7 @@ import {randomSimulationSeed} from './simulation-seed.js';
 import {renderForecast,updateForecast} from './forecast-controls.js';
 import {importCharacter,importWarningText} from './character-import.js';
 import {rememberSkillMasteries} from './character-masteries.js';
-import {registerCharacterUpdates,setCharacterImportPage,characterBuildPanel,probeCharacter,characterStorageFailureText,renderCharacterImportStatus,refreshCharacterSnapshotTime,mountScriptDialog,scriptConnectionButton} from './import-controls.js';
+import {registerCharacterUpdates,setCharacterImportPage,characterBuildPanel,probeCharacter,requestCharacter,characterStorageFailureText,renderCharacterImportStatus,refreshCharacterSnapshotTime,mountScriptDialog,scriptConnectionButton} from './import-controls.js';
 import {combatPotions,combatRooms,combatMasteries} from './combat-options.js';
 import {manualControls} from './manual-controls.js';
 import {dictionary,translatedName} from './i18n.js';
@@ -374,6 +375,7 @@ const combatUpdater=registerCharacterUpdates('combat',{
 render();
 setInterval(()=>{updateForecast(esc);refreshCharacterSnapshotTime();},1000);
 probeCharacter().catch(()=>{});
+startUsageReporting(()=>requestCharacter('read'));
 
 subscribe(change=>{if(change.prices||change.market)renderResults();});
 

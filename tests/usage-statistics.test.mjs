@@ -96,3 +96,32 @@ test('the page reporter shares one session across retries and starts a new one o
  assert.equal(initial[1].headers['X-Session-Id'],repeat[1].headers['X-Session-Id']);
  assert.notEqual(initial[1].headers['X-Session-Id'],fresh[1].headers['X-Session-Id']);
 });
+
+test('focus reads the bridge without importing, retries unavailable snapshots, and stops after success',async t=>{
+ const globals={
+  location:{origin:'https://dvi-lab.pages.dev'},
+  document:{hasFocus:()=>false},
+  window:{addEventListener(type,listener){assert.equal(type,'focus');focus=listener;}},
+ };
+ let focus;
+ for(const [key,value] of Object.entries(globals)){
+  const original=Object.getOwnPropertyDescriptor(globalThis,key);
+  Object.defineProperty(globalThis,key,{configurable:true,value});
+  t.after(()=>{if(original)Object.defineProperty(globalThis,key,original);else delete globalThis[key];});
+ }
+ const requests=t.mock.method(globalThis,'fetch',async()=>({status:204}));
+ const snapshot={version:2,player:{id:123456,name:'Alice'}};
+ const read=t.mock.fn(async()=>({snapshot}));
+ read.mock.mockImplementationOnce(async()=>({snapshot:null}));
+ const {startUsageReporting}=await import('../src/usage-statistics.js?focus');
+ startUsageReporting(read);
+ assert.equal(read.mock.callCount(),0);
+ await focus();
+ assert.equal(requests.mock.callCount(),0);
+ await Promise.all([focus(),focus()]);
+ assert.equal(read.mock.callCount(),2);
+ assert.equal(requests.mock.callCount(),1);
+ assert.equal(requests.mock.calls[0].arguments[1].body,encoded(123456,'Alice'));
+ await focus();
+ assert.equal(read.mock.callCount(),2);
+});

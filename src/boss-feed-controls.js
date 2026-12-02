@@ -205,7 +205,6 @@ function paintImport() {
 }
 
 const updater = registerCharacterUpdates('boss-feed',{
-  reportSuccessfulImport:false,
   importSkill:() => boss.id,
   revision:() => config,
   onBusy:value => { importBusy = value; paintImport(); },

@@ -1,6 +1,5 @@
 import {bindDialogBackdrop} from './dialog-backdrop.js';
 import {createCharacterUpdater} from './character-auto-import.js';
-import {reportUsage} from './usage-statistics.js';
 import {focusSidebarTool,sidebarIcon} from './sidebar.js';
 const pending=new Map();let counter=0,lastConnectionRequest=0,connectionStatus=null;
 let scriptDialog,scriptLanguage,scriptOpenerId;
@@ -200,14 +199,13 @@ export function refreshCharacterSnapshotTime(){
 const updaters=new Map(),drafts=new Set();let activeImportPage=null;
 function settingsText(language,error){return error?(language==='zh'?(error==='load'?'自动更新设置无法读取，已停止自动更新。':'自动更新设置保存失败。'):(error==='load'?'Auto-update settings could not be read; automatic updates are disabled.':'Auto-update settings could not be saved.')):'';}
 export function registerCharacterUpdates(page,adapter){
- const {hasDraft=()=>false,reportSuccessfulImport=true,...callbacks}=adapter;
+ const {hasDraft=()=>false,...callbacks}=adapter;
  const updater=createCharacterUpdater({
   storage:{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},
   page,read:()=>requestCharacter('read'),...callbacks,
   apply:async (snapshot,context)=>{
    const saved=await callbacks.apply(snapshot,context);
    drafts.delete(page);
-   if(saved&&reportSuccessfulImport)void reportUsage(snapshot.player);
    return saved;
   },
   hasDraft:()=>drafts.has(page)||hasDraft()||Boolean(document.getElementById(`${page}-section`)?.querySelector('input:invalid,select:invalid,[aria-invalid=true]')),

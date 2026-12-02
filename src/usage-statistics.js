@@ -23,6 +23,25 @@ export async function reportUsage(player){
   });
   reported=response.status===204;
  }catch{
-  // The next successful import can retry with the same session ID.
+  // The next focus can retry with the same session ID.
  }finally{pending=false;}
+}
+
+export function startUsageReporting(read){
+ if(!sessionId)return;
+
+ let reading=false;
+ async function onFocus(){
+  if(reading||pending||reported)return;
+  reading=true;
+  try{
+   const {snapshot}=await read();
+   if(snapshot?.version===2)await reportUsage(snapshot.player);
+  }catch{
+   // The bridge can be unavailable until the next focus.
+  }finally{reading=false;}
+ }
+
+ window.addEventListener('focus',onFocus);
+ if(document.hasFocus())void onFocus();
 }

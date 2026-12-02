@@ -471,10 +471,10 @@ try{
   const response=await context.request.get(`http://127.0.0.1:${port}${url.pathname}${url.search}`);
   await route.fulfill({response});
  });
- await page.goto(production+'/combat');await wait('combat');
- assert.equal(usageRequests.length,0);
  const posted=()=>page.waitForResponse(response=>response.url()===production+'/api/usage'&&response.status()===204);
- await Promise.all([posted(),page.locator('#import-character').click()]);
+ await Promise.all([posted(),page.goto(production+'/combat')]);await wait('combat');
+ assert.equal(await status('combat').textContent(),'');
+ await page.locator('#import-character').click();
  const first=usageRequests[0];
  assert.equal(first.method(),'POST');
  assert.deepEqual(first.postDataJSON(),{id:'313233343536',name:'416c696365'});
@@ -485,10 +485,12 @@ try{
  await page.locator('#gather-import').click();await wait('gather');
  assert.equal(usageRequests.length,1);
  await clickMenu(page,'#combat-nav');await wait('combat');
+ await focus();
+ assert.equal(usageRequests.length,1);
  await Promise.all([posted(),page.reload()]);
  assert.equal(usageRequests.length,2);
  assert.notEqual(usageRequests[1].headers()['x-session-id'],session);
- result.cases.push('usage reports manual import once per document, then automatic import with a new session after reload');
+ result.cases.push('usage reports on focused load before import, stays once per document, and reports with a new session after reload');
  assert.deepEqual(result.errors,[]);result.status='passed';await context.close();
 }catch(error){result.errors.push(error.stack??String(error));if(page)await page.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});process.exitCode=1;}
 finally{if(browser)await browser.close();server.kill();await fs.writeFile(path.join(out,'results.json'),JSON.stringify(result,null,2)+'\n');}console.log(JSON.stringify(result,null,2));
