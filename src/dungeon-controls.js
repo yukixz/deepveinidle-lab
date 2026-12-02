@@ -6,8 +6,6 @@ import {characterFoodThreshold,characterGearRow,characterGroup,characterLoadout,
 import {characterBuildPanel,characterStorageFailureText,isCharacterImportConnectionError,probeCharacter,renderCharacterImportStatus,requestCharacter} from './import-controls.js';
 import {importDungeonParty} from './dungeon-import.js';
 import {dungeonObservationMarkup} from './dungeon-results.js';
-import {dungeonEconomics} from './dungeon-economics.js';
-import {getSnapshot,subscribe} from './price-service.js';
 import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {potionEffectNote} from './potion-effects.js';
 import {translatedName} from './i18n.js';
@@ -367,25 +365,6 @@ function clearTime(ticks){
  return text(`${minutes}分${remainder}秒`,`${minutes} min ${remainder} s`);
 }
 
-function economyStats(session){
- let economy,error=false;
- if(session?.observation&&session.tally?.runs){
-  try{economy=dungeonEconomics(session.zone,session.tally,session.observation,session.campDrinks,getSnapshot());}
-  catch{error=true;}
- }
- const warning=text('部分物品缺价，按商人价或零估算。','Some prices are missing. Using vendor prices or zero.');
- const format=(value,missing)=>value===undefined?'—':formatCardNumber(value,language,0)
-  +(missing?` <span title="${warning}" aria-label="${warning}">⚠</span>`:'');
- const note=error?text('地牢估价失败。','Dungeon valuation failed.')
-  :text('整队金币／小时。开箱成本含地牢成本和钥匙。','Party coins per hour. Opening cost includes dungeon costs and keys.');
- return {cards:
-  stat(text('每小时地牢成本','Dungeon cost per hour'),format(economy?.dungeonCost,economy?.missingCost))
-  +stat(text('开箱成本','Opening cost'),format(economy?.openingCost,economy?.missingOpening))
-  +stat(text('开箱收入','Opening income'),format(economy?.openingIncome,economy?.missingIncome))
-  +stat(text('开箱利润','Opening profit'),format(economy?.profit,economy?.missingOpening||economy?.missingIncome)),
-  note};
-}
-
 function renderOutcome(){
  const host=document.getElementById('dungeon-outcome');
  if(!host)return;
@@ -415,7 +394,6 @@ function renderOutcome(){
   ...member,label:memberLabel(member,index),route:member.path?text(...pathNames[member.path]):null
  }));
  const uncertainty=summary&&formatCardNumber(summary.plus,language,0);
- const economy=economyStats(session);
  const clearChance=summary
   ?formatCardPercent(summary.pct/100,language,{digits:0})+`<br><small>${text(`（±${uncertainty} 个百分点）`,` (±${uncertainty} pp)`)}</small>`
   :'—';
@@ -426,9 +404,7 @@ function renderOutcome(){
    ${stat(text('平均通关时间','Average clear time'),summary?clearTime(summary.clearTicks):'—')}
    ${stat(text('每人每次宝箱','Chests per player per run'),summary?formatCardNumber(summary.chestsPer,language,2):'—')}
    ${stat(text('每人每小时宝箱','Chests per player per hour'),summary?formatCardNumber(summary.chestsPerHour,language,1):'—')}
-   ${economy.cards}
   </div>
-  <p class="table-note">${economy.note}</p>
   ${dungeonObservationMarkup(session?.observation,members,language)}`;
 }
 
@@ -454,7 +430,7 @@ function start(){
  const requestedSeed=enteredSeed();
  if(worker||runsDraft!==null||requestedSeed===null||!validDungeonLineup(state)||dungeonEquipmentIssues(state).length)return;
  const current=++job;
- outcome={runs:state.runs,status:'running',tally:null,stale:false,zone:getZone(),campDrinks:[],
+ outcome={runs:state.runs,status:'running',tally:null,stale:false,
   members:state.members.map(({name,role,path})=>({name,role,path}))};
  try{
   const seed=requestedSeed??randomSimulationSeed();
@@ -464,8 +440,6 @@ function start(){
   }
   outcome.seed=seed;
   const input=createDungeonJob(state,{job:current,seed});
-  outcome.campDrinks=input.members.flatMap(({role,p})=>role==='camp'
-   ?campBrews.filter(({kind})=>p.brewTier[kind]!==undefined).map(({kind,itemId})=>game.withRarity(itemId,p.brewTier[kind])):[]);
   const task=new Worker(dungeonWorkerUrl);
   worker=task;
   task.onmessage=({data})=>{
@@ -481,7 +455,6 @@ function start(){
  renderOutcome();
 }
 
-subscribe(change=>{if(outcome?.tally&&(change.prices||change.market))renderOutcome();});
 
 function commit(host,edit,{refresh=true,persist=true}={}){
  edit();

@@ -70,9 +70,9 @@ export async function verifyDungeonEmptyResults(page,language){
   :'Simulation inputs may differ from actual in-game conditions. Use the results as a guide.'));
  const results=page.locator('#dungeon-outcome');
  assert.deepEqual(await results.locator('.stat span').allTextContents(),language==='zh'
-  ?['通关率','平均通关时间','每人每次宝箱','每人每小时宝箱','每小时地牢成本','开箱成本','开箱收入','开箱利润']
-  :['Clear chance','Average clear time','Chests per player per run','Chests per player per hour','Dungeon cost per hour','Opening cost','Opening income','Opening profit']);
- assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(8).fill('—'));
+  ?['通关率','平均通关时间','每人每次宝箱','每人每小时宝箱']
+  :['Clear chance','Average clear time','Chests per player per run','Chests per player per hour']);
+ assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(4).fill('—'));
  const tables=results.locator('.dungeon-observation-table');
  assert.equal(await tables.count(),3);
  assert.deepEqual(await tables.locator('thead th').evaluateAll(cells=>{
@@ -267,7 +267,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
  await page.evaluate(()=>window.finishDungeonSample(0,10,true));
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
- assert.equal(await cards.count(),8);
+ assert.equal(await cards.count(),4);
  await cards.getByText('No clears',{exact:true}).waitFor();
  assert.match(await cards.first().locator('strong').textContent(),/^0% \(±\d+ pp\)$/);
  await worldRarity.fill('62');
@@ -286,24 +286,12 @@ export async function verifyDungeonLifecycle(page,base){
  await start.click();
  await page.evaluate(ticks=>window.finishDungeonSample(4,4,false,ticks),Math.round(60600/tickMs));
  await cards.getByText('30.30 s',{exact:true}).waitFor();
- await page.evaluate(async()=>{
-  const {setPrice}=await import('/src/price-service.js');
-  setPrice(64,100);
-  setPrice(909,300);
- });
  await page.evaluate(ticks=>window.finishDungeonSample(4,10,true,ticks,{chests:25,observation:{
   elapsedTicks:19000,consumables:{64:2},
   failures:[{reason:'allFightersDown',level:1,foe:null,count:8,firstDownCounts:{1:5,3:3}}]
  }}),Math.round(239400/tickMs));
  await cards.getByText('2 min 0 s',{exact:true}).waitFor();
- assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1,4),['2 min 0 s','0.50','1.5']);
- const openingCost=cards.filter({has:page.getByText('Opening cost',{exact:true})}).locator('strong');
- assert.equal(await openingCost.textContent(),'3,752,310');
- await page.evaluate(async()=>{(await import('/src/price-service.js')).setPrice(909,500);});
- assert.equal(await openingCost.textContent(),'3,753,810');
- await field('zone').selectOption('2');
- assert.equal(await openingCost.textContent(),'3,753,810');
- await field('zone').selectOption('1');
+ assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['2 min 0 s','0.50','1.5']);
  const failures=page.getByRole('table',{name:'Failure reasons'});
  assert.equal(await failures.getByRole('columnheader',{name:'First down count'}).count(),1);
  assert.deepEqual((await failures.locator('tbody td').last().innerText()).split('\n'),['Fighter 1: 5','Fighter 2: 0','Fighter 3: 3']);

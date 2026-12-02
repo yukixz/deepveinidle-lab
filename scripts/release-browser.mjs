@@ -229,7 +229,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      await page.locator('#dungeon-start').click();
      await page.locator('#dungeon-outcome .stat').first().waitFor();
      await page.waitForFunction(()=>document.querySelector('#dungeon-progress-text').textContent.includes('10 / 10'));
-     assert.equal(await page.locator('#dungeon-outcome .stat').count(),8);
+     assert.equal(await page.locator('#dungeon-outcome .stat').count(),4);
      const chestRate=page.locator('#dungeon-outcome .stat').filter({hasText:language==='zh'?'每人每小时宝箱':'Chests per player per hour'});
      assert.equal(await chestRate.locator('strong').textContent(),'0.0');
      assert.equal(await page.locator('.dungeon-observation-table').count(),3);
