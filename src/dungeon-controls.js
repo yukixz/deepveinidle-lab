@@ -100,10 +100,7 @@ function foodGroup(member){
   +select('food.tier',text('食物稀有度','Food rarity'),rarityOptions(),member.food?.tier??0,!member.food||!game.itemSupportsRarity(member.food.id))
   +(camp?'':characterFoodThreshold(language,'data-dungeon-field="build.eatAt"',member.build.eatAt,!member.food,text('进食于 (%)','Eat at (%)'))
    +`<div>${select('foodMaxTier',text('可吃','May eat'),caps.map((label,tier)=>[tier,label]),member.foodMaxTier,!member.food)}
-   <p class="micro">${text('适用于未指定的食物。','Applies to food other than the selected item.')}</p></div>`)
-  +`<div><label class="number-field"><span>${text('预留空格','Keep free')}</span>
-   <input type="number" min="0" max="${dungeonFoodKeepFreeLimit(member)}" step="1" value="${member.foodKeepFree}" data-dungeon-field="foodKeepFree"></label>
-   <p class="micro">${text('入场装食物时留出的背包格数。','Bag slots left free when packing food.')}</p></div>`;
+   <p class="micro">${text('适用于未指定的食物。','Applies to food other than the selected item.')}</p></div>`);
  const buffs=camp?'':dungeonFoodBuffs.map(key=>{
   const label=key==='fed'?text('饱食','Well fed'):text('扎根','Well rooted');
   const note=key==='fed'?text('按食物品质加伤，最低 15%。','Food rarity sets the damage bonus, at least 15%.')
@@ -113,7 +110,10 @@ function foodGroup(member){
    <input type="checkbox" data-dungeon-field="build.${key}" aria-describedby="${noteId}" ${member.build[key]?'checked':''}></label>
    <p class="micro" id="${noteId}">${note}</p></div>`;
  }).join('');
- return group('food',text('食物','Food'),grid(fields+buffs));
+ const keepFree=`<div><label class="number-field"><span>${text('预留空格','Keep free')}</span>
+  <input type="number" min="0" max="${dungeonFoodKeepFreeLimit(member)}" step="1" value="${member.foodKeepFree}" data-dungeon-field="foodKeepFree"></label>
+  <p class="micro">${text('入场装食物时留出的背包格数。','Bag slots left free when packing food.')}</p></div>`;
+ return group('food',text('食物','Food'),grid(fields+buffs+keepFree));
 }
 
 function dungeonSupply(member,zone){

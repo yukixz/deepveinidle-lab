@@ -52,6 +52,11 @@ export async function verifyDungeonChinese(page){
  await field('path').selectOption('quartermaster');
  await panel.locator('[data-dungeon-member="4"]').click();
  await assertChinese('smith');
+ for(const index of [0,4]){
+  await panel.locator(`[data-dungeon-member="${index}"]`).click();
+  const lastField=panel.locator(`#dungeon-member-${index}-food .character-field-grid > :last-child input`);
+  assert.equal(await lastField.getAttribute('data-dungeon-field'),'foodKeepFree');
+ }
 }
 
 export async function verifyDungeonEmptyResults(page,language){
