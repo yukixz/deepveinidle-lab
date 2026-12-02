@@ -1,4 +1,4 @@
-# Alice’s 实验室 / Alice’s Lab
+# Alice's 实验室 / Alice’s Lab
 
 Alice 制作的非官方 Deep Vein Idle 辅助工具，简称 DVI Lab，提供战斗利润比较、采集与制造模拟、技能首领投喂性价比、强化成本测算、精通点数规划及热门加成预报。支持简体中文和英文，计算在浏览器本地执行，无需登录游戏。
 

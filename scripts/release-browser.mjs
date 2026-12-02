@@ -64,7 +64,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    const scriptShortcut=mobileNav.locator('#mobile-script');
    const pricesShortcut=mobileNav.locator('#mobile-prices');
    assert.equal(await routingPage.locator('.workspace-header').count(),0);
-   assert.equal(await mobileTitle.textContent(),'Alice’s 实验室');
+   assert.equal(await mobileTitle.textContent(),"Alice's 实验室");
    assert.equal(await mobileBrandIcon.getAttribute('src'),'/src/assets/lab.svg');
    assert.equal(await mobileBrandIcon.getAttribute('alt'),'');
    await mobileBrandIcon.evaluate(image=>image.decode());
@@ -159,16 +159,16 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
    await clickMenu(routingPage,'#gather-nav');
    await routingPage.locator('#gather-section').waitFor({state:'visible'});
-   assert.equal(await mobileTitle.textContent(),'Alice’s 实验室');
+   assert.equal(await mobileTitle.textContent(),"Alice's 实验室");
    await clickMenu(routingPage,'.brand-home');
    assert.equal(routingPage.url(),new URL('/combat',base).href);
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
    await routingPage.goBack();
    await routingPage.locator('#gather-section').waitFor({state:'visible'});
-   assert.equal(await mobileTitle.textContent(),'Alice’s 实验室');
+   assert.equal(await mobileTitle.textContent(),"Alice's 实验室");
    await routingPage.goForward();
    await routingPage.locator('#combat-section').waitFor({state:'visible'});
-   assert.equal(await mobileTitle.textContent(),'Alice’s 实验室');
+   assert.equal(await mobileTitle.textContent(),"Alice's 实验室");
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
 
    const missing='/release-unknown-page/nested/?unused=1#anchor';

@@ -157,7 +157,7 @@ try{
   assert.ok(!/Simulation failed|模拟失败/.test(await page.locator('#rows').innerText()));
   const invite='https://deepveinidle.com/?ref=Alice';
   const brand=page.locator('.brand');
-  const home=brand.getByRole('link',{name:language==='zh'?'Alice’s 实验室':'Alice’s Lab',exact:true});
+  const home=brand.getByRole('link',{name:language==='zh'?"Alice's 实验室":'Alice’s Lab',exact:true});
   const subtitle=brand.getByRole('link',{name:'Deep Vein Idle',exact:true});
   const footer=page.locator('.project-footer');
   const footerGame=footer.getByRole('link',{name:'Deep Vein Idle ↗',exact:true});
