@@ -6,17 +6,17 @@
 
 ## 已发布基线
 
-生产为 **1.20.2**，各计算页共用游戏 **1.0.1233** 快照。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。发布提交 `8fa2cfa116856f303f8bb78f5fc00f703aded53e`。 [生产实验室](https://dvi-lab.pages.dev/combat) · [精确部署](https://0e25f98f.dvi-lab.pages.dev/combat)
+生产为 **1.20.3**，各计算页共用游戏 **1.0.1233** 快照。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。发布提交 `941f12d8dbb58f9266a49bce66f9dd13ba3a3c80`。 [生产实验室](https://dvi-lab.pages.dev/combat) · [精确部署](https://11bd9d13.dvi-lab.pages.dev/combat)
 
 <a id="已发布范围与本地待发布"></a>
 
-[1.20.2 发布报告](../reports/v1.20.2-release-2026-12-02.md)
+[1.20.3 发布报告](../reports/v1.20.3-release-2026-12-02.md)
 
-配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1202) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
+配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1203) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
 
 ## 本地待发布
 
-- 全局价格存档仅恢复有效第 8 版，其他格式静默重置。 [价格存档](modules/item-prices.md#价格快照与更新)
+暂无待发布功能。
 
 ## 已知限制
 
