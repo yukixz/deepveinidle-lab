@@ -119,8 +119,9 @@ return l}const b5=()=>({runs:0,cleared:0,wipes:{},chests:0,seats:0,clearTicks:0,
  }
 }let ts=0;const KC=Qp(Ve,0);self.onmessage=e=>{const t=e.data;if("stop"in t){t.stop===ts&&(ts=0);return}ts=t.job,ZC(t)};async function ZC(e){
  const report=createDungeonObservation(e.members),largeBatch=e.runs>100;
+ const context=e.windows?.length?{...KC,windows:e.windows}:KC;
  let lastMessage=-Infinity,lastYield=Date.now(),lastTally=null;
- for(const tally of UC(e.members,KC,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
+ for(const tally of UC(e.members,context,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
   if(e.job!==ts)return;
   lastTally=tally;
   const done=tally.runs>=e.runs,now=Date.now();

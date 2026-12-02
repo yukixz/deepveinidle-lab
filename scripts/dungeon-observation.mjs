@@ -127,8 +127,9 @@ return l`],
   ['async function ZC(e){let t=0;for(const n of UC(e.members,KC,e.level,e.tick,e.camp,e.runs)){if(e.job!==ts)return;t=n.runs,self.postMessage({job:e.job,tally:n,done:n.runs>=e.runs}),await new Promise(o=>setTimeout(o,0))}e.job===ts&&t===0&&self.postMessage({job:e.job,tally:b5(),done:!0})}',
    `async function ZC(e){
  const report=createDungeonObservation(e.members),largeBatch=e.runs>100;
+ const context=e.windows?.length?{...KC,windows:e.windows}:KC;
  let lastMessage=-Infinity,lastYield=Date.now(),lastTally=null;
- for(const tally of UC(e.members,KC,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
+ for(const tally of UC(e.members,context,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
   if(e.job!==ts)return;
   lastTally=tally;
   const done=tally.runs>=e.runs,now=Date.now();

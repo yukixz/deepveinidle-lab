@@ -2,6 +2,7 @@ import * as game from './upstream.js';
 import {defaults,foods,makePlayer,normalize,equippedItemId,gearDetails,skills,slots} from './model.js';
 import {validateSimulationSeed} from './simulation-seed.js';
 import {normalizeWorkGear,slotItems,workEquipmentSlots} from './gathering-model.js';
+import {manualWindows,normalizeWorldRarity} from './manual-settings.js';
 
 export const dungeonStorageKey='dvi-dungeon-v1';
 const dungeonDefaultRuns=100;
@@ -113,7 +114,7 @@ export function normalizeDungeon(raw){
    dust,
    zonePotion:Object.fromEntries(game.dungeonZones.map(({id})=>[id,member?.zonePotion?.[id]===true])),...review};
  });
- return {zone:zone.id,runs,members};
+ return {zone:zone.id,runs,worldRarity:normalizeWorldRarity(raw?.worldRarity),members};
 }
 
 export function validDungeonLineup({members}){
@@ -203,5 +204,6 @@ export function createDungeonJob(raw,{job=1,tick=game.predictionStartTick,seed=0
   if(!camp)p.depths.food.foodMaxTier=member.foodMaxTier;
   return {role,p};
  });
- return {job,members,level:zone.first,tick,seed:validateSimulationSeed(seed),camp:true,runs:state.runs};
+ const windows=manualWindows(tick,Number.MAX_SAFE_INTEGER,0,true,undefined,state.worldRarity);
+ return {job,members,level:zone.first,tick,seed:validateSimulationSeed(seed),camp:true,runs:state.runs,windows};
 }

@@ -63,6 +63,36 @@ test('dungeon run counts default to 100 and accept any integer from 1 through 10
  for(const runs of [0,-1,10001,1.5,NaN,'50'])assert.equal(normalizeDungeon({runs}).runs,100);
 });
 
+test('shared dungeon world rarity uses the native camp rarity calculation for both members',async()=>{
+ const state=normalizeDungeon({runs:1,worldRarity:50.25});
+ const input=createDungeonJob(JSON.parse(JSON.stringify(state)));
+ const neutral=createDungeonJob({runs:1});
+ assert.deepEqual(neutral.windows,[]);
+ const [window]=input.windows;
+ assert.equal(window.fromTick,input.tick);
+ assert.equal(window.rarityMult,1.5025);
+ assert.equal(window.xpMult,1);
+
+ const nativeContext='UC(e.members,KC,e.level';
+ const nativeEntry='uC(l,r,o,i),l.run.seed=GC(s);';
+ const observedEntry='observe.permanent(l.members,rA(l.members),ga(l.members));';
+ assert.ok(original.includes(nativeContext)&&original.includes(nativeEntry)&&observed.includes(observedEntry));
+ const nativeWithWindow=original.replace(nativeContext,'UC(e.members,{...KC,windows:e.windows},e.level')
+  .replace(nativeEntry,nativeEntry+'checkCamp(l.members);');
+ const observedWithCheck=observed.replace(observedEntry,observedEntry+'checkCamp(l.members);');
+ const campStats=[];
+ const globals={checkCamp(members){
+  campStats.push(Array.from(members.slice(3),({camp:{every,lift}})=>({every,lift})));
+ }};
+ await runWorker(neutral,nativeWithWindow,globals);
+ const expected=await runWorker(input,nativeWithWindow,globals);
+ const actual=await runWorker(input,observedWithCheck,globals);
+ assert.deepEqual(actual.map(({observation,...report})=>report),expected);
+ assert.equal(campStats.length,3);
+ assert.deepEqual(campStats[2],campStats[1]);
+ assert.deepEqual(campStats[1],campStats[0].map(({every})=>({every,lift:window.rarityMult})));
+});
+
 test('native Worker receives five valid seats and reports deterministic wipes and full clears',async()=>{
  const state=normalizeDungeon({runs:10});
  const input=createDungeonJob(state);

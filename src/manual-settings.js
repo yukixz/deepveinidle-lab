@@ -2,9 +2,11 @@ import {normalizeEnemySelection} from './enemy-selection.js';
 import * as game from './upstream.js';
 export const MAX_SIMULATION_MINUTES=Math.floor(8.64e15/60000/2);
 export const MAX_SIMULATION_HOURS=Math.floor(MAX_SIMULATION_MINUTES/60);
+export const MAX_WORLD_RARITY=1e7;
 export const DEFAULT_HOT_SETTING='current';
 const DEFAULT_SIMULATION_HOURS=24;
 const limit=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.min(max,Math.max(min,Number(v))):fallback;
+export const normalizeWorldRarity=value=>limit(value??0,0,MAX_WORLD_RARITY,0);
 export function normalizeSimulationHours(hours){
  return Math.round(limit(hours??DEFAULT_SIMULATION_HOURS,1,MAX_SIMULATION_HOURS,DEFAULT_SIMULATION_HOURS));
 }
@@ -29,7 +31,7 @@ export function normalizeManual(raw={}, {wholeHours=true,fractionalWorldXp=false
  s.vendorValues=true;
  s.enemySelection=normalizeEnemySelection(raw.enemySelection);
  s.weeklyXp=(fractionalWorldXp?limit:int)(raw.weeklyXp??0,0,1e7,0);
- s.worldRarity=limit(raw.worldRarity??0,0,1e7,0);
+ s.worldRarity=normalizeWorldRarity(raw.worldRarity);
  s.simulationHours=wholeHours
   ?normalizeSimulationHours(raw.simulationHours)
   :Math.round(limit(Number(raw.simulationHours??s.simulationHours)*60,1,MAX_SIMULATION_MINUTES,s.simulationHours*60))/60;
