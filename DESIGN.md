@@ -20,7 +20,7 @@
 | 数值、次数、百分比和掉落期望数量 | [数字格式化](docs/number-format.md) |
 | 使用次数、活跃角色和上报协议 | [使用统计](docs/modules/usage-statistics.md) |
 | 战斗配置、模拟与利润 | [战斗页面](docs/pages/combat.md) |
-| 队伍配置和原版地牢模拟 | [地牢页面](docs/pages/dungeon.md) |
+| 地牢入口、队伍配置、原版模拟和开箱估值 | [地牢页面](docs/pages/dungeon.md) |
 | 采集配置、最近点与统计 | [采集页面](docs/pages/gathering.md) |
 | 制造配置、配方速率与利润 | [制造页面](docs/pages/crafting.md) |
 | 技能首领的投喂成本、耗时与经验 | [投喂性价比页面](docs/pages/boss-feed.md) |

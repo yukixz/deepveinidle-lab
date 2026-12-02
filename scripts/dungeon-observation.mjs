@@ -4,12 +4,16 @@ export function createDungeonObservation(entries){
   dealt:0,taken:0,meals:0,foodUsed:0,foodGiven:0,rolls:0,effective:0,permanent:0
  }]));
  const alchemist=entries.find(({p})=>p.depths.campPath==='alchemist')?.p.id;
- const failures=new Map();
+ const failures=new Map(),consumables={};
+ function consume(id,qty=1){
+  if(qty)consumables[id]=(consumables[id]??0)+qty;
+ }
  let fightTicks=0,elapsedTicks=0,sample;
  return {
   begin(){
    sample={failure:null,firstDownByLevel:new Map()};
   },
+  consume,
   permanent(party,bonuses,elixir){
    for(const {id,camp} of party){
     if(camp)members[id].permanent=camp.path==='alchemist'?elixir-1:(bonuses[camp.path]??0);
@@ -21,7 +25,10 @@ export function createDungeonObservation(entries){
     const event=events[i];
     if(event.kind!=='ate')continue;
     member.meals++;
-    if(!event.kept)member.foodUsed++;
+    if(!event.kept){
+     member.foodUsed++;
+     consume(event.itemId);
+    }
    }
   },
   events(events){
@@ -61,7 +68,7 @@ export function createDungeonObservation(entries){
    failures.set(key,failure);
   },
   result(){
-   return {members,fightTicks,elapsedTicks,failures:[...failures.values()]};
+   return {members,fightTicks,elapsedTicks,consumables,failures:[...failures.values()]};
   }
  };
 }
@@ -80,6 +87,11 @@ export function instrumentDungeonWorker(source){
    'e.members.some(en)||(observe.fail("allFightersDown",a.level,I.fight.name),Ca(e,n,o,!1))}function gC'],
   ['sr(e.p,t,n===null?1:n.heal,i,o);let a=!1',
    'sr(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r);let a=!1'],
+  ['mk(e,s),g8(e,s,t),o.push(s)','mk(e,s),observe.consume(s),g8(e,s,t),o.push(s)'],
+  ['mk(e,i),e.brews[ao]=t+Xs(H(i)).ticks','mk(e,i),observe.consume(i),e.brews[ao]=t+Xs(H(i)).ticks'],
+  ['ho(e,i.itemId,1),o|=i.bit','observe.consume(i.itemId,ho(e,i.itemId,1)),o|=i.bit'],
+  ['||ho(t.p,d,je.perFire),l.fired++','||observe.consume(d,ho(t.p,d,je.perFire)),l.fired++'],
+  ['ho(o.p,cn[n],1),t.push(n)','observe.consume(cn[n],ho(o.p,cn[n],1)),t.push(n)'],
   ['function zC(e,t,n,o,i,s){','function zC(e,t,n,o,i,s,batchSeed){'],
   ['uC(l,r,o,i),l.run.seed=GC(s);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,fC(l,r,u,c);return l',
    `uC(l,r,o,i);
