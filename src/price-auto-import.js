@@ -19,9 +19,8 @@ async function notifyAutomaticPriceImport(getLanguage){
  const zh=getLanguage()==='zh';
  const storageErrors={
   priceAutoImportStorageFailed:['无法读取或保存自动导入时间，本次自动导入已跳过。','Could not read or save the automatic import time. Automatic import was skipped.'],
-  invalidPriceStorage:['已保存价格格式无效，自动导入已跳过，原存档保留。','Saved prices are invalid. Automatic import was skipped; saved data was kept.'],
   priceReadFailed:['价格存储读取失败，自动导入已跳过。','Could not read saved prices. Automatic import was skipped.'],
-  priceSaveFailed:['自动导入结果未保存：浏览器存储不可用，当前内存价格仍有效。','Imported prices could not be saved. Browser storage is unavailable; prices still apply in memory.'],
+  priceSaveFailed:['价格未保存：浏览器存储不可用，当前内存价格仍有效。','Prices could not be saved. Browser storage is unavailable; prices still apply in memory.'],
  };
  document.getElementById('price-auto-notice')?.click();
  const notification=document.createElement('div');notification.id='price-auto-notice';notification.className='price-auto-notice';

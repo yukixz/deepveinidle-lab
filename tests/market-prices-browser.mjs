@@ -87,6 +87,24 @@ try{
   await page.reload();await page.locator('#forecast-content').waitFor();assert.equal(requests,1);
   result.cases.push('automatic API failure is visible and not retried on reload within five minutes');await context.close();
  }
+ {
+  const context=await browser.newContext(),page=await context.newPage();let requests=0;
+  await context.addInitScript(()=>{
+   if(localStorage.getItem('dvi-item-prices-v1')===null)localStorage.setItem('dvi-item-prices-v1','{"version":7}');
+  });
+  await context.route('https://deepveinidle.com/api/market/prices.json',route=>{
+   requests++;return route.fulfill({json:{game:'Deep Vein Idle',generatedAt:new Date().toISOString(),refreshSeconds:300,items:{1:{lowestSell:84}}}});
+  });
+  await page.goto(base+'/forecast');await page.locator('#price-auto-notice [role="status"]').waitFor();
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-item-prices-v1')));
+  assert.deepEqual({...stored,quotes:{}},priceDefaults());
+  assert.equal(stored.quotes[1].ask.value,84);
+  assert.equal(requests,1);
+  await page.reload();await page.locator('#forecast-content').waitFor();
+  assert.equal(await page.locator('#price-auto-notice').count(),0);
+  assert.equal(requests,1);
+  result.cases.push('old price storage is silently reset and automatic import resumes');await context.close();
+ }
  if(!toolbarOnly){
  const captureContext=await browser.newContext(),capturePage=await captureContext.newPage();
  capturePage.on('pageerror',e=>result.errors.push(e.message));

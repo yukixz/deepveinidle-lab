@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {priceDefaults,setItemPrice} from '../src/item-prices.js';
+import {priceDefaults,priceStorageKey,setItemPrice} from '../src/item-prices.js';
 
 let sequence=0;
 async function withStore(storage,run){
@@ -15,10 +15,29 @@ test('price store restores the baseline format, including a locked zero and the 
  await withStore(storage,store=>store.updatePrices(state));
  await withStore(storage,store=>assert.deepEqual(store.priceState(),state));
 });
-test('invalid saved price data remains untouched until an explicit update',async()=>{
- let writes=0;
- await withStore({getItem:()=>'{"version":9}',setItem:()=>writes++},store=>{
-  assert.deepEqual(store.priceState(),{version:8,prices:{},quotes:{},preferences:{autoImport:true}});assert.equal(store.priceSaveError(),'invalidPriceStorage');assert.equal(writes,0);
+test('old, malformed and invalid v8 price data are silently replaced with defaults',async()=>{
+ const invalid={...priceDefaults(),preferences:{}};
+ for(const raw of ['{"version":7}', '{', JSON.stringify(invalid)]){
+  const values=new Map([[priceStorageKey,raw],['unrelated-setting','keep']]);
+  let writes=0;
+  const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>{writes++;values.set(key,value);}};
+  for(let load=0;load<2;load++){
+   await withStore(storage,store=>{
+    assert.deepEqual(store.priceState(),priceDefaults());
+    assert.equal(store.priceSaveError(),null);
+   });
+  }
+  assert.equal(writes,1);
+  assert.deepEqual(values,new Map([[priceStorageKey,JSON.stringify(priceDefaults())],['unrelated-setting','keep']]));
+ }
+});
+test('failed reset exposes a save error and skips automatic import',async()=>{
+ const raw='{"version":7}';
+ const values=new Map([[priceStorageKey,raw]]);
+ await withStore({getItem:key=>values.get(key)??null,setItem:()=>{throw Error('quota');}},async store=>{
+  await assert.rejects(store.importAutomaticPrices(),/priceSaveFailed/);
+  assert.deepEqual(store.priceState(),priceDefaults());
+  assert.equal(values.get(priceStorageKey),raw);
  });
 });
 test('failed save exposes an error while notifying consumers of the usable memory state',async()=>{
@@ -76,8 +95,8 @@ test('automatic import respects the five-minute boundary across reloads while re
  }finally{globalThis.fetch=oldFetch;}
 });
 
-test('automatic failure is not retried within five minutes, while manual import can retry',async()=>{
- const values=new Map(),storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
+test('automatic import resumes after a reset and throttles failed requests',async()=>{
+ const values=new Map([[priceStorageKey,'{"version":7}']]),storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
  const oldFetch=globalThis.fetch;let requests=0;
  globalThis.fetch=async()=>{requests++;return {ok:false};};
  try{
@@ -87,14 +106,13 @@ test('automatic failure is not retried within five minutes, while manual import 
  }finally{globalThis.fetch=oldFetch;}
 });
 
-test('automatic import skips when disabled and protects unreadable or invalid storage',async()=>{
+test('automatic import skips when disabled and reports inaccessible storage',async()=>{
  const oldFetch=globalThis.fetch;let requests=0;globalThis.fetch=async()=>{requests++;throw Error('unexpected');};
  try{
   const state=priceDefaults();state.preferences.autoImport=false;
   const values=new Map([['dvi-item-prices-v1',JSON.stringify(state)]]);
   await withStore({getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)},async store=>assert.equal(await store.importAutomaticPrices(),null));
   let writes=0;
-  await withStore({getItem:()=>'{"version":99}',setItem:()=>writes++},async store=>assert.rejects(store.importAutomaticPrices(),/invalidPriceStorage/));
   await withStore({getItem:()=>{throw Error('denied');},setItem:()=>writes++},async store=>assert.rejects(store.importAutomaticPrices(),/priceReadFailed/));
   await withStore({getItem:()=>null,setItem:()=>{throw Error('quota');}},async store=>assert.rejects(store.importAutomaticPrices(),/priceAutoImportStorageFailed/));
   assert.equal(writes,0);assert.equal(requests,0);

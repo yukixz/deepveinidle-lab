@@ -2,12 +2,24 @@ import {requestMarket} from './market-import.js';
 import {priceStorageKey,normalizePriceState,priceDefaults,validateMarketSnapshot} from './item-prices.js';
 let state=priceDefaults(),saveError=null,initialized=false;const listeners=new Set();
 function initialize(){if(initialized)return;initialized=true;
- try{const raw=localStorage.getItem(priceStorageKey);if(raw!==null)state=normalizePriceState(JSON.parse(raw));}catch(error){saveError=error.message==='invalidPriceStorage'?'invalidPriceStorage':'priceReadFailed';}
+ let raw;
+ try{raw=localStorage.getItem(priceStorageKey);}catch{saveError='priceReadFailed';return;}
+ if(raw===null)return;
+ let parsed;
+ try{parsed=JSON.parse(raw);}catch(error){if(!(error instanceof SyntaxError))throw error;}
+ try{state=normalizePriceState(parsed);}
+ catch(error){
+  if(error.message!=='invalidPriceStorage')throw error;
+  savePriceState();
+ }
+}
+function savePriceState(){
+ try{localStorage.setItem(priceStorageKey,JSON.stringify(state));saveError=null;}catch{saveError='priceSaveFailed';}
 }
 export function priceState(){initialize();return state;}
 export function priceSaveError(){initialize();return saveError;}
 export function updatePrices(next){initialize();const previous=state,previousError=saveError;state=next;
- try{localStorage.setItem(priceStorageKey,JSON.stringify(state));saveError=null;}catch{saveError='priceSaveFailed';}
+ savePriceState();
  const change=Object.freeze({...Object.fromEntries(['prices','quotes','preferences'].map(key=>[key==='quotes'?'market':key,JSON.stringify(previous[key])!==JSON.stringify(state[key])])),storage:previousError!==saveError});
  for(const listener of listeners)listener(change);
 }
@@ -25,7 +37,7 @@ export function refreshMarketPrices(){
 }
 async function refreshQuotes(){
  const current=priceState();
- if(saveError==='invalidPriceStorage'||saveError==='priceReadFailed')throw Error(saveError);
+ if(saveError==='priceReadFailed')throw Error(saveError);
  const response=await requestMarket();
  if(!response.snapshot)throw Error('noMarketData');
  const parsed=validateMarketSnapshot(response.snapshot);
