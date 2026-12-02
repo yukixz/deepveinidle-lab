@@ -173,7 +173,12 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    const collapse=routingPage.locator('#app > #sidebar-collapse');
    const sidebarWidth=()=>sidebar.evaluate(el=>el.getBoundingClientRect().width);
    assert.equal(await sidebarWidth(),216);
-   assert.equal(await sidebar.locator('.section-nav a svg').count(),7);
+   assert.equal(await sidebar.locator('.section-nav a svg').count(),8);
+   await clickMenu(routingPage,'#dungeon-nav');
+   assert.equal(new URL(routingPage.url()).pathname,'/dungeon');
+   assert.equal(await sidebar.locator('#dungeon-nav').getAttribute('aria-current'),'page');
+   await routingPage.goBack();
+   await routingPage.locator('#combat-section').waitFor({state:'visible'});
    await collapse.press('Enter');
    assert.equal(await sidebarWidth(),64);
    assert.equal(await collapse.getAttribute('aria-expanded'),'false');
@@ -199,7 +204,9 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      assert.equal(await page.locator('#debug-section input[type=file]').count(),0);
     }
     if(id==='dungeon'){
-     assert.equal(await page.locator('.section-nav a[href="/dungeon"]').count(),0);
+     assert.equal(new URL(page.url()).pathname,'/dungeon');
+     assert.equal(await page.locator('#dungeon-nav').getAttribute('aria-current'),'page');
+     assert.equal(await page.locator('#dungeon-nav + #boss-feed-nav').count(),1);
      await verifyDungeonEmptyResults(page,language);
      if(width===1280&&language==='zh')assert.equal(await page.locator('#dungeon-runs').inputValue(),'100');
      assert.equal(await page.locator('[data-dungeon-member]').count(),5);

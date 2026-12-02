@@ -8,7 +8,7 @@
 node scripts/serve.mjs
 ```
 
-打开 [本机页面](http://127.0.0.1:4173/combat)。根地址跳转到 `/combat`，未知路径返回 404。服务仅监听本机，可通过 `PORT` 环境变量修改端口；支持 `/combat`、`/gather`、`/craft`、`/boss-feed`、`/enhance`、`/mastery`、`/forecast` 以及隐藏页面 `/dungeon` 与 `/debug`。调试页可导出角色配置 JSON。个人角色或地牢队伍导入会映射为可编辑的模拟参数。
+打开 [本机页面](http://127.0.0.1:4173/combat)。根地址跳转到 `/combat`，未知路径返回 404。服务仅监听本机，可通过 `PORT` 环境变量修改端口；支持 `/combat`、`/gather`、`/craft`、`/enhance`、`/mastery`、`/dungeon`、`/boss-feed`、`/forecast` 以及隐藏页面 `/debug`。调试页可导出角色配置 JSON。个人角色或地牢队伍导入会映射为可编辑的模拟参数。
 
 `/usage` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `USAGE_DB` 和测试用 `USAGE_READ_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询并返回合成数据。 [使用统计页](modules/usage-statistics.md#使用统计页)
 
@@ -39,7 +39,7 @@ node scripts/extract.mjs
 
 ## 地牢专项
 
-运行 `node --test tests/dungeon.test.mjs tests/dungeon-import.test.mjs tests/routing.test.mjs`，覆盖逐轮原版 Worker 对照、角色贡献、三类失败、五槽适配、原始队伍报文保存、整队验证、路线并集和路由。完整浏览器矩阵包含隐藏入口、桌面和窄屏双语界面、配置交互、真实 Worker 和受控取消／错误场景，规则见[地牢页面](pages/dungeon.md)。
+运行 `node --test tests/dungeon.test.mjs tests/dungeon-import.test.mjs tests/routing.test.mjs`，覆盖逐轮原版 Worker 对照、角色贡献、三类失败、五槽适配、原始队伍报文保存、整队验证、路线并集和路由。完整浏览器矩阵包含菜单入口、桌面和窄屏双语界面、配置交互、真实 Worker 和受控取消／错误场景，规则见[地牢页面](pages/dungeon.md)。
 
 ## 技能首领专项
 

@@ -102,7 +102,7 @@ try {
   'Direct navigation mounts boss feeding content with the navigation');
  assert.equal(await page.locator('#boss-feed-nav').textContent(),'技能首领');
  assert.deepEqual(await page.locator('.section-nav a').evaluateAll(links=>links.map(link=>link.dataset.section)),
-  ['combat','gather','craft','enhance','mastery','boss-feed','forecast']);
+  ['combat','gather','craft','enhance','mastery','dungeon','boss-feed','forecast']);
  assert.equal(await find('section').locator('h1').textContent(),'角色配置');
  assert.equal(await find('title').textContent(),'生效属性');
  assert.equal(await find('boss-badge').count(),1);
