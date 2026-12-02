@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as game from '../src/upstream.js';
 import {createDungeonObservation} from '../scripts/dungeon-observation.mjs';
-import {dungeonChestExpectation,dungeonEconomics} from '../src/dungeon-economics.js';
+import {dungeonChestExpectation,dungeonCostCategory,dungeonCostEstimate,dungeonEconomics} from '../src/dungeon-economics.js';
 import {dungeonObservationMarkup} from '../src/dungeon-results.js';
 import {gearForStyle,selectStyle,slots} from '../src/model.js';
 import {campSkillTypes,campSlots,createDungeonJob,dungeonEquipmentIssues,dungeonWorkerUrl,normalizeDungeon,resetDungeonMember} from '../src/dungeon-model.js';
@@ -103,6 +103,12 @@ test('native Worker receives five valid seats and reports deterministic wipes an
  assert.ok(observation.failures.every(({firstDownCounts,count})=>Object.values(firstDownCounts).reduce((sum,n)=>sum+n,0)===count));
  assert.ok(Object.values(observation.members).some(member=>member.taken>0));
  assert.ok(observation.elapsedTicks>=observation.fightTicks);
+ assert.ok(Object.values(observation.members).every(member=>member.entryFee===game.dungeonZones[0].fee*initial.runs));
+ const memberTotals={};
+ for(const {consumables} of Object.values(observation.members)){
+  for(const [id,qty] of Object.entries(consumables))memberTotals[id]=(memberTotals[id]??0)+qty;
+ }
+ assert.deepEqual(memberTotals,observation.consumables);
  assert.deepEqual(initial,{runs:10,cleared:0,wipes:{1:10},chests:0,seats:50,clearTicks:0,cycleTicks:2406});
  assert.deepEqual(game.summarizeDungeon(initial),{runs:10,pct:0,plus:28,wipeLevel:1,chestsPer:0,clearTicks:null,chestsPerHour:0});
 
@@ -129,11 +135,20 @@ test('native Worker receives five valid seats and reports deterministic wipes an
  assert.deepEqual(full.members.map(({p})=>p.id),[1,2,3,4,5]);
  assert.equal(full.members[0].p.bank[game.dungeonZones[0].potion],10000);
  assert.equal(full.members[0].p.depths.supplies.length,1);
+ assert.equal(dungeonCostCategory(full.members[0].p.depths.supplies[0]),'supply');
+ for(const {potion} of game.dungeonZones)assert.equal(dungeonCostCategory(potion),'supply');
+ for(const dust of Object.values(game.dungeonDust))assert.equal(dungeonCostCategory(dust),'supply');
+ assert.equal(dungeonCostCategory(game.withRarity(221,2)),'potion');
+ assert.equal(dungeonCostCategory(game.withRarity(67,4)),'food');
  assert.equal(full.members[0].p.depths.dust,'sunder');
  assert.ok(full.members[3].p.bank[game.withRarity(67,4)]>0);
  const completed=await compareWorkers(full);
  for(const {itemId,kind} of game.potions.filter(({kind})=>game.dungeonBrewKinds.includes(kind))){
-  assert.ok(completed.observation.consumables[game.withRarity(itemId,4)]>=30,kind);
+  const id=game.withRarity(itemId,4);
+  assert.ok(completed.observation.consumables[id]>=30,kind);
+  for(const member of [1,2,3]){
+   assert.equal(completed.observation.members[member].brewTicks[id],completed.observation.elapsedTicks,kind);
+  }
  }
  assert.equal(completed.observation.consumables[game.dungeonZones[0].potion],30);
  assert.equal(completed.observation.consumables[game.dungeonDust.sunder],100);
@@ -296,6 +311,7 @@ test('dungeon economics values party turnover, one key per chest and original lo
 test('dungeon result columns show actual consumption and nonzero differences in parentheses',()=>{
  const members=[{label:'A',role:'front'},{label:'B',role:'back'}];
  const report=createDungeonObservation([{p:{id:1,depths:{}}},{p:{id:2,depths:{}}}]);
+ report.begin();
  report.food(1,[{kind:'ate',itemId:64},{kind:'ate',itemId:64,kept:true}],0);
  report.signatureSupply(1,100,0);
  report.food(2,[{kind:'ate',itemId:64}],0);
@@ -343,6 +359,8 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
  const first=structuredClone(report.result());
  assert.equal(first.members[1].meals,2);
  assert.equal(first.members[1].foodUsed,1);
+ assert.deepEqual(first.members[1].consumables,{64:1});
+ assert.deepEqual(first.members[5].consumables,{});
  assert.deepEqual(first.consumables,{64:1});
  assert.equal(first.members[4].rolls,2);
  assert.equal(first.members[4].effective,1);
@@ -395,4 +413,22 @@ test('the original single-fight and total simulation limits report distinct fail
   assert.ok(end.observation.failures.every(row=>Object.keys(row.firstDownCounts).length===0));
   if(reason==='fightTimeout')assert.ok(end.observation.failures.every(row=>row.foe));
  }
+});
+
+test('dungeon team costs fold ordinary brews by duration and keep dungeon potions at full quantity',()=>{
+ const members=[{}, {campDrink:221}];
+ const observation={members:{
+  1:{entryFee:250000,consumables:{64:2,67:1,912:2,2222:2},brewTicks:{2222:game.brewDurationTicks/4}},
+  2:{entryFee:250000,consumables:{100:3},elapsedTicks:game.brewDurationTicks/2}
+ }};
+ const priceFor=id=>({price:{64:10,221:20,912:100,2222:40}[id]??0,fallback:id===67});
+ const estimate=dungeonCostEstimate({runs:1,cycleTicks:6000},observation,members,priceFor);
+ assert.equal(estimate.total,500240);
+ assert.equal(estimate.hourly,500240);
+ assert.equal(estimate.missing,true);
+ assert.equal(estimate.rows[0].items[1].amount,null);
+ assert.deepEqual(estimate.rows[0].items[2],{id:912,quantity:2,estimated:false,price:100,amount:200});
+ assert.deepEqual(estimate.rows[0].items[3],{id:2222,quantity:.25,estimated:true,price:40,amount:10});
+ assert.equal(estimate.rows[1].items[0].price,0);
+ assert.deepEqual(estimate.rows[1].items[1],{id:221,quantity:.5,estimated:true,price:20,amount:10});
 });

@@ -1,21 +1,26 @@
 // This function is embedded in the generated Worker. Keep dependencies local.
 export function createDungeonObservation(entries){
  const members=Object.fromEntries(entries.map(({p})=>[p.id,{
-  dealt:0,taken:0,meals:0,foodUsed:0,supplyTriggers:0,supplyUsed:0,foodGiven:0,rolls:0,effective:0,activeTicks:0
+  dealt:0,taken:0,meals:0,foodUsed:0,supplyTriggers:0,supplyUsed:0,foodGiven:0,rolls:0,effective:0,activeTicks:0,entryFee:0,consumables:{},brewTicks:{},elapsedTicks:0
  }]));
  const campByPath=Object.fromEntries(entries.filter(({p})=>p.depths.campPath)
   .map(({p})=>[p.depths.campPath,members[p.id]]));
  const alchemist=entries.find(({p})=>p.depths.campPath==='alchemist')?.p.id;
  const failures=new Map(),consumables={};
- function consume(id,qty=1){
-  if(qty)consumables[id]=(consumables[id]??0)+qty;
+ function consume(memberId,itemId,qty=1){
+  if(qty)sample.costs.push([memberId,itemId,qty]);
  }
  let fightTicks=0,elapsedTicks=0,sample;
  return {
   begin(){
-   sample={failure:null,firstDownByLevel:new Map()};
+   sample={failure:null,firstDownByLevel:new Map(),costs:[],brews:[]};
   },
   consume,
+  drinkBrew(id,itemId){
+   consume(id,itemId);
+   sample.brews.push([id,itemId]);
+  },
+  entryFee(id,fee){sample.costs.push([id,null,fee]);},
   coverage(running){
    for(const effect of running)campByPath[effect.path].activeTicks++;
   },
@@ -27,7 +32,7 @@ export function createDungeonObservation(entries){
     member.meals++;
     if(!event.kept){
      member.foodUsed++;
-     consume(event.itemId);
+     consume(id,event.itemId);
     }
    }
   },
@@ -35,7 +40,7 @@ export function createDungeonObservation(entries){
    const member=members[id];
    member.supplyTriggers++;
    member.supplyUsed+=qty;
-   consume(itemId,qty);
+   consume(id,itemId,qty);
   },
   events(events){
    for(const event of events){
@@ -58,6 +63,19 @@ export function createDungeonObservation(entries){
    sample.failure={reason,level,foe};
   },
   finish(run,ticks){
+   for(const [id,itemId,qty] of sample.costs){
+    const member=members[id];
+    if(itemId===null)member.entryFee+=qty;
+    else{
+     member.consumables[itemId]=(member.consumables[itemId]??0)+qty;
+     consumables[itemId]=(consumables[itemId]??0)+qty;
+    }
+   }
+   for(const [id,itemId] of sample.brews){
+    const {brewTicks}=members[id];
+    brewTicks[itemId]=(brewTicks[itemId]??0)+ticks;
+   }
+   for(const {id} of run.members??[])members[id].elapsedTicks+=ticks;
    elapsedTicks+=ticks;
    fightTicks+=run.tally?.fought??0;
    for(const [id,member] of Object.entries(members)){
@@ -99,12 +117,14 @@ if(a||u!==null&&e.over===null&&Ft(u)){r.fought++;if(running?.length)observe.cove
    'e.members.some(en)||(observe.fail("allFightersDown",a.level,I.fight.name),Ca(e,n,o,!1))}function gC'],
   ['sr(e.p,t,n===null?1:n.heal,i,o);let a=!1',
    'sr(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r);let a=!1'],
-  ['mk(e,s),g8(e,s,t),o.push(s)','mk(e,s),observe.consume(s),g8(e,s,t),o.push(s)'],
-  ['mk(e,i),e.brews[ao]=t+Xs(H(i)).ticks','mk(e,i),observe.consume(i),e.brews[ao]=t+Xs(H(i)).ticks'],
-  ['ho(e,i.itemId,1),o|=i.bit','observe.consume(i.itemId,ho(e,i.itemId,1)),o|=i.bit'],
+  ['delete e.depths.charged,Ql(e,Dn(o.level),"depthsFee");',
+   'delete e.depths.charged;const fee=Dn(o.level);if(Ql(e,fee,"depthsFee"))observe.entryFee(e.id,fee);'],
+  ['mk(e,s),g8(e,s,t),o.push(s)','mk(e,s),observe.drinkBrew(e.id,s),g8(e,s,t),o.push(s)'],
+  ['mk(e,i),e.brews[ao]=t+Xs(H(i)).ticks','mk(e,i),observe.consume(e.id,i),e.brews[ao]=t+Xs(H(i)).ticks'],
+  ['ho(e,i.itemId,1),o|=i.bit','observe.consume(e.id,i.itemId,ho(e,i.itemId,1)),o|=i.bit'],
   ['c>0&&ie(u5^e.id^(e.run?.start??0),t.id,l.landed)<c||ho(t.p,d,je.perFire),l.fired++',
    'observe.signatureSupply(t.id,d,c>0&&ie(u5^e.id^(e.run?.start??0),t.id,l.landed)<c?0:ho(t.p,d,je.perFire)),l.fired++'],
-  ['ho(o.p,cn[n],1),t.push(n)','observe.consume(cn[n],ho(o.p,cn[n],1)),t.push(n)'],
+  ['ho(o.p,cn[n],1),t.push(n)','observe.consume(o.id,cn[n],ho(o.p,cn[n],1)),t.push(n)'],
   ['function zC(e,t,n,o,i,s){','function zC(e,t,n,o,i,s,batchSeed){'],
   ['uC(l,r,o,i),l.run.seed=GC(s);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,fC(l,r,u,c);return l',
    `uC(l,r,o,i);

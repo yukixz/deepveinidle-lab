@@ -5,11 +5,12 @@ const groups={
  combat:{drops:['掉落','Drops'],consumables:['消耗品','Consumables'],monsterRare:['怪物的稀有掉落','Monster rare drops']},
  gather:{products:['产物','Products'],consumables:['消耗品','Consumables']},
  craft:{products:['产物','Products'],materials:['材料','Materials']},
+ dungeon:{consumables:['消耗品','Consumables']},
  enhance:{materials:['材料与底装','Materials and base item']},
  'boss-feed':{materials:['材料','Materials']}
 };
 const sourceLabels={avg7d:['成交价（7天）','7-day trade average'],sellPrice:['卖单','Ask'],buyPrice:['买单','Bid'],vendorPrice:['商人价','Vendor price'],none:['无价值','No value']};
-const missingPricePages=new Set(['combat','gather','craft']);
+const missingPricePages=new Set(['combat','gather','craft','dungeon']);
 const missingLabels={warn:['提示','Warn'],vendorPrice:sourceLabels.vendorPrice,none:sourceLabels.none};
 const defaults={drops:'avg7d',consumables:'avg7d',monsterRare:'vendorPrice',products:'avg7d',materials:'avg7d',missing:'warn'};
 const settings=new Map();

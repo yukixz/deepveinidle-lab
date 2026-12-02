@@ -680,7 +680,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 #dungeon-member .character-build-fields>:is(.potion,.dungeon-import-field) select{width:auto;max-width:70%}
 .dungeon-development-warning{border-inline-start:4px solid var(--gold);font-size:13px;line-height:1.6}
 .dungeon-development-warning strong{display:block;margin-bottom:4px;color:var(--gold);font-size:15px}
-#dungeon-settings{margin-bottom:18px}
+#dungeon-settings,#dungeon-settings + .panel{margin-bottom:18px}
 #dungeon-settings .import-actions{margin-top:12px}
 .dungeon-simulation-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
 .dungeon-simulation-fields .potion{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0}
@@ -694,6 +694,16 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 #dungeon-section .dungeon-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
 @media(max-width:740px){#dungeon-section .dungeon-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #dungeon-outcome .table-note{padding-inline:0}
+
+#dungeon-costs{padding:0 16px 16px}
+#dungeon-costs .table-note{padding-inline:0}
+#dungeon-section .dungeon-cost-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.dungeon-cost-stats strong,.dungeon-cost-table :is(th,td){overflow-wrap:anywhere}
+.dungeon-cost-table{min-width:700px}
+.dungeon-cost-table :is(th,td){padding:7px 10px;text-align:left;white-space:normal;vertical-align:top}
+.dungeon-cost-table tbody th{position:static;background:transparent}
+.dungeon-cost-item + .dungeon-cost-item{margin-top:6px}
+.dungeon-cost-table small{display:block;color:var(--muted);font-size:10px}
 
 .dungeon-observation h3{font-size:14px;margin:16px 0 8px}
 .dungeon-observation .table-scroll{max-width:100%}

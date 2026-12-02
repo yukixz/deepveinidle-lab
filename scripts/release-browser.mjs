@@ -294,7 +294,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      const resultSettings=['combat','gather','craft','boss-feed'].includes(id);
      const panel=resultSettings?section.querySelector('.enemies'):id==='enhance'?section.querySelector('.enhance-equipment'):section.querySelector('#mastery-optimizer');
      const rect=element=>element.getBoundingClientRect();
-     const dungeonPanels=id==='dungeon'?[build,section.querySelector('#dungeon-settings'),section.querySelector('#dungeon-outcome').closest('section')]:null;
+     const dungeonPanels=id==='dungeon'?[build,section.querySelector('#dungeon-settings'),section.querySelector('#dungeon-outcome').closest('section'),section.querySelector('#dungeon-costs').closest('section')]:null;
      const dungeonFields=id==='dungeon'?[...section.querySelectorAll('#dungeon-settings .potion :is(select,input)')].map(rect):null;
      return {
       width:root.scrollWidth,bodyHeight:root.scrollHeight,height:innerHeight,
@@ -337,7 +337,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     assert.ok(layout.width<=width,`${id} ${language} ${width}: horizontal overflow`);
     assert.equal(layout.single,configured);
     if(id==='dungeon'){
-     assert.equal(layout.dungeonStack,true,'Dungeon panels should share one column in character, settings, results order');
+     assert.equal(layout.dungeonStack,true,'Dungeon panels should share one column in character, settings, results, cost order');
      assert.equal(layout.dungeonFieldsAligned,true,'Dungeon simulation options should share one row in three equally wide columns');
     }
     if(configured&&width>740){

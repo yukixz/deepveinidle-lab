@@ -1,14 +1,17 @@
 import {pageHeading} from './page-heading.js';
-import {formatCardNumber,formatCardPercent} from './number-format.js';
+import {formatCardNumber,formatCardPercent,formatUnitPrice} from './number-format.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import * as game from './upstream.js';
 import {characterFoodThreshold,characterGearRow,characterGroup,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
 import {characterBuildPanel,characterStorageFailureText,isCharacterImportConnectionError,probeCharacter,renderCharacterImportStatus,requestCharacter} from './import-controls.js';
 import {importDungeonParty} from './dungeon-import.js';
+import {dungeonCostCategory,dungeonCostEstimate} from './dungeon-economics.js';
+import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
+import {getSnapshot,subscribe} from './price-service.js';
 import {dungeonObservationMarkup} from './dungeon-results.js';
 import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {potionEffectNote} from './potion-effects.js';
-import {translatedName} from './i18n.js';
+import {translatedItemName,translatedName} from './i18n.js';
 import {equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
 import {campBrews,campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonEquipmentIssues,dungeonFoodBuffs,dungeonFoodKeepFreeLimit,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
 import {MAX_WORLD_RARITY} from './manual-settings.js';
@@ -406,7 +409,55 @@ function renderOutcome(){
    ${stat(text('每人每小时宝箱','Chests per player per hour'),summary?formatCardNumber(summary.chestsPerHour,language,1):'—')}
   </div>
   ${dungeonObservationMarkup(session?.observation,members,language)}`;
+ renderCosts();
 }
+
+function renderCosts(){
+ const host=document.getElementById('dungeon-costs');
+ if(!host)return;
+ const {tally,observation,members=[],stale}=outcome??{};
+ const valuation=pageValuation('dungeon',getSnapshot());
+ let estimate;
+ try{
+  estimate=dungeonCostEstimate(tally,observation,members,id=>valuation(id,'consumables'));
+ }catch(error){
+  if(error.message!=='priceOverflow')throw error;
+  host.innerHTML=`<p class="issue-box" role="alert">${text('成本超出可估算范围。','Cost exceeds the supported range.')}</p>`;
+  return;
+ }
+ const formatMoney=value=>value==null?'—':formatUnitPrice(value,language);
+ const entryFee=text('入场费','Entry fees'),supplies=text('物资成本','Supply cost');
+ const rarities=characterRarities(language);
+ const itemLabel=id=>esc(translatedItemName(id,language)+(game.itemSupportsRarity(game.baseItemId(id))?' · '+rarities[game.itemTier(id)]:''));
+ const costItem=({id,quantity,estimated,price,amount})=>`<div class="dungeon-cost-item">
+  <span>${itemLabel(id)}</span>
+  <small>${estimated?text('估算 ','Est. '):''}${formatCardNumber(quantity,language,estimated?2:0)} × ${formatMoney(price)} = ${formatMoney(amount)}</small>
+ </div>`;
+ const headers=[text('角色','Character'),entryFee,text('食物','Food'),text('地牢补给','Dungeon supplies'),
+  text('药剂','Potions'),text('小计','Subtotal')];
+ const scrollLeft=host.querySelector('.table-scroll')?.scrollLeft??0;
+ host.innerHTML=`
+  ${stale?`<p class="table-note">${text('结果来自修改前的配置。','These results use the previous configuration.')}</p>`:''}
+  <div class="stats dungeon-cost-stats">
+   ${stat(estimate?.missing?text('全队已定价成本','Priced team cost'):text('全队总成本','Total team cost'),formatMoney(estimate?.total))}
+   ${stat(estimate?.missing?text('全队每小时已定价成本','Priced team cost per hour'):text('全队每小时成本','Team cost per hour'),formatMoney(estimate?.hourly))}
+  </div>
+  ${estimate?`<p class="micro">${entryFee} ${formatMoney(estimate.entryFee)} · ${supplies} ${formatMoney(estimate.supplies)}</p>`
+   :`<p class="micro">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</p>`}
+  ${estimate?.missing?`<p class="micro">${text('部分物资缺价，金额仅含已定价项目。','Some supplies are unpriced. Amounts include priced entries only.')}</p>`:''}
+  ${estimate?`<div class="table-scroll" tabindex="0" role="region" aria-label="${text('逐角色成本','Cost by character')}">
+   <table class="dungeon-cost-table"><thead><tr>${headers.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+   <tbody>${estimate.rows.map(({entryFee:fee,items,total,missing},index)=>{
+    const cells={food:[],supply:[],potion:[]};
+    for(const item of items)cells[dungeonCostCategory(item.id)].push(costItem(item));
+    return `<tr><th scope="row">${esc(memberLabel(members[index],index))}</th><td>${formatMoney(fee)}</td>
+     ${Object.entries(cells).map(([category,details])=>`<td data-cost-category="${category}">${details.join('')||'—'}</td>`).join('')}
+     <td>${formatMoney(total)}${missing?`<br><small>${text('仅含已定价项目','Priced entries only')}</small>`:''}</td></tr>`;
+   }).join('')}</tbody></table></div>`:''}`;
+ if(estimate)host.querySelector('.table-scroll').scrollLeft=scrollLeft;
+}
+
+subscribe(change=>{if(change.prices||change.market)renderCosts();});
 
 function finish(status){
  worker?.terminate();
@@ -431,7 +482,10 @@ function start(){
  if(worker||runsDraft!==null||requestedSeed===null||!validDungeonLineup(state)||dungeonEquipmentIssues(state).length)return;
  const current=++job;
  outcome={runs:state.runs,status:'running',tally:null,stale:false,
-  members:state.members.map(({name,role,path})=>({name,role,path}))};
+  members:state.members.map(({name,role,path,build})=>{
+   const brew=campBrews[0],tier=role==='camp'?build.brews[brew.kind]:-1;
+   return {name,role,path,campDrink:tier>=0?game.withRarity(brew.itemId,tier):null};
+  })};
  try{
   const seed=requestedSeed??randomSimulationSeed();
   if(requestedSeed===undefined){
@@ -597,7 +651,12 @@ export function renderDungeon(nextLanguage){
    <div class="enemies-heading"><h2 id="dungeon-result-title">${text('模拟结果','Simulation results')}</h2></div>
    <div id="dungeon-outcome"></div>
   </section>
+  <section class="panel enemies" aria-labelledby="dungeon-cost-title">
+   <div class="enemies-heading simulation-heading result-panel-heading"><h2 id="dungeon-cost-title">${text('收益估算','Profit estimate')}</h2>${resultSettings('dungeon',language)}</div>
+   <div id="dungeon-costs"></div>
+  </section>
  </div>`;
+ bindResultSettings('dungeon',null,renderCosts);
  renderSettings();
  renderMember();
  renderOutcome();

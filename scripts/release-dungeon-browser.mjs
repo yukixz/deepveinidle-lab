@@ -1,6 +1,6 @@
 import {selectLanguage} from '../tests/helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
-import {tickMs,unfinishedGear} from '../src/upstream.js';
+import {tickMs,unfinishedGear,withRarity} from '../src/upstream.js';
 import {dungeonPartyFixture} from '../tests/helpers/dungeon-party.mjs';
 
 export async function verifyDungeonChinese(page){
@@ -73,6 +73,24 @@ export async function verifyDungeonEmptyResults(page,language){
   ?['通关率','平均通关时间','每人每次宝箱','每人每小时宝箱']
   :['Clear chance','Average clear time','Chests per player per run','Chests per player per hour']);
  assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(4).fill('—'));
+ const costs=page.locator('#dungeon-costs');
+ assert.deepEqual(await costs.locator('.stat strong').allTextContents(),['—','—']);
+ const gaps=await results.evaluate(el=>{
+  const simulation=document.getElementById('dungeon-settings').getBoundingClientRect();
+  const result=el.parentElement.getBoundingClientRect();
+  const costs=el.parentElement.nextElementSibling.getBoundingClientRect();
+  return [result.top-simulation.bottom,costs.top-result.bottom];
+ });
+ assert.ok(gaps[0]>0&&Math.abs(gaps[0]-gaps[1])<1,'Dungeon panels should have the same visible spacing');
+ const priceAligned=await page.locator('#dungeon-prices-title').evaluate(button=>{
+  const title=document.getElementById('dungeon-cost-title').getBoundingClientRect();
+  const heading=button.closest('.result-panel-heading');
+  const bounds=heading.getBoundingClientRect();
+  const control=button.getBoundingClientRect();
+  return control.left>=title.right&&control.top<title.bottom&&control.bottom>title.top
+   &&Math.abs(bounds.right-control.right-parseFloat(getComputedStyle(heading).paddingRight))<1;
+ });
+ assert.equal(priceAligned,true,'Item prices should share the heading row and align to its right edge');
  const tables=results.locator('.dungeon-observation-table');
  assert.equal(await tables.count(),3);
  assert.deepEqual(await tables.nth(0).locator('thead th').allTextContents(),language==='zh'
@@ -270,7 +288,7 @@ export async function verifyDungeonLifecycle(page,base){
  await cards.getByText('No clears',{exact:true}).waitFor();
  assert.match(await cards.first().locator('strong').textContent(),/^0% \(±\d+ pp\)$/);
  await worldRarity.fill('62');
- await page.getByText('These results use the previous configuration.').waitFor();
+ await page.locator('#dungeon-outcome').getByText('These results use the previous configuration.').waitFor();
  await start.click();
  await page.evaluate(()=>window.dungeonJobs[1].onerror());
  assert.match(await status.textContent(),/simulation failed/i);
@@ -285,29 +303,83 @@ export async function verifyDungeonLifecycle(page,base){
  await start.click();
  await page.evaluate(ticks=>window.finishDungeonSample(4,4,false,ticks),Math.round(60600/tickMs));
  await cards.getByText('30.30 s',{exact:true}).waitFor();
- await page.evaluate(({ticks,fightTicks})=>window.finishDungeonSample(4,10,true,ticks,{chests:25,observation:{
-  elapsedTicks:19000,consumables:{64:2},fightTicks,
+ await page.evaluate(({ticks,fightTicks,shark,brew})=>window.finishDungeonSample(4,10,true,ticks,{chests:25,observation:{
+  elapsedTicks:19000,consumables:{64:2,[shark]:6,912:1,[brew]:1,971:1},fightTicks,
   members:{
-   1:{dealt:100,taken:20,foodUsed:8,meals:10,supplyUsed:0,supplyTriggers:3},
-   4:{rolls:4,effective:3,activeTicks:fightTicks/2,foodGiven:2}
+   1:{dealt:100,taken:20,foodUsed:8,meals:10,supplyUsed:0,supplyTriggers:3,entryFee:250000,consumables:{64:2,[shark]:6,912:1,[brew]:1},brewTicks:{[brew]:3000}},
+   2:{dealt:0,taken:0,foodUsed:0,meals:0,supplyUsed:0,supplyTriggers:0,entryFee:250000,consumables:{}},
+   3:{dealt:0,taken:0,foodUsed:0,meals:0,supplyUsed:0,supplyTriggers:0,entryFee:250000,consumables:{}},
+   4:{rolls:4,effective:3,activeTicks:fightTicks/2,foodGiven:2,entryFee:250000,consumables:{971:1}},
+   5:{rolls:0,effective:0,activeTicks:0,foodGiven:0,entryFee:250000,consumables:{}}
   },
   failures:[{reason:'allFightersDown',level:1,foe:null,count:8,firstDownCounts:{1:5,3:3}}]
- }}),{ticks:Math.round(239400/tickMs),fightTicks:20000/tickMs});
+ }}),{ticks:Math.round(239400/tickMs),fightTicks:20000/tickMs,shark:withRarity(67,4),brew:withRarity(222,2)});
  await cards.getByText('2 min 0 s',{exact:true}).waitFor();
  assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['2 min 0 s','0.50','1.5']);
  const fighters=page.getByRole('table',{name:'Fighter contributions'});
  const skillers=page.getByRole('table',{name:'Skiller contributions'});
- assert.deepEqual((await fighters.locator('tbody td').allTextContents()).slice(-2),['8 (-2)','0 (-3)']);
- assert.deepEqual((await skillers.locator('tbody td').allTextContents()).slice(-3),['3 (75%)','10 s (50%)','2']);
+ assert.deepEqual((await fighters.locator('tbody tr').first().locator('td').allTextContents()).slice(-2),['8 (-2)','0 (-3)']);
+ assert.deepEqual((await skillers.locator('tbody tr').first().locator('td').allTextContents()).slice(-3),['3 (75%)','10 s (50%)','2']);
  const failures=page.getByRole('table',{name:'Failure reasons'});
  assert.equal(await failures.getByRole('columnheader',{name:'First down count'}).count(),1);
  assert.deepEqual((await failures.locator('tbody td').last().innerText()).split('\n'),['Fighter 1: 5','Fighter 2: 0','Fighter 3: 3']);
+ const costs=page.locator('#dungeon-costs');
+ const priceToggle=page.locator('#dungeon-prices-title');
+ const pricePanel=page.locator('#dungeon-prices-panel');
+ const costTable=costs.locator('.dungeon-cost-table');
+ const costRows=costTable.locator('tbody tr');
+ const food=costRows.first().locator('[data-cost-category="food"] small');
+ assert.equal(await costRows.count(),5);
+ assert.deepEqual(await costTable.locator('thead th').allTextContents(),['Character','Entry fees','Food','Dungeon supplies','Potions','Subtotal']);
+ assert.deepEqual(await food.allTextContents(),['2 × — = —','6 × — = —']);
+ const labels=category=>costRows.first().locator(`[data-cost-category="${category}"] .dungeon-cost-item span`);
+ assert.deepEqual(await labels('food').allTextContents(),['Cooked tuna · Normal','Cooked shark · Legendary']);
+ assert.deepEqual(await labels('supply').allTextContents(),['Bone ward']);
+ assert.deepEqual(await labels('potion').allTextContents(),["Warrior's tonic · Rare"]);
+ assert.equal(await costRows.first().locator('[data-cost-category="potion"] small').textContent(),'Est. 0.50 × — = —');
+ assert.equal(await costRows.first().locator('[data-cost-category="supply"] small').textContent(),'1 × — = —');
+ await selectLanguage(page,'zh');
+ assert.deepEqual(await labels('food').allTextContents(),['熟金枪鱼 · 普通','熟鲨鱼 · 传说']);
+ assert.deepEqual(await labels('supply').allTextContents(),['骨护药剂']);
+ assert.deepEqual(await labels('potion').allTextContents(),['战士补剂 · 稀有']);
+ assert.equal(await costRows.first().locator('[data-cost-category="potion"] small').textContent(),'估算 0.50 × — = —');
+ await selectLanguage(page,'en');
+ assert.equal(await costRows.nth(3).locator('[data-cost-category="supply"] small').textContent(),'1 × — = —');
+ assert.equal(await food.first().textContent(),'2 × — = —');
+ assert.equal(await costs.locator('.stat strong').first().textContent(),'1.25M');
+ await priceToggle.click();
+ await pricePanel.getByRole('combobox',{name:'Consumables'}).selectOption('none');
+ assert.equal(await food.first().textContent(),'2 × 0 = 0');
+ await pricePanel.getByRole('button',{name:'Reset settings'}).click();
+ assert.equal(await food.first().textContent(),'2 × — = —');
+ await page.evaluate(async()=>{
+  const {setPrice}=await import('/src/price-service.js');
+  setPrice(64,10.4);
+ });
+ assert.equal(await costs.locator('.stat strong').first().textContent(),'1.25M');
+ assert.equal(await food.first().textContent(),'2 × 10 = 21');
+ await page.evaluate(async()=>{
+  const {setPrice}=await import('/src/price-service.js');
+  setPrice(64,1250);
+ });
+ assert.equal(await food.first().textContent(),'2 × 1.25K = 2.50K');
+ assert.equal(await costRows.first().locator('td').first().textContent(),'250.00K');
+ assert.equal(await costs.locator('.stat strong').first().textContent(),'1.25M');
+ await page.evaluate(async()=>{
+  const {setPrice}=await import('/src/price-service.js');
+  setPrice(64,0);
+ });
+ assert.equal(await food.first().textContent(),'2 × 0 = 0');
+ assert.equal(await page.evaluate(()=>window.dungeonJobs.length),5);
+ await pricePanel.getByRole('combobox',{name:'Consumables'}).press('Escape');
+ assert.equal(await pricePanel.isVisible(),false);
+ assert.equal(await priceToggle.evaluate(el=>el===document.activeElement),true);
  await start.click();
  await page.evaluate(ticks=>window.finishDungeonSample(5,10,true,ticks),Math.round(246600/tickMs));
  await selectLanguage(page,'zh');
  await cards.getByText('2分3秒',{exact:true}).waitFor();
  await seed.fill('43');
- await page.getByText('结果来自修改前的配置。',{exact:true}).waitFor();
+ await page.locator('#dungeon-outcome').getByText('结果来自修改前的配置。',{exact:true}).waitFor();
  assert.equal(await draws(),initialDraws);
  await seed.fill('');
  assert.equal(await start.isEnabled(),true);
@@ -426,7 +498,7 @@ export async function verifyDungeonPartyImport(page,base){
  await field(forge).fill('12');
  assert.equal(await marked(forge),null);
  assert.equal(await field(forge).inputValue(),'12');
- await page.getByText('These results use the previous configuration.').waitFor();
+ await page.locator('#dungeon-outcome').getByText('These results use the previous configuration.').waitFor();
  await contributions.getByRole('rowheader',{name:'Own fighter',exact:true}).waitFor();
  assert.equal(await contributions.getByRole('rowheader',{name:'Replacement fighter',exact:true}).count(),0);
  await page.evaluate(()=>{window.dungeonPartyFixture.player.name='Own fighter';});
