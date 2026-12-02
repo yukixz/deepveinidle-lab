@@ -19,6 +19,19 @@ export async function verifyDungeonChinese(page){
   assert.deepEqual(untranslated,[],`Untranslated Chinese dungeon text: ${scenario}`);
  };
  await panel.locator('[data-dungeon-member="0"]').click();
+ const partyBuffs=panel.locator('#dungeon-party-buffs');
+ const rarityLabel=partyBuffs.getByText('世界增益稀有发现 (%)',{exact:true});
+ const xpNote=partyBuffs.getByText('暂不计入地牢经验及升级加成',{exact:false});
+ assert.equal(await rarityLabel.isVisible(),false);
+ assert.equal(await xpNote.isVisible(),false);
+ const summary=partyBuffs.locator('summary');
+ assert.equal(await summary.textContent(),'全队增益');
+ await summary.click();
+ await rarityLabel.waitFor();
+ await xpNote.waitFor();
+ await summary.click();
+ await rarityLabel.waitFor({state:'hidden'});
+ await xpNote.waitFor({state:'hidden'});
  assert.equal(await panel.locator('[data-dungeon-gear="gear.weapon.id"]').getAttribute('aria-label'),'武器');
  assert.equal(await panel.locator('[data-dungeon-gear="gear.ring.id"]').getAttribute('aria-label'),'戒指');
  const initialZone=await field('zone').inputValue();
@@ -76,14 +89,25 @@ export async function verifyDungeonLifecycle(page,base){
  await selectLanguage(page,'en');
  const member=index=>page.locator(`[data-dungeon-member="${index}"]`);
  const field=key=>page.locator(`[data-dungeon-field="${key}"]`);
+ const partyBuffs=page.locator('#dungeon-party-buffs');
+ const worldRarity=partyBuffs.getByRole('spinbutton',{name:'World buff rare finds (%)',exact:true});
  const perks=page.locator('#dungeon-character-panel details[id$="-perks"]');
- const collapsed=page.locator('#dungeon-character-panel details:not([open])');
+ const collapsed=page.locator('#dungeon-character-panel details[id^="dungeon-member-"]:not([open])');
  assert.equal(await collapsed.count(),0);
+ assert.equal(await partyBuffs.getAttribute('open'),null);
+ await partyBuffs.locator('summary').press('Enter');
  await perks.locator('summary').press('Enter');
  await member(1).click();
  assert.equal(await collapsed.count(),0);
  await member(0).click();
  assert.equal(await perks.getAttribute('open'),null);
+ assert.equal(await worldRarity.inputValue(),'0');
+ await worldRarity.fill('50.25');
+ for(const invalid of ['','-1','10000001']){
+  await worldRarity.fill(invalid);
+  await worldRarity.press('Tab');
+  assert.equal(await worldRarity.inputValue(),'50.25');
+ }
  const start=page.locator('#dungeon-start'),stop=page.locator('#dungeon-stop');
  const status=page.locator('#dungeon-progress-text'),cards=page.locator('#dungeon-outcome .stat');
  const seed=page.locator('#dungeon-seed');
@@ -94,6 +118,7 @@ export async function verifyDungeonLifecycle(page,base){
  await seed.fill('42');
  await selectLanguage(page,'zh');
  await selectLanguage(page,'en');
+ assert.equal(await worldRarity.isVisible(),true);
  assert.equal(await perks.getAttribute('open'),null);
  assert.equal(await seed.inputValue(),'42');
  const threshold=field('build.eatAt');
@@ -158,6 +183,9 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(new URL(page.url()).pathname,'/dungeon/');
  assert.equal(await collapsed.count(),0);
  await selectLanguage(page,'en');
+ assert.equal(await partyBuffs.getAttribute('open'),null);
+ await partyBuffs.locator('summary').click();
+ assert.equal(await worldRarity.inputValue(),'50.25');
  assert.equal(await threshold.inputValue(),'55');
  assert.ok(await field('build.fed').isChecked());
  assert.ok(await field('build.rooted').isChecked());
@@ -190,6 +218,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await field('build.blessing').inputValue(),'1');
  assert.equal(await field('dust').inputValue(),'sunder');
  await page.locator('#dungeon-reset').click();
+ assert.equal(await worldRarity.inputValue(),'50.25');
  assert.equal(await field('build.levels.fishing').inputValue(),'1');
  assert.equal(await field('dust').inputValue(),'');
  await member(0).click();
@@ -215,6 +244,7 @@ export async function verifyDungeonLifecycle(page,base){
  await field('runs').fill('10');
  await start.click();
  assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.seed),42);
+ assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.windows[0].rarityMult),1.5025);
  assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.members[0].p.depths.food.eatAt),.55);
  assert.equal(await page.evaluate(()=>window.dungeonJobs[0].input.members[0].p.brews.fed),Number.MAX_SAFE_INTEGER);
  await verifyDungeonEmptyResults(page,'en');
@@ -227,7 +257,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await cards.count(),8);
  await cards.getByText('No clears',{exact:true}).waitFor();
  assert.match(await cards.first().locator('strong').textContent(),/^0% \(±\d+ pp\)$/);
- await field('build.levels.melee').fill('52');
+ await worldRarity.fill('62');
  await page.getByText('These results use the previous configuration.').waitFor();
  await start.click();
  await page.evaluate(()=>window.dungeonJobs[1].onerror());
@@ -321,8 +351,12 @@ export async function verifyDungeonPartyImport(page,base){
  assert.equal(await page.locator('#dungeon-section .character-import-action').count(),1);
  await field('zone').selectOption('2');
  await field('runs').fill('25');
+ await page.locator('#dungeon-party-buffs summary').click();
+ const worldRarity=page.getByRole('spinbutton',{name:'World buff rare finds (%)',exact:true});
+ await worldRarity.fill('50.25');
  await button.click();
  await complete();
+ assert.equal(await worldRarity.inputValue(),'50.25');
  assert.equal(await status.getAttribute('data-import-captured-at'),String(capturedAt));
  const firstAge=await status.textContent();
  await page.waitForFunction(age=>document.getElementById('dungeon-import-status').textContent!==age,firstAge);

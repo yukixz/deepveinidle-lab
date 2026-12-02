@@ -13,6 +13,7 @@ import {potionEffectNote} from './potion-effects.js';
 import {translatedName} from './i18n.js';
 import {equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
 import {campBrews,campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonEquipmentIssues,dungeonFoodBuffs,dungeonFoodKeepFreeLimit,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
+import {MAX_WORLD_RARITY} from './manual-settings.js';
 
 const pathNames={
  quartermaster:['厨师','Chef'],smith:['铁匠','Smith'],carpenter:['制箭师','Fletcher'],
@@ -181,6 +182,15 @@ function rememberDetails(host){
  for(const element of host.querySelectorAll('details[id]'))details.set(element.id,element.open);
 }
 
+function partyBuffs(){
+ return characterGroup('dungeon-party-buffs',text('全队增益','Party buffs'),`
+  ${grid(`<label class="number-field"><span>${text('世界增益稀有发现 (%)','World buff rare finds (%)')}</span>
+   <input id="dungeon-world-rarity" type="number" min="0" max="${MAX_WORLD_RARITY}" step="any" value="${state.worldRarity}" aria-describedby="dungeon-world-rarity-note">
+  </label>`)}
+  <p id="dungeon-world-rarity-note" class="micro">${text('影响两名后勤的产出品质。','Affects the output quality of both camp members.')}</p>
+  <p class="micro">${text('暂不计入地牢经验及升级加成，包括公会经验、世界增益经验、经验获取精通、矿脉灵药、战斗成员的矿脉祝福、训练场和盔甲架。','Dungeon XP and level-up bonuses are excluded for now, including guild XP, world buff XP, XP mastery, Elixir of the Vein, Vein Blessing for fighters, Training Yard, and Armour Stand.')}</p>`,false);
+}
+
 const partyImportMessages={
  dungeonScriptOutdated:['请更新实验室助手并刷新游戏和实验室。','Update the Lab Assistant and refresh the game and the Lab.'],
  noDungeonParty:['请先在游戏里打开当前队伍的模拟窗口。','Open the current party’s simulator in the game first.'],
@@ -334,6 +344,7 @@ function renderMember(){
   <div class="presets dungeon-roles" role="group" aria-label="${text('队伍成员','Party members')}">${buttons}</div>
   <p id="${reviewNoteId}" class="micro dungeon-import-review" hidden>${text('红色标记表示游戏数据未提供可用配置。可手动修改，或接受当前值。','Red marks indicate settings unavailable from the game. Edit them or accept the current values.')}</p>
   ${memberFields(member)}
+  ${partyBuffs()}
   <p id="dungeon-save" class="save-note" role="status">${storageText()}</p>`});
  for(const element of host.querySelectorAll('details[id]')){
   if(details.has(element.id))element.open=details.get(element.id);
@@ -542,6 +553,14 @@ function editRuns(host,input){
  else renderOutcome();
 }
 
+function editWorldRarity(host,input,normalizeInput){
+ const value=input.valueAsNumber;
+ if(Number.isFinite(value)&&input.checkValidity()&&value!==state.worldRarity){
+  commit(host,()=>{state.worldRarity=value;},{refresh:false});
+ }
+ if(normalizeInput)input.value=state.worldRarity;
+}
+
 function enteredSeed(){
  const value=seedDraft.trim();
  if(!value)return undefined;
@@ -635,9 +654,11 @@ export function renderDungeon(nextLanguage){
  host.oninput=({target})=>{
   if(target.id==='dungeon-seed')editSeed(target);
   else if(target.id==='dungeon-runs')editRuns(host,target);
+  else if(target.id==='dungeon-world-rarity')editWorldRarity(host,target,false);
   else if(target.type==='number')numberEdit(host,target,false);
  };
  host.onchange=({target})=>{
+  if(target.id==='dungeon-world-rarity')return editWorldRarity(host,target,true);
   const key=target.dataset.dungeonField;
   if(key==='runs'){
    if(runsDraft===null)target.value=state.runs;
