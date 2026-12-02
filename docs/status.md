@@ -6,18 +6,17 @@
 
 ## 已发布基线
 
-生产为 **1.20.1**，各计算页共用游戏 **1.0.1233** 快照。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。发布提交 `e5ee1ba76623239fa1f1ea72afe6c47021cdddce`。 [生产实验室](https://dvi-lab.pages.dev/combat) · [精确部署](https://ca0b9e01.dvi-lab.pages.dev/combat)
+生产为 **1.20.2**，各计算页共用游戏 **1.0.1233** 快照。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。发布提交 `8fa2cfa116856f303f8bb78f5fc00f703aded53e`。 [生产实验室](https://dvi-lab.pages.dev/combat) · [精确部署](https://0e25f98f.dvi-lab.pages.dev/combat)
 
 <a id="已发布范围与本地待发布"></a>
 
-[1.20.1 发布报告](../reports/v1.20.1-release-2026-12-02.md)
+[1.20.2 发布报告](../reports/v1.20.2-release-2026-12-02.md)
 
-配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1201) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
+配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1202) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
 
 ## 本地待发布
 
-- 地牢战斗贡献合并食物消耗统计，并显示逐角色的招牌技补给消耗。 [地牢页面](pages/dungeon.md#角色贡献与失败原因)
-- 地牢后勤贡献整合有效次数和比例，并显示临时加成的交战覆盖时间及比例。 [地牢页面](pages/dungeon.md#角色贡献与失败原因)
+暂无待发布功能。
 
 ## 已知限制
 
