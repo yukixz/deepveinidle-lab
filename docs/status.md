@@ -6,17 +6,17 @@
 
 ## 已发布基线
 
-生产为 **1.20.0**，各计算页共用游戏 **1.0.1233** 快照。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。发布提交 `3562393e413106320932fba9c8bd6f7f6d8c5682`。 [生产实验室](https://dvi-lab.pages.dev/combat) · [精确部署](https://9585babd.dvi-lab.pages.dev/combat)
+生产为 **1.20.1**，各计算页共用游戏 **1.0.1233** 快照。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。发布提交 `e5ee1ba76623239fa1f1ea72afe6c47021cdddce`。 [生产实验室](https://dvi-lab.pages.dev/combat) · [精确部署](https://ca0b9e01.dvi-lab.pages.dev/combat)
 
 <a id="已发布范围与本地待发布"></a>
 
-[1.20.0 发布报告](../reports/v1.20.0-release-2026-12-02.md)
+[1.20.1 发布报告](../reports/v1.20.1-release-2026-12-02.md)
 
-配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1200) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
+配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1201) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
 
 ## 本地待发布
 
-- 地牢模拟结果移除地牢成本及三项开箱估值卡片。 [地牢页面](pages/dungeon.md#模拟与结果)
+暂无待发布功能。
 
 ## 已知限制
 
