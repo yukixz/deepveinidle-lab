@@ -281,7 +281,7 @@ try{
     assert.equal(await note.textContent(),'Base healing 4 HP · Actual healing 8 HP');
     await selectLanguage(page,'zh');
    }
-   await panel.locator('h1').click();
+   await panel.locator('.character-build-heading h2').click();
    assert.equal(await panel.locator('.character-import-action').isVisible(),true);
    const skillButtons=panel.locator('.character-skill button[aria-pressed]');
    const selected=await skillButtons.evaluateAll(buttons=>buttons.findIndex(button=>button.getAttribute('aria-pressed')==='true'));

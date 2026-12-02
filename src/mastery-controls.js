@@ -1,3 +1,4 @@
+import {pageHeading} from './page-heading.js';
 import {formatCardNumber,formatCardPercent} from './number-format.js';
 import {compactSelectLabel} from './character-bonus-fields.js';
 import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,setImportProblem} from './import-controls.js';
@@ -100,8 +101,8 @@ export function renderMastery(nextLanguage){
   </div>
   <p id="mastery-save-note" class="save-note"></p>`});
  host.innerHTML=`<div class="results mastery-results">
+ ${pageHeading('mastery',language)}
  ${character}
- <div class="result-heading"><div><span class="eyebrow">MASTERY PLANNER</span><h2>${text('精通模拟','Mastery planner')}</h2></div></div>
  <details id="mastery-optimizer" class="panel config simulation-disclosure mastery-optimizer" aria-labelledby="mastery-optimizer-title"></details>
  <div id="mastery-summary" class="stats mastery-stats" aria-live="polite"></div><p id="mastery-issue" class="mastery-issue" role="alert"></p>
  <div class="mastery-cards">${masteryTracks.map(m=>`<article class="panel mastery-card" data-mastery-row="${m.id}" aria-labelledby="mastery-title-${m.id}"><div class="mastery-card-heading"><div><h3 id="mastery-title-${m.id}">${esc(name(m.name))}</h3></div><div class="mastery-card-cost"><span>${text('本次所需点数','Upgrade points')}</span><strong data-mastery-value="cost"></strong></div></div><div class="mastery-current"><div class="mastery-current-rank"><span>${text('当前等级','Current rank')}</span><div class="mastery-current-values"><strong data-mastery-current="${m.id}">${formatCardNumber(Number(state.current[m.id]),language,0)}</strong><strong data-mastery-delta></strong></div></div><div class="mastery-bonus"><span>${text('目标加成','Target bonus')}</span><strong data-mastery-value="target"></strong></div></div><div class="mastery-target"><p class="mastery-label">${text('目标等级','Target rank')}</p><div class="mastery-rank-controls">${field(m.id,state.target[m.id])}<button data-mastery-action="plus" aria-label="${esc(name(m.name)+' '+text('增加目标一级','increase target rank'))}">+1</button><button data-mastery-action="minus" aria-label="${esc(name(m.name)+' '+text('降低目标一级','decrease target rank'))}">−1</button><button data-mastery-action="max" aria-label="${esc(name(m.name)+' '+text('升到可负担最高等级','highest affordable rank'))}" title="${text('升到可负担最高等级','Highest affordable rank')}">MAX</button></div></div><div class="mastery-card-footer"><span data-mastery-value="next"></span><span class="mastery-card-note" data-mastery-status role="status"></span></div></article>`).join('')}</div>

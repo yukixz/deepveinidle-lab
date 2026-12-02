@@ -19,7 +19,7 @@ const selected=page=>page.locator('[data-forecast-filter][aria-pressed="true"]')
 const rows=page=>page.locator('.forecast-schedule tbody tr');
 const checkPanel=async page=>{
  assert.equal(await page.locator('#forecast-content .panel').count(),1);
- assert.ok(await page.locator('#forecast-content').evaluate(el=>el.firstElementChild.matches('.forecast-heading')&&!el.querySelector('.forecast-panel .forecast-heading')&&[...el.querySelectorAll('.hot-current,.forecast-filters,.table-scroll,.forecast-empty')].every(item=>item.closest('.forecast-panel')===el.querySelector('.forecast-panel'))));
+ assert.ok(await page.locator('#forecast-content').evaluate(el=>el.firstElementChild.matches('.page-heading')&&!el.querySelector('.forecast-panel .page-heading')&&[...el.querySelectorAll('.hot-current,.forecast-filters,.table-scroll,.forecast-empty')].every(item=>item.closest('.forecast-panel')===el.querySelector('.forecast-panel'))));
 };
 try{
  for(const width of [1280,390])for(const language of ['zh','en']){

@@ -1,3 +1,4 @@
+import {pageHeading} from './page-heading.js';
 import {characterGroup} from './character-build.js';
 import {formatCardNumber,formatCardPercent} from './number-format.js';
 import {bindResultSettings,pagePriceSettings,resultSettings,selectedUnitPrice} from './page-prices.js';
@@ -117,7 +118,7 @@ function renderResults(){const revision=cancelDistribution();const host=document
   return `<tr class="${s.from<state.current?'enhance-rebuild':''}"><td>+${s.from} → +${s.to}${s.from<state.current?` <small>${text('重做','Rebuild')}</small>`:''}</td><td>${chance}</td><td>${format(s.gold)}</td><td>${format(s.shards)}</td><td>${format(s.essence)}</td><td>${format(s.core)}</td><td>${fail}</td></tr>`;
  });
  host.innerHTML=`
- <div class="result-heading"><div><span class="eyebrow">ENHANCEMENT ESTIMATE</span><h2>${text('平均强化投入','Average enhancement inputs')}</h2></div><span class="style-badge">+${state.current} → +${state.target}</span></div>
+ <div class="result-heading"><h2>${text('平均强化投入','Average enhancement inputs')}</h2><span class="style-badge">+${state.current} → +${state.target}</span></div>
  <div class="stats enhance-stats enhance-inputs">${[...inputs.map(([label,value])=>[label,formatCardNumber(value,language)]),[text('耗时','Time'),duration]].map(([label,value])=>`<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
  <div class="result-heading"><h2>${text('收费测算','Fee estimates')}</h2></div>
  <p class="table-note">${text('计入强化金币、碎片、卷轴、精华和巨像核心，以及失败后的重做费用。', 'Includes enhancement gold, shards, scrolls, essence and Colossus cores, including rebuilding after failures.')}</p>
@@ -146,6 +147,7 @@ export function renderEnhancement(nextLanguage){
  ${characterGroup('enhance-mastery-settings',text('精通','Masteries'),roleField('mastery'))}`;
  const character=characterBuildPanel(language,{page:'enhance',importId:'enhance-import',statusId:'enhance-import-status',content:`<div class="character-groups compact-character-groups">${groups}</div><p class="save-note" id="enhance-save-note"></p>`});
  host.innerHTML=`<div class="results enhance-workspace">
+ ${pageHeading('enhance',language)}
  <div class="enhance-config-layout">
  ${character}
  <section class="panel enhance-equipment" aria-labelledby="enhance-equipment-title">

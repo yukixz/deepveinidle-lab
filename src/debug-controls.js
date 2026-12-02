@@ -1,3 +1,4 @@
+import {pageHeading} from './page-heading.js';
 import {requestCharacter,importStatusText} from './import-controls.js';
 import {importCharacter} from './character-import.js';
 import {preset} from './model.js';
@@ -6,7 +7,7 @@ let status=null,busy=false;
 export function renderDebug(language,{refresh}){
  const host=document.getElementById('debug-content'),zh=language==='zh';
  const text=(cn,en)=>zh?cn:en;
- host.innerHTML=`<h1 id="debug-title">${text('调试','Debug')}</h1>
+ host.innerHTML=`${pageHeading('debug',language)}
  <section class="panel config" aria-labelledby="debug-export-title"><h2 id="debug-export-title">${text('导出为文件','Export to file')}</h2><p class="micro">${text('角色配置导出使用普通角色脚本，无需打开战斗预测。','Configuration export uses the regular character script and does not require combat predictions.')}</p><div class="import-actions"><button id="debug-export-config" class="secondary">${text('导出角色配置','Export character configuration')}</button></div><p id="debug-export-status" role="status" class="micro import-status"></p></section>`;
  host.querySelector('#debug-export-config').disabled=busy;
  host.querySelector('#debug-export-status').textContent=busy?text('正在处理…','Processing…'):status?.exported?text('角色配置文件已生成并开始下载。','Character configuration file generated; download started.'):importStatusText(language,status);

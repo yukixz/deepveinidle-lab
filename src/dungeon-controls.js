@@ -1,3 +1,4 @@
+import {pageHeading} from './page-heading.js';
 import {formatCardNumber,formatCardPercent} from './number-format.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import * as game from './upstream.js';
@@ -583,6 +584,7 @@ export function renderDungeon(nextLanguage){
  const host=document.getElementById('dungeon-content');
  if(!host)return;
  host.innerHTML=`<div class="results">
+  ${pageHeading('dungeon',language)}
   <div id="dungeon-member"></div>
   <section id="dungeon-settings" class="panel config simulation-config" aria-labelledby="dungeon-title"></section>
   <section class="panel enemies" aria-labelledby="dungeon-result-title">

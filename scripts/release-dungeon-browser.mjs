@@ -6,10 +6,13 @@ import {dungeonPartyFixture} from '../tests/helpers/dungeon-party.mjs';
 export async function verifyDungeonChinese(page){
  const panel=page.locator('#dungeon-section');
  const field=key=>panel.locator(`[data-dungeon-field="${key}"]`);
+ const eyebrow=panel.locator('.page-heading .eyebrow[lang="en"]');
+ assert.equal(await eyebrow.textContent(),'DUNGEON');
  const assertChinese=async scenario=>{
   const untranslated=await panel.evaluate(root=>{
    const content=root.cloneNode(true);
    content.querySelector('.project-footer')?.remove();
+   content.querySelector('.page-heading .eyebrow[lang="en"]')?.remove();
    const strings=[content.textContent,...[...content.querySelectorAll('[aria-label],[title]')].flatMap(el=>[el.getAttribute('aria-label'),el.getAttribute('title')])];
    return strings.flatMap(value=>value?.match(/[A-Za-z]+(?:[ -][A-Za-z]+)*/g)??[]);
   });

@@ -1,4 +1,5 @@
 import {bindDialogBackdrop} from './dialog-backdrop.js';
+import {sectionLabel} from './routes.js';
 
 const compactSidebar = '(max-width: 1000px)';
 const sections = ['combat','gather','craft','enhance','mastery','dungeon','boss-feed','forecast'];
@@ -38,11 +39,14 @@ function itemPricesButton(language,compact=false){
  return `<button id="${id}" class="${compact?'mobile-nav-button':'sidebar-action'}" type="button" data-open-global-prices aria-haspopup="dialog" aria-controls="item-prices-dialog" aria-label="${label}" title="${label}">${sidebarIcon('prices')}${compact?'':`<span class="sidebar-label">${label}</span>`}</button>`;
 }
 
-export function mobileNavMarkup({language,sectionLabel,scriptButton}){
+export function mobileNavMarkup({language,brandName,scriptButton}){
  const label=language==='zh'?'打开菜单':'Open menu';
  return `<header class="mobile-nav">
   <button id="sidebar-toggle" class="mobile-nav-button" type="button" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-controls="sidebar-drawer" aria-expanded="false">${sidebarIcon('menu')}</button>
-  <span id="mobile-section-title">${sectionLabel}</span>
+  <span class="mobile-brand">
+   <img class="mobile-brand-icon" src="/src/assets/lab.svg" alt="" width="24" height="24">
+   <span id="mobile-section-title">${brandName}</span>
+  </span>
   ${scriptButton}
   ${itemPricesButton(language,true)}
  </header>`;
@@ -60,7 +64,10 @@ export function sidebarMarkup({language,activeSection,gameInviteUrl,translate,sc
    <button id="sidebar-close" class="sidebar-close mobile-nav-button" type="button" aria-label="${close}" title="${close}" autofocus>${sidebarIcon('close')}</button>
   </div>
   <nav class="section-nav" aria-label="${translate('sections')}">
-   ${sections.map(id=>`<a id="${id}-nav" href="/${id}" title="${translate(id)}" data-section="${id}" aria-controls="${id}-section" ${activeSection===id?'aria-current="page"':''}>${sidebarIcon(id)}<span class="sidebar-label">${translate(id)}</span></a>`).join('')}
+   ${sections.map(id=>{
+    const label=sectionLabel(id,language);
+    return `<a id="${id}-nav" href="/${id}" title="${label}" data-section="${id}" aria-controls="${id}-section" ${activeSection===id?'aria-current="page"':''}>${sidebarIcon(id)}<span class="sidebar-label">${label}</span></a>`;
+   }).join('')}
   </nav>
   <div class="sidebar-status">
    ${scriptButton}

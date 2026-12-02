@@ -103,7 +103,8 @@ try {
  assert.equal(await page.locator('#boss-feed-nav').textContent(),'技能首领');
  assert.deepEqual(await page.locator('.section-nav a').evaluateAll(links=>links.map(link=>link.dataset.section)),
   ['combat','gather','craft','enhance','mastery','dungeon','boss-feed','forecast']);
- assert.equal(await find('section').locator('h1').textContent(),'角色配置');
+ assert.equal(await find('section').locator('h1').textContent(),'技能首领投喂');
+ assert.equal(await find('character-title').textContent(),'角色配置');
  assert.equal(await find('title').textContent(),'生效属性');
  assert.equal(await find('boss-badge').count(),1);
  assert.equal(await find('boss-badge').textContent(),'熔炉之心');
@@ -111,7 +112,7 @@ try {
  assert.equal(await selectedBoss(),'0');
  const icons=await find('picker').locator('button svg').evaluateAll(nodes=>nodes.map(node=>node.innerHTML));
  assert.equal(new Set(icons).size,5);
- assert.equal(await find('section').locator('.result-heading .eyebrow').textContent(),'SKILLING BOSSES FEEDING OVERVIEW');
+ assert.equal(await find('section').locator('.page-heading .eyebrow').textContent(),'SKILLING BOSSES');
  assert.equal(await find('comparison-title').textContent(),'投喂物品性价比');
  assert.equal(await find('fuel-title').textContent(),'经验炉火燃料性价比');
  assert.equal(await find('fuel-ranking').evaluate(node=>node.previousElementSibling?.id),'boss-feed-comparison');
@@ -442,7 +443,7 @@ try {
  for(const width of [1440,390,320])for(const language of ['zh','en']){
   await page.setViewportSize({width,height:950});
   await selectLanguage(page,language);
-  await find('section').locator('h1').filter({hasText:language==='zh'?'角色配置':'Character build'}).waitFor();
+  await find('character-title').filter({hasText:language==='zh'?'角色配置':'Character build'}).waitFor();
   assert.equal(await find('title').textContent(),language==='zh'?'生效属性':'Effective stats');
   assert.equal(await find('boss-badge').textContent(),language==='zh'?'海妖':'Kraken');
   assert.equal(await find('comparison-title').textContent(),language==='zh'?'投喂物品性价比':'Feeding item value');
@@ -465,8 +466,8 @@ try {
    widths:[...node.querySelectorAll('.stat')].map(card=>card.getBoundingClientRect().width),
    scrollWidth:node.scrollWidth-node.clientWidth,
    levels:[...node.querySelectorAll('.stat.primary strong')].map(value=>value.textContent.trim()),
-   headingSize:getComputedStyle(document.getElementById('boss-feed-title')).fontSize,
-   gatheringHeadingSize:getComputedStyle(document.querySelector('#gather-overview .result-heading h2')).fontSize,
+   headingSize:getComputedStyle(document.getElementById('boss-feed-page-title')).fontSize,
+   gatheringHeadingSize:getComputedStyle(document.querySelector('#gather-page-title')).fontSize,
    values:[...node.querySelectorAll('.stat strong')].map(value=>parseFloat(getComputedStyle(value).fontSize)),
   }));
   assert.deepEqual(attributes.groups,[5,5]);

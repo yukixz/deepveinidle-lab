@@ -118,7 +118,7 @@ try{
    const section=page.locator(`#${route}-section`);
    assert.equal(await section.locator('a[href="/src/character-import.user.js"],[data-script-indicator]').count(),0);
    assert.ok(!(await character.evaluate(el=>el.matches('details'))));
-   if(route==='mastery')assert.equal(await section.locator('.result-heading + #mastery-optimizer + #mastery-summary').count(),1);
+   if(route==='mastery')assert.equal(await section.locator('.page-heading + #mastery-character-panel + #mastery-optimizer + #mastery-summary').count(),1);
    else{
     const heading=section.locator('.result-panel-heading');
     const button=heading.locator(`#${route}-prices-title`);
@@ -131,7 +131,7 @@ try{
      await checkEnhanceLayout(width===1280);
     }
    }
-   await character.locator('h1').click();
+   await character.locator('.character-build-heading h2').click();
    assert.equal(await character.locator(route==='combat'?'#reset':`#${route}-reset`).isVisible(),true);
   };
   const prices=priceDefaults();prices.preferences.autoImport=false;

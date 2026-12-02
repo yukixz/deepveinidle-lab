@@ -1,10 +1,11 @@
+import {pageHeading} from './page-heading.js';
 const periods=['today','week','month'];
 const copy={
- zh:{title:'使用统计',today:'今天',week:'近 7 天',month:'近 30 天',users:'活跃人数',sessions:'会话数',date:'UTC 日期',
+ zh:{today:'今天',week:'近 7 天',month:'近 30 天',users:'活跃人数',sessions:'会话数',date:'UTC 日期',
   token:'管理员访问密钥',unlock:'解锁',lock:'锁定',search:'查询',history:'角色历史',name:'角色全名',more:'加载更早记录',
   empty:'没有找到该角色的记录。',loading:'正在查询…',unauthorized:'访问密钥无效，请重新输入。',
   invalid:'请输入有效的角色全名。',unavailable:'暂时无法读取统计数据。'},
- en:{title:'Usage statistics',today:'Today',week:'Last 7 days',month:'Last 30 days',users:'Active characters',sessions:'Sessions',date:'UTC date',
+ en:{today:'Today',week:'Last 7 days',month:'Last 30 days',users:'Active characters',sessions:'Sessions',date:'UTC date',
   token:'Administrator access key',unlock:'Unlock',lock:'Lock',search:'Search',history:'Character history',name:'Full character name',more:'Load earlier records',
   empty:'No records for this character.',loading:'Loading…',unauthorized:'Invalid access key. Enter it again.',
   invalid:'Enter a valid full character name.',unavailable:'Usage data is temporarily unavailable.'},
@@ -38,7 +39,7 @@ export function mountUsageDashboard(host,language){
  const text=copy[language==='zh'?'zh':'en'];
  const number=new Intl.NumberFormat(language==='zh'?'zh-CN':'en');
  host.innerHTML=`
-  <div class="forecast-heading"><h1 id="usage-title">${text.title}</h1><button id="usage-lock" type="button">${text.lock}</button></div>
+  ${pageHeading('usage',language,`<button id="usage-lock" type="button">${text.lock}</button>`)}
   <form id="usage-login" class="panel usage-form">
    <label for="usage-token">${text.token}</label>
    <div><input id="usage-token" type="password" autocomplete="off" required maxlength="256">

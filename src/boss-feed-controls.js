@@ -1,3 +1,4 @@
+import {pageHeading} from './page-heading.js';
 import {bossList,calculateFuelRows,estimateRoutes,rarityCount,refreshRouteQuotes,valueRoutes} from './boss-feed-model.js';
 import {importLabCharacter,normalizeCharacter,resetBossCharacter,toolSlots} from './boss-feed-character.js';
 import {renderBossAttributes,renderCharacterPanel} from './boss-feed-character-panel.js';
@@ -428,10 +429,11 @@ export function renderBossFeed(nextLanguage) {
     content:'<div id="boss-feed-character"></div><p class="save-note" role="status" id="boss-feed-storage"></p>'
   });
   host.innerHTML = `<div class="results" id="boss-feed-results">
+    ${pageHeading('boss-feed',language)}
     <div class="presets gather-skills boss-picker" id="boss-feed-picker" role="group" aria-label="${t('首领','Boss')}">
       ${bossList.map(entry => `<button type="button" value="${entry.id}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${bossIcons[entry.key]}</svg></span>${escape(named(entry.label,entry.name))}</button>`).join('')}
     </div>
-    <div class="result-heading"><div><span class="eyebrow" lang="en">SKILLING BOSSES FEEDING OVERVIEW</span><h2 id="boss-feed-title">${t('生效属性','Effective stats')}</h2></div><span class="style-badge" id="boss-feed-boss-badge"></span></div>
+    <div class="result-heading"><h2 id="boss-feed-title">${t('生效属性','Effective stats')}</h2><span class="style-badge" id="boss-feed-boss-badge"></span></div>
     <div class="boss-attribute-grid" id="boss-feed-attributes" role="group" aria-labelledby="boss-feed-title"></div>
     ${character}
     <section class="panel enemies" id="boss-feed-comparison" aria-labelledby="boss-feed-comparison-title">

@@ -56,10 +56,14 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    const drawer=routingPage.locator('#sidebar-drawer');
    const mobileNav=routingPage.locator('.mobile-nav');
    const mobileTitle=mobileNav.locator('#mobile-section-title');
+   const mobileBrandIcon=mobileNav.locator('.mobile-brand-icon');
    const scriptShortcut=mobileNav.locator('#mobile-script');
    const pricesShortcut=mobileNav.locator('#mobile-prices');
    assert.equal(await routingPage.locator('.workspace-header').count(),0);
-   assert.equal(await mobileTitle.textContent(),'战斗');
+   assert.equal(await mobileTitle.textContent(),'Alice’s 实验室');
+   assert.equal(await mobileBrandIcon.getAttribute('src'),'/src/assets/lab.svg');
+   assert.equal(await mobileBrandIcon.getAttribute('alt'),'');
+   await mobileBrandIcon.evaluate(image=>image.decode());
    await mobileNav.getByRole('button',{name:'导入脚本 已连接'}).waitFor();
    for(const width of [320,740,741,1000,390]){
     await routingPage.setViewportSize({width,height:900});
@@ -67,6 +71,11 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     for(const {width,height} of [menuBox,scriptBox,pricesBox])assert.ok(width>=44&&height>=44);
     assert.ok(menuBox.x<scriptBox.x&&scriptBox.x+scriptBox.width<=pricesBox.x);
     assert.ok(pricesBox.x+pricesBox.width<=width);
+    const [iconBox,titleBox]=await Promise.all([mobileBrandIcon.boundingBox(),mobileTitle.boundingBox()]);
+    assert.equal(iconBox.width,24);
+    assert.equal(iconBox.height,24);
+    assert.ok(menuBox.x+menuBox.width<=iconBox.x&&iconBox.x+iconBox.width<=titleBox.x&&titleBox.x+titleBox.width<=scriptBox.x);
+    assert.ok(await mobileTitle.evaluate(title=>title.scrollWidth<=title.clientWidth));
 
     const scrollTarget=width<=740?'document':'combat-information';
     await routingPage.mouse.move(width-75,150);
@@ -98,7 +107,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    await languagePicker.selectOption('en');
    assert.equal(await drawer.isVisible(),true);
    assert.equal(await routingPage.locator('html').getAttribute('lang'),'en');
-   assert.equal(await mobileTitle.textContent(),'Combat');
+   assert.equal(await mobileTitle.textContent(),'Alice’s Lab');
    await routingPage.waitForFunction(()=>document.activeElement.id==='language');
    await routingPage.screenshot({path:path.join(screenshots,'sidebar-drawer-en-390.png'),animations:'disabled'});
    await routingPage.locator('#sidebar-close').click();
@@ -130,16 +139,16 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
    await clickMenu(routingPage,'#gather-nav');
    await routingPage.locator('#gather-section').waitFor({state:'visible'});
-   assert.equal(await mobileTitle.textContent(),'采集');
+   assert.equal(await mobileTitle.textContent(),'Alice’s 实验室');
    await clickMenu(routingPage,'.brand-home');
    assert.equal(routingPage.url(),new URL('/combat',base).href);
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
    await routingPage.goBack();
    await routingPage.locator('#gather-section').waitFor({state:'visible'});
-   assert.equal(await mobileTitle.textContent(),'采集');
+   assert.equal(await mobileTitle.textContent(),'Alice’s 实验室');
    await routingPage.goForward();
    await routingPage.locator('#combat-section').waitFor({state:'visible'});
-   assert.equal(await mobileTitle.textContent(),'战斗');
+   assert.equal(await mobileTitle.textContent(),'Alice’s 实验室');
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
 
    const missing='/release-unknown-page/nested/?unused=1#anchor';
@@ -284,7 +293,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
         :Math.abs(rect(build).width-rect(panel).width)<1
          &&Math.abs(rect(build).left-rect(panel).left)<1&&rect(build).bottom<=rect(panel).top,
        ordered:id==='mastery'
-        ?panel.previousElementSibling.matches('.result-heading')&&panel.nextElementSibling.id==='mastery-summary'
+        ?build.previousElementSibling?.matches('.page-heading')&&panel.previousElementSibling===build&&panel.nextElementSibling.id==='mastery-summary'
         :resultSettings?rect(section.querySelector('.stats,.boss-attribute-grid')).bottom<=rect(build).top&&rect(build).bottom<=rect(panel).top
          :panel.previousElementSibling===build,
        tools:!!build.querySelector('.character-import-tools .character-import-action')&&!!build.querySelector('.character-import-tools [data-character-update="config"]'),
