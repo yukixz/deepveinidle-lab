@@ -91,9 +91,11 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
  }
 }
 @media(max-width:1000px){
+ html:has(.mobile-nav){--mobile-nav-height:52px;scroll-padding-block-start:var(--mobile-nav-height)}
  #app:has(>.app-workspace){display:block}
  .mobile-nav{
-  display:flex;align-items:center;gap:4px;min-height:52px;flex:none;padding:0 18px;
+  position:sticky;inset-block-start:0;z-index:11;
+  display:flex;align-items:center;gap:4px;min-height:var(--mobile-nav-height);flex:none;padding:0 18px;
   border-bottom:1px solid var(--line);background:#142127
  }
  .mobile-brand{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
@@ -282,7 +284,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .item-prices-dialog .secondary{width:auto;margin:0}.price-heading .secondary{flex-shrink:0}.price-actions{font-size:12px}.price-actions a.secondary{text-decoration:none;display:inline-flex;align-items:center;border:1px solid #3a4c53;border-radius:6px;background:#18272d}.price-actions a.secondary:hover{border-color:var(--gold);color:#fff}.price-actions a.secondary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 
 .item-prices-dialog .price-market-warning,.item-prices-dialog .price-filter-prompt{color:var(--gold);font-weight:650}
-.price-auto-notice{position:fixed;top:16px;right:16px;z-index:20;max-width:min(420px,calc(100vw - 32px));padding:14px 16px;background:#122127;border:1px solid var(--gold);border-radius:8px;box-shadow:0 6px 24px #0006;color:var(--gold);font-size:13px;line-height:1.6;overflow-wrap:anywhere;cursor:pointer}.price-auto-notice:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.price-auto-notice{position:fixed;top:calc(var(--mobile-nav-height,0px) + 16px);right:16px;z-index:20;max-width:min(420px,calc(100vw - 32px));padding:14px 16px;background:#122127;border:1px solid var(--gold);border-radius:8px;box-shadow:0 6px 24px #0006;color:var(--gold);font-size:13px;line-height:1.6;overflow-wrap:anywhere;cursor:pointer}.price-auto-notice:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .item-prices-dialog #price-status:empty{display:none}.price-import-options{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}.item-prices-dialog .price-import-options .check{min-width:0;margin:0}
 
 .price-list.table-scroll th{position:static;top:auto;left:auto}.price-list td input[type=checkbox]{min-height:0}

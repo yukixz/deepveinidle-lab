@@ -56,6 +56,10 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    const drawer=routingPage.locator('#sidebar-drawer');
    const mobileNav=routingPage.locator('.mobile-nav');
    const mobileTitle=mobileNav.locator('#mobile-section-title');
+   const assertNavAtTop=async()=>{
+    const box=await mobileNav.boundingBox();
+    assert.ok(box&&Math.abs(box.y)<=1,'Compact navigation must stay at the viewport top');
+   };
    const mobileBrandIcon=mobileNav.locator('.mobile-brand-icon');
    const scriptShortcut=mobileNav.locator('#mobile-script');
    const pricesShortcut=mobileNav.locator('#mobile-prices');
@@ -84,6 +88,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      const scroller=target==='document'?document.scrollingElement:document.querySelector(`[data-scroll-column="${target}"]`);
      return scroller.scrollTop>0;
     },scrollTarget);
+    await assertNavAtTop();
     if(width>740)assert.equal(await routingPage.evaluate(()=>scrollY),0,'Compact layout scrolled the document');
     await routingPage.evaluate(()=>{
      document.scrollingElement.scrollTop=0;
@@ -129,13 +134,28 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    await clickMenu(routingPage,'#sidebar-prices');
    await routingPage.locator('#price-close').click();
    await routingPage.waitForFunction(()=>document.activeElement.id==='sidebar-toggle');
-   await scriptShortcut.click();
+   await routingPage.evaluate(()=>window.scrollTo(0,document.scrollingElement.scrollHeight));
+   const bottom=await routingPage.evaluate(()=>scrollY);
+   assert.ok(bottom>0);
+   await assertNavAtTop();
+   const clickAtTop=async button=>{
+    const {x,y,width,height}=await button.boundingBox();
+    await routingPage.mouse.click(x+width/2,y+height/2);
+   };
+   await clickAtTop(menu);
+   await drawer.waitFor();
+   await routingPage.keyboard.press('Escape');
+   await routingPage.waitForFunction(()=>document.activeElement.id==='sidebar-toggle');
+   assert.equal(await routingPage.evaluate(()=>scrollY),bottom);
+   await clickAtTop(scriptShortcut);
    await script.waitFor();
    await routingPage.keyboard.press('Escape');
    await routingPage.waitForFunction(()=>document.activeElement.id==='mobile-script');
-   await pricesShortcut.click();
+   assert.equal(await routingPage.evaluate(()=>scrollY),bottom);
+   await clickAtTop(pricesShortcut);
    await routingPage.locator('#price-close').click();
    await routingPage.waitForFunction(()=>document.activeElement.id==='mobile-prices');
+   assert.equal(await routingPage.evaluate(()=>scrollY),bottom);
    assert.equal(await routingPage.locator('#search').inputValue(),'route-state');
    await clickMenu(routingPage,'#gather-nav');
    await routingPage.locator('#gather-section').waitFor({state:'visible'});
@@ -176,12 +196,13 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    assert.equal(routingPage.url(),historyUrl);
    await routingPage.goForward();
    await routingPage.locator('#combat-section').waitFor({state:'visible'});
-   await routingPage.setViewportSize({width:1280,height:900});
+   await routingPage.setViewportSize({width:1001,height:900});
    assert.equal(await mobileNav.isVisible(),false);
    const sidebar=routingPage.locator('#app-sidebar');
    const collapse=routingPage.locator('#app > #sidebar-collapse');
    const sidebarWidth=()=>sidebar.evaluate(el=>el.getBoundingClientRect().width);
    assert.equal(await sidebarWidth(),216);
+   await routingPage.setViewportSize({width:1280,height:900});
    assert.equal(await sidebar.locator('.section-nav a svg').count(),8);
    await clickMenu(routingPage,'#dungeon-nav');
    assert.equal(new URL(routingPage.url()).pathname,'/dungeon');
@@ -198,6 +219,16 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    assert.equal(await sidebar.locator('#forecast-nav').getAttribute('aria-current'),'page');
    await collapse.press('Enter');
    assert.equal(await sidebarWidth(),216);
+   for(const width of [320,390,740,741,1000]){
+    await routingPage.setViewportSize({width,height:900});
+    const filter=routingPage.locator('#forecast-content [data-forecast-filter]').first();
+    await filter.evaluate(button=>button.scrollIntoView({block:'start'}));
+    assert.ok(await routingPage.evaluate(()=>scrollY)>0);
+    await assertNavAtTop();
+    assert.ok((await filter.boundingBox()).y>=(await mobileNav.boundingBox()).height-1);
+    await routingPage.evaluate(()=>window.scrollTo(0,document.scrollingElement.scrollHeight));
+    await assertNavAtTop();
+   }
    results.routing={home:true,navigation:true,notFound:true,history:true,sidebarDialogs:true};
   }finally{await routingPage.close();}
   await page.goto(new URL('/combat',base).href,{waitUntil:'networkidle'});

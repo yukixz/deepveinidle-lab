@@ -127,10 +127,13 @@ try{
   result.cases.push('automatic import checkbox persists across reloads, prevents requests while off, and enables the next visit');await context.close();
  }
  for(const fail of [false,true]){
-  const context=await browser.newContext(),page=await context.newPage();page.on('pageerror',e=>result.errors.push(e.message));
+  const context=await browser.newContext({viewport:{width:390,height:900}}),page=await context.newPage();page.on('pageerror',e=>result.errors.push(e.message));
   const at=new Date();await page.clock.install({time:at});await page.clock.pauseAt(at);
   await context.route('https://deepveinidle.com/api/market/prices.json',route=>route.fulfill({status:fail?503:200,contentType:'application/json',body:JSON.stringify({game:'Deep Vein Idle',generatedAt:at.toISOString(),refreshSeconds:300,items:{1:{lowestSell:84,highestBuy:50}}})}));
   await page.goto(base+'/forecast');await page.locator('#price-auto-notice').waitFor();
+  await page.evaluate(()=>window.scrollTo(0,document.scrollingElement.scrollHeight));
+  const [notice,nav]=await Promise.all([page.locator('#price-auto-notice'),page.locator('.mobile-nav')].map(element=>element.boundingBox()));
+  assert.ok(nav&&Math.abs(nav.y)<=1&&notice&&notice.y>=nav.y+nav.height);
   assert.equal(await page.locator('#price-auto-notice button').count(),0);
   await page.clock.runFor(29999);assert.equal(await page.locator('#price-auto-notice').count(),1);
   await page.clock.runFor(1);assert.equal(await page.locator('#price-auto-notice').count(),0);
