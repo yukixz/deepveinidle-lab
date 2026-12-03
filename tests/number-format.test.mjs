@@ -41,6 +41,15 @@ test('default percentages round small magnitudes to two significant digits in bo
  }
 });
 
+test('percentages omit grouping in both languages',()=>{
+ for(const language of ['zh','en']){
+  assert.equal(formatPercent(12.3456,language),'1235%');
+  assert.equal(formatPercent(-12.3456,language),'-1235%');
+  assert.equal(formatPercent(12.3456,language,{signed:true}),'+1235%');
+  assert.equal(bonusPercent(12.3456,language),'+1235%');
+ }
+});
+
 test('compact amounts retain two decimals and promote rounded unit boundaries',()=>{
  for(const [value,expected] of [[0,null],[999.99,null],[1000,'1.00K'],[12345,'12.35K'],[1.2e6,'1.20M'],[-3450,'-3.45K'],[1e9,'1.00B'],[1e12,'1.00T'],[999999,'1.00M']])assert.equal(compactNumber(value),expected);
 });

@@ -14,7 +14,9 @@ export function formatPercent(value, language, {signed = false} = {}) {
  const precision = absolute > 0 && absolute < 0.1
   ? {minimumSignificantDigits: 2, maximumSignificantDigits: 2}
   : {maximumFractionDigits: 0};
- return formatValue(value, language, {style: 'percent', signDisplay: signed ? 'exceptZero' : 'auto', ...precision});
+ return formatValue(value, language, {
+  style: 'percent', useGrouping: false, signDisplay: signed ? 'exceptZero' : 'auto', ...precision
+ });
 }
 
 export function formatOneDecimal(value, language) {
