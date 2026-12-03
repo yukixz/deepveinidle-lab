@@ -70,12 +70,8 @@ export function createMasteryWorkEstimator(input,{crafting,experience,collection
     keyDropMultiplier:1+game.worldEarringBonus(player.equipment,'keyfinder')}},
    movement:{strideSpeed:workStrideSpeed(player),capacity:game.packCapacity(player)},
   };
-  const rarityBonus=raw?game.workOverflowRarityBonus(overflow):0;
   const engine=createWorkTimeEngine({...workTimeRules,world:{...game.world,bankById:new Map([[1,bank]])},siteEntrance,
-   hotRarityMultiplier:(tick,skill)=>game.hotRarityMultiplier(tick,skill,context.hypothetical)+rarityBonus,
-   // The batch estimator models the fragment as one stack. Yield below retains all qualities.
-   dungeonKeyTier:()=>({finds:[{itemId:game.dungeonKeyFragmentId}]}),
-   dungeonKeyChance:(_find,ticks,rarity)=>game.dungeonKeyFragmentChance(ticks,rarity-(1+luck)*rarityBonus)});
+   hotRarityMultiplier:(tick,skill)=>game.hotRarityMultiplier(tick,skill,context.hypothetical)});
   const options={character,task:countTask,environment:intervals[0].environment};
   const walkingTicks=path.length?Math.ceil(path.length*1000/character.movement.strideSpeed)+1:0;
   const workStart=START_TICK+1+walkingTicks;

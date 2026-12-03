@@ -8,16 +8,15 @@ import {callRule,requireCapability,tickMilliseconds} from './adapter.js';
 export const batchTimeModel=Object.freeze({sourceVersion:'1.0.1214',version:3,
  initialCraftTicks:5,initialGatherTicks:2,turnoverTicks:6,finishTicks:2,walkStartTicks:1});
 const exactTripLimit=128;
-export function createBatchTimeEstimator(game,{resolveMovement}={}){
-const routes=new Map(),siteRoutes=new Map();
 const checked=value=>{if(!Number.isFinite(value)||value<0||value>Number.MAX_SAFE_INTEGER)throw Error('quantityOverflow');return value;};
-const unknown=(workSeconds,reason)=>({status:'unknownTime',seconds:null,workSeconds,overheadSeconds:null,batches:null,reason,sourceVersion:batchTimeModel.sourceVersion});
+
+export function createWorkRouteResolver(game,feature='estimateBatchTime.route',{returnToBank=true}={}){
+const routes=new Map(),siteRoutes=new Map();
 
 function routeLeg(from,target){
  // pN keeps the current tile when it already borders the destination. Otherwise
  // Ht chooses by Chebyshev proximity before k1 finds the actual walkable path.
  if(Math.abs(from.x-target.x)<=1&&Math.abs(from.y-target.y)<=1)return {point:from,distance:0};
- const feature='estimateBatchTime.route';
  const point=callRule(game,'siteEntrance',feature,game.world,target.x,target.y,0,from);if(!point)return null;
  if(!Number.isSafeInteger(point.x)||!Number.isSafeInteger(point.y)||Math.abs(point.x-target.x)>1||Math.abs(point.y-target.y)>1)throw Error('invalidResult');
  const path=callRule(game,'walkPath',feature,game.world,from.x,from.y,point.x,point.y);
@@ -28,6 +27,12 @@ function routeLeg(from,target){
 
 function siteRoute(site,bank,origin){
  if(siteRoutes.has(site.id))return siteRoutes.get(site.id);
+ if(!returnToBank){
+  const outward=routeLeg(origin,site);
+  const route=outward?{siteId:site.id,bankId:bank.id,distance:outward.distance}:null;
+  siteRoutes.set(site.id,route);
+  return route;
+ }
  const legs=[],seen=new Map();let point=origin,route=null;
  // After each return the character occupies one of the depot's eight adjacent
  // tiles. Detect that finite state cycle once, independently of task quantity.
@@ -52,7 +57,7 @@ function siteRoute(site,bank,origin){
 }
 
 function workRoute(jobId,siteId){
- const feature='estimateBatchTime.route',world=game.world;
+ const world=game.world;
  let candidates;
  if(siteId!==undefined){
   if(!Number.isSafeInteger(siteId))return null;
@@ -69,8 +74,8 @@ function workRoute(jobId,siteId){
   });
  }
  if(candidates.length===0)return null;
- // The task starts and finishes at the main-city depot, independent of the
- // character's current position or preferred bank. Its reviewed world ID is 1.
+ // The assumed origin is the main-city depot (world ID 1), independent of
+ // the character's current position or preferred bank.
  requireCapability(typeof world.bankById?.get==='function',feature,'world.bankById.get');
  const bank=world.bankById.get(1);if(!bank)return null;
  if(!Number.isSafeInteger(bank.x)||!Number.isSafeInteger(bank.y))throw Error('invalidResult');
@@ -89,7 +94,10 @@ function workRoute(jobId,siteId){
  routes.set(cacheKey,best);return best;
 }
 
-function walking(route,batches,strideSpeed){
+return workRoute;
+}
+
+export function walkBatchRoute(route,batches,strideSpeed){
  // La resets stride on each new path; rounding the entire route would carry a
  // remainder across legs that Vko discards when the character arrives.
  const ticks=distance=>Math.ceil(distance*1000/strideSpeed);
@@ -102,11 +110,36 @@ function walking(route,batches,strideSpeed){
  return {walkTicks:ticks(route.distance),returnWalkTicks:ticks(route.returnDistance),totalWalkTicks:total('walk'),walkStarts:total('starts')};
 }
 
+export function createBatchTimeEstimator(game,{resolveMovement}={}){
+const workRoute=createWorkRouteResolver(game);
+const crucibleRouteFeature='estimateBatchTime.crucibleRoute';
+const crucibleRoute=createWorkRouteResolver(game,crucibleRouteFeature,{returnToBank:false});
+const unknown=(workSeconds,reason,sourceVersion=batchTimeModel.sourceVersion)=>({status:'unknownTime',seconds:null,workSeconds,overheadSeconds:null,batches:null,reason,sourceVersion});
+
+function estimateCrucibleTime(jobId,siteId,workSeconds,player){
+ const sourceVersion='1.0.1234',strideSpeed=player?.movement?.strideSpeed;
+ if(!Number.isFinite(strideSpeed)||strideSpeed<=0)return unknown(workSeconds,'movementConfiguration',sourceVersion);
+ let route;
+ try{route=crucibleRoute(jobId,siteId);}
+ catch(error){
+  if(error?.feature!==crucibleRouteFeature)throw error;
+  return {...unknown(workSeconds,'workLocation',sourceVersion),capability:error.capability};
+ }
+ if(!route)return unknown(workSeconds,'workLocation',sourceVersion);
+ const walkTicks=checked(Math.ceil(route.distance*1000/strideSpeed));
+ const walkStarts=Number(route.distance>0);
+ // After arrival, the route enters its working phase, then starts work.
+ // The last success deposits its output before the route stops.
+ const overheadSeconds=checked((walkTicks+walkStarts+2)*tickMilliseconds(game,'estimateBatchTime')/1000);
+ return {...route,workSeconds,sourceVersion,strideSpeed,walkTicks,returnWalkTicks:0,totalWalkTicks:walkTicks,walkStarts,
+  originAssumption:'main-city-bank',status:'ok',seconds:checked(workSeconds+overheadSeconds),overheadSeconds,batches:1,batchCapacity:null};
+}
+
 function walkingAtMeanTrips(route,strideSpeed,batches){
  const whole=Math.floor(batches);
- const walks=walking(route,whole,strideSpeed),fraction=batches-whole;
+ const walks=walkBatchRoute(route,whole,strideSpeed),fraction=batches-whole;
  if(fraction>0){
-  const next=walking(route,whole+1,strideSpeed);
+  const next=walkBatchRoute(route,whole+1,strideSpeed);
   walks.totalWalkTicks+=fraction*(next.totalWalkTicks-walks.totalWalkTicks);
   walks.walkStarts+=fraction*(next.walkStarts-walks.walkStarts);
  }
@@ -114,10 +147,10 @@ function walkingAtMeanTrips(route,strideSpeed,batches){
 }
 
 function batchWalks(route,strideSpeed,attempts,capacity){
- if(capacity===Infinity)return {...walking(route,1,strideSpeed),batches:1};
+ if(capacity===Infinity)return {...walkBatchRoute(route,1,strideSpeed),batches:1};
  const smaller=Math.floor(capacity),larger=Math.ceil(capacity);
  const minTrips=Math.ceil(attempts/larger),maxTrips=Math.ceil(attempts/smaller);
- if(minTrips===maxTrips)return {...walking(route,minTrips,strideSpeed),batches:minTrips};
+ if(minTrips===maxTrips)return {...walkBatchRoute(route,minTrips,strideSpeed),batches:minTrips};
  const shortChance=larger-capacity,longChance=1-shortChance;
  if(maxTrips>exactTripLimit){
   // The stationary number of unused attempts in the last trip is
@@ -137,7 +170,7 @@ function batchWalks(route,strideSpeed,attempts,capacity){
  // binomial probabilities in place to avoid subtracting nearly equal CDFs.
  const mass=new Float64Array(maxTrips);
  mass[0]=1;
- const first=walking(route,minTrips,strideSpeed);
+ const first=walkBatchRoute(route,minTrips,strideSpeed);
  let previous=first,batches=minTrips,totalWalkTicks=first.totalWalkTicks,walkStarts=first.walkStarts;
  const spareOnLongestTrips=(larger-attempts%larger)%larger;
  for(let k=1;k<maxTrips;k++){
@@ -150,7 +183,7 @@ function batchWalks(route,strideSpeed,attempts,capacity){
   for(let short=spare+1;short<=k;short++)needNext+=mass[short];
   if(needNext===0)break;
   batches+=needNext;
-  const next=walking(route,k+1,strideSpeed);
+  const next=walkBatchRoute(route,k+1,strideSpeed);
   totalWalkTicks+=needNext*(next.totalWalkTicks-previous.totalWalkTicks);
   walkStarts+=needNext*(next.walkStarts-previous.walkStarts);
   previous=next;
@@ -211,11 +244,12 @@ function capacity(job,tier,slots){
  return Math.floor((slots-stacks)/job.output.qty);
 }
 
-function estimateBatchTime({job,tier=0,count,player,actionSeconds,discard=false,siteId,resolveCapacity}){
+function estimateBatchTime({job,tier=0,count,player,actionSeconds,discard=false,siteId,crucible,resolveCapacity}){
   if(!Number.isInteger(tier)||tier<0||tier>4)throw Error('invalidTier');
  if(!Number.isFinite(count)||count<=0||count>Number.MAX_SAFE_INTEGER)throw Error('invalidQuantity');
  if(!Number.isFinite(actionSeconds)||actionSeconds<0)return unknown(null,'actionTime');
  const workSeconds=checked(count*actionSeconds),base={workSeconds,sourceVersion:batchTimeModel.sourceVersion};
+ if(crucible)return estimateCrucibleTime(job.id,siteId,workSeconds,player);
  if((discard&&gatheringSkills.includes(job.skill))||job.skill==='thieving'||job.upgrade)return {...base,status:'ok',seconds:workSeconds,overheadSeconds:0,batches:0,batchCapacity:null};
  const travel=resolveMovement?resolveMovement(player):movement(player);if(!travel)return unknown(workSeconds,'movementConfiguration');
  const route=workRoute(job.id,siteId);if(!route)return unknown(workSeconds,'workLocation');

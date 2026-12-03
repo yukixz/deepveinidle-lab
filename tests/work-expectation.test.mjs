@@ -11,6 +11,7 @@ import {craftingDefaults,craftingJobs,priceItems,craftingMaterials} from '../src
 import {createCraftingScenario,simulateCrafting} from '../src/crafting-simulation.js';
 import {beforeWork,workQualities,expectedWorkRewards,addExpected} from '../src/work-expectation.js';
 import {START_TICK} from '../src/simulation.js';
+import {createWorkTimeEngine} from '../vendor/work-time/index.js';
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b)),`${a} != ${b}`);
 test('gathering quality expectations normalize and retain rare tiers absent from the sample',()=>{
@@ -40,6 +41,25 @@ test('uncapped work speed adds bounded XP and gathering rarity at one action per
   assert.equal(game.bossFeedRules.productionXp(player,context,job,0,START_TICK,true,speed),Math.round(100*(1+xpBonus)));
   close(workQualities(player,context,job,START_TICK)[0],1-(1+rareBonus)/40);
  }
+});
+
+test('work-time adapter counts each key fragment quality as its own mining pack stack',()=>{
+ const source=game.bossWorkTimeGame,job={...source.recipes.find(recipe=>recipe.id===3),bonus:undefined};
+ const engine=createWorkTimeEngine({...source,recipes:[job],skillPet:()=>null});
+ const options={task:{jobId:job.id,count:10000},environment:{tick:0,worldRarityBonus:1},character:{
+  skills:{mining:{level:99,speedMultiplier:20,luck:0,rareFindBonus:0,keyDropMultiplier:1.5,failureMultiplier:1}},
+  movement:{strideSpeed:1000,capacity:30},
+ }};
+ const fragmentChance=1.5*game.dungeonKeyFragmentChance(source.dungeonKeyBaseTicks(job,source.levelXp(99)),2);
+ const cumulative=[1,1/40,1/400,1/8000,1/150000,0].map((p,tier)=>tier===0?p:p*Math.sqrt(2));
+ const fragmentProbabilities=cumulative.slice(0,-1).map((p,tier)=>fragmentChance*(p-cumulative[tier+1]));
+ const occupied=attempts=>attempts+fragmentProbabilities.reduce((slots,p)=>slots+1-(1-p)**attempts,0);
+ const expectedCapacity=29+(30-occupied(29))/(occupied(30)-occupied(29));
+ const batch=engine.estimateBatchTime(options);
+ assert.equal(batch.status,'ok');
+ close(batch.batchCapacity,expectedCapacity);
+ close(engine.workQualities(options)[0],.94875);
+ close(engine.workQualities(options)[1],.046125);
 });
 
 test('burn product expectation uses pre-action level while XP and timing retain the native path',()=>{
