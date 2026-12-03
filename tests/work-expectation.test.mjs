@@ -28,6 +28,20 @@ test('gathering quality expectations normalize and retain rare tiers absent from
  close(ps.reduce((a,b)=>a+b,0),1);assert.ok(ps.every(p=>p>=0));assert.equal(ps[4],1);
 });
 
+test('uncapped work speed adds bounded XP and gathering rarity at one action per tick',()=>{
+ const {player}=gatheringPlayer(gatheringDefaults());
+ player.skills.mining=game.levelXp(2);
+ const start=gatheringJobs[0],context={...game.createContext(game.world,0),hypothetical:true};
+ for(const [uncapped,xpBonus,rareBonus] of [[.5,0,0],[1,0,0],[2,.2,.03],[3,.3,.05]]){
+  const job={...start,baseTicks:1.005/uncapped,xp:100};
+  const speed=game.workSpeedOverflow(job,player);
+  close(speed,Math.max(0,uncapped-1));
+  close(game.workChance(job,player),Math.min(1,uncapped));
+  assert.equal(game.bossFeedRules.productionXp(player,context,job,0,START_TICK,true,speed),Math.round(100*(1+xpBonus)));
+  close(workQualities(player,context,job,START_TICK)[0],1-(1+rareBonus)/40);
+ }
+});
+
 test('burn product expectation uses pre-action level while XP and timing retain the native path',()=>{
  const state=craftingDefaults();state.hotSetting='off';const job=craftingJobs.find(j=>j.skill==='cooking');
  const scenario=createCraftingScenario(state,job,2,100,{seed:77});
@@ -58,8 +72,11 @@ test('reward opportunities skip failures, respect ironman and use post-XP speed'
  close(mounts.reduce((n,[,q])=>n+q,0),game.mountChance(1/game.workChance(job,player)));
  close(rewards[game.skillPet('mining').itemId],game.skillPetChance('mining'));
  player.ironman=true;const iron={};expectedWorkRewards(iron,player,context,job,START_TICK,null,produced);
- assert.equal(Object.keys(iron).length,2);assert.ok(iron[game.skillPet('mining').itemId]>0);
- assert.ok(rewards[909]>0);close(iron[909],rewards[909]);
+ assert.equal(Object.keys(iron).length,6);assert.ok(iron[game.skillPet('mining').itemId]>0);
+ for(let tier=0;tier<=4;tier++){
+  const id=game.withRarity(game.dungeonKeyFragmentId,tier);
+  assert.ok(rewards[id]>0);close(iron[id],rewards[id]);
+ }
  player.activity='working';player.workJobId=job.id;player.stunUntil=START_TICK+5;
  assert.equal(beforeWork(player,job,START_TICK),null);
 });

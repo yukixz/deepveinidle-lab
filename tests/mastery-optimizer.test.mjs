@@ -396,13 +396,14 @@ test('fast mining XP reflects the extra pack pressure from Keyfinder when bankin
  assert.equal(score(keyfinder,true),score({},true));
 });
 
-test('both mastery modes value retained dungeon keys with the same frozen price inputs',()=>{
+test('both mastery modes value retained dungeon key fragments with the same frozen price inputs',()=>{
  const raw=gatheringInput('gatherIncome',0);
  Object.assign(raw.gathering,{ironman:true,discardGathered:true});
  const input=optimizerInput(raw),ids=optimizerIncomeItems(input);
- assert.ok(ids.includes(909));
- assert.ok(!ids.includes(910));
- const prices=Object.fromEntries(ids.map(id=>[id,{price:id===909?10:0}]));
+ const fragmentIds=[0,1,2,3,4].map(tier=>game.withRarity(game.dungeonKeyFragmentId,tier));
+ assert.ok(fragmentIds.every(id=>ids.includes(id)));
+ assert.ok(!ids.includes(909));
+ const prices=Object.fromEntries(ids.map(id=>[id,{price:fragmentIds.includes(id)?10:0}]));
  for(const workMode of ['fast','standard']){
   const result=optimizeMastery({...raw,prices,workMode});
   assert.ok(result.plans[0].stats.mean>0,workMode);

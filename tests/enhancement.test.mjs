@@ -79,8 +79,8 @@ test('original chances, costs, XP and multipliers match independent vectors',()=
  // Reviewed level-105 tools retain the Meteoric (level 85) enhancement cost tier.
  const forgedTools=new Set([698,699,572,573,575,576,711,712,718,719]);
  const meteoric=new Set([114,394,119,124,129,134]);
- for(const item of enhanceableItems.filter(item=>item.id<853)){const recipe=game.recipes.find(x=>x.output.itemId===item.id),upgrade=game.upgradeRecipes.find(r=>r.to.includes(item.id)),level=forgedTools.has(item.id)?85:recipe?.levelReq??upgrade?.levelReq,base=meteoric.has(item.id)?12000:level===undefined?3000:bases[levels.filter(x=>level>=x).length];assert.equal(enhancementSteps(config({itemId:item.id,target:1}))[0].gold,base,item.name);}
- for(const id of [853,904,918,980])assert.equal(enhancementSteps(config({itemId:id,target:1}))[0].gold,20000);
+ for(const item of enhanceableItems.filter(item=>item.id<838)){const recipe=game.recipes.find(x=>x.output.itemId===item.id),upgrade=game.upgradeRecipes.find(r=>r.to.includes(item.id)),level=forgedTools.has(item.id)?85:recipe?.levelReq??upgrade?.levelReq,base=meteoric.has(item.id)?12000:level===undefined?3000:bases[levels.filter(x=>level>=x).length];assert.equal(enhancementSteps(config({itemId:item.id,target:1}))[0].gold,base,item.name);}
+ for(const id of [...Array.from({length:12},(_,i)=>838+i),853,904,918,980])assert.equal(enhancementSteps(config({itemId:id,target:1}))[0].gold,20000);
 });
 test('protection keeps +1 through +3, then drops one, and charges on failure only',()=>{
  const steps=enhancementSteps(config({protect:true,protectFrom:1,target:5}));assert.equal(steps[0].protected,false);assert.ok(steps.slice(1).every(step=>step.protected));assert.deepEqual(steps.map(step=>step.failTo),[0,1,2,3,3]);

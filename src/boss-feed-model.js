@@ -59,7 +59,7 @@ function prep({recipe, quality, quantity, character}) {
   const materials = Object.entries(result.materials ?? {}).map(([id, count]) => material(id, count));
   const products = result.products?.[gameFile.withRarity(recipe.output.itemId, quality)];
   const xp = actor && isKnown(products) ? native.productionXp(actor, xpContext(actor, character.worldXp),
-    recipe, quality, actor.lastTick, false) * products / recipe.output.qty : null;
+    recipe, quality, actor.lastTick, false, game.workSpeedOverflow(recipe, actor)) * products / recipe.output.qty : null;
   const savesMaterials = actor && native.materialSavingSkill(native.equippedSkillTool(actor, recipe.skill)) === recipe.skill;
   return {materials, seconds:result.seconds ?? null, xp, note:savesMaterials ? 'regularRecipe' : null,
     reason:result.status === 'ok' ? null : result.reason ?? result.status,

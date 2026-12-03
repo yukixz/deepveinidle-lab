@@ -11,31 +11,30 @@ import {questlessTick} from '../scripts/native-questless.mjs';
 import {valueCombatRewards} from '../src/item-prices.js';
 const jobFor=skill=>gatheringJobs.find(j=>j.skill===skill);
 
-test('high-level gathering models retained dungeon keys and the Keyfinder multiplier',()=>{
+const fragmentIds=[0,1,2,3,4].map(tier=>game.withRarity(game.dungeonKeyFragmentId,tier));
+const fragmentsPerAction=result=>fragmentIds.reduce((sum,id)=>sum+(result.rareItems[id]??0),0)/result.completed;
+
+test('gathering retains all five fragment qualities and applies the Keyfinder multiplier',()=>{
  const job=gatheringJobs.find(job=>job.id===8);
  const state={...gatheringDefaults(),levels:{mining:85},simulationHours:1,hotSetting:'off',discardGathered:true};
  const base=simulateGatheringJob(state,job,{seed:0});
  const ring=simulateGatheringJob({...state,gear:{earring:{id:986,tier:4,plus:25}}},job,{seed:0});
- for(const [id,perHour] of [[909,.015],[910,.015],[911,.03]]){
-  const ordinary=base.rareItems[id]/base.completed;
-  const equipped=ring.rareItems[id]/ring.completed;
-  assert.ok(Math.abs(ordinary-13*perHour/6000)<1e-10);
-  assert.ok(Math.abs(equipped/ordinary-1.25)<1e-10);
+ assert.ok(Math.abs(fragmentsPerAction(base)-13*.05/6000)<1e-10);
+ for(const id of fragmentIds){
+  const ordinary=base.rareItems[id]/base.completed,equipped=ring.rareItems[id]/ring.completed;
+  assert.ok(ordinary>0&&Math.abs(equipped/ordinary-1.25)<1e-10);
   assert.equal(ring.collectionItems[id],ring.rareItems[id]);
  }
 });
 
-test('dungeon key tiers use the task requirement and rarity increases the chance by its square root',()=>{
+test('fragment drop rate and conditional rarity both scale with the square root of rare-find',()=>{
  const state={...gatheringDefaults(),levels:{mining:85},simulationHours:1,hotSetting:'off'};
  const copper=gatheringJobs.find(job=>job.id===1);
- const cobalt=gatheringJobs.find(job=>job.id===7);
  const common=simulateGatheringJob(state,copper,{seed:0});
  const blessed=simulateGatheringJob({...state,worldRarity:300},copper,{seed:0});
- const middle=simulateGatheringJob(state,cobalt,{seed:0});
- const keyIds=result=>[909,910,911].filter(id=>result.rareItems[id]>0);
- assert.deepEqual(keyIds(common),[909]);
- assert.deepEqual(keyIds(middle),[909,910]);
- assert.ok(Math.abs((blessed.rareItems[909]/blessed.completed)/(common.rareItems[909]/common.completed)-2)<1e-10);
+ assert.ok(Math.abs(fragmentsPerAction(blessed)/fragmentsPerAction(common)-2)<1e-5);
+ const rareShare=result=>result.rareItems[fragmentIds[4]]/(fragmentsPerAction(result)*result.completed);
+ assert.ok(Math.abs(rareShare(blessed)/rareShare(common)-2)<1e-10);
 });
 
 test('Packmaster coat changes work capacity and movement and retains the item cap',()=>{

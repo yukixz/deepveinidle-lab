@@ -5,7 +5,7 @@ import {createGatheringScenario} from './gathering-simulation.js';
 import {createCraftingScenario} from './crafting-simulation.js';
 import {simulationTicks} from './combat-hot.js';
 import {START_TICK} from './simulation.js';
-import {addExpected,expectedWorkExtras,expectedDungeonKeys} from './work-expectation.js';
+import {addExpected,expectedWorkExtras,expectedDungeonKeyFragments} from './work-expectation.js';
 import {workStrideSpeed} from './work-config-effects.js';
 
 const native=game.bossFeedRules,workTimeRules=game.bossWorkTimeGame;
@@ -51,8 +51,6 @@ export function createMasteryWorkEstimator(input,{crafting,experience,collection
  if(!path)throw Error('unreachable');
  // Bind the batch estimator's depot key to the actual depot and starting tile.
  // The scenario's windows already carry the selected hot schedule.
- const engine=createWorkTimeEngine({...workTimeRules,world:{...game.world,bankById:new Map([[1,bank]])},siteEntrance,
-  hotRarityMultiplier:(tick,skill)=>game.hotRarityMultiplier(tick,skill,context.hypothetical)});
  const intervals=workIntervals(context.windows,durationTicks??maxTicks);
  const totalSeconds=(durationTicks??maxTicks)*tickSeconds;
  const tier=crafting?input.tier:0,raw=job.inputs?.length===0;
@@ -62,6 +60,7 @@ export function createMasteryWorkEstimator(input,{crafting,experience,collection
  return ranks=>{
   const player={...initial,masteries:ranks};
   const speed=game.workModifiers(player,job.skill);
+  const overflow=job.upgrade?0:game.workSpeedOverflow(job,player);
   const equipped=player.equipment[toolSlots[job.skill]];
   const luck=(equipped==null?0:game.toolLuck(equipped))+game.equipmentLuck(player.equipment);
   const character={
@@ -71,6 +70,12 @@ export function createMasteryWorkEstimator(input,{crafting,experience,collection
     keyDropMultiplier:1+game.worldEarringBonus(player.equipment,'keyfinder')}},
    movement:{strideSpeed:workStrideSpeed(player),capacity:game.packCapacity(player)},
   };
+  const rarityBonus=raw?game.workOverflowRarityBonus(overflow):0;
+  const engine=createWorkTimeEngine({...workTimeRules,world:{...game.world,bankById:new Map([[1,bank]])},siteEntrance,
+   hotRarityMultiplier:(tick,skill)=>game.hotRarityMultiplier(tick,skill,context.hypothetical)+rarityBonus,
+   // The batch estimator models the fragment as one stack. Yield below retains all qualities.
+   dungeonKeyTier:()=>({finds:[{itemId:game.dungeonKeyFragmentId}]}),
+   dungeonKeyChance:(_find,ticks,rarity)=>game.dungeonKeyFragmentChance(ticks,rarity-(1+luck)*rarityBonus)});
   const options={character,task:countTask,environment:intervals[0].environment};
   const walkingTicks=path.length?Math.ceil(path.length*1000/character.movement.strideSpeed)+1:0;
   const workStart=START_TICK+1+walkingTicks;
@@ -104,10 +109,10 @@ export function createMasteryWorkEstimator(input,{crafting,experience,collection
    const interval={...options,environment};
    if(experience){
     const qualities=engine.workQualities(interval);
-    const perSuccess=qualities.reduce((sum,p,quality)=>sum+p*native.productionXp(player,context,job,quality,tick,raw),0);
+    const perSuccess=qualities.reduce((sum,p,quality)=>sum+p*native.productionXp(player,context,job,quality,tick,raw,overflow),0);
     xp+=count*success*perSuccess;
    }else{
-    expectedDungeonKeys((id,quantity)=>addExpected(extras,id,quantity),player,context,job,tick,count*success);
+    expectedDungeonKeyFragments((id,quantity)=>addExpected(extras,id,quantity),player,context,job,tick,count*success);
     const {products}=engine.estimateWorkExpectation(interval);
     for(const [id,quantity] of Object.entries(products)){
      if(Number(id)===game.coinItemId)coins+=count*quantity;

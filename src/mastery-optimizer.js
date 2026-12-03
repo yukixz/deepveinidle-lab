@@ -118,7 +118,7 @@ export function optimizerIncomeItems(input){
  const ids=new Set(),add=(id,plain=false,minTier=0)=>{if(id===game.coinItemId)return;for(let tier=minTier;tier<=(plain||!game.itemSupportsRarity(id)?0:4);tier++)ids.add(game.withRarity(id,tier));};
  add(input.job.output.itemId,input.job.plain);
  if(input.job.bonus)add(input.job.bonus.itemId,false,game.bonusMinimumUncommon(input.job.bonus.itemId)?1:0);
- for(const key of game.dungeonKeyTier(input.job.levelReq).finds)add(key.itemId,true);
+ if(input.job.inputs.length===0)add(game.dungeonKeyFragmentId);
  if(!input.gathering.ironman)add(game.mountItemId);
  return [...ids];
 }

@@ -102,68 +102,68 @@ export function instrumentDungeonWorker(source){
  // Source digest is checked by extract.mjs. Each insertion must match one exact site.
  const hooks=[
   ['"use strict";','"use strict";let observe;'],
-  ['if(!e.members.some(en)){Ca(e,n,o,!1);return}',
-   'if(!e.members.some(en)){observe.fail("allFightersDown",a.level);Ca(e,n,o,!1);return}'],
-  ['if(++a.fightTicks>ka){Ca(e,n,o,!1);return}',
-   'if(++a.fightTicks>ka){observe.fail("fightTimeout",a.level,I.fight.name);Ca(e,n,o,!1);return}'],
-  [',e.camp&&(pk()?!d.held:d.fought)&&nA(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;(a||u!==null&&e.over===null&&Ft(u))&&r.fought++',
+  ['if(!e.members.some(on)){Ga(e,n,o,!1);return}',
+   'if(!e.members.some(on)){observe.fail("allFightersDown",a.level);Ga(e,n,o,!1);return}'],
+  ['if(++a.fightTicks>xa){Ga(e,n,o,!1);return}',
+   'if(++a.fightTicks>xa){observe.fail("fightTimeout",a.level,I.fight.name);Ga(e,n,o,!1);return}'],
+  [',e.camp&&(e4()?!d.held:d.fought)&&tO(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;(a||u!==null&&e.over===null&&Ft(u))&&r.fought++',
    `;
-// nA replaces the running list on expiry, so use the list before advancing timers.
+// tO replaces the running list on expiry, so use the list before advancing timers.
 const running=e.camp?.running;
-e.camp&&(pk()?!d.held:d.fought)&&nA(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;
+e.camp&&(e4()?!d.held:d.fought)&&tO(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;
 if(a||u!==null&&e.over===null&&Ft(u)){r.fought++;if(running?.length)observe.coverage(running);}`],
   ['A.p.hp<=0&&(A.down=!0,o.push({kind:"partyMemberDown",id:A.id}))',
    'A.p.hp<=0&&(A.down=!0,observe.down(a.level,A.id),o.push({kind:"partyMemberDown",id:A.id}))'],
-  ['e.members.some(en)||Ca(e,n,o,!1)}function gC',
-   'e.members.some(en)||(observe.fail("allFightersDown",a.level,I.fight.name),Ca(e,n,o,!1))}function gC'],
-  ['sr(e.p,t,n===null?1:n.heal,i,o);let a=!1',
-   'sr(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r,n===null?null:e.got);let a=!1'],
-  ['delete e.depths.charged,Ql(e,Dn(o.level),"depthsFee");',
-   'delete e.depths.charged;const fee=Dn(o.level);if(Ql(e,fee,"depthsFee"))observe.entryFee(e.id,fee);'],
-  ['mk(e,s),g8(e,s,t),o.push(s)','mk(e,s),observe.drinkBrew(e.id,s),g8(e,s,t),o.push(s)'],
-  ['mk(e,i),e.brews[ao]=t+Xs(H(i)).ticks','mk(e,i),observe.consume(e.id,i),e.brews[ao]=t+Xs(H(i)).ticks'],
-  ['ho(e,i.itemId,1),o|=i.bit','observe.consume(e.id,i.itemId,ho(e,i.itemId,1)),o|=i.bit'],
-  ['c>0&&ie(u5^e.id^(e.run?.start??0),t.id,l.landed)<c||ho(t.p,d,je.perFire),l.fired++',
-   'observe.signatureSupply(t.id,d,c>0&&ie(u5^e.id^(e.run?.start??0),t.id,l.landed)<c?0:ho(t.p,d,je.perFire)),l.fired++'],
-  ['ho(o.p,cn[n],1),t.push(n)','observe.consume(o.id,cn[n],ho(o.p,cn[n],1)),t.push(n)'],
-  ['function zC(e,t,n,o,i,s){','function zC(e,t,n,o,i,s,batchSeed){'],
-  ['uC(l,r,o,i),l.run.seed=GC(s);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,fC(l,r,u,c);return l',
-   `uC(l,r,o,i);
-const nativeSeed=GC(s);
-l.run.seed=batchSeed===0?nativeSeed:W(nativeSeed,batchSeed,NC);
+  ['e.members.some(on)||Ga(e,n,o,!1)}function bF',
+   'e.members.some(on)||(observe.fail("allFightersDown",a.level,I.fight.name),Ga(e,n,o,!1))}function bF'],
+  ['cr(e.p,t,n===null?1:n.heal,i,o);let a=!1',
+   'cr(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r,n===null?null:e.got);let a=!1'],
+  ['delete e.depths.charged,yd(e,jn(o.level),"depthsFee");',
+   'delete e.depths.charged;const fee=jn(o.level);if(yd(e,fee,"depthsFee"))observe.entryFee(e.id,fee);'],
+  ['Vk(e,s),fI(e,s,t),o.push(s)','Vk(e,s),observe.drinkBrew(e.id,s),fI(e,s,t),o.push(s)'],
+  ['Vk(e,i),e.brews[uo]=t+or(H(i)).ticks','Vk(e,i),observe.consume(e.id,i),e.brews[uo]=t+or(H(i)).ticks'],
+  ['ko(e,i.itemId,1),o|=i.bit','observe.consume(e.id,i.itemId,ko(e,i.itemId,1)),o|=i.bit'],
+  ['c>0&&ie(J5^e.id^(e.run?.start??0),t.id,l.landed)<c||ko(t.p,d,Be.perFire),l.fired++',
+   'observe.signatureSupply(t.id,d,c>0&&ie(J5^e.id^(e.run?.start??0),t.id,l.landed)<c?0:ko(t.p,d,Be.perFire)),l.fired++'],
+  ['ko(o.p,un[n],1),t.push(n)','observe.consume(o.id,un[n],ko(o.p,un[n],1)),t.push(n)'],
+  ['function UF(e,t,n,o,i,s){','function UF(e,t,n,o,i,s,batchSeed){'],
+  ['hF(l,r,o,i),l.run.seed=zF(s);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,mF(l,r,u,c);return l',
+   `hF(l,r,o,i);
+const nativeSeed=zF(s);
+l.run.seed=batchSeed===0?nativeSeed:W(nativeSeed,batchSeed,WF);
 const c=[];
 let u=o+1;
 for(;l.over===null&&u<o+2e6;u++){
- c.length=0;fC(l,r,u,c);
+ c.length=0;mF(l,r,u,c);
  if(c.length)observe.events(c);
 }
 if(l.over===null){
  const run=l.run,step=run.open?.[0]?.step;
- const foe=step===undefined?null:Oi(run.level,run.seed)[step];
- observe.fail("simulationLimit",run.level,foe?Wi(run.level,foe,run.foeMult).fight.name:null);
+ const foe=step===undefined?null:Di(run.level,run.seed)[step];
+ observe.fail("simulationLimit",run.level,foe?Vi(run.level,foe,run.foeMult).fight.name:null);
  // The native cycle tally requires an end tick even at the simulation limit.
  l.over={cleared:false,tick:u-1};
 }
 observe.finish(l,(l.over?.tick??u-1)-o);
 return l`],
-  ['function*UC(e,t,n,o,i,s){let r=b5();for(let a=0;a<s;a++){const l=zC(e,t,n,o,i,a);if(!l)return;r=WC(r,l),yield r}}',
-   `function*UC(e,t,n,o,i,s,report,batchSeed){
- let r=b5();
+  ['function*ZF(e,t,n,o,i,s){let r=ob();for(let a=0;a<s;a++){const l=UF(e,t,n,o,i,a);if(!l)return;r=KF(r,l),yield r}}',
+   `function*ZF(e,t,n,o,i,s,report,batchSeed){
+ let r=ob();
  for(let a=0;a<s;a++){
   observe=report;report.begin();
   let l;
-  try{l=zC(e,t,n,o,i,a,batchSeed);}finally{observe=null;}
+  try{l=UF(e,t,n,o,i,a,batchSeed);}finally{observe=null;}
   if(!l)return;
-  r=WC(r,l);yield r;
+  r=KF(r,l);yield r;
  }
 }`],
-  ['async function ZC(e){let t=0;for(const n of UC(e.members,KC,e.level,e.tick,e.camp,e.runs)){if(e.job!==ts)return;t=n.runs,self.postMessage({job:e.job,tally:n,done:n.runs>=e.runs}),await new Promise(o=>setTimeout(o,0))}e.job===ts&&t===0&&self.postMessage({job:e.job,tally:b5(),done:!0})}',
-   `async function ZC(e){
+  ['async function VF(e){let t=0;for(const n of ZF(e.members,YF,e.level,e.tick,e.camp,e.runs)){if(e.job!==as)return;t=n.runs,self.postMessage({job:e.job,tally:n,done:n.runs>=e.runs}),await new Promise(o=>setTimeout(o,0))}e.job===as&&t===0&&self.postMessage({job:e.job,tally:ob(),done:!0})}',
+   `async function VF(e){
  const report=createDungeonObservation(e.members),largeBatch=e.runs>100;
- const context=e.windows?.length?{...KC,windows:e.windows}:KC;
+ const context=e.windows?.length?{...YF,windows:e.windows}:YF;
  let lastMessage=-Infinity,lastYield=Date.now(),lastTally=null;
- for(const tally of UC(e.members,context,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
-  if(e.job!==ts)return;
+ for(const tally of ZF(e.members,context,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
+  if(e.job!==as)return;
   lastTally=tally;
   const done=tally.runs>=e.runs,now=Date.now();
   if(!largeBatch||done||now-lastMessage>=100){
@@ -173,11 +173,11 @@ return l`],
   if(done)return;
   if(!largeBatch||now-lastYield>=16){
    await new Promise(resolve=>setTimeout(resolve,0));
-   if(e.job!==ts)return;
+   if(e.job!==as)return;
    lastYield=Date.now();
   }
  }
- if(e.job===ts)self.postMessage({job:e.job,tally:lastTally??b5(),observation:lastTally?report.result():undefined,done:true});
+ if(e.job===as)self.postMessage({job:e.job,tally:lastTally??ob(),observation:lastTally?report.result():undefined,done:true});
 }`]
  ];
  let worker=source;

@@ -53,7 +53,7 @@ export function simulateGatheringSite(raw,job,site,options={}){
   const produced=events.find(e=>e.kind==='produced');
   if(produced){
    if(produced.itemId===game.coinItemId)result.coins+=job.output.qty;
-   else workQualities(p,context,job,at).forEach((prob,tier)=>{
+   else workQualities(p,context,job,at,{overflow:before?.overflow}).forEach((prob,tier)=>{
     const id=game.withRarity(job.output.itemId,tier),qty=job.output.qty*prob;
     if(collection)addExpected(result.collectionItems,id,qty);
     if(income)addExpected(discardGathered?pendingNormal:result.normalItems,id,qty);

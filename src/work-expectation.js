@@ -13,27 +13,26 @@ export function addExpected(items,id,quantity){
 // rarity modifiers stay unchanged by a work action; burn probability does not.
 export function beforeWork(player,job,tick){
  if(player.activity!=='working'||player.workJobId!==job.id||tick<player.stunUntil)return null;
- return {burn:game.burnChance(job,player),pack:job.bonus?player.pack.map(i=>({...i})):null};
+ return {burn:game.burnChance(job,player),overflow:job.inputs.length===0?game.workSpeedOverflow(job,player):0,
+  pack:job.bonus?player.pack.map(i=>({...i})):null};
 }
 
-export function workQualities(player,context,job,tick,{bonus=false}={}){
+export function workQualities(player,context,job,tick,{bonus=false,overflow=job.inputs.length===0?game.workSpeedOverflow(job,player):0}={}){
  if(job.plain&&!bonus)return [1];
- return rarityProbabilities(workRarityMultiplier(player,context,job,tick));
-}
-
-function workRarityMultiplier(player,context,job,tick){
  const equipped=player.equipment[toolSlots[job.skill]];
  const luck=(equipped==null?0:game.toolLuck(equipped))+game.equipmentLuck(player.equipment);
- return (1+luck)*game.combine(game.windowModifiers(context.windows,tick).rarityMult,game.brewRarityMultiplier(player),game.hotRarityMultiplier(tick,job.skill,context.hypothetical),game.houseRarityMultiplier(player),game.masteryMultiplier(player.masteries,'rare'));
+ const multiplier=game.workRarityMultiplier(player,context,tick,job.skill);
+ return rarityProbabilities(multiplier+(1+luck)*game.workOverflowRarityBonus(overflow));
 }
 
-export function expectedDungeonKeys(write,player,context,job,tick,successfulActions=1){
+export function expectedDungeonKeyFragments(write,player,context,job,tick,successfulActions=1){
  if(!gatheringSkills.includes(job.skill)||job.inputs.length!==0)return;
- const {finds}=game.dungeonKeyTier(job.levelReq);
  const baseTicks=game.dungeonKeyBaseTicks(job,player.skills[job.skill]);
- const rarity=workRarityMultiplier(player,context,job,tick);
+ const rarity=game.workRarityMultiplier(player,context,tick,job.skill);
  const bonus=1+game.worldEarringBonus(player.equipment,'keyfinder');
- for(const find of finds)write(find.itemId,successfulActions*Math.min(1,game.dungeonKeyChance(find,baseTicks,rarity)*bonus));
+ const quantity=successfulActions*Math.min(1,game.dungeonKeyFragmentChance(baseTicks,rarity)*bonus);
+ rarityProbabilities(game.dungeonKeyFragmentRarityMultiplier(rarity)).forEach((p,tier)=>
+  write(game.withRarity(game.dungeonKeyFragmentId,tier),quantity*p));
 }
 
 export function expectedWorkExtras(write,player,job,actionTicks){
@@ -50,7 +49,7 @@ export function expectedWorkRewards(target,player,context,job,tick,before,produc
  if(!produced)return; // Burns and catches return before every reward check.
  const write=typeof target==='function'?target:(id,qty)=>addExpected(target,id,qty);
  expectedWorkExtras(write,player,job);
- expectedDungeonKeys(write,player,context,job,tick);
+ expectedDungeonKeyFragments(write,player,context,job,tick);
  if(!job.bonus)return;
  if(!before?.pack)throw Error('missingWorkState');
  const atBonus={equipment:player.equipment,perks:player.perks,pack:before.pack.map(i=>({...i}))};
@@ -62,7 +61,7 @@ export function expectedWorkRewards(target,player,context,job,tick,before,produc
   if(remaining)throw Error('missingWorkMaterials');
  }
  if(produced.itemId!==game.coinItemId)game.addPack(atBonus,produced.itemId,produced.qty??1);
- const qualities=game.itemSupportsRarity(job.bonus.itemId)?workQualities(player,context,job,tick,{bonus:true}):[1];
+ const qualities=game.itemSupportsRarity(job.bonus.itemId)?workQualities(player,context,job,tick,{bonus:true,overflow:before.overflow}):[1];
  qualities.forEach((p,tier)=>{
   const quality=game.bonusMinimumUncommon(job.bonus.itemId)?Math.max(1,tier):tier;
   const id=game.itemSupportsRarity(job.bonus.itemId)?game.withRarity(job.bonus.itemId,quality):job.bonus.itemId;
