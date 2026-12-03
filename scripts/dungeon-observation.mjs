@@ -24,7 +24,7 @@ export function createDungeonObservation(entries){
   coverage(running){
    for(const effect of running)campByPath[effect.path].activeTicks++;
   },
-  food(id,events,start){
+  food(id,events,start,received){
    const member=members[id];
    for(let i=start;i<events.length;i++){
     const event=events[i];
@@ -32,7 +32,7 @@ export function createDungeonObservation(entries){
     member.meals++;
     if(!event.kept){
      member.foodUsed++;
-     consume(id,event.itemId);
+     if(!(received?.[event.itemId]>0))consume(id,event.itemId);
     }
    }
   },
@@ -53,6 +53,7 @@ export function createDungeonObservation(entries){
      }
     }else if(event.kind==='partyGave'){
      members[event.from].foodGiven+=event.n;
+     consume(event.from,event.itemId,event.n);
     }
    }
   },
@@ -116,7 +117,7 @@ if(a||u!==null&&e.over===null&&Ft(u)){r.fought++;if(running?.length)observe.cove
   ['e.members.some(en)||Ca(e,n,o,!1)}function gC',
    'e.members.some(en)||(observe.fail("allFightersDown",a.level,I.fight.name),Ca(e,n,o,!1))}function gC'],
   ['sr(e.p,t,n===null?1:n.heal,i,o);let a=!1',
-   'sr(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r);let a=!1'],
+   'sr(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r,n===null?null:e.got);let a=!1'],
   ['delete e.depths.charged,Ql(e,Dn(o.level),"depthsFee");',
    'delete e.depths.charged;const fee=Dn(o.level);if(Ql(e,fee,"depthsFee"))observe.entryFee(e.id,fee);'],
   ['mk(e,s),g8(e,s,t),o.push(s)','mk(e,s),observe.drinkBrew(e.id,s),g8(e,s,t),o.push(s)'],

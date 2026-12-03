@@ -338,7 +338,7 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
  const job=createDungeonJob(normalizeDungeon({members:[{},{},{},{path:'alchemist'},{path:'smith'}]}));
  const report=createDungeonObservation(job.members);
  report.begin();
- report.food(1,[{kind:'ate',itemId:64},{kind:'ate',itemId:67,kept:true},{kind:'hit'}],0);
+ report.food(1,[{kind:'ate',itemId:64},{kind:'hit'}],0);
  report.events([
   {kind:'campMade',id:4,path:'alchemist',did:'boost'},
   {kind:'campMade',id:4,path:'alchemist',did:'wasted'},
@@ -347,8 +347,10 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
   {kind:'campMade',id:5,path:'smith',did:'upgrade',r:2,from:1},
   {kind:'campMade',id:5,path:'smith',did:'queued',r:1,from:1},
   {kind:'campMade',id:5,path:'smith',did:'wasted'},
-  {kind:'partyGave',from:5,n:3}
+  {kind:'partyGave',from:5,to:1,itemId:64,n:3}
  ]);
+ report.food(1,[{kind:'ate',itemId:64,kept:true}],0,{64:3});
+ report.food(1,[{kind:'ate',itemId:64}],0,{64:3});
  report.coverage([{path:'smith',left:1,then:{r:1,left:10}}]);
  report.down(1,3);
  report.down(2,2);
@@ -356,11 +358,11 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
  report.fail('allFightersDown',2,'Foe');
  report.finish({tally:{dealt:{1:90},taken:{1:10},fought:40}},75);
  const first=structuredClone(report.result());
- assert.equal(first.members[1].meals,2);
- assert.equal(first.members[1].foodUsed,1);
+ assert.equal(first.members[1].meals,3);
+ assert.equal(first.members[1].foodUsed,2);
  assert.deepEqual(first.members[1].consumables,{64:1});
- assert.deepEqual(first.members[5].consumables,{});
- assert.deepEqual(first.consumables,{64:1});
+ assert.deepEqual(first.members[5].consumables,{64:3});
+ assert.deepEqual(first.consumables,{64:4});
  assert.equal(first.members[4].rolls,2);
  assert.equal(first.members[4].effective,1);
  assert.equal(first.members[5].rolls,5);
