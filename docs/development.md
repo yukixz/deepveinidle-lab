@@ -24,7 +24,7 @@ node --test tests/enhancement.test.mjs tests/enhancement-controls.test.mjs
 node --test tests/*.test.mjs
 ```
 
-物品价格协议与命令测试为 `tests/price-protocol.test.mjs`、`tests/price-service.test.mjs`，官方接口解析见 `tests/market-import.test.mjs`。运行 `node tests/price-refactor-browser.mjs` 验证八项数据、全市场挂单总量、强化方案覆盖与清空，以及价格消费者页面导航；输出位于 `.test-artifacts/price-refactor/protocol/`。沿用市场价格浏览器专项，需要本机端口和 Chrome 进程权限，不能替代完整发布验收。协议见[物品价格模块](modules/item-prices.md)。
+
 
 重新提取原始计算代码时，安装开发依赖后执行：
 
@@ -95,7 +95,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 行情专项可运行 `node tests/market-prices-browser.mjs --toolbar-only`，以请求替身覆盖双语桌面／390px 弹窗、手动刷新、错误重试、锁定保留、自动更新开关、五分钟边界和通知。可用 `--out <目录>` 保存证据，`--base-url <目标网址>` 对指定站点验证。
 
-运行 `node tests/price-refactor-browser.mjs [输出目录]` 验证五页物品价格的默认来源、持久化、共享弹窗和焦点返回，并核对有模拟配置浮层的页面能独立重置两组设置，以及强化价格覆盖、占位与起始等级。浏览器专项需本机端口和 Chrome，不替代真实 API 或完整发布验收。
+运行 `node tests/price-refactor-browser.mjs [输出目录]` 验证价格弹窗的市场数据和挂单总量，以及物品价格的默认来源、持久化、共享弹窗和焦点返回，并核对有模拟配置浮层的页面能独立重置两组设置，以及强化价格覆盖、占位与起始等级。默认输出至 `.test-artifacts/price-refactor/protocol/`。浏览器专项需本机端口和 Chrome，不替代真实 API 或完整发布验收。
 
 ## 上游版本适配专项
 

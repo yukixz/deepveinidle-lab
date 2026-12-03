@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as game from '../src/upstream.js';
 import {createDungeonObservation} from '../scripts/dungeon-observation.mjs';
-import {dungeonChestExpectation,dungeonCostCategory,dungeonCostEstimate,dungeonEconomics} from '../src/dungeon-economics.js';
+import {dungeonCostCategory,dungeonCostEstimate} from '../src/dungeon-economics.js';
 import {dungeonObservationMarkup} from '../src/dungeon-results.js';
 import {gearForStyle,selectStyle,slots} from '../src/model.js';
 import {campSkillTypes,campSlots,createDungeonJob,dungeonEquipmentIssues,dungeonWorkerUrl,normalizeDungeon,resetDungeonMember} from '../src/dungeon-model.js';
@@ -305,33 +305,6 @@ test('a dungeon seed reproduces a batch and changing it changes the simulated ev
  assert.deepEqual(again.map(({job,...report})=>report),seeded.map(({job,...report})=>report));
  assert.notDeepEqual(seeded.at(-1).observation,baseline.at(-1).observation);
  assert.throws(()=>createDungeonJob(state,{seed:4294967296}),/Invalid simulation seed/);
-});
-
-test('dungeon economics values party turnover, one key per chest and original loot quantities and rarities',()=>{
- const [zone]=game.dungeonZones;
- const earring=game.withRarity(game.earringIds.warden,4);
- const {coins,items}=dungeonChestExpectation(zone);
- assert.ok(Math.abs(coins-(18000+1000000/150))<1e-8);
- assert.equal(items[zone.material],1.5);
- assert.equal(items[zone.potion],.1875);
- assert.ok(Math.abs(items[earring]-.005*.015/9)<1e-12);
- assert.ok(Math.abs(items[zone.quarterHeart]-1/450/(1-(1-1/450)**600))<1e-12);
- assert.equal(items[zone.pet],undefined);
- const prices={64:100,221:200,909:300,[zone.material]:1000,[zone.potion]:2400,[earring]:900000};
- const snapshot={getItem:id=>({avg7d:prices[id]??0,price:300,configured:{locked:id===909}})};
- const tally={seats:5,chests:2,cycleTicks:6000};
- const observation={elapsedTicks:3000,consumables:{64:2}};
- const result=dungeonEconomics(zone,tally,observation,[221],snapshot);
- assert.equal(result.dungeonCost,1250300);
- assert.equal(result.openingCost,1250900);
- assert.ok(Math.abs(result.openingIncome-2*(18000+1000000/150+1500+450+7.5))<1e-8);
- assert.equal(result.profit,result.openingIncome-result.openingCost);
- const noChests=dungeonEconomics(zone,{...tally,chests:0},observation,[],{getItem:()=>({configured:{locked:false},vendorPrice:11})});
- assert.equal(noChests.openingCost,1250022);
- assert.equal(noChests.openingIncome,0);
- assert.equal(noChests.profit,-noChests.openingCost);
- assert.equal(noChests.missingOpening,true);
- assert.equal(noChests.missingIncome,false);
 });
 
 test('dungeon result columns show actual consumption and nonzero differences in parentheses',()=>{

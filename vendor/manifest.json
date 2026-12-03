@@ -172,10 +172,6 @@
     "applyDungeonPicks": "S6o",
     "summarizeDungeon": "ige",
     "dungeonBrewKinds": "VG",
-    "dungeonChestLoot": "NQ",
-    "dungeonChestKey": "x5",
-    "dungeonChestGearRarity": "JGo",
-    "dungeonChestQuarterGuarantee": "eT",
     "brewDurationTicks": "Tv",
     "unfinishedGear": "Xr",
     "encodeRelics": "Yb",
@@ -338,12 +334,6 @@
       "start": 9248,
       "end": 9254,
       "sha256": "7b19496eff2405cba7479a3a4a8f2c745d57b782ace3f6200cd3352766ac5016"
-    },
-    {
-      "name": "r1",
-      "start": 9255,
-      "end": 9261,
-      "sha256": "60725598ef4d482000b4bf45354906f201c8374da1ea4778843437667c2b00c7"
     },
     {
       "name": "Sf",
@@ -790,42 +780,6 @@
       "sha256": "8c0f08bb8ec54f514251175e82f906911f9d62010f41bcd4bc4115802ac29411"
     },
     {
-      "name": "Ceo",
-      "start": 16844,
-      "end": 16853,
-      "sha256": "adc525f3767d32cfbbfd81601520a44884030451443dedde9e3485bb095459b0"
-    },
-    {
-      "name": "Reo",
-      "start": 16854,
-      "end": 16863,
-      "sha256": "b78533b5e484d0e5cd7f1be375d33e981e1581b6a181f709bdbb099bd66d08a9"
-    },
-    {
-      "name": "qeo",
-      "start": 16864,
-      "end": 16874,
-      "sha256": "595469f87cb16855b12a368cdba52c3c26e7196c883fcdd737406a519aa532b4"
-    },
-    {
-      "name": "tT",
-      "start": 16875,
-      "end": 16881,
-      "sha256": "5ac9738632578fec53c65538b54414209f24041ede3f3c85382a74ff16a916c5"
-    },
-    {
-      "name": "iY",
-      "start": 16882,
-      "end": 16886,
-      "sha256": "46e260b6c53cbf800bb8b7bebd3927c14150e0330bf49c8e2561a9f66465f50d"
-    },
-    {
-      "name": "rY",
-      "start": 16887,
-      "end": 16891,
-      "sha256": "8a8baf3f98642cac4bdafea83962a4d14a297b8cb774267601e473224b39b77f"
-    },
-    {
       "name": "CS",
       "start": 16892,
       "end": 16896,
@@ -860,36 +814,6 @@
       "start": 16950,
       "end": 16985,
       "sha256": "cb969151a1c29175c5972b7bb83649e7e3d690fe0a52a3b6ff259159d4186197"
-    },
-    {
-      "name": "pNo",
-      "start": 16991,
-      "end": 17042,
-      "sha256": "1621f1fd5ec0890f3c2bdb01dfbaf6d0eb8df02d96a965f88fa7367acd6c212d"
-    },
-    {
-      "name": "mNo",
-      "start": 17043,
-      "end": 17096,
-      "sha256": "5347ccffb9fc43cef502681ac72c44b66d0eb8eb316b285da9caab695c7df776"
-    },
-    {
-      "name": "gNo",
-      "start": 17097,
-      "end": 17151,
-      "sha256": "9c76a68f1570672caa9e4bda908bc0d726645ea275f5a4e3826ded04b7cac123"
-    },
-    {
-      "name": "bNo",
-      "start": 17152,
-      "end": 17175,
-      "sha256": "65dd41286bf6ad78e21143196740467c589196a954e0a365f70cbf5b3cbcb3e0"
-    },
-    {
-      "name": "Weo",
-      "start": 17176,
-      "end": 17206,
-      "sha256": "fc564b13503a5fb454844215395d37f99f5e9fc4e3ec7d98d6fcc85b141772e3"
     },
     {
       "name": "pv",
@@ -2818,36 +2742,6 @@
       "sha256": "f71fb6505e787dbaef675ba5848256cef10c35ee443735abd7c938eab06eee43"
     },
     {
-      "name": "d6",
-      "start": 100075,
-      "end": 100083,
-      "sha256": "a4810ba271ba9d3d0ddf69b92969b1c1c8bbbd573610b42d64b6415ab3bac401"
-    },
-    {
-      "name": "u6",
-      "start": 100084,
-      "end": 100092,
-      "sha256": "038513838464c0671b159b00b31fde055a76826440b4c575cd454f86cd241ad7"
-    },
-    {
-      "name": "f6",
-      "start": 100093,
-      "end": 100100,
-      "sha256": "bd1707df5bb4cadc51d47afcc186fb2a6a1fc3917e52292d946d928c3815384f"
-    },
-    {
-      "name": "JGo",
-      "start": 100101,
-      "end": 100123,
-      "sha256": "381130fa15802f76a29011743124c78a524019da7814b7bbf365b437391f3b5e"
-    },
-    {
-      "name": "vdo",
-      "start": 100124,
-      "end": 100191,
-      "sha256": "86287177677e41c3e893bf068c425179cb48277d9e83877d9fcb68e632f7a1d1"
-    },
-    {
       "name": "UUo",
       "start": 100197,
       "end": 100204,
@@ -3650,12 +3544,6 @@
       "start": 147889,
       "end": 147936,
       "sha256": "58d5f490690525449df0e1f00587b3e7fca772b95f8e9c51cdd1e773526c95ae"
-    },
-    {
-      "name": "x5",
-      "start": 148022,
-      "end": 148067,
-      "sha256": "33991b1f3683cf003804ced4ae2c753d1f75261297cfe4003ca8d6f7b24569eb"
     },
     {
       "name": "S$o",
@@ -5500,22 +5388,10 @@
       "sha256": "262522796dc87706ffc8a11285eb34bd8e43f9980f5b092bfb15a6572a3d3cec"
     },
     {
-      "name": "gVo",
-      "start": 339834,
-      "end": 339840,
-      "sha256": "34c116ea7dcd66c3ebfb13af820470fc8f9015172a12e9dd0174924a8aa2c41c"
-    },
-    {
       "name": "vd",
       "start": 339847,
       "end": 339945,
       "sha256": "344d4d6b0d5b0a074eb66b2882b402a3a869a9bd86c0e3d513ac4c16e80a43a9"
-    },
-    {
-      "name": "bn",
-      "start": 339946,
-      "end": 340045,
-      "sha256": "5261b4ed8b3aaa3b59b1bf832f7f40f0cd904b613fb3b3584a478bfaf771c2ef"
     },
     {
       "name": "_Ao",
@@ -5546,66 +5422,6 @@
       "start": 340488,
       "end": 340530,
       "sha256": "768a3e2ed34ea4fcc9c0c87e9ae67c9670fcc7509f6aa0d8e75048b21d9a7572"
-    },
-    {
-      "name": "XAo",
-      "start": 340536,
-      "end": 340559,
-      "sha256": "e1b1e556419676ee0d8f1b12d44d31738fc2428fb4f0532ea1561ec292353d45"
-    },
-    {
-      "name": "QAo",
-      "start": 340560,
-      "end": 340582,
-      "sha256": "b3799d4c131bb8ad159c7e6caeaa485ef42445d247c079c10e923bb353417aa6"
-    },
-    {
-      "name": "yVo",
-      "start": 340583,
-      "end": 340607,
-      "sha256": "1080c49368e0b931818722f3a3ca79c5e21e7875a181a24054cecea723870235"
-    },
-    {
-      "name": "VAo",
-      "start": 340608,
-      "end": 340704,
-      "sha256": "7ca0de5fbaaad2583447be28a0f5881cd6f01b5d81e4a0afce5b5fe650b85d66"
-    },
-    {
-      "name": "tao",
-      "start": 340704,
-      "end": 340766,
-      "sha256": "75d216eda319b3c7b0101415c12588a4ec1229f677db0bba712474bfef69f65e"
-    },
-    {
-      "name": "JAo",
-      "start": 340772,
-      "end": 340785,
-      "sha256": "8205d047f7d46fa875318ba2b5d6736c963489dbfff4cc8780779b77c540eabf"
-    },
-    {
-      "name": "kVo",
-      "start": 340786,
-      "end": 340806,
-      "sha256": "b56553453548fa440d41c6a99eda510a73731b3c6f47eda0d0c82075e5d4785b"
-    },
-    {
-      "name": "ZAo",
-      "start": 340807,
-      "end": 340882,
-      "sha256": "cfbb93a52ccc2bfe5d93db056ae2403bc4b26eebcdb7f9a991b5df7547923d5f"
-    },
-    {
-      "name": "oMo",
-      "start": 340888,
-      "end": 340954,
-      "sha256": "657f3fa8ae01620ea07252bebc9d9ab61fc181be23dee070f8d21bb6a7dd2413"
-    },
-    {
-      "name": "Kr",
-      "start": 340955,
-      "end": 340961,
-      "sha256": "5b352f19443679058a4d27536645cdcb823b817e4ac86cb6176a42be9183cde3"
     },
     {
       "name": "HP",
@@ -5942,18 +5758,6 @@
       "start": 346080,
       "end": 346141,
       "sha256": "2163e4929cfe732851f7580c67f726a12c6e6fb13ef2ee918538a63efc6d1896"
-    },
-    {
-      "name": "vp",
-      "start": 346511,
-      "end": 400262,
-      "sha256": "1cbe15fd671911a9820a565ff2be79c9a280eeaf593a112175c32aa295624f00"
-    },
-    {
-      "name": "L1",
-      "start": 400312,
-      "end": 400374,
-      "sha256": "d82a3e94fd77fd928a6e8525c91149a630cde9402ce9e8fb96294aad094a651c"
     },
     {
       "name": "YY",
@@ -12226,96 +12030,6 @@
       "sha256": "6eb5ea0edfbccefbc10d26ef41f66325ba308c84ba5812be3227e9c2409dde94"
     },
     {
-      "name": "ahe",
-      "start": 663697,
-      "end": 663711,
-      "sha256": "9e32efbb15b5e91fdaf965533fc9fdb0fcac0bc231d1ca2a6bbddf88d656da9c"
-    },
-    {
-      "name": "she",
-      "start": 663712,
-      "end": 663726,
-      "sha256": "71d91e3e21f323a0ae0eb3f6aa7f71a78d6d13a2e65b05157791e89256df4e18"
-    },
-    {
-      "name": "nhe",
-      "start": 663727,
-      "end": 663741,
-      "sha256": "c4ca8bab0285cc8f50a16f7e1c565043e56da2e2258136d3f768db8943110c74"
-    },
-    {
-      "name": "ihe",
-      "start": 663742,
-      "end": 663756,
-      "sha256": "b2c71b64a93638bf97b5a6b39b73856afedba86edd5984d94ba44ac4ab4a480c"
-    },
-    {
-      "name": "rhe",
-      "start": 663757,
-      "end": 663771,
-      "sha256": "c0e9cf649ba955699266b5e102cdc61bfb08887b59ece8b07b5692151f3e99c4"
-    },
-    {
-      "name": "lhe",
-      "start": 663772,
-      "end": 663786,
-      "sha256": "3511d504e5353c0f4229908de7119256aefaeaf1763a9953c07d1146b75ef4a4"
-    },
-    {
-      "name": "hhe",
-      "start": 663787,
-      "end": 663801,
-      "sha256": "f360203201ed164476f23208c188b637df8a76e7081f246903d296bf8a32f3ba"
-    },
-    {
-      "name": "che",
-      "start": 663802,
-      "end": 663816,
-      "sha256": "2f0f442941ed6f7b5f04bf6d4eabf980a394e7ee35a4cac758c385d97d15c57d"
-    },
-    {
-      "name": "dhe",
-      "start": 663817,
-      "end": 663831,
-      "sha256": "137a7e88344e4c3ab45f92811114c7728166517cd39daafac979d8599bb10b70"
-    },
-    {
-      "name": "uhe",
-      "start": 663832,
-      "end": 663846,
-      "sha256": "43cf5a74671588f220538cbc448a63d52d75dda649bf705c6d372171d7b67f93"
-    },
-    {
-      "name": "fhe",
-      "start": 663847,
-      "end": 663861,
-      "sha256": "473fc80364aee6ca29d1508fee2996198357ddcd974a120fa06e0e81ed5c8621"
-    },
-    {
-      "name": "phe",
-      "start": 663862,
-      "end": 663876,
-      "sha256": "057a2e1835719537f2f1b5e9d678db2c5191f71b8f0606421905e4edbeba4ce9"
-    },
-    {
-      "name": "mhe",
-      "start": 663877,
-      "end": 663891,
-      "sha256": "affe1ea721fbe685feec7ca6885227f44d198d5ea72e6748d163962fae9c6d74"
-    },
-    {
-      "name": "ghe",
-      "start": 663892,
-      "end": 663906,
-      "sha256": "f0d3dc438250625473641606a30985afe5cf554345123a953091b853fee410e4"
-    },
-    {
-      "name": "bhe",
-      "start": 663907,
-      "end": 663921,
-      "sha256": "45480f02e9845d236387d18bfc65ca838eb7e68bc07ab04b09bb84e68c721dcf"
-    },
-    {
       "name": "whe",
       "start": 663922,
       "end": 663936,
@@ -12518,18 +12232,6 @@
       "start": 672087,
       "end": 672137,
       "sha256": "3b04784ac33811baca0f2161e6c2c51814f053e2200fbd039a313153e9e58aa1"
-    },
-    {
-      "name": "DR",
-      "start": 672137,
-      "end": 672916,
-      "sha256": "4c97a99c2d87e40cbf34b73161680e001f13c0a55fcea76ff8ce12a90e719aa2"
-    },
-    {
-      "name": "NQ",
-      "start": 672916,
-      "end": 673792,
-      "sha256": "b345a54449541e0675ca126360b3871d12f4559e0308835c1237af7cb7069ed9"
     },
     {
       "name": "D5o",
