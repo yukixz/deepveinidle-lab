@@ -443,18 +443,19 @@ function renderCosts(){
    ${stat(estimate?.missing?text('全队每小时已定价成本','Priced team cost per hour'):text('全队每小时成本','Team cost per hour'),formatMoney(estimate?.hourly))}
   </div>
   ${estimate?`<p class="micro">${entryFee} ${formatMoney(estimate.entryFee)} · ${supplies} ${formatMoney(estimate.supplies)}</p>`
-   :`<p class="micro">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</p>`}
+   :''}
   ${estimate?.missing?`<p class="micro">${text('部分物资缺价，金额仅含已定价项目。','Some supplies are unpriced. Amounts include priced entries only.')}</p>`:''}
-  ${estimate?`<div class="table-scroll" tabindex="0" role="region" aria-label="${text('逐角色成本','Cost by character')}">
-   <table class="dungeon-cost-table"><thead><tr>${headers.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
-   <tbody>${estimate.rows.map(({entryFee:fee,items,total,missing},index)=>{
+  <h3 id="dungeon-cost-table-title">${text('逐角色成本','Cost by character')}</h3>
+  <div class="table-scroll" tabindex="0" role="region" aria-labelledby="dungeon-cost-table-title">
+   <table class="dungeon-cost-table" aria-labelledby="dungeon-cost-table-title"><thead><tr>${headers.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+   <tbody>${estimate?estimate.rows.map(({entryFee:fee,items,total,missing},index)=>{
     const cells={food:[],supply:[],potion:[]};
     for(const item of items)cells[dungeonCostCategory(item.id)].push(costItem(item));
     return `<tr><th scope="row">${esc(memberLabel(members[index],index))}</th><td>${formatMoney(fee)}</td>
      ${Object.entries(cells).map(([category,details])=>`<td data-cost-category="${category}">${details.join('')||'—'}</td>`).join('')}
      <td>${formatMoney(total)}${missing?`<br><small>${text('仅含已定价项目','Priced entries only')}</small>`:''}</td></tr>`;
-   }).join('')}</tbody></table></div>`:''}`;
- if(estimate)host.querySelector('.table-scroll').scrollLeft=scrollLeft;
+   }).join(''):`<tr><td class="empty-results" colspan="${headers.length}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td></tr>`}</tbody></table></div>`;
+ host.querySelector('.table-scroll').scrollLeft=scrollLeft;
 }
 
 subscribe(change=>{if(change.prices||change.market)renderCosts();});

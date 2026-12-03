@@ -708,12 +708,12 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .dungeon-cost-item + .dungeon-cost-item{margin-top:6px}
 .dungeon-cost-table small{display:block;color:var(--muted);font-size:10px}
 
-.dungeon-observation h3{font-size:14px;margin:16px 0 8px}
+.dungeon-observation h3,#dungeon-cost-table-title{font-size:14px;margin:16px 0 8px}
 .dungeon-observation .table-scroll{max-width:100%}
 .dungeon-observation-table{min-width:max-content}
 .dungeon-observation-table :is(th,td){padding:7px 10px;text-align:left}
 .dungeon-observation-table tbody th{position:static;background:transparent}
-.dungeon-observation-table .empty-results{padding-block:14px;text-align:center;color:var(--muted)}
+:is(.dungeon-observation-table,.dungeon-cost-table) .empty-results{padding-block:14px;text-align:center;color:var(--muted)}
 
 .work-upgrade-button{width:auto;margin:0;white-space:nowrap}
 .work-upgrade-task{color:var(--gold);font-weight:700}

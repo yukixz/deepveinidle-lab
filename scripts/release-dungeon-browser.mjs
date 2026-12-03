@@ -75,6 +75,15 @@ export async function verifyDungeonEmptyResults(page,language){
  assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(4).fill('—'));
  const costs=page.locator('#dungeon-costs');
  assert.deepEqual(await costs.locator('.stat strong').allTextContents(),['—','—']);
+ const costTitle=language==='zh'?'逐角色成本':'Cost by character';
+ assert.equal(await costs.getByRole('heading',{level:3,name:costTitle}).isVisible(),true);
+ const costTable=costs.getByRole('table',{name:costTitle});
+ assert.deepEqual(await costTable.locator('thead th').allTextContents(),language==='zh'
+  ?['角色','入场费','食物','地牢补给','药剂','小计']
+  :['Character','Entry fees','Food','Dungeon supplies','Potions','Subtotal']);
+ const emptyCost=costTable.locator('tbody td.empty-results');
+ assert.equal(await emptyCost.getAttribute('colspan'),'6');
+ assert.equal(await emptyCost.textContent(),language==='zh'?'暂无可估算的模拟样本。':'No simulation samples to estimate yet.');
  const gaps=await results.evaluate(el=>{
   const simulation=document.getElementById('dungeon-settings').getBoundingClientRect();
   const result=el.parentElement.getBoundingClientRect();
