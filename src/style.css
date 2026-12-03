@@ -293,6 +293,9 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .gather-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}
 .gather-stats .stat{overflow-wrap:anywhere}
 #stats .stat strong{overflow-wrap:anywhere}
+@media(min-width:1400px){
+ #stats{grid-template-columns:repeat(7,minmax(0,1fr))}
+}
 @media(max-width:400px){
  #stats .stat{padding-inline:8px}
  #stats .stat strong{font-size:clamp(20px,6.5vw,26px)}
