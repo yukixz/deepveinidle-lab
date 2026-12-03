@@ -186,5 +186,6 @@ return l`],
   if(offset<0||worker.indexOf(from,offset+from.length)>=0)throw Error('Dungeon Worker observation site changed: '+from.slice(0,70));
   worker=worker.slice(0,offset)+to+worker.slice(offset+from.length);
  }
- return '// GENERATED from the reviewed dungeon Worker. Do not edit.\n'+createDungeonObservation.toString()+'\n'+worker;
+ const observationSource=createDungeonObservation.toString().replaceAll('\r\n','\n');
+ return '// GENERATED from the reviewed dungeon Worker. Do not edit.\n'+observationSource+'\n'+worker;
 }

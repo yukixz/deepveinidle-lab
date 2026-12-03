@@ -13905,7 +13905,7 @@
     "sha256": "51f03d60e120504ff94230608e2245c90de29286c9d6008efb998ccce6186a5e",
     "observed": {
       "path": "src/dungeon-observed-worker.js",
-      "sha256": "dc3973229d2b1369ac758d5b12a3b06106b371604c072ea257a78875e5bdd257"
+      "sha256": "a9fc0790a3517ffa4e38cc044155023f110fd9841b4dc3b2903639ef34e600ee"
     }
   }
 }
