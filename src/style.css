@@ -714,6 +714,10 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .dungeon-observation-table :is(th,td){padding:7px 10px;text-align:left}
 .dungeon-observation-table tbody th{position:static;background:transparent}
 :is(.dungeon-observation-table,.dungeon-cost-table) .empty-results{padding-block:14px;text-align:center;color:var(--muted)}
+@media(max-width:740px){
+ .dungeon-cost-stats strong{font-size:20px}
+ .dungeon-cost-table .empty-results{text-align:left}
+}
 
 .work-upgrade-button{width:auto;margin:0;white-space:nowrap}
 .work-upgrade-task{color:var(--gold);font-weight:700}
