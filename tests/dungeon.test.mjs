@@ -423,9 +423,13 @@ test('dungeon team costs fold ordinary brews by duration and keep dungeon potion
   2:{entryFee:250000,consumables:{100:3},elapsedTicks:game.brewDurationTicks/2}
  }};
  const priceFor=id=>({price:{64:10,221:20,912:100,2222:40}[id]??0,fallback:id===67});
- const estimate=dungeonCostEstimate({runs:1,cycleTicks:6000},observation,members,priceFor);
+ const estimate=dungeonCostEstimate({runs:1,cycleTicks:3000},observation,members,priceFor);
  assert.equal(estimate.total,500240);
- assert.equal(estimate.hourly,500240);
+ assert.equal(estimate.hourly,1000480);
+ assert.deepEqual(estimate.rows.map(row=>row.hourly),[500460,500020]);
+ const noTime=dungeonCostEstimate({runs:1,cycleTicks:0},observation,members,priceFor);
+ assert.equal(noTime.hourly,null);
+ assert.deepEqual(noTime.rows.map(row=>row.hourly),[null,null]);
  assert.equal(estimate.missing,true);
  assert.equal(estimate.rows[0].items[1].amount,null);
  assert.deepEqual(estimate.rows[0].items[2],{id:912,quantity:2,estimated:false,price:100,amount:200});

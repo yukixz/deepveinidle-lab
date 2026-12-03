@@ -8,6 +8,8 @@ export function dungeonCostCategory(id){
 
 export function dungeonCostEstimate(tally,observation,members,priceFor){
  if(!tally?.runs||!observation||!members.every((_,index)=>observation.members?.[index+1]?.consumables))return null;
+ const hours=tally.cycleTicks*game.tickMs/3600000;
+ const hourlyCost=cost=>hours>0?cost/hours:null;
  const rows=members.map(({campDrink},index)=>{
   const {entryFee,consumables,brewTicks={},elapsedTicks}=observation.members[index+1];
   const items=Object.entries(consumables).filter(([id])=>!Object.hasOwn(brewTicks,id))
@@ -25,12 +27,13 @@ export function dungeonCostEstimate(tally,observation,members,priceFor){
    supplies+=item.amount??0;
    missing||=fallback;
   }
-  return {entryFee,items,supplies,total:entryFee+supplies,missing};
+  const total=entryFee+supplies;
+  return {entryFee,items,supplies,total,hourly:hourlyCost(total),missing};
  });
  const entryFee=rows.reduce((sum,row)=>sum+row.entryFee,0);
  const supplies=rows.reduce((sum,row)=>sum+row.supplies,0);
  const total=entryFee+supplies;
- const hourly=tally.cycleTicks>0?total/(tally.cycleTicks*game.tickMs/3600000):null;
+ const hourly=hourlyCost(total);
  if([total,hourly??0].some(value=>!Number.isFinite(value)||value>Number.MAX_SAFE_INTEGER))throw Error('priceOverflow');
  return {rows,entryFee,supplies,total,hourly,missing:rows.some(row=>row.missing)};
 }

@@ -74,15 +74,18 @@ export async function verifyDungeonEmptyResults(page,language){
   :['Clear chance','Average clear time','Chests per player per run','Chests per player per hour']);
  assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(4).fill('—'));
  const costs=page.locator('#dungeon-costs');
- assert.deepEqual(await costs.locator('.stat strong').allTextContents(),['—','—']);
+ assert.deepEqual(await costs.locator('.stat span').allTextContents(),language==='zh'
+  ?['总时间','全队总成本','全队每小时成本']
+  :['Total time','Total team cost','Team cost per hour']);
+ assert.deepEqual(await costs.locator('.stat strong').allTextContents(),['—','—','—']);
  const costTitle=language==='zh'?'逐角色成本':'Cost by character';
  assert.equal(await costs.getByRole('heading',{level:3,name:costTitle}).isVisible(),true);
  const costTable=costs.getByRole('table',{name:costTitle});
  assert.deepEqual(await costTable.locator('thead th').allTextContents(),language==='zh'
-  ?['角色','入场费','食物','地牢补给','药剂','小计']
-  :['Character','Entry fees','Food','Dungeon supplies','Potions','Subtotal']);
+  ?['角色','入场费','食物','地牢补给','药剂','小计','每小时成本']
+  :['Character','Entry fees','Food','Dungeon supplies','Potions','Subtotal','Cost per hour']);
  const emptyCost=costTable.locator('tbody td.empty-results');
- assert.equal(await emptyCost.getAttribute('colspan'),'6');
+ assert.equal(await emptyCost.getAttribute('colspan'),'7');
  assert.equal(await emptyCost.textContent(),language==='zh'?'暂无可估算的模拟样本。':'No simulation samples to estimate yet.');
  const gaps=await results.evaluate(el=>{
   const simulation=document.getElementById('dungeon-settings').getBoundingClientRect();
@@ -339,7 +342,9 @@ export async function verifyDungeonLifecycle(page,base){
  const costRows=costTable.locator('tbody tr');
  const food=costRows.first().locator('[data-cost-category="food"] small');
  assert.equal(await costRows.count(),5);
- assert.deepEqual(await costTable.locator('thead th').allTextContents(),['Character','Entry fees','Food','Dungeon supplies','Potions','Subtotal']);
+ assert.equal(await costs.locator('.stat strong').first().textContent(),'200 min 0 s');
+ assert.deepEqual(await costRows.locator('td:last-child').allTextContents(),Array(5).fill('75.00K'));
+ assert.deepEqual(await costTable.locator('thead th').allTextContents(),['Character','Entry fees','Food','Dungeon supplies','Potions','Subtotal','Cost per hour']);
  const campFood=costRows.nth(3).locator('[data-cost-category="food"]');
  assert.deepEqual(await food.allTextContents(),['2 × — = —']);
  assert.equal(await campFood.locator('small').textContent(),'7 × — = —');
@@ -358,7 +363,7 @@ export async function verifyDungeonLifecycle(page,base){
  await selectLanguage(page,'en');
  assert.equal(await costRows.nth(3).locator('[data-cost-category="supply"] small').textContent(),'1 × — = —');
  assert.equal(await food.first().textContent(),'2 × — = —');
- assert.equal(await costs.locator('.stat strong').first().textContent(),'1.25M');
+ assert.equal(await costs.locator('.stat strong').nth(1).textContent(),'1.25M');
  await priceToggle.click();
  await pricePanel.getByRole('combobox',{name:'Consumables'}).selectOption('none');
  assert.equal(await food.first().textContent(),'2 × 0 = 0');
@@ -368,15 +373,16 @@ export async function verifyDungeonLifecycle(page,base){
   const {setPrice}=await import('/src/price-service.js');
   setPrice(64,10.4);
  });
- assert.equal(await costs.locator('.stat strong').first().textContent(),'1.25M');
+ assert.equal(await costs.locator('.stat strong').nth(1).textContent(),'1.25M');
  assert.equal(await food.first().textContent(),'2 × 10 = 21');
  await page.evaluate(async()=>{
   const {setPrice}=await import('/src/price-service.js');
   setPrice(64,1250);
  });
  assert.equal(await food.first().textContent(),'2 × 1.25K = 2.50K');
+ assert.equal(await costRows.first().locator('td').last().textContent(),'75.75K');
  assert.equal(await costRows.first().locator('td').first().textContent(),'250.00K');
- assert.equal(await costs.locator('.stat strong').first().textContent(),'1.25M');
+ assert.equal(await costs.locator('.stat strong').nth(1).textContent(),'1.25M');
  await page.evaluate(async()=>{
   const {setPrice}=await import('/src/price-service.js');
   setPrice(64,0);
