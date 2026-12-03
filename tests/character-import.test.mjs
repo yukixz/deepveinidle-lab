@@ -304,6 +304,16 @@ test('userscript captures guild welcome/updates/leave and isolates connections w
  assert.equal(JSON.stringify(g.stored).includes('private'),false);
 });
 
+test('imported combat XP survives storage and is discarded when the configured level changes',()=>{
+ const snapshot=fixture();
+ const {state}=importCharacter(defaults(),snapshot);
+ assert.equal(state.upgradeXp.melee,snapshot.player.skills.melee);
+ assert.equal(normalize(JSON.parse(JSON.stringify(state))).upgradeXp.melee,snapshot.player.skills.melee);
+ assert.equal(game.levelXp(state.levels.melee)+20,state.upgradeXp.melee);
+ state.levels.melee++;
+ assert.equal(normalize(state).upgradeXp.melee,undefined);
+ assert.equal(normalize(state).upgradeXp.ranged,snapshot.player.skills.ranged);
+});
 test('partial imports retain simulation settings and unavailable food fields while resetting other settings',()=>{
  const old=preset('magic');
  old.guild={name:'SakuraSpring',tag:'SAKI'};old.eatAt=75;old.fed=true;old.rooted=true;

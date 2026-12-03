@@ -1,5 +1,6 @@
 import {timingDetails} from '../src/activity-timing.js';
 import test from 'node:test';
+import {workUpgradeCell} from '../src/work-upgrade.js';
 import {compactNumber,formatOneDecimal,formatUnitPrice} from '../src/number-format.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,7 +13,7 @@ import {manualControls} from '../src/manual-controls.js';
 import {rewardAmount} from '../src/combat-hot.js';
 const source=fs.readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 const ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
-const names=['enemyColumns','visibleEnemyColumns','depotCell','priceWarning','hourlyCells'];
+const names=['enemyColumns','visibleEnemyColumns','depotCell','priceWarning','hourlyCells','canCalculateCombatUpgrade','combatResultCells'];
 const code=ast.body.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id.name))).map(n=>source.slice(n.start,n.end)).join('\n');
 const quantityNames=['formatRate','formatDropQuantity','lootDetails'];
 const quantityCode=ast.body.filter(n=>quantityNames.includes(n.id?.name)||n.declarations?.some(d=>quantityNames.includes(d.id.name))).map(n=>source.slice(n.start,n.end)).join('\n');
@@ -65,7 +66,7 @@ test('drop quantities use adaptive precision after daily conversion without chan
  assert.ok(source.includes('lootDetails(r.potionItems??{})'));
 });
 function view(enabled,result,error=false){
- const c=vm.createContext({timingDetails,compactNumber,formatOneDecimal,state:{manual:{vendorValues:enabled}},hourly:new Map(result?[['m',result]]:[]),simulationError:error,valuedResult:r=>r,language:'zh',game:{tickMs:600,world:combatWorld},t:k=>k,formatRate:(n,metric='count')=>['coins','attempts'].includes(metric)?String(Math.round(n)):n.toFixed(1),esc:String,lootDetails:()=>'<span>item quantity</span>'});
+ const c=vm.createContext({timingDetails,compactNumber,formatOneDecimal,workUpgradeCell,state:{manual:{vendorValues:enabled}},hourly:new Map(result?[['m',result]]:[]),simulationError:error,valuedResult:r=>r,language:'zh',game:{tickMs:600,world:combatWorld},t:k=>k,formatRate:(n,metric='count')=>['coins','attempts'].includes(metric)?String(Math.round(n)):n.toFixed(1),esc:String,lootDetails:()=>'<span>item quantity</span>'});
  vm.runInContext(code,c);return c;
 }
 test('global valuation is canonical and obsolete controls stay absent in both languages',()=>{
@@ -86,12 +87,22 @@ test('global valuation is canonical and obsolete controls stay absent in both la
 test('headers and pending and failed rows follow the visible column count',()=>{
  for(const enabled of [false,true]){
  const c=view(enabled);const columns=c.visibleEnemyColumns();
- assert.equal(columns.length,10);assert.deepEqual(Array.from(columns,x=>x[0]),['enemy','xpHour','totalIncomeHour','profitHour','movingShare','killsHour','coinsHour','normalHour','rareHour','foodHour']);
+ assert.equal(columns.length,11);assert.deepEqual(Array.from(columns,x=>x[0]),['enemy','xpHour','totalIncomeHour','profitHour','movingShare','killsHour','coinsHour','normalHour','rareHour','foodHour','actions']);
  assert.equal(columns.find(x=>x[0]==='normalHour')[1],'normalValue');
  assert.equal(columns.some(x=>x[0]==='totalIncomeHour'),true);
- assert.equal((c.hourlyCells({key:'m'}).match(/<td/g)||[]).length,9);
+ assert.equal((c.combatResultCells({key:'m'}).match(/<td/g)||[]).length,10);
+ assert.match(c.combatResultCells({key:'m'}),/data-work-upgrade=.* disabled>/);
  assert.match(c.hourlyCells({key:'m'}),/<summary>…<\/summary><div>depot: …<\/div>/);
  assert.match(view(enabled,null,true).hourlyCells({key:'m'}),/<summary>!<\/summary><div>depot: !<\/div>/);
+ }
+});
+test('combat upgrade accepts complete results and rejects deaths, early stops and valuation errors',()=>{
+ const {canCalculateCombatUpgrade}=view(true);
+ const complete={durationTicks:6000,elapsedTicks:6000,kills:0};
+ assert.equal(canCalculateCombatUpgrade(complete),true);
+ for(const result of [null,{...complete,deaths:1},{...complete,endedEarly:true},
+  {...complete,elapsedTicks:100},{...complete,valuationError:'priceOverflow'}]){
+  assert.equal(canCalculateCombatUpgrade(result),false);
  }
 });
 test('quantities and globally valued amounts render separately with highlighted income',()=>{
@@ -158,7 +169,7 @@ test('combat controls omit reward period and bilingual headers label daily count
   c.t=k=>c.copy[language][k]??k;
   vm.runInContext(source.slice(headers.start,headers.end),c);
   const html=c.enemyHeaders();
-  assert.equal((html.match(/<th /g)||[]).length,10);
+  assert.equal((html.match(/<th /g)||[]).length,11);
   assert.equal((html.match(language==='zh'?/\/天/g:/\/day/g)||[]).length,8);
   assert.ok(html.includes(language==='zh'?'击杀次数/天 <span':'Kills/day <span'));
   assert.ok(html.includes(language==='zh'?'消耗品/天 <span':'Consumables/day <span'));

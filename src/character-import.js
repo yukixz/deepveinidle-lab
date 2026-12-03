@@ -52,7 +52,7 @@ export function importCharacter(current,snapshot){
  const put=(field,value,check,set)=>{if(check(value)){set(value);applied.add(category);}else warn(field);};
  const active=kind=>record(p.brews)&&int(p.brews[kind]??0)&&(p.brews[kind]??0)>p.lastTick;
  for(category of chosen){
-  if(category==='skills')for(const k of skills)put(`skills.${k}`,p.skills?.[k],v=>valid(v),v=>state.levels[k]=game.level(v));
+  if(category==='skills')for(const k of skills)put(`skills.${k}`,p.skills?.[k],v=>valid(v),v=>{state.levels[k]=game.level(v);state.upgradeXp[k]=v;});
   if(category==='equipment'){
    if(!record(p.equipment)){warn('equipment');continue;}
    for(const slot of slots){
