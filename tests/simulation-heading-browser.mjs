@@ -51,10 +51,10 @@ try{
    const values=await page.locator('#stats .stat strong').allTextContents();
    assert.equal(values.length,7);
    for(const index of [0,1,2,3,4])assert.match(values[index],/^\d[\d,]*$/);
-   assert.match(values[6],/^\d[\d,]*\.\d{2}(?: |$)/);
-   const drop=page.locator('#stats .stat').nth(5);
+   assert.match(values[5],/^\d[\d,]*\.\d{2}(?: |$)/);
+   const drop=page.locator('#stats .stat').nth(6);
    assert.equal(await drop.locator('span').textContent(),language==='zh'?'掉落加成':'Drop bonus');
-   assert.equal(values[5],'+13%');
+   assert.equal(values[6],'+13%');
   }
   const root=section==='combat'?'#combat-section':section==='gather'?'#gather-results':'#craft-recipes-panel';
   if(section==='craft')assert.equal(await page.locator(root+' h2').textContent(),language==='zh'?'制造任务':'Crafting tasks');
