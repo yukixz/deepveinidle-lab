@@ -3,6 +3,7 @@ import {readGuild} from './guild.js';
 import {selectedEnemies} from './enemy-selection.js';
 import {manualDefaults,normalizeManual,skillXp,applyManualPlayer} from './manual-settings.js';
 import {restoreSkillMasteries,switchSkillMasteries} from './character-masteries.js';
+import {workStrideSpeed} from './work-config-effects.js';
 import * as game from './upstream.js';
 export * as game from './upstream.js';
 export const slots=['weapon','shield','helmet','body','legs','ring','amulet','earring','mount'];
@@ -77,7 +78,9 @@ export function calculate(raw){
  const rows=selected.monsters.map(m=>({...m,key:`monster-${m.id}`,max:hit,chance:game.hitChance(accuracy,10+m.defence*game.armourMultiplier(p)),enemyChance:game.hitChance(10+m.attack,evasion),enemyMax:Math.max(1,Math.floor(m.maxHit*(1-game.damageReduction(p,p.lastTick))))}));
  const food=game.item(game.withRarity(state.food.id,state.food.tier));
  const healing=Math.floor(food.heals*game.combine(1+.025*state.meals,1+.25*game.brewScale(p,'nourish')));
- return {state,player:p,issues,rows,stats:{hit,accuracy,evasion,style,strength:game.strength(p),armour:game.armour(p),hp:game.maxHp(p),seconds:game.attackTicks(p)*game.tickMs/1000},food:{...food,healing,fedSeconds:(game.foodBuff(state.food.tier)?.ticks??0)*game.tickMs/1000,rootSeconds:game.isCrop(food.id)?game.cropDuration(food.id)*game.tickMs/1000:0}};
+ const stats={hit,accuracy,evasion,style,strength:game.strength(p),armour:game.armour(p),hp:game.maxHp(p),
+  seconds:game.attackTicks(p)*game.tickMs/1000,moveSpeed:workStrideSpeed(p)/1000};
+ return {state,player:p,issues,rows,stats,food:{...food,healing,fedSeconds:(game.foodBuff(state.food.tier)?.ticks??0)*game.tickMs/1000,rootSeconds:game.isCrop(food.id)?game.cropDuration(food.id)*game.tickMs/1000:0}};
 }
 export function preset(style){const s=defaults();for(const k of skills)s.levels[k]=85;
  slots.filter(slot=>slot!=='mount').forEach(slot=>{const candidates=baseGear.filter(g=>g.slot===slot&&!g.offhand&&g.slot!=='earring'&&!game.skillOutfits.some(o=>o.id===g.itemId)&&g.levelReq<=85&&(slot==='weapon'?(style==='magic'?g.magic:style==='ranged'?g.ranged&&!g.magic:!g.magic&&!g.ranged&&!g.twoHanded):!g.style||g.style===style)).sort((a,b)=>b.levelReq-a.levelReq);if(candidates[0])s.gear[slot]={id:candidates[0].itemId,tier:2,plus:5};});s.style=style;return s;}

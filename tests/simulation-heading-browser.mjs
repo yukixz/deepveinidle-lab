@@ -47,14 +47,19 @@ try{
    assert.deepEqual(stats,{labels,values:[...labels.slice(1).map(()=> '0%'),'100%'],rows:width===1440?1:2,fits:true});
   }
   if(section==='combat'){
-   assert.ok(await page.locator('#stats .stat strong').evaluateAll(values=>values.every(value=>value.scrollWidth<=value.clientWidth)));
-   const values=await page.locator('#stats .stat strong').allTextContents();
-   assert.equal(values.length,7);
+   const cards=page.locator('#stats .stat');
+   assert.ok(await cards.evaluateAll(cards=>cards.every(card=>card.scrollWidth===card.clientWidth)));
+   assert.equal(await cards.evaluateAll(cards=>new Set(cards.map(card=>card.offsetTop)).size),width===1440?1:3);
+   assert.deepEqual(await cards.locator('span').allTextContents(),language==='zh'
+    ?['最大伤害','命中','闪避','生命上限','力量','攻击间隔','掉落加成','移动速度']
+    :['Max hit','Accuracy','Evasion','Max HP','Strength','Attack interval','Drop bonus','Movement speed']);
+   const values=await cards.locator('strong').allTextContents();
    for(const index of [0,1,2,3,4])assert.match(values[index],/^\d[\d,]*$/);
    assert.match(values[5],/^\d[\d,]*\.\d{2}(?: |$)/);
-   const drop=page.locator('#stats .stat').nth(6);
-   assert.equal(await drop.locator('span').textContent(),language==='zh'?'掉落加成':'Drop bonus');
-   assert.equal(values[6],'+13%');
+   assert.deepEqual(values.slice(6),['+13%','100%']);
+   await page.locator('[data-path="gear.mount.id"]').selectOption('328');
+   await page.locator('[data-path="brews.swift"]').selectOption('0');
+   assert.equal(await cards.nth(7).locator('strong').textContent(),'134%');
   }
   const root=section==='combat'?'#combat-section':section==='gather'?'#gather-results':'#craft-recipes-panel';
   if(section==='craft')assert.equal(await page.locator(root+' h2').textContent(),language==='zh'?'制造任务':'Crafting tasks');
