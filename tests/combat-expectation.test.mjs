@@ -8,7 +8,7 @@ import {rarityProbabilities,expectedGold,configuredCombatDropBonus,createCombatE
 import {valueCombatRewards} from '../src/item-prices.js';
 
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} != ${expected}`);
-const result=()=>({coins:0,normalItems:{},rareItems:{}});
+const result=()=>({coins:0,normalItems:{},rareItems:{},extraItems:{}});
 
 test('gold expectation rounds each outcome and preserves uint32 modulo weights',()=>{
  assert.equal(expectedGold({gold:[1,2]},1.25),1.5);
@@ -34,11 +34,12 @@ test('neutral kill rewards include all qualities, bonus, pet and shard quantitie
  createCombatExpectation(monster).kill(r,player,context,START_TICK+1);
  assert.equal(r.coins,1.5);
  close(Object.values(r.normalItems).reduce((s,x)=>s+x,0),1);
- close(r.rareItems[201],.0004);close(r.rareItems[280],1/500000);close(r.rareItems[208],.0826);
+ assert.deepEqual(r.rareItems,{201:.0004});
+ close(r.extraItems[280],1/500000);close(r.extraItems[208],.0826);
  const high=game.monsters.find(m=>m.id===7),r2=result();
  createCombatExpectation(high).kill(r2,player,context,START_TICK+1);
  close(Object.values(r2.normalItems).reduce((s,x)=>s+x,0),.5);
- close(r2.rareItems[208],.2*4);
+ close(r2.extraItems[208],.2*4);
 });
 
 test('kill expectations use event-time rarity windows, shrine changes both normal quality and bonus',()=>{
@@ -51,7 +52,7 @@ test('kill expectations use event-time rarity windows, shrine changes both norma
  close(before.normalItems[4240],1.1/150000);close(during.normalItems[4240],1.35/150000);
  close(before.rareItems[201],.00044);close(during.rareItems[201],.00054);
  assert.deepEqual(after,before);
- close(during.rareItems[280],before.rareItems[280]);close(during.rareItems[208],before.rareItems[208]);
+ assert.deepEqual(during.extraItems,before.extraItems);
  player.brews.hunter=Number.MAX_SAFE_INTEGER;player.brewTier.hunter=4;
  const hunter=result();engine.kill(hunter,player,context,START_TICK+9);close(hunter.rareItems[201],.0004*1.85);
 });
@@ -76,11 +77,11 @@ test('mount expectations use all attempts, base interval, luck qualities and iro
  const state=preset('ranged');state.brews.haste=4;
  const monster=game.monsters[0],{player}=createScenario(state,monster),engine=createCombatExpectation(monster),r=result();
  engine.attack(r,player);
- close(Object.values(r.rareItems).reduce((s,x)=>s+x,0),game.baseAttackTicks(player)/300000);
+ close(Object.values(r.extraItems).reduce((s,x)=>s+x,0),game.baseAttackTicks(player)/300000);
  assert.notEqual(game.baseAttackTicks(player),game.attackTicks(player));
  const luck=game.equipmentLuck(player.equipment);
- close(r.rareItems[4328],game.baseAttackTicks(player)/300000*(1+luck)/500);
- player.ironman=true;const iron=result();engine.attack(iron,player);assert.deepEqual(iron.rareItems,{});
+ close(r.extraItems[4328],game.baseAttackTicks(player)/300000*(1+luck)/500);
+ player.ironman=true;const iron=result();engine.attack(iron,player);assert.deepEqual(iron.extraItems,{});
 });
 
 test('simulation retains the original trajectory, counts misses, and values expected rewards',()=>{
@@ -105,10 +106,13 @@ test('simulation retains the original trajectory, counts misses, and values expe
   assert.equal(actual.movingTicks,counts.moving);assert.equal(actual.food,counts.food);assert.deepEqual(actual.foodItems,foods);
   assert.deepEqual(actual.bySkill,Object.fromEntries(Object.entries(initial).filter(([k,v])=>p.skills[k]!==v).map(([k,v])=>[k,p.skills[k]-v])));
   close(actual.coins,actual.kills*expectedGold(monster,1.25));close(actual.normal,actual.kills*.5);
-  const prices=Object.fromEntries([...Object.keys(actual.normalItems),...Object.keys(actual.rareItems),...Object.keys(actual.foodItems),...Object.keys(actual.potionItems)].map(id=>[id,{price:2}]));
+  const prices=Object.fromEntries([...Object.keys(actual.normalItems),...Object.keys(actual.rareItems),...Object.keys(actual.extraItems),...Object.keys(actual.foodItems),...Object.keys(actual.potionItems)].map(id=>[id,{price:2}]));
   const valued=valueCombatRewards(actual,prices);
-  const tradableRare=Object.entries(actual.rareItems).filter(([id])=>!game.isPet(Number(id))).reduce((sum,[,qty])=>sum+qty,0);
-  close(valued.totalIncome,actual.coins+2*(actual.normal+tradableRare));
+  const legacyItems={...actual.rareItems,...actual.extraItems};
+  const legacy=valueCombatRewards({...actual,rareItems:legacyItems,extraItems:undefined},prices);
+  close(valued.totalIncome,legacy.totalIncome);
+  close(valued.profit,legacy.profit);
+  close(valued.rareValue+valued.extraValue,legacy.rareValue);
   close(valued.profit,valued.totalIncome-2*actual.food-2*Object.values(actual.potionItems).reduce((s,x)=>s+x,0));
  }
 });

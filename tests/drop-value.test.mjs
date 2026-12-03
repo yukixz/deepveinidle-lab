@@ -14,11 +14,12 @@ test('vendor valuation ignores rarity and enhancement and retains unsellable qua
  assert.throws(()=>dropValue({999999999:1}));
 });
 
-test('combat income adds coin rewards and both original vendor drop values',()=>{
+test('combat income adds coin rewards and all vendor drop values',()=>{
  const state=preset('ranged');state.manual.hotSetting='off';
  const r=simulateMonster(state,game.monsters[0]);
  assert.equal(r.normalValue,dropValue(r.normalItems));
  assert.equal(r.rareValue,dropValue(r.rareItems));
- assert.equal(r.totalIncome,r.coins+r.normalValue+r.rareValue);
+ assert.equal(r.extraValue,dropValue(r.extraItems));
+ assert.equal(r.totalIncome,r.coins+r.normalValue+r.rareValue+r.extraValue);
  assert.equal(r.normal,Object.values(r.normalItems).reduce((a,b)=>a+b,0));
 });

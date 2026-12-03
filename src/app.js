@@ -80,8 +80,8 @@ function equipRow(slot){
   canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),relicLimit:gearRelicLimit(id),
   note:gearSummary(slot,id?gearDetails(slot,equippedItemId(value)):null)});
 }
-const enemyColumns=[['enemy','level'],['xpHour','xp'],['totalIncomeHour','totalIncome'],['profitHour','profit'],['movingShare','movingRatio'],['killsHour','kills'],['coinsHour','coins'],['normalHour','normalValue'],['rareHour','rareValue'],['foodHour','consumableCost'],['actions']];
-const simulationSortKeys=new Set(['homeBank','kills','xp','coins','normal','rare','normalValue','rareValue','totalIncome','profit','consumableCost']);
+const enemyColumns=[['enemy','level'],['xpHour','xp'],['totalIncomeHour','totalIncome'],['profitHour','profit'],['movingShare','movingRatio'],['killsHour','kills'],['coinsHour','coins'],['normalHour','normalValue'],['rareHour','rareValue'],['extraHour','extraValue'],['foodHour','consumableCost'],['actions']];
+const simulationSortKeys=new Set(['homeBank','kills','xp','coins','normal','rare','normalValue','rareValue','extraValue','totalIncome','profit','consumableCost']);
 function visibleEnemyColumns(){return enemyColumns;}
 function enemyHeaders(){return visibleEnemyColumns().map(([label,key])=>`<th ${key?`data-column="${key}" aria-sort="${key===sort?(sortDirection==='asc'?'ascending':'descending'):'none'}"`:''}>${key?`<button class="sort-header" data-sort="${key}">${t(label)} <span class="sort-arrow" aria-hidden="true">${key===sort?(sortDirection==='asc'?'↑':'↓'):'↕'}</span></button>`:t(label)}</th>`).join('');}
 function showSection(section){
@@ -281,8 +281,8 @@ function renderResults(){const openLevels=new Set([...document.querySelectorAll(
  $('#rows').innerHTML=rows.length?rows.map(m=>`<tr data-enemy="${esc(m.key)}"><td class="column-highlight">${levelCell(m,openLevels.has(m.key))}</td>${combatResultCells(m)}</tr>`).join(''):`<tr><td colspan="${visibleEnemyColumns().length}" class="empty-results">${t('emptyResults')}</td></tr>`;
 }
 
-Object.assign(copy.zh,{combatMethodNote:'击杀次数、攻击次数、额外耗时、经验及食物消耗来自<strong class="simulation-caveat">原始模拟</strong>；金币、普通与稀有掉落为基于本次模拟机会的<strong class="simulation-caveat">数学期望</strong>；食物成本按模拟消耗、药剂成本按所选时长计算，收入与利润结合物品价格推算。',movingShare:'额外耗时',killsHour:'击杀次数/天',xpHour:'经验/天',coinsHour:'金币/天',normalHour:'普通掉落/天',rareHour:'稀有掉落/天',totalIncomeHour:'收入/天',profitHour:'利润/天',foodHour:'消耗品/天',simulating:'正在逐刻模拟',simulationError:'战斗模拟失败，请刷新重试',deathTrials:'死亡试验',actions:'操作'});
-Object.assign(copy.en,{combatMethodNote:'Kills, attack attempts, extra time, XP and food consumption come from the <strong class="simulation-caveat">original simulation</strong>; coins, normal and rare drops are <strong class="simulation-caveat">mathematical expectations</strong> based on the opportunities in this run. Food cost uses simulated consumption; potion cost uses the selected duration. Income and profit are derived using item prices.',movingShare:'Extra time',killsHour:'Kills/day',xpHour:'XP/day',coinsHour:'Coins/day',normalHour:'Normal drops/day',rareHour:'Rare drops/day',totalIncomeHour:'Income/day',profitHour:'Profit/day',foodHour:'Consumables/day',simulating:'Simulating combat ticks',simulationError:'Combat simulation failed; refresh to retry',deathTrials:'Trials ending in death',actions:'Actions'});
+Object.assign(copy.zh,{combatMethodNote:'击杀次数、攻击次数、额外耗时、经验及食物消耗来自<strong class="simulation-caveat">原始模拟</strong>；金币和各类掉落为基于本次模拟机会的<strong class="simulation-caveat">数学期望</strong>；食物成本按模拟消耗、药剂成本按所选时长计算，收入与利润结合物品价格推算。',movingShare:'额外耗时',killsHour:'击杀次数/天',xpHour:'经验/天',coinsHour:'金币/天',normalHour:'普通掉落/天',rareHour:'稀有掉落/天',extraHour:'额外掉落/天',totalIncomeHour:'收入/天',profitHour:'利润/天',foodHour:'消耗品/天',simulating:'正在逐刻模拟',simulationError:'战斗模拟失败，请刷新重试',deathTrials:'死亡试验',actions:'操作'});
+Object.assign(copy.en,{combatMethodNote:'Kills, attack attempts, extra time, XP and food consumption come from the <strong class="simulation-caveat">original simulation</strong>; coins and all drops are <strong class="simulation-caveat">mathematical expectations</strong> based on the opportunities in this run. Food cost uses simulated consumption; potion cost uses the selected duration. Income and profit are derived using item prices.',movingShare:'Extra time',killsHour:'Kills/day',xpHour:'XP/day',coinsHour:'Coins/day',normalHour:'Normal drops/day',rareHour:'Rare drops/day',extraHour:'Extra drops/day',totalIncomeHour:'Income/day',profitHour:'Profit/day',foodHour:'Consumables/day',simulating:'Simulating combat ticks',simulationError:'Combat simulation failed; refresh to retry',deathTrials:'Trials ending in death',actions:'Actions'});
 let simulationSignature='',simulationWorker=null,simulationTimer=null,simulationError=false,hourly=new Map(),simulationNow=null,simulationSeed=null;
 function stopSimulation(){
  clearTimeout(simulationTimer);
@@ -346,7 +346,7 @@ function levelCell(monster,open=false){
  const fields=[['health',monster.hp],['damage',monster.max],['chance',(monster.chance*100).toFixed(2)+'%'],['enemyDamage',monster.enemyMax??'—'],['enemyChance',monster.enemyChance===null?'—':(monster.enemyChance*100).toFixed(2)+'%']];
  return `<details id="enemy-level-${esc(monster.key)}" class="reward-detail level-detail"${open?' open':''}><summary><span class="enemy-name"><span><strong>${esc(name(monster.name))}</strong><small>${esc(t('level'))} ${monster.level}</small></span></span></summary><div>${fields.map(([label,value])=>`<div class="loot-line"><span>${esc(t(label))}</span><span>${esc(value)}</span></div>`).join('')}</div></details>`;
 }
-function valuedResult(result){try{const snapshot=getSnapshot(),price=pageValuation('combat',snapshot);return valueCombatRewards(result,snapshot,{rewards:id=>price(id,'drops'),consumables:id=>price(id,'consumables')});}catch(error){return result?{...result,normalValue:null,rareValue:null,totalIncome:null,profit:null,foodCost:null,potionCost:null,consumableCost:null,valuationError:error.message}:result;}}
+function valuedResult(result){try{const snapshot=getSnapshot(),price=pageValuation('combat',snapshot);return valueCombatRewards(result,snapshot,{rewards:id=>price(id,'drops'),consumables:id=>price(id,'consumables')});}catch(error){return result?{...result,normalValue:null,rareValue:null,extraValue:null,totalIncome:null,profit:null,foodCost:null,potionCost:null,consumableCost:null,valuationError:error.message}:result;}}
 function priceWarning(missing){return missing?.length?'<span title="'+(language==='zh'?'部分物品缺价，按 0 估值':'Some items are missing prices and valued at zero')+'" aria-label="'+(language==='zh'?'缺价':'Unset price')+'">⚠</span> ':'';}
 function canCalculateCombatUpgrade(result){
  return !!result&&!result.deaths&&!result.endedEarly&&result.elapsedTicks===result.durationTicks&&!result.valuationError;
@@ -373,14 +373,33 @@ function openCombatUpgrade(event){
  });
 }
 function hourlyCells(monster,r=valuedResult(hourly.get(monster.key))){
- const arrange=cells=>[cells[2],cells[6],cells[8],cells[1],cells[0],cells[3],cells[4],cells[5],cells[7]].join('');
- if(!r)return arrange(Array.from({length:9},(_,i)=>'<td class="hourly-muted'+((i===2||i===6||i===8)?' column-highlight':'')+'">'+(i===1?'<details class="reward-detail"><summary>'+(simulationError?'!':'…')+'</summary><div>'+esc(t('depot')+': '+depotCell(monster))+'</div></details>':(simulationError?'!':'…'))+'</td>'));
+ if(!r){
+  const placeholder=simulationError?'!':'…';
+  return visibleEnemyColumns().slice(1,-1).map(([,key])=>{
+   const highlighted=['xp','totalIncome','profit'].includes(key)?' column-highlight':'';
+   const body=key==='movingRatio'
+    ?'<details class="reward-detail"><summary>'+placeholder+'</summary><div>'+esc(t('depot')+': '+depotCell(monster))+'</div></details>'
+    :placeholder;
+   return '<td class="hourly-muted'+highlighted+'">'+body+'</td>';
+  }).join('');
+ }
  const detail=(value,body,metric='count',missing=[])=>'<details class="reward-detail"><summary>'+priceWarning(missing)+formatRate(value,metric)+'</summary><div>'+body+'</div></details>';
  const runNote=timingDetails(r,language,language==='zh'?'战斗耗时':'Combat time')+'<br>'+esc(t('depot')+': '+depotCell(monster))+'<br>'+esc((language==='zh'?'补给次数：':'Restocks: ')+r.restocks);
 
  const xp=Object.entries(r.bySkill).map(([skill,value])=>t(skill)+': '+formatRate(value,'xp')).join('<br>');
  const stopNote=r.valuationError?(language==='zh'?'价格估值溢出，无法可靠计算':'Price valuation overflow; cannot calculate reliably'):r.deaths?(language==='zh'?'阵亡，已停止':'Died; stopped'):r.endedEarly?(language==='zh'?'路线提前结束':'Route ended early'):'';
- return arrange(['<td>'+detail(r.kills,(language==='zh'?'攻击次数/天：':'Attack attempts/day: ')+formatRate(r.attacks,'attempts'),'attempts')+'</td>', '<td><details class="reward-detail"><summary>'+(r.elapsedTicks?formatOneDecimal(r.extraTicks/r.elapsedTicks*100,language)+'%':'—')+'</summary><div>'+runNote+'</div></details>'+(stopNote?'<small class="death-note">'+stopNote+'</small>':'')+'</td>', '<td class="column-highlight">'+detail(r.xp,xp||'0','xp')+'</td>', '<td>'+formatRate(r.coins,'coins')+'</td>', '<td>'+detail(r.normalValue,lootDetails(r.normalItems,true)||'0','coins',r.normalMissingPrices)+'</td>', '<td>'+detail(r.rareValue,lootDetails(r.rareItems,true)||'0','coins',r.rareMissingPrices)+'</td>', '<td class="column-highlight">'+priceWarning(r.missingPrices)+formatRate(r.totalIncome,'coins')+'</td>', '<td>'+detail(r.consumableCost,(language==='zh'?'食物成本：':'Food cost: ')+priceWarning(r.foodMissingPrices)+formatRate(r.foodCost,'coins')+'<br>'+(lootDetails(r.foodItems??{})||'0.0')+'<br>'+(language==='zh'?'药剂成本：':'Potion cost: ')+priceWarning(r.potionMissingPrices)+formatRate(r.potionCost,'coins')+'<br>'+(lootDetails(r.potionItems??{})||'0.0'),'coins',r.consumableMissingPrices)+'</td>', '<td class="column-highlight">'+priceWarning(r.profitMissingPrices)+formatRate(r.profit,'coins')+'</td>']);
+ return [
+  '<td class="column-highlight">'+detail(r.xp,xp||'0','xp')+'</td>',
+  '<td class="column-highlight">'+priceWarning(r.missingPrices)+formatRate(r.totalIncome,'coins')+'</td>',
+  '<td class="column-highlight">'+priceWarning(r.profitMissingPrices)+formatRate(r.profit,'coins')+'</td>',
+  '<td><details class="reward-detail"><summary>'+(r.elapsedTicks?formatOneDecimal(r.extraTicks/r.elapsedTicks*100,language)+'%':'—')+'</summary><div>'+runNote+'</div></details>'+(stopNote?'<small class="death-note">'+stopNote+'</small>':'')+'</td>',
+  '<td>'+detail(r.kills,(language==='zh'?'攻击次数/天：':'Attack attempts/day: ')+formatRate(r.attacks,'attempts'),'attempts')+'</td>',
+  '<td>'+formatRate(r.coins,'coins')+'</td>',
+  '<td>'+detail(r.normalValue,lootDetails(r.normalItems,true)||'0','coins',r.normalMissingPrices)+'</td>',
+  '<td>'+detail(r.rareValue,lootDetails(r.rareItems,true)||'0','coins',r.rareMissingPrices)+'</td>',
+  '<td>'+detail(r.extraValue,lootDetails(r.extraItems??{},true)||'0','coins',r.extraMissingPrices)+'</td>',
+  '<td>'+detail(r.consumableCost,(language==='zh'?'食物成本：':'Food cost: ')+priceWarning(r.foodMissingPrices)+formatRate(r.foodCost,'coins')+'<br>'+(lootDetails(r.foodItems??{})||'0.0')+'<br>'+(language==='zh'?'药剂成本：':'Potion cost: ')+priceWarning(r.potionMissingPrices)+formatRate(r.potionCost,'coins')+'<br>'+(lootDetails(r.potionItems??{})||'0.0'),'coins',r.consumableMissingPrices)+'</td>',
+ ].join('');
 }
 function updateImportStatus(){
  const button=$('#import-character'),status=$('#import-status');if(!button||!status)return;

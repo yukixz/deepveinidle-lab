@@ -42,14 +42,14 @@ export function createCombatExpectation(monster){
    const qualities=rarityProbabilities(luck*rarity);
    qualities.forEach((chance,tier)=>add(result.normalItems,game.withRarity(monster.drop,tier),normalChance*chance));
    add(result.rareItems,monster.bonus.itemId,Math.min(1,monster.bonus.chance*luck*rarity));
-   add(result.rareItems,game.combatPetItem(monster.id),game.combatPetChance);
-   add(result.rareItems,game.voidShardItemId,game.voidShardChance(monster.level)*game.voidShardQuantity(monster.level));
+   add(result.extraItems,game.combatPetItem(monster.id),game.combatPetChance);
+   add(result.extraItems,game.voidShardItemId,game.voidShardChance(monster.level)*game.voidShardQuantity(monster.level));
   },
   attack(result,player){
    if(player.ironman)return;
    const chance=game.mountChance(game.baseAttackTicks(player));
    const qualities=rarityProbabilities(1+game.equipmentLuck(player.equipment),game.mountRarityThresholds);
-   qualities.forEach((quality,tier)=>add(result.rareItems,game.withRarity(game.mountItemId,tier),chance*quality));
+   qualities.forEach((quality,tier)=>add(result.extraItems,game.withRarity(game.mountItemId,tier),chance*quality));
   },
  };
 }

@@ -57,7 +57,7 @@ export function simulateMonster(raw,monster,options={}){
  if(!zone||!game.startFight(p,context,zone.id))throw Error('No combat route for monster '+monster.id);
  const initialSkills={...p.skills};
  const potionItems=Object.fromEntries(combatPotions.filter(b=>(p.brews[b.kind]??0)>0).map(b=>[game.withRarity(b.itemId,p.brewTier[b.kind]??0),durationTicks/HOUR_TICKS]));
- const result={key:`monster-${monster.id}`,trials:1,durationTicks,homeBank:game.homeBank(context,p)?.id??null,kills:0,attacks:0,xp:0,coins:0,normal:0,rare:0,food:0,deaths:0,bySkill:{},normalItems:{},rareItems:{},foodItems:{},potionItems:{},elapsedTicks:0,movingTicks:0,restocks:0,endedEarly:false};
+ const result={key:`monster-${monster.id}`,trials:1,durationTicks,homeBank:game.homeBank(context,p)?.id??null,kills:0,attacks:0,xp:0,coins:0,normal:0,rare:0,food:0,deaths:0,bySkill:{},normalItems:{},rareItems:{},extraItems:{},foodItems:{},potionItems:{},elapsedTicks:0,movingTicks:0,restocks:0,endedEarly:false};
  const expectation=createCombatExpectation(monster);
  result.seed=context.seed;
  for(let tick=1;tick<=durationTicks;tick++){
@@ -81,6 +81,7 @@ export function simulateMonster(raw,monster,options={}){
  result.rare=Object.values(result.rareItems).reduce((sum,qty)=>sum+qty,0);
  result.normalValue=dropValue(result.normalItems);
  result.rareValue=dropValue(result.rareItems);
- result.totalIncome=result.coins+result.normalValue+result.rareValue;
+ result.extraValue=dropValue(result.extraItems);
+ result.totalIncome=result.coins+result.normalValue+result.rareValue+result.extraValue;
  return result;
 }

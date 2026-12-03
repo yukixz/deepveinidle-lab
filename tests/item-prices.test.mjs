@@ -11,10 +11,10 @@ test('pets retain quantities but never contribute prices or missing-price warnin
  assert.equal(game.isPet(pet),true);assert.equal(game.canSell(pet),false);assert.equal(itemFamily(pet),null);
  for(const prices of [{},{[pet]:{price:999999}},{[pet]:{price:999999},[item]:{price:10}}]){
   assert.deepEqual(valuationPrice(pet,prices),{price:0,fallback:false});
-  const result={coins:100,normalItems:{[item]:2},rareItems:{[pet]:0.03},foodItems:{},potionItems:{}};
+  const result={coins:100,normalItems:{[item]:2},rareItems:{},extraItems:{[pet]:0.03},foodItems:{},potionItems:{}};
   const valued=valueCombatRewards(result,prices);
-  assert.equal(valued.rareValue,0);assert.deepEqual(valued.rareMissingPrices,[]);
-  assert.equal(valued.rareItems[pet],0.03);
+  assert.equal(valued.extraValue,0);assert.deepEqual(valued.extraMissingPrices,[]);
+  assert.equal(valued.extraItems[pet],0.03);
   assert.equal(valued.totalIncome,100+2*valuationPrice(item,prices).price);
   assert.equal(valued.profit,valued.totalIncome);
   assert.deepEqual(valued.missingPrices,prices[item]?[]:[item]);
@@ -78,8 +78,8 @@ test('fallback distinguishes unset, zero and imported vendor prices; combat cost
 });
 
 test('fallback warnings follow positive quantities and aggregate income and profit separately',()=>{
- const raw={coins:10,normalItems:{1:2,2:0},rareItems:{3:1},foodItems:{64:2},potionItems:{4:1}};
- const prices={1:{price:0},3:{price:game.vendorPrice(3),source:'vendor'},4:{price:5}};
+ const raw={coins:10,normalItems:{1:2,2:0},rareItems:{3:1},extraItems:{208:1},foodItems:{64:2},potionItems:{4:1}};
+ const prices={1:{price:0},3:{price:game.vendorPrice(3),source:'vendor'},208:{price:0},4:{price:5}};
  const valued=valueCombatRewards(raw,prices);
  assert.deepEqual(valued.normalMissingPrices,[]);assert.deepEqual(valued.rareMissingPrices,[]);
  assert.deepEqual(valued.missingPrices,[]);assert.deepEqual(valued.foodMissingPrices,[64]);
@@ -87,5 +87,6 @@ test('fallback warnings follow positive quantities and aggregate income and prof
  assert.equal(valued.foodCost,2*game.vendorPrice(64));
  const missing=valueCombatRewards(raw,{});
  assert.deepEqual(missing.normalMissingPrices,[1]);assert.deepEqual(missing.rareMissingPrices,[3]);
- assert.deepEqual(missing.missingPrices,[1,3]);assert.deepEqual(missing.profitMissingPrices,[1,3,64,4]);
+ assert.deepEqual(missing.extraMissingPrices,[208]);
+ assert.deepEqual(missing.missingPrices,[1,3,208]);assert.deepEqual(missing.profitMissingPrices,[1,3,208,64,4]);
 });

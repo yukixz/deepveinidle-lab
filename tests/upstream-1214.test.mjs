@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {game,defaults} from '../src/model.js';
 import {createScenario,START_TICK} from '../src/simulation.js';
 import {createCombatExpectation} from '../src/combat-expectation.js';
-const result=()=>({coins:0,normalItems:{},rareItems:{}});
+const result=()=>({coins:0,normalItems:{},rareItems:{},extraItems:{}});
 
 test('1214 synthetic prediction retains empty boss rewards and mastery pages',()=>{
  const {player,context}=createScenario({});let prepared;

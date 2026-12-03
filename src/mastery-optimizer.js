@@ -129,7 +129,7 @@ export function checkOptimizerPrices(input,prices){
 // Collection quality weights are the first milestone's original mastery reward.
 export function collectionScore(result){
  let score=0;
- const sources=result.collectionItems?[result.collectionItems]:[result.normalItems,result.rareItems];
+ const sources=result.collectionItems?[result.collectionItems]:[result.normalItems,result.rareItems,result.extraItems];
  for(const items of sources)for(const [rawId,qty]of Object.entries(items??{})){
   const id=Number(rawId);
   if(!Number.isFinite(qty)||qty<0)throw Error('invalidOptimizerCollection');

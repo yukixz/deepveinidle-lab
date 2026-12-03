@@ -94,9 +94,10 @@ export function valueItems(items,prices={},priceFor=id=>valuationPrice(id,prices
 export function valueRewards(result,prices={},priceFor){
  if(!result)return result;
  const normal=valueItems(result.normalItems,prices,priceFor),rare=valueItems(result.rareItems,prices,priceFor);
- const totalIncome=normal.value===null||rare.value===null?null:result.coins+normal.value+rare.value;
+ const extra=valueItems(result.extraItems??{},prices,priceFor);
+ const totalIncome=normal.value===null||rare.value===null?null:result.coins+normal.value+rare.value+extra.value;
  if(totalIncome!==null&&(!Number.isFinite(totalIncome)||totalIncome>Number.MAX_SAFE_INTEGER))throw Error('priceOverflow');
- return {...result,normalValue:normal.value,rareValue:rare.value,totalIncome,normalMissingPrices:normal.missing,rareMissingPrices:rare.missing,missingPrices:[...normal.missing,...rare.missing]};
+ return {...result,normalValue:normal.value,rareValue:rare.value,extraValue:extra.value,totalIncome,normalMissingPrices:normal.missing,rareMissingPrices:rare.missing,extraMissingPrices:extra.missing,missingPrices:[...normal.missing,...rare.missing,...extra.missing]};
 }
 
 export function valueCombatRewards(result,prices={},valuation){
