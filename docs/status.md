@@ -6,17 +6,17 @@
 
 ## 已发布基线
 
-生产为 **1.21.3**，各计算页共用游戏 **1.0.1234** 快照。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。发布提交 `2619bd2c66e43c490cdb7eee10b36e17498acebc`。 [生产实验室](https://dvi-lab.pages.dev/combat) · [精确部署](https://a40791f9.dvi-lab.pages.dev/combat)
+生产为 **1.21.4**，各计算页共用游戏 **1.0.1234** 快照，内置 Work Time **0.6.0**。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。发布提交 `51037f7f982053da896aaa110637e6bac5eba044`。 [生产实验室](https://dvi-lab.pages.dev/combat) · [精确部署](https://ef8454ac.dvi-lab.pages.dev/combat)
 
 <a id="已发布范围与本地待发布"></a>
 
-[1.21.3 发布报告](../reports/v1.21.3-release-2026-12-03.md)
+[1.21.4 发布报告](../reports/v1.21.4-release-2026-12-04.md)
 
-配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1213) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
+配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1214) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
 
 ## 本地待发布
 
-- Work Time 0.6.0 适配游戏 1.0.1234 的碎片占用和速度溢出。 [精通快速模式](pages/mastery.md#快速模式)
+目前无待发布主题。
 
 ## 已知限制
 
