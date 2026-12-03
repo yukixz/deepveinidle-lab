@@ -1,5 +1,5 @@
 import {pageHeading} from './page-heading.js';
-import {formatCardNumber,formatCardPercent} from './number-format.js';
+import {formatCardNumber,formatPercent} from './number-format.js';
 import {compactSelectLabel} from './character-bonus-fields.js';
 import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,setImportProblem} from './import-controls.js';
 import {masteryValue} from './model.js';
@@ -17,7 +17,7 @@ const bonus=(m,rank)=>{
  const value=masteryValue(m.id,rank);
  return m.unit==='hours'
   ?`${formatCardNumber(value,language,2,true)}${text(' 小时',' h')}`
-  :formatCardPercent(value/100,language,{signed:true});
+  :formatPercent(value/100,language,{signed:true});
 };
 const errorText=code=>({invalidInteger:text(`等级须为 0–${format(masteryLimit)} 的整数；总点数须为非负安全整数，不能留空。`,`Ranks must be integers from 0 to ${format(masteryLimit)}; total points must be a nonnegative safe integer. Fields cannot be blank.`),invalidConfiguration:text('配置无效，请清空后重新填写。','Invalid settings. Reset and enter your plan again.')}[code]??code);
 function save(){invalidDraft=false;try{writeMasterySettings(localStorage,state);saveOK=true;loadFailed=false;}catch{saveOK=false;}}

@@ -251,13 +251,13 @@ try{
   await page.reload();assert.equal(await target.inputValue(),'100');
   await page.locator('#enhance-mastery-settings').evaluate(el=>el.open=true);
   assert.equal(await mastery.inputValue(),'200');assert.equal(await mastery.getAttribute('max'),'200');
-  assert.equal(await page.locator('#enhance-bonus-mastery').textContent(),'+50.00%');
+  assert.equal(await page.locator('#enhance-bonus-mastery').textContent(),'+50%');
   await target.fill('20');await page.locator('.enhance-table tbody tr').first().waitFor();
   assert.equal(await page.locator('.enhance-table tbody tr').count(),20);
   assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).mastery,enhancementStorageKey),200);
   assert.match(await page.locator('.enhance-table tbody tr').nth(19).innerText(),/30%/);
   await page.locator('#enhance-home-settings').evaluate(el=>el.open=true);await lectern.fill('7');
-  assert.match(await page.locator('.enhance-table tbody tr').nth(19).innerText(),/32[.,]1%/);
+  assert.equal(await page.locator('.enhance-table tbody tr').nth(19).locator('td').nth(1).innerText(),'32%');
   assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).lectern,enhancementStorageKey),7);
   await page.reload();assert.equal(await lectern.inputValue(),'7');assert.equal(await target.inputValue(),'20');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -284,7 +284,7 @@ try{
   const card=page.locator('[data-mastery-row="enhance"]');
   assert.equal(await card.locator('[data-mastery-current="enhance"]').innerText(),'200');
   assert.equal(await card.locator('[data-mastery-field="target"]').getAttribute('max'),'200');
-  assert.equal(await card.locator('[data-mastery-value="target"]').innerText(),'+50.00%');
+  assert.equal(await card.locator('[data-mastery-value="target"]').innerText(),'+50%');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const masteryScreenshot=`mastery-${language}-${width}.png`;await page.screenshot({path:path.join(output,masteryScreenshot),fullPage:true});
   result.cases.push({language,width,status:'passed',screenshots:[gatherScreenshot,combatScreenshot,craftScreenshot,fireworksScreenshot,enhanceScreenshot,highScreenshot,masteryScreenshot]});await context.close();

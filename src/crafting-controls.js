@@ -13,7 +13,7 @@ import * as game from './upstream.js';
 import {translatedName,translatedItemName} from './i18n.js';
 import {slotItems,gatheringGear,workEnhancementLimit} from './gathering-model.js';
 import {getSnapshot,subscribe} from './price-service.js';
-import {compactNumber,formatCardPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
+import {bonusPercent,compactNumber,formatPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
 import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,setImportProblem} from './import-controls.js';
 import {workCharacterImportWarnings} from './character-import-copy.js';
 import {randomSimulationSeed} from './simulation-seed.js';
@@ -134,7 +134,7 @@ function renderResults({keepToolbar=false}={}){
  paintCraftingProgress();
  const stats=craftingStats(state),jobs=sortedJobs();
  const groups=[...new Set(craftingJobs.filter(j=>j.skill===state.skill).map(j=>j.group))];if(group&&!groups.includes(group))groups.push(group);
- document.getElementById('craft-overview').innerHTML=`${pageHeading('craft',language,`<span class="style-badge">${skillName(state.skill)}</span>`)}<div class="stats gather-stats">${[[text('经验加成','XP bonus'),formatCardPercent(stats.xpBonus,language,{signed:true})],[text('制造速度加成','Craft speed bonus'),formatCardPercent(stats.speedBonus,language,{signed:true})],[text('移动速度','Movement speed'),formatCardPercent(stats.moveSpeed,language)]].map(([label,v])=>`<div class="stat"><span>${label}</span><strong>${v}</strong></div>`).join('')}</div>`;
+ document.getElementById('craft-overview').innerHTML=`${pageHeading('craft',language,`<span class="style-badge">${skillName(state.skill)}</span>`)}<div class="stats gather-stats">${[[text('经验加成','XP bonus'),formatPercent(stats.xpBonus,language,{signed:true})],[text('制造速度加成','Craft speed bonus'),formatPercent(stats.speedBonus,language,{signed:true})],[text('移动速度','Movement speed'),formatPercent(stats.moveSpeed,language)]].map(([label,v])=>`<div class="stat"><span>${label}</span><strong>${v}</strong></div>`).join('')}</div>`;
  replaceResults(host,`<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类','Recipe group')}">${options([['',text('全部分类','All groups')],...groups.map(g=>[g,name(g)])],group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）','Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方','Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length?jobs.map(recipeRow).join(''):`<tr><td colspan="8" class="empty-results">${text('没有匹配的配方','No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,keepToolbar);
  host.onclick=event=>{
   const button=event.target.closest('[data-work-upgrade]');
@@ -191,7 +191,7 @@ const icons={cooking:'<path d="M3 10h13v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Zm13 2h5M
 function workEquipmentNote(slot){
  const equipment=configuredWorkEquipment(state.gear);
  if(slot==='body'&&state.gear.body.id===game.packmasterCoatId)return packmasterEffectsNote(equipment,language);
- return slot==='shield'?text('当前技能速度','Current skill speed')+' +'+format(game.skillOffhandBonus(equipment,state.skill)*100,2)+'%'
+ return slot==='shield'?text('当前技能速度','Current skill speed')+' '+bonusPercent(game.skillOffhandBonus(equipment,state.skill),language)
   :workOutfitNote(equipment,state.skill,language,slot);
 }
 function gearRow(slot){
@@ -201,7 +201,7 @@ function gearRow(slot){
   choices:[[0,text('无','None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
   selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
   canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
-  note:g?(['shield','helmet','body','legs'].includes(slot)?workEquipmentNote(slot):text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' +'+format(g.bonus*100,2)+'%'):'—'});
+  note:g?(['shield','helmet','body','legs'].includes(slot)?workEquipmentNote(slot):text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' '+bonusPercent(g.bonus,language)):'—'});
 }
 function renderImport(){
  const el=document.getElementById('craft-import-status');if(!el)return;

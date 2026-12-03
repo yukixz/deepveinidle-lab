@@ -2,6 +2,7 @@ import {pageHeading} from './page-heading.js';
 import {forecast,hotSkills,tickTime} from './hot-forecast.js';
 import {forecastStorageKey,hotKinds,parseForecastFilters,toggleSelection} from './forecast-filters.js';
 import {translatedName} from './i18n.js';
+import {bonusPercent} from './number-format.js';
 const copy={zh:{current:'当前热门',next:'距下次切换',skill:'技能',kind:'加成',all:'全部',xp:'经验',rarity:"稀有度",time:'发生时间段',empty:'所选技能没有匹配的热门加成，请调整筛选。',loadFailed:'无法读取已保存的预报筛选，已恢复全部。',saveFailed:'预报筛选保存失败，仅当前页面生效。',timezone:'本地时区',error:'预报失败：',invalidTime:'设备时间早于游戏时间纪元或无效。',invalidFilter:'筛选条件无效。',forecastIncomplete:'一年内未找到 10 次匹配加成，请核验游戏规则。'},en:{current:'Current bonus',next:'Next change in',skill:'Skill',kind:'Bonus',all:'All',xp:'XP',rarity:'Rarity',time:'Time window',empty:'No hot bonuses match the selected skills. Adjust your filters.',loadFailed:'Could not read saved forecast filters. Reset to All.',saveFailed:'Could not save forecast filters. Changes apply only to this page.',timezone:'Local time zone',error:'Forecast failed: ',invalidTime:'The device time is invalid or before the game epoch.',invalidFilter:'Invalid filters.',forecastIncomplete:'Could not find 10 matches within a year. Check the game rules.'}};
 let filters={skills:[],kinds:[]},loaded=false,storageIssue='',language='zh',expiry=0;
 function loadFilters(){
@@ -16,7 +17,7 @@ function saveFilters(){
 }
 const skillName=id=>translatedName(id[0].toUpperCase()+id.slice(1),language);
 const text=key=>copy[language][key];
-const bonus=hot=>`${text(hot.kind)} +${Math.round((hot.mult-1)*100)}%`;
+const bonus=hot=>`${text(hot.kind)} ${bonusPercent(hot.mult-1,language)}`;
 const pad=value=>String(value).padStart(2,'0');
 const day=date=>`${pad(date.getMonth()+1)}/${pad(date.getDate())}`;
 const clock=date=>`${pad(date.getHours())}:${pad(date.getMinutes())}`;

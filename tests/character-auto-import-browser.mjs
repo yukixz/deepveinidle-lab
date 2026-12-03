@@ -303,11 +303,11 @@ try{
    await mastery.blur();
    assert.equal(await mastery.inputValue(),'13');
    await homeLevel.fill('7');
-   assert.match(await panel.locator(`#${p}-bonus-house-${room}`).textContent(),p==='combat'?/\+3\.5%$/:/\+7%$/);
+   assert.match(await panel.locator(`#${p}-bonus-house-${room}`).textContent(),p==='combat'?/\+3\.5%$/:/\+7\.0%$/);
    await homeLevel.blur();
    assert.equal(await homeLevel.inputValue(),'7');
    const perkEffects={
-    combat:[['pockets','3','背包容量 +3 格'],['meals','7','食物恢复 +17.5%'],['rest','4','泉水每点恢复时间缩短 2.4 秒']],
+    combat:[['pockets','3','背包容量 +3 格'],['meals','7','食物恢复 +18%'],['rest','4','泉水每点恢复时间缩短 2.4 秒']],
     gather:[['pockets','3','背包容量 +3 格'],['quick','5','采集速度 +2.5%'],['hands','7','偷窃被抓概率相对降低 21%']],
     craft:[['pockets','3','背包容量 +3 格'],['quick','5','制造速度 +2.5%'],['hands','7','烹饪烧焦概率相对降低 21%']],
    }[p];

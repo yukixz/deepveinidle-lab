@@ -6,7 +6,7 @@ import {
 import * as game from './upstream.js';
 import {bossText, escape} from './boss-feed-copy.js';
 import {translatedName} from './i18n.js';
-import {bonusPercent,formatCardNumber,formatCardPercent} from './number-format.js';
+import {bonusPercent,formatCardNumber,formatPercent} from './number-format.js';
 import {outfitPiece,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {masteryValue} from './model.js';
@@ -26,7 +26,7 @@ const potionOptions = potionKinds.filter(kind => kind !== 'bosskeeper').map(kind
 export function renderBossAttributes(host, config, boss, language) {
   const {text:t,skill} = bossText(language);
   const ctx = createCharacterContext(config);
-  const bonus = value => formatCardPercent(value - 1,language,{signed:true});
+  const bonus = value => formatPercent(value - 1,language,{signed:true});
   const gatherSpeedLabel = t('采集速度加成','Gather speed bonus');
   const craftSpeedLabel = t('制造速度加成','Craft speed bonus');
   const stat = (label,value,primary = false) => `<div class="stat${primary ? ' primary' : ''}"><span>${escape(label)}</span><strong>${escape(value)}</strong></div>`;
@@ -49,7 +49,7 @@ export function renderBossAttributes(host, config, boss, language) {
       ${stat(isGatheringSkill(key) ? gatherSpeedLabel : craftSpeedLabel,bonus(values.speedMultiplier))}
       ${values.productionSpeed !== values.speedMultiplier ? stat(craftSpeedLabel,bonus(values.productionSpeed)) : ''}
       ${xp}
-      ${stat(t('移动速度','Movement speed'),formatCardPercent(values.strideSpeed / 1000,language))}
+      ${stat(t('移动速度','Movement speed'),formatPercent(values.strideSpeed / 1000,language))}
       ${stat(t('背包格数','Backpack slots'),formatCardNumber(values.capacity,language,0))}
     </div>`;
   }).join('');
@@ -256,7 +256,7 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
     grid.append(...masteryKeys(key).map(stat => withNote(numeric(
       t(`${t(...masteryNames[stat])}等级`,`${t(...masteryNames[stat])} level`),
       state.masteries[key][stat],characterLimits.mastery,value => edit(next => next.masteries[key][stat] = value),{live:true}),
-    () => formatCardPercent(masteryValue(stat,state.masteries[key][stat])/100,language,{signed:true}))));
+    () => formatPercent(masteryValue(stat,state.masteries[key][stat])/100,language,{signed:true}))));
     group.append(element('legend',skill(key)),grid);
     return group;
   }),'boss-masteries');

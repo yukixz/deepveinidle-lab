@@ -1,16 +1,20 @@
-function formatCardValue(value, language, digits, options) {
+function formatValue(value, language, options) {
  if (!Number.isFinite(value)) return '—';
- return (value === 0 ? 0 : value).toLocaleString(language === 'zh' ? 'zh-CN' : 'en', {
-  minimumFractionDigits: digits, maximumFractionDigits: digits, ...options
- });
+ return (value === 0 ? 0 : value).toLocaleString(language === 'zh' ? 'zh-CN' : 'en', options);
 }
 
 export function formatCardNumber(value, language, digits = 2, signed = false) {
- return formatCardValue(value, language, digits, {signDisplay:signed ? 'exceptZero' : 'auto'});
+ return formatValue(value, language, {
+  minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: signed ? 'exceptZero' : 'auto'
+ });
 }
 
-export function formatCardPercent(value, language, {signed = false, digits = 2} = {}) {
- return formatCardValue(value, language, digits, {style:'percent',signDisplay:signed ? 'exceptZero' : 'auto'});
+export function formatPercent(value, language, {signed = false} = {}) {
+ const absolute = Math.abs(value);
+ const precision = absolute > 0 && absolute < 0.1
+  ? {minimumSignificantDigits: 2, maximumSignificantDigits: 2}
+  : {maximumFractionDigits: 0};
+ return formatValue(value, language, {style: 'percent', signDisplay: signed ? 'exceptZero' : 'auto', ...precision});
 }
 
 export function formatOneDecimal(value, language) {
@@ -18,7 +22,8 @@ export function formatOneDecimal(value, language) {
 }
 
 export function bonusPercent(bonus, language) {
- return '+' + (bonus * 100).toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:2}) + '%';
+ const percent = formatPercent(bonus, language);
+ return Number.isFinite(bonus) && bonus >= 0 ? '+' + percent : percent;
 }
 
 export function formatUnitPrice(value, language) {

@@ -1,11 +1,12 @@
 import {dungeonFoeNames,tickMs} from './upstream.js';
 import {escapeCharacterText as esc} from './character-build.js';
+import {formatPercent} from './number-format.js';
 
 export function dungeonObservationMarkup(observation,members,language){
  const zh=language==='zh',text=(cn,en)=>zh?cn:en;
  const integer=value=>value.toLocaleString(zh?'zh-CN':'en');
  const decimal=value=>value.toLocaleString(zh?'zh-CN':'en',{maximumFractionDigits:1});
- const ratio=(part,total,scale=1,suffix='')=>total?decimal(part*scale/total)+suffix:'—';
+ const ratio=(part,total)=>total?decimal(part/total):'—';
  const stats=observation?.members??{};
  const fightTicks=observation?.fightTicks??0;
  const fightSeconds=fightTicks*tickMs/1000;
@@ -30,9 +31,9 @@ export function dungeonObservationMarkup(observation,members,language){
  const campRows=members.flatMap(({label,role,path,route},index)=>{
   if(role!=='camp'||!stats[index+1])return [];
   const {rolls,effective,foodGiven,activeTicks}=stats[index+1];
-  const effectiveCount=rolls?`${integer(effective)} (${ratio(effective,rolls,100,'%')})`:integer(effective);
+  const effectiveCount=rolls?`${integer(effective)} (${formatPercent(effective/rolls,language)})`:integer(effective);
   const coverage=path==='alchemist'||!fightTicks?'—':
-   `${decimal(activeTicks*tickMs/1000)} ${text('秒','s')} (${ratio(activeTicks,fightTicks,100,'%')})`;
+   `${decimal(activeTicks*tickMs/1000)} ${text('秒','s')} (${formatPercent(activeTicks/fightTicks,language)})`;
   return [[esc(label),esc(route),integer(rolls),effectiveCount,coverage,integer(foodGiven)]];
  });
  const reasons={

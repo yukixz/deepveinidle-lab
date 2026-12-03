@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {parse} from 'acorn';
-import {compactNumber,formatCardNumber,formatCardPercent,formatUnitPrice} from '../src/number-format.js';
+import {bonusPercent,compactNumber,formatCardNumber,formatPercent,formatUnitPrice} from '../src/number-format.js';
 import {rewardAmount} from '../src/combat-hot.js';
 
 function formatters(file,names,context){
@@ -21,12 +21,23 @@ test('attribute cards preserve decimals, units, signs and missing values in both
   assert.equal(formatCardNumber(1234.5,language),'1,234.50');
   assert.equal(formatCardNumber(10,language,0,true),'+10');
   assert.equal(formatCardNumber(null,language),'—');
-  assert.equal(formatCardPercent(1.383,language),'138.30%');
-  assert.equal(formatCardPercent(.125,language,{signed:true}),'+12.50%');
-  assert.equal(formatCardPercent(-.0225,language,{signed:true}),'-2.25%');
-  assert.equal(formatCardPercent(-0,language,{signed:true}),'0.00%');
-  assert.equal(formatCardPercent(.75,language,{digits:0}),'75%');
-  assert.equal(formatCardPercent(NaN,language),'—');
+ }
+});
+
+test('default percentages round small magnitudes to two significant digits in both languages',()=>{
+ for(const language of ['zh','en']){
+  for(const [value,expected] of [
+   [0,'0%'],[-0,'0%'],[.1,'10%'],[.125,'13%'],[.0999,'10%'],[.0912,'9.1%'],
+   [.05,'5.0%'],[.005,'0.50%'],[.0001234,'0.012%'],[-.05,'-5.0%'],[-.125,'-13%'],[NaN,'—']
+  ])assert.equal(formatPercent(value,language),expected);
+  assert.equal(formatPercent(1.383,language),'138%');
+  assert.equal(formatPercent(.125,language,{signed:true}),'+13%');
+  assert.equal(formatPercent(.05,language,{signed:true}),'+5.0%');
+  assert.equal(formatPercent(-.05,language,{signed:true}),'-5.0%');
+  assert.equal(formatPercent(-0,language,{signed:true}),'0%');
+  assert.equal(bonusPercent(.05,language),'+5.0%');
+  assert.equal(bonusPercent(0,language),'+0%');
+  assert.equal(bonusPercent(-.05,language),'-5.0%');
  }
 });
 

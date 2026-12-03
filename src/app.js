@@ -14,7 +14,7 @@ import {characterBonusField,compactRarity,updateCharacterBonusNote} from './char
 import {mountAppreciation} from './appreciation-controls.js';
 import {mountWorkUpgrade,openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
 import {mountUsageDashboard} from './usage-dashboard.js';
-import {compactNumber,formatCardNumber,formatCardPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
+import {bonusPercent,compactNumber,formatCardNumber,formatPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
 import {mountScrollLayout,rememberScrollLayout} from './scroll-layout.js';
 import {startAutomaticPriceImport} from './price-auto-import.js';
 import {mountItemPrices} from './item-price-controls.js';
@@ -62,7 +62,7 @@ let saveOK=true;
 function save(){try{localStorage.setItem(storageKey,JSON.stringify({language,state}));saveOK=true;}catch{saveOK=false;}invalidateMasteryOptimizer();}
 function gearSummary(slot,g){
  if(!g)return '—';
- const percent=value=>`+${Number((value*100).toFixed(2))}%`;
+ const percent=value=>bonusPercent(value,language);
  const attributes=slot==='mount'?[[g.bonus,t('moveSpeed'),percent]]:[
   [g.accuracy,t('acc')],[g.strength,t('str')],[g.defence,t('def')],
   [g.speed,language==='zh'?'基础攻击间隔':'Base attack interval',value=>`${Number((value*game.tickMs/1000).toFixed(2))} ${t('second')}`],
@@ -269,8 +269,8 @@ function renderResults(){const openLevels=new Set([...document.querySelectorAll(
   :`Base healing ${heals} HP · Actual healing ${healing} HP`;
  const card=(value,digits)=>formatCardNumber(value,language,digits);
  const dropBonus=configuredCombatDropBonus(r.player,r.state.manual.worldRarity);
- const cards=[['maxhit',card(stats.hit,0)],['accuracy',card(stats.accuracy,0)],['evasion',card(stats.evasion)],
-  ['hp',card(stats.hp,0)],['str',card(stats.strength,0)],['dropBonus',formatCardPercent(dropBonus,language,{signed:true})],['speed',`${card(stats.seconds)} <small>${t('second')}</small>`]];
+ const cards=[['maxhit',card(stats.hit,0)],['accuracy',card(stats.accuracy,0)],['evasion',card(stats.evasion,0)],
+  ['hp',card(stats.hp,0)],['str',card(stats.strength,0)],['dropBonus',formatPercent(dropBonus,language,{signed:true})],['speed',`${card(stats.seconds)} <small>${t('second')}</small>`]];
  $('#style-badge').textContent=t(stats.style);
  $('#stats').innerHTML=cards.map(([k,v])=>`<div class="stat ${k==='maxhit'?'primary':''}"><span>${t(k)}</span><strong>${v}</strong></div>`).join('');
  $('#issues').innerHTML=r.issues.length?`<div class="issue-box"><strong>${t('warnings')}</strong>${r.issues.map(i=>`<p>${t(i.slot)}: ${i.kind==='level'?`${t('levelIssue')} ${t(i.skill)} ${i.level}`:t(i.kind==='style'?'styleIssue':i.kind==='twoHanded'?'twoHanded':'missing')}</p>`).join('')}</div>`:'';

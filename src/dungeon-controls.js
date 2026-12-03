@@ -1,5 +1,5 @@
 import {pageHeading} from './page-heading.js';
-import {formatCardNumber,formatCardPercent,formatUnitPrice} from './number-format.js';
+import {formatCardNumber,formatPercent,formatUnitPrice} from './number-format.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import * as game from './upstream.js';
 import {characterFoodThreshold,characterGearRow,characterGroup,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
@@ -78,7 +78,7 @@ function gearNote(member,slot){
  const gear=tool?game.tool(encoded):gearDetails(slot,encoded);
  if(!gear)return '—';
  return [
-  [gear.bonus===undefined?null:`${Number((gear.bonus*100).toFixed(2))}%`,slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')],
+  [gear.bonus===undefined?null:formatPercent(gear.bonus,language),slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')],
   [gear.accuracy,text('命中','Accuracy')],[gear.strength,text('力量','Strength')],[gear.defence,text('防御','Defence')],[gear.luck,text('幸运','Luck')]
  ].filter(([value])=>value).map(([value,label])=>`${label} +${value}`).join(' · ')||'—';
 }
@@ -398,7 +398,7 @@ function renderOutcome(){
  }));
  const uncertainty=summary&&formatCardNumber(summary.plus,language,0);
  const clearChance=summary
-  ?formatCardPercent(summary.pct/100,language,{digits:0})+`<br><small>${text(`（±${uncertainty} 个百分点）`,` (±${uncertainty} pp)`)}</small>`
+  ?formatPercent(tally.cleared/tally.runs,language)+`<br><small>${text(`（±${uncertainty} 个百分点）`,` (±${uncertainty} pp)`)}</small>`
   :'—';
  host.innerHTML=`
   ${session?.stale?`<p class="table-note">${text('结果来自修改前的配置。','These results use the previous configuration.')}</p>`:''}

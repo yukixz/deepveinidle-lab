@@ -337,7 +337,7 @@ try {
  assert.notEqual(await fuelRows.first().getAttribute('data-boss-fuel-item'),firstFuel);
  assert.equal(await find('character-masteries').locator('fieldset').nth(1).locator('input').last().inputValue(),'12');
  const cookingSpeed=find('attributes').getByRole('group',{name:'烹饪',exact:true}).locator('.stat').filter({hasText:'制造速度加成'});
- assert.equal(await cookingSpeed.locator('strong').textContent(),'+6.00%');
+ assert.equal(await cookingSpeed.locator('strong').textContent(),'+6.0%');
  assert.equal(await page.evaluate(()=>window.bossFeedReads),1);
  assert.equal(await find('search').inputValue(),'');
  assert.deepEqual(await pressed('quality'),['0','1']);
@@ -397,7 +397,7 @@ try {
  const miningXp=masteries.locator('fieldset').first().locator('input').first();
  assert.equal(await miningXp.getAttribute('step'),'1');
  await miningXp.fill('15');
- assert.equal(await masteries.locator('.boss-config-field').first().locator('.micro').textContent(),'+7.50%');
+ assert.equal(await masteries.locator('.boss-config-field').first().locator('.micro').textContent(),'+7.5%');
  await miningXp.blur();
  assert.equal((await state()).character.masteries.mining.xp,15);
  await bossButton(1).click();
@@ -475,9 +475,9 @@ try {
    ? [['钓鱼','采集速度加成'],['烹饪','制造速度加成']]
    : [['Fishing','Gather speed bonus'],['Cooking','Craft speed bonus']]){
    const speed=find('attributes').getByRole('group',{name:skillName,exact:true}).locator('.stat').filter({hasText:label});
-   assert.equal(await speed.locator('strong').textContent(),'0.00%');
+   assert.equal(await speed.locator('strong').textContent(),'0%');
    const movement=find('attributes').getByRole('group',{name:skillName,exact:true}).locator('.stat').filter({hasText:language==='zh'?'移动速度':'Movement speed'});
-   assert.match(await movement.locator('strong').textContent(),/^\d[\d,]*\.\d{2}%$/);
+   assert.match(await movement.locator('strong').textContent(),/^\d[\d,]*%$/);
   }
   assert.equal(attributes.rowTops.length,width>740?2:6);
   assert.equal(attributes.scrollWidth,0);
@@ -584,7 +584,7 @@ try {
   }
  }
  await checkNarrowGear(find('character-equipment'));
- assert.match(await offHand.locator('..').locator('.gear-stats').textContent(),/Farming \+3%/);
+ assert.match(await offHand.locator('..').locator('.gear-stats').textContent(),/Farming \+3\.0%/);
  const potions=find('character-potions');
  await potions.evaluate(el=>el.open=true);
  const elixir=potions.locator('label').filter({hasText:'Elixir of the vein'});
@@ -592,18 +592,18 @@ try {
  assert.equal(await elixir.locator('..').locator('.micro').textContent(),'All XP +16%');
  const farmingCards=find('attributes').getByRole('group',{name:'Farming',exact:true}).locator('.stat');
  assert.equal(await farmingCards.count(),6);
- assert.equal(await farmingCards.filter({hasText:'Gather speed bonus'}).locator('strong').textContent(),'+5.06%');
- assert.equal(await farmingCards.filter({hasText:'Craft speed bonus'}).locator('strong').textContent(),'+2.00%');
+ assert.equal(await farmingCards.filter({hasText:'Gather speed bonus'}).locator('strong').textContent(),'+5.1%');
+ assert.equal(await farmingCards.filter({hasText:'Craft speed bonus'}).locator('strong').textContent(),'+2.0%');
  assert.equal(await farmingCards.evaluateAll(cards=>new Set(cards.map(card=>card.getBoundingClientRect().top)).size),3);
  const home=find('character-home');
  await home.evaluate(el=>el.open=true);
  await home.locator('input').first().fill('5');
  await home.locator('input').first().blur();
- assert.match(await home.locator('.micro').first().textContent(),/current \+5%/);
+ assert.match(await home.locator('.micro').first().textContent(),/current \+5\.0%/);
  for(const [label,name] of [['Head','Blightward hat'],['Body','Blightward coat'],['Legs','Blightward trousers']]){
   const clothing=find('character-equipment').locator('.gear-name').filter({has:page.getByText(label,{exact:true})});
   await clothing.locator('select').selectOption({label:name});
-  assert.equal(await clothing.locator('..').locator('.gear-stats').textContent(),'Piece XP +4% · Piece feeding contribution +4%');
+  assert.equal(await clothing.locator('..').locator('.gear-stats').textContent(),'Piece XP +4.0% · Piece feeding contribution +4.0%');
  }
  assert.equal(await find('character-equipment').locator('.work-outfit-total').textContent(),
   'Outfit XP total +16% · Outfit feeding contribution total +16%');
@@ -621,7 +621,7 @@ try {
   for(const [slot,id] of [['helmet','741'],['body','742'],['legs','743']]){
    const item=equipment.locator(`[data-${section}-field="gear.${slot}.id"]`);
    await item.selectOption(id);
-   assert.equal(await item.locator('../..').locator('.gear-stats').textContent(),'Piece XP +4%');
+   assert.equal(await item.locator('../..').locator('.gear-stats').textContent(),'Piece XP +4.0%');
   }
   const outfit=equipment.locator('.work-outfit-total');
   assert.equal(await outfit.textContent(),'Outfit XP total +16%');
@@ -631,7 +631,7 @@ try {
   await page.locator(`#${section}-potions`).evaluate(node=>{node.open=true;});
   await potionField.selectOption('1');
   assert.equal(await potionField.locator('xpath=../following-sibling::p[1]').textContent(),
-   section==='gather'?'Rarity and rare finds +32.5%':'All XP +13%');
+   section==='gather'?'Rarity and rare finds +32%':'All XP +13%');
  }
  await clickMenu(page,'#combat-nav');
  const combatEquipment=page.locator('#equipment-settings');
@@ -639,9 +639,9 @@ try {
  await checkNarrowGear(combatEquipment);
  await page.locator('#potion-settings').evaluate(node=>{node.open=true;});
  for(const [kind,tier,description] of [
-  ['hunter','1','Rarity and rare finds +32.5%'],['warrior','1','Accuracy +13 · Max hit +13%'],
+  ['hunter','1','Rarity and rare finds +32%'],['warrior','1','Accuracy +13 · Max hit +13%'],
   ['elixir','4','All XP +30%'],['abyssal','2','Monster coins +40%'],['swift','3','Movement speed +44%'],
-  ['nourish','1','Food healing +32.5%'],['haste','2','Attack speed +32%'],
+  ['nourish','1','Food healing +33%'],['haste','2','Attack speed +32%'],
  ]){
   const field=page.locator(`[data-path="brews.${kind}"]`);
   await field.selectOption(tier);

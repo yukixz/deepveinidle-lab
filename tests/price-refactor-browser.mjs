@@ -172,20 +172,20 @@ try{
   const scrollFrom=page.locator('[data-enhance-field="protectFrom"]'),coreFrom=page.locator('[data-enhance-field="coreFrom"]');
   const materials=page.locator('[data-page-prices="enhance"] [data-page-price="materials"]');
   const bonuses=()=>page.locator('#enhance-character-panel .character-bonus-note').allTextContents();
-  assert.deepEqual(await bonuses(),['0.00%','0.00%','0.00%']);
+  assert.deepEqual(await bonuses(),['0%','0%','0%']);
   const mastery=page.locator('[data-enhance-field="mastery"]');
   assert.equal(await mastery.getAttribute('max'),'200');
   assert.equal(await mastery.getAttribute('step'),'1');
   for(const [key,value]of [['level','42'],['lectern','7'],['mastery','9']]){
    await page.locator(`[data-enhance-field="${key}"]`).fill(value);
   }
-  assert.deepEqual(await bonuses(),['+8.20%','+7.00%','+2.25%']);
+  assert.deepEqual(await bonuses(),['+8.2%','+7.0%','+2.2%']);
   await mastery.fill('201');
-  assert.deepEqual(await bonuses(),['+8.20%','+7.00%','—']);
+  assert.deepEqual(await bonuses(),['+8.2%','+7.0%','—']);
   await page.locator('[data-enhance-field="lectern"]').fill('');
-  assert.deepEqual(await bonuses(),['+8.20%','—','—']);
+  assert.deepEqual(await bonuses(),['+8.2%','—','—']);
   await page.locator('#enhance-reset').click();
-  assert.deepEqual(await bonuses(),['0.00%','0.00%','0.00%']);
+  assert.deepEqual(await bonuses(),['0%','0%','0%']);
   assert.equal(await page.locator('#enhance-item-search').inputValue(),language==='zh'?'马':'Horse');
   assert.equal(await page.locator('[data-enhance-field="tier"]').inputValue(),'4');
   assert.equal(await page.locator('[data-enhance-field="current"]').inputValue(),'0');
@@ -230,13 +230,13 @@ try{
   const resetDefaults=roleFields(enhancementDefaults());
   await importRole();
   assert.equal(await mastery.inputValue(),'12');
-  assert.deepEqual(await bonuses(),['+11.80%','+8.00%','+3.00%']);
+  assert.deepEqual(await bonuses(),['+12%','+8.0%','+3.0%']);
   await shard.fill('17');await shard.blur();
   const beforeRoleReset=roleFields(await readEnhancement());
   const globalPrices=await page.evaluate(()=>localStorage.getItem('dvi-item-prices-v1'));
   await page.locator('#enhance-reset').click();
   assert.deepEqual(roleFields(await readEnhancement()),{role:resetDefaults.role,equipment:beforeRoleReset.equipment});
-  assert.deepEqual(await bonuses(),['0.00%','0.00%','0.00%']);
+  assert.deepEqual(await bonuses(),['0%','0%','0%']);
   await importRole();
   const beforeEquipmentReset=roleFields(await readEnhancement());
   await page.locator('#enhance-equipment-reset').click();
@@ -245,7 +245,7 @@ try{
   assert.equal(await page.evaluate(()=>localStorage.getItem('dvi-item-prices-v1')),globalPrices);
   await page.reload();assert.deepEqual(roleFields(await readEnhancement()),resetEquipment);
   assert.equal(await mastery.inputValue(),'12');
-  assert.deepEqual(await bonuses(),['+11.80%','+8.00%','+3.00%']);
+  assert.deepEqual(await bonuses(),['+12%','+8.0%','+3.0%']);
   const groups={combat:{drops:'avg7d',consumables:'avg7d',monsterRare:'vendorPrice',missing:'warn'},gather:{products:'avg7d',consumables:'avg7d',missing:'warn'},craft:{products:'avg7d',materials:'avg7d',missing:'warn'},enhance:{materials:'sellPrice'},'boss-feed':{materials:'avg7d'}};
   for(const [route,expected] of Object.entries(groups)){
    await clickMenu(page,`#${route}-nav`);

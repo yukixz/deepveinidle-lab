@@ -1,5 +1,5 @@
 import {houseBonus,houseLevelLimit,masteryMultiplier,masteryRankLimit,perks,rooms,tickMs} from './upstream.js';
-import {bonusPercent} from './number-format.js';
+import {bonusPercent,formatPercent} from './number-format.js';
 
 const houseEffects={
  combatXp:['战斗经验','Combat XP'],
@@ -37,7 +37,8 @@ function perkNote(page,id,level,language){
   case 'quick':return (gathering?(zh?'采集速度 ':'Gathering speed '):(zh?'制造速度 ':'Crafting speed '))+bonusPercent(level*.005,language);
   case 'hands':{
    const effect=gathering?(zh?'偷窃被抓概率':'Chance of being caught'):(zh?'烹饪烧焦概率':'Burn chance');
-   return zh?`${effect}相对降低 ${level*3}%`:`${effect} reduced by ${level*3}% (relative)`;
+   const reduction=formatPercent(level*3/100,language);
+   return zh?`${effect}相对降低 ${reduction}`:`${effect} reduced by ${reduction} (relative)`;
   }
   case 'rest':{
    const seconds=(level*tickMs/1000).toLocaleString(language,{maximumFractionDigits:2});

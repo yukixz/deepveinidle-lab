@@ -6,7 +6,7 @@ import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
 import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
-import {bonusPercent,compactNumber,formatCardPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
+import {bonusPercent,compactNumber,formatOneDecimal,formatPercent,formatUnitPrice} from './number-format.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {valueCombatRewards} from './item-prices.js';
 import * as game from './upstream.js';
@@ -62,7 +62,7 @@ function workEquipmentNote(slot){
  const equipment=configuredWorkEquipment(state.gear);
  if(slot==='body'&&state.gear.body.id===game.packmasterCoatId)return packmasterEffectsNote(equipment,language);
  if(slot==='earring')return text('钥匙掉率','Key drop chance')+' '+bonusPercent(game.worldEarringBonus(equipment,'keyfinder'),language);
- return slot==='shield'?text('当前技能速度','Current skill speed')+' +'+format(game.skillOffhandBonus(equipment,state.skill)*100,2)+'%'
+ return slot==='shield'?text('当前技能速度','Current skill speed')+' '+bonusPercent(game.skillOffhandBonus(equipment,state.skill),language)
   :workOutfitNote(equipment,state.skill,language,slot);
 }
 function gearRow(slot){
@@ -72,7 +72,7 @@ function gearRow(slot){
   choices:[[0,text('无','None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
   selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
   canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
-  note:g?(workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} +${format(g.luck??0,2)}`:`${slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')} +${format((g.bonus??0)*100,2)}%`:'—'});
+  note:g?(workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} +${format(g.luck??0,2)}`:`${slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')} ${bonusPercent(g.bonus??0,language)}`:'—'});
 }
 const detailLine=(label,value)=>`<div class="loot-line"><span>${label}</span><span>${value}</span></div>`;
 function detail(id,summary,html){return `<details class="reward-detail" id="gather-${id}"><summary>${summary}</summary><div>${html}</div></details>`;}
@@ -113,7 +113,7 @@ function renderResults({tableOnly=false}={}){const host=document.getElementById(
  cells=`<td class="column-highlight">${detail(`${job.id}-xp`,amount(r.xp,'xp'),detailLine(text('平均单次经验','Average XP per action'),r.completed>0?formatOneDecimal(r.xp/r.completed,language):'—'))}</td><td class="column-highlight">${priceWarning(r.missingPrices)}${amount(r.totalIncome,'value')}</td><td class="column-highlight">${priceWarning(r.profitMissingPrices)}${amount(r.profit,'value')}</td><td>${detail(`${job.id}-sites`,r.movingRatio===null?'—':formatOneDecimal(r.movingRatio*100,language)+'%',timing)}${r.endedEarly?`<small class="death-note">${text('提前停止','Stopped early')}</small>`:''}</td><td>${detail(`${job.id}-completed`,format(rewardAmount(r.completed,'day',state.simulationHours),0),workInfo)}</td><td>${amount(r.coins,'coins')}</td><td>${detail(`${job.id}-normal`,priceWarning(r.normalMissingPrices)+amount(r.normalValue,'value'),itemDetail(r.normalItems))}</td><td>${detail(`${job.id}-rare`,priceWarning(r.rareMissingPrices)+amount(r.rareValue,'value'),itemDetail(r.rareItems))}</td><td>${detail(`${job.id}-potions`,priceWarning(r.potionMissingPrices)+amount(r.potionCost,'value'),detailLine(text('药剂成本','Potion cost'),amount(r.potionCost,'value'))+potionDetail(r.potionItems))}</td>`;
  }
  const jobName=`<span class="enemy-name"><span><strong>${esc(name(job.name))}</strong><small>${text('等级','Level')} ${job.levelReq}</small></span></span>`;
- return `<tr><td class="column-highlight">${job.caught?detail(`${job.id}-level`,jobName,detailLine(text('起始被抓概率','Starting catch chance'),format(preview.caught*100,2)+'%')):`<span id="gather-${job.id}-level">${jobName}</span>`}</td>${cells}${workUpgradeCell(job.id,text,!locked&&r&&!r.valuationError)}</tr>`;
+ return `<tr><td class="column-highlight">${job.caught?detail(`${job.id}-level`,jobName,detailLine(text('起始被抓概率','Starting catch chance'),formatPercent(preview.caught,language))):`<span id="gather-${job.id}-level">${jobName}</span>`}</td>${cells}${workUpgradeCell(job.id,text,!locked&&r&&!r.valuationError)}</tr>`;
  };
  const running=current?.running,progress=current?.progress;
  const status=document.querySelector('#gather-results .gather-progress');
@@ -128,7 +128,7 @@ function renderResults({tableOnly=false}={}){const host=document.getElementById(
   return;
  }
  const stats=gatheringStats(state);
- document.getElementById('gather-overview').innerHTML=`${pageHeading('gather',language,`<span class="style-badge">${skillName(state.skill)}</span>`)}<div class="stats gather-stats">${[[text('经验加成','XP bonus'),formatCardPercent(stats.xpBonus,language,{signed:true})],[text('采集速度加成','Gather speed bonus'),formatCardPercent(stats.speedBonus,language,{signed:true})],[text('幸运加成','Luck bonus'),formatCardPercent(stats.luckBonus,language,{signed:true})],[text('移动速度','Movement speed'),formatCardPercent(stats.moveSpeed,language)]].map(([label,value])=>`<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>`;
+ document.getElementById('gather-overview').innerHTML=`${pageHeading('gather',language,`<span class="style-badge">${skillName(state.skill)}</span>`)}<div class="stats gather-stats">${[[text('经验加成','XP bonus'),formatPercent(stats.xpBonus,language,{signed:true})],[text('采集速度加成','Gather speed bonus'),formatPercent(stats.speedBonus,language,{signed:true})],[text('幸运加成','Luck bonus'),formatPercent(stats.luckBonus,language,{signed:true})],[text('移动速度','Movement speed'),formatPercent(stats.moveSpeed,language)]].map(([label,value])=>`<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>`;
  host.innerHTML=`<div class="table-scroll"><table class="gather-table"><thead><tr>${headers()}</tr></thead><tbody>${rowsHtml}</tbody></table></div><p class="table-note">${text(state.discardGathered?'初始背包为空，仓库无限，满包丢弃当前任务产物，必要时仍回仓；药水和祝福全程生效。模拟从配置等级的最低经验开始，未保留实际库存、队列、建设进度、增益到期或账号随机种子。':'初始背包为空，仓库无限，满包回仓；药水和祝福全程生效。模拟从配置等级的最低经验开始，未保留实际库存、队列、建设进度、增益到期或账号随机种子。',state.discardGathered?'Starts with an empty pack and unlimited storage; drops current task products when full and banks if still needed. Potions and blessing stay active. The simulation starts at the minimum XP for the configured level. Actual inventory, queues, construction, buff expiry and account seeds are not preserved.':'Starts with an empty pack and unlimited storage; banks when full. Potions and blessing stay active. The simulation starts at the minimum XP for the configured level. Actual inventory, queues, construction, buff expiry and account seeds are not preserved.')} <strong class="simulation-caveat">${text('结果可能与游戏内预测及实际情况不同，单次模拟不代表长期随机期望。','Results may differ from in-game predictions and gameplay; one simulation is not a long-run random expectation.')}</strong> ${text('按全局设置价格估价；未设置价格使用商人价；每种启用药剂按每小时 1 个计费，祝福不计费。','Uses configured prices; unset prices use vendor prices. Each enabled potion costs one item per hour; blessing has no cost.')}<br>${methodNote()}</p>`;
  host.querySelectorAll('[data-gather-sort]').forEach(el=>el.onclick=()=>{const key=el.dataset.gatherSort;direction=key===sort?(direction==='asc'?'desc':'asc'):'asc';sort=key;renderResults();});
  restoreDetails('#gather-results');

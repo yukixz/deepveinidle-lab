@@ -1,6 +1,6 @@
 import {pageHeading} from './page-heading.js';
 import {characterGroup} from './character-build.js';
-import {formatCardNumber,formatCardPercent} from './number-format.js';
+import {formatCardNumber,formatPercent} from './number-format.js';
 import {bindResultSettings,pagePriceSettings,resultSettings,selectedUnitPrice} from './page-prices.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {searchSelectMarkup,bindSearchSelect} from './search-select.js';
@@ -43,7 +43,7 @@ const bonusId=key=>`enhance-bonus-${key}`;
 const field=(key,label,min,max,step=1,value=state[key],placeholder='')=>`<label class="number-field"><span>${label}</span><input data-enhance-field="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value??''}"${placeholder?` placeholder="${esc(placeholder)}"`:''}${Object.hasOwn(roleFields,key)?` aria-describedby="${bonusId(key)}"`:''}></label>`;
 function roleBonusText(key){
  const value=state[key],{min,max,bonus}=roleFields[key];
- return Number.isInteger(value)&&value>=min&&value<=max?formatCardPercent(bonus(value),language,{signed:true}):'—';
+ return Number.isInteger(value)&&value>=min&&value<=max?formatPercent(bonus(value),language,{signed:true}):'—';
 }
 function roleField(key){
  const {label,min,max}=roleFields[key];
@@ -113,7 +113,7 @@ function renderResults(){const revision=cancelDistribution();const host=document
  const inputs=[[text('金币','Coins'),totals.gold],[text('碎片','Shards'),totals.shards],[text('保护卷轴','Protection scrolls'),totals.scrolls],[text('精华','Essence'),totals.essence],[text('巨像核心','Colossus cores'),totals.cores],[text('次数','Attempts'),totals.attempts]];
  const headers=[text('步骤','Step'),text('成功率','Success chance'),text('金币','Coins'),text('碎片','Shards'),text('精华','Essence'),text('巨像核心','Colossus cores'),text('失败后','On failure')];
  const rows=relevantSteps.map(s=>{
-  const chance=`${format(s.chance*100)}%`+(s.chances.length>1?` → ${format(s.chances.at(-1)*100)}%`:'');
+  const chance=formatPercent(s.chance,language)+(s.chances.length>1?` → ${formatPercent(s.chances.at(-1),language)}`:'');
   const fail=s.chance===1?'—':`+${s.failTo}${s.protected?` · ${text('消耗 1 卷轴','1 scroll spent')}`:''}`;
   return `<tr class="${s.from<state.current?'enhance-rebuild':''}"><td>+${s.from} → +${s.to}${s.from<state.current?` <small>${text('重做','Rebuild')}</small>`:''}</td><td>${chance}</td><td>${format(s.gold)}</td><td>${format(s.shards)}</td><td>${format(s.essence)}</td><td>${format(s.core)}</td><td>${fail}</td></tr>`;
  });

@@ -44,17 +44,17 @@ try{
    const labels=language==='zh'
     ?['经验加成',...(section==='gather'?['采集速度加成','幸运加成']:['制造速度加成']),'移动速度']
     :['XP bonus',...(section==='gather'?['Gather speed bonus','Luck bonus']:['Craft speed bonus']),'Movement speed'];
-   assert.deepEqual(stats,{labels,values:[...labels.slice(1).map(()=> '0.00%'),'100.00%'],rows:width===1440?1:2,fits:true});
+   assert.deepEqual(stats,{labels,values:[...labels.slice(1).map(()=> '0%'),'100%'],rows:width===1440?1:2,fits:true});
   }
   if(section==='combat'){
    assert.ok(await page.locator('#stats .stat strong').evaluateAll(values=>values.every(value=>value.scrollWidth<=value.clientWidth)));
    const values=await page.locator('#stats .stat strong').allTextContents();
-   assert.equal(values.length,6);
-   for(const index of [0,1,3])assert.match(values[index],/^\d[\d,]*$/);
-   for(const index of [2,5])assert.match(values[index],/^\d[\d,]*\.\d{2}(?: |$)/);
-   const drop=page.locator('#stats .stat').nth(4);
+   assert.equal(values.length,7);
+   for(const index of [0,1,2,3,4])assert.match(values[index],/^\d[\d,]*$/);
+   assert.match(values[6],/^\d[\d,]*\.\d{2}(?: |$)/);
+   const drop=page.locator('#stats .stat').nth(5);
    assert.equal(await drop.locator('span').textContent(),language==='zh'?'掉落加成':'Drop bonus');
-   assert.equal(values[4],'+12.50%');
+   assert.equal(values[5],'+13%');
   }
   const root=section==='combat'?'#combat-section':section==='gather'?'#gather-results':'#craft-recipes-panel';
   if(section==='craft')assert.equal(await page.locator(root+' h2').textContent(),language==='zh'?'制造任务':'Crafting tasks');
