@@ -73,6 +73,15 @@ export async function verifyDungeonEmptyResults(page,language){
   ?['通关率','总时间','平均通关时间','每小时通关次数','每人每次宝箱','每人每小时宝箱','每人每次遗物','每人每小时遗物']
   :['Clear chance','Total time','Average clear time','Clears per hour','Chests per player per run','Chests per player per hour','Relics per player per run','Relics per player per hour']);
  assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(8).fill('—'));
+ const resultCards=results.locator('.dungeon-stats');
+ assert.equal(await resultCards.locator('.stat.primary span').textContent(),language==='zh'?'通关率':'Clear chance');
+ const layout=await resultCards.evaluate(grid=>({
+  width:grid.clientWidth,
+  columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+  fits:[...grid.children].every(card=>card.scrollWidth<=card.clientWidth)
+ }));
+ assert.equal(layout.columns,layout.width>=720?8:layout.width>=360?4:2);
+ assert.ok(layout.fits,'Dungeon result labels should fit inside their cards');
  const costs=page.locator('#dungeon-costs');
  assert.deepEqual(await costs.locator('.stat span').allTextContents(),language==='zh'
   ?['全队总成本','全队每小时成本']

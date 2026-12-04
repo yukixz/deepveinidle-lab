@@ -292,13 +292,13 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 
 .gather-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}
 .gather-stats .stat{overflow-wrap:anywhere}
-#stats .stat strong{overflow-wrap:anywhere}
+:is(#stats,.dungeon-stats) .stat strong{overflow-wrap:anywhere}
 @media(min-width:1400px){
  #stats{grid-template-columns:repeat(9,minmax(0,1fr))}
 }
 @media(max-width:400px){
- #stats .stat{padding-inline:8px}
- #stats .stat strong{font-size:clamp(20px,6.5vw,26px)}
+ :is(#stats,.dungeon-stats) .stat{padding-inline:8px}
+ :is(#stats,.dungeon-stats) .stat strong{font-size:clamp(20px,6.5vw,26px)}
 }
 
 /* Crafting reuses gathering's panels, cards and table treatments. */
@@ -693,9 +693,16 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 #dungeon-progress{width:100%;margin-top:8px}
 #dungeon-progress-text{margin:8px 0 0}
 #dungeon-progress-text:empty{display:none}
-#dungeon-outcome:not(:empty){padding:0 16px 16px}
-#dungeon-section .dungeon-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
-@media(max-width:740px){#dungeon-section .dungeon-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#dungeon-outcome:not(:empty){padding:0 16px 16px;container-type:inline-size}
+.dungeon-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.dungeon-stats .stat small{display:block;margin-top:3px;color:var(--muted);font-size:12px;font-weight:normal}
+@container(min-width:360px){.dungeon-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container(min-width:720px){.dungeon-stats{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@container(360px <= width < 520px) or (720px <= width < 1130px){
+ .dungeon-stats{gap:8px}
+ .dungeon-stats .stat{padding-inline:8px}
+ .dungeon-stats .stat strong{font-size:clamp(20px,2.5cqw,22px)}
+}
 #dungeon-outcome .table-note{padding-inline:0}
 
 #dungeon-costs{padding:0 16px 16px}

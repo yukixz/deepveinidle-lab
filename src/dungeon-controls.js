@@ -355,8 +355,8 @@ function renderMember(){
  renderPartyImport();
 }
 
-function stat(label,value){
- return `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`;
+function stat(label,value,primary=false){
+ return `<div class="stat${primary?' primary':''}"><span>${label}</span><strong>${value}</strong></div>`;
 }
 
 function formatDungeonTime(ticks){
@@ -400,12 +400,12 @@ function renderOutcome(){
  const cycleHours=tally?.cycleTicks*game.tickMs/3600000;
  const uncertainty=summary&&formatCardNumber(summary.plus,language,0);
  const clearChance=summary
-  ?formatPercent(tally.cleared/tally.runs,language)+`<br><small>${text(`（±${uncertainty} 个百分点）`,` (±${uncertainty} pp)`)}</small>`
+  ?formatPercent(tally.cleared/tally.runs,language)+`<small>${text(`（±${uncertainty} 个百分点）`,` (±${uncertainty} pp)`)}</small>`
   :'—';
  host.innerHTML=`
   ${session?.stale?`<p class="table-note">${text('结果来自修改前的配置。','These results use the previous configuration.')}</p>`:''}
   <div class="stats dungeon-stats">
-   ${stat(text('通关率','Clear chance'),clearChance)}
+   ${stat(text('通关率','Clear chance'),clearChance,true)}
    ${stat(text('总时间','Total time'),tally?.runs?formatDungeonTime(tally.cycleTicks):'—')}
    ${stat(text('平均通关时间','Average clear time'),summary?summary.clearTicks===null?text('未通关','No clears'):formatDungeonTime(summary.clearTicks):'—')}
    ${stat(text('每小时通关次数','Clears per hour'),summary&&cycleHours>0?formatCardNumber(tally.cleared/cycleHours,language,1):'—')}
