@@ -122,6 +122,7 @@ export function renderBossResults(host, {boss,language,rows,settings,sort,expand
       [t('计入成本的工时','Time charged'), time(row.countedSeconds,true)],
       [t('市场供应量','Market supply'), number(row.supply)],
       [t('物资采购额','Purchase cost'), compactValue(row.materialGold)],
+      [t('其中药水成本','Potion cost (included)'), compactValue(row.potionGold)],
       [t('收入损失','Income loss'), compactValue(row.opportunityGold)],
     ];
     const notes = [
@@ -131,11 +132,10 @@ export function renderBossResults(host, {boss,language,rows,settings,sort,expand
       row.note === 'regularRecipe' ? t('常规配方估算，未折减首领工具免耗。','Standard recipe estimate before boss tool material savings.') : '',
     ].filter(Boolean);
     const feedXp = Number.isFinite(row.xpPerItem) && Number.isFinite(row.quantity) ? row.xpPerItem * row.quantity : null;
-    const purchaseTitle = row.kind === 'craft' ? t('配方原料','Recipe materials') : t('采购明细','Purchase details');
     return `<tr class="boss-detail-row" id="boss-feed-detail-${row.key}"><td colspan="${columns}">
       <div class="boss-row-detail">
         <dl>${stats.map(([label,value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
-        <div><h3>${purchaseTitle}</h3>${materials(row)}
+        <div><h3>${t('采购明细','Purchase details')}</h3>${materials(row)}
           <p class="micro">${t('投喂经验','Feeding XP')} · ${escape(feedingSkill(row))} ${number(feedXp)}</p>
           ${row.craftSkill ? `<p class="micro">${t('备料经验','Preparation XP')} · ${escape(skill(row.craftSkill))} ${number(row.craftXp)}</p>` : ''}</div>
         ${notes.length ? `<div class="boss-detail-notes">${notes.map(note => `<p class="death-note">${escape(note)}</p>`).join('')}</div>` : ''}

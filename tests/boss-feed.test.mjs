@@ -10,7 +10,7 @@ import {readFile} from 'node:fs/promises';
 import {bossWorkTimeGame,levelXp} from '../src/upstream.js';
 import {createWorkTimeEngine} from '../vendor/work-time/index.js';
 
-const priceSnapshot = createPriceSnapshot({
+const priceState = {
   ...priceDefaults(),
   quotes:parseMarketPrices({
     game:'Deep Vein Idle', generatedAt:new Date().toISOString(), refreshSeconds:60,
@@ -25,7 +25,8 @@ const priceSnapshot = createPriceSnapshot({
   prices:{
     5:{price:900},1008:{price:1,locked:true},2008:{price:8500},2044:{price:16_000},3008:{price:0,locked:true},
   },
-});
+};
+const priceSnapshot = createPriceSnapshot(priceState);
 const character = {
   levels:Object.fromEntries(bossList.flatMap(boss => boss.skills.map(skill => [skill,105]))),
   perks:{pockets:3},
@@ -217,7 +218,43 @@ test('Bosskeeper effects stack and tonic doses enter purchase cost', () => {
   const tonic = boosted.materials.find(item => item.id === 990);
   assert.equal(tonic.quantity,Math.ceil(boosted.feedWorkSecondsPerItem*boosted.quantity/3600));
   assert.ok(tonic.quantity<Math.ceil(boosted.feedSeconds/3600));
+  assert.equal(boosted.potionGold,tonic.quantity*100);
   assert.equal(boosted.materialGold,boosted.materials.reduce((sum,item) => sum+item.quantity*item.unitPrice,0));
+});
+
+test('enabled ordinary potions are priced by quality over the full route', () => {
+  const config = {...character,brews:{gatherer:0,elixir:1,swift:0,bosskeeper:0}};
+  const priced = createPriceSnapshot({...priceState,prices:{
+    5:{price:2,locked:true},2008:{price:1,locked:true},220:{price:3600,locked:true},223:{price:999,locked:true},
+    1223:{price:7200,locked:true},225:{price:10800,locked:true},990:{price:100,locked:true},
+  }});
+  const rows = compare({config,priceSnapshot:priced,settings:{chargeCraftTime:false}});
+  for (const row of [find(rows,2008,'buy'),find(rows,2044,'craft')]) {
+    assert.ok(row.feedSeconds > row.feedWorkSecondsPerItem * row.quantity);
+    assert.equal(row.countedSeconds,row.feedSeconds);
+    for (const id of [220,1223,225]) {
+      assert.equal(row.materials.find(item => item.id === id)?.quantity,row.totalSeconds/3600);
+    }
+    const tonic = row.materials.find(item => item.id === 990);
+    const oreCost = row.materials.find(item => item.id === 2008).quantity;
+    const coalCost = (row.materials.find(item => item.id === 5)?.quantity ?? 0) * 2;
+    assert.ok(Math.abs(row.potionGold - (row.totalSeconds*6 + tonic.quantity*100)) < 1e-7);
+    assert.ok(Math.abs(row.materialGold - (oreCost + coalCost + row.potionGold)) < 1e-7);
+    assert.equal(row.totalGold,row.materialGold + row.opportunityGold);
+    assert.equal(row.supply,42_000);
+  }
+});
+
+test('an unpriced enabled potion leaves both its subtotal and the route cost unknown', () => {
+  const config = {...character,brews:{elixir:1}};
+  const base = find(compare(),1008,'buy');
+  const unpriced = find(compare({config}),1008,'buy');
+  const free = find(compare({config,materialSource:'none'}),1008,'buy');
+  assert.equal(base.potionGold,0);
+  assert.equal(unpriced.potionGold,null);
+  assert.equal(unpriced.totalGold,null);
+  assert.equal(unpriced.supply,base.supply);
+  assert.equal(free.potionGold,0);
 });
 
 test('imports active Bosskeeper tonic, earring and Packmaster coat without dropping enhancements', () => {

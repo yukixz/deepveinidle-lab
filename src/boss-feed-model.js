@@ -12,6 +12,7 @@ export const gameSource = gameFile.source;
 export const gameVersion = gameSource.sourceVersion;
 
 const engine = createWorkTimeEngine(gameFile);
+const potionDurationSeconds = game.brewDurationTicks * gameFile.tickMs / 1000;
 const singleRecipes = new Map();
 for (const recipe of gameFile.recipes) {
   if (recipe.inputs.length && !recipe.retired && !singleRecipes.has(recipe.output.itemId)) {
@@ -175,10 +176,18 @@ export function estimateRoutes({bossId, config, settings = {}}) {
     const row = essenceFeed(boss,character);
     routes.push(rowFor(row,{kind:'buy',materials:[material(row.itemId,row.quantity)],seconds:0,xp:0}));
   }
-  if (character.actorFor(boss.skills[0]).tonicTicks) for (const route of routes) {
-    route.materials.push(material(game.bosskeeperTonicId,route.feedSeconds === null ? null : Math.ceil(route.feedWorkSecondsPerItem * route.quantity / 3600)));
+  const actor = character.actorFor(boss.skills[0]);
+  const potionIds = game.potions.filter(({kind}) => Object.hasOwn(actor.brewTier,kind))
+    .map(({kind,itemId}) => gameFile.withRarity(itemId,actor.brewTier[kind]));
+  for (const route of routes) {
+    const doses = route.totalSeconds === null ? null : route.totalSeconds / potionDurationSeconds;
+    for (const id of potionIds) route.materials.push({...material(id,doses),potion:true});
+    if (actor.tonicTicks) {
+      const tonicDoses = route.feedSeconds === null ? null : Math.ceil(route.feedWorkSecondsPerItem * route.quantity / 3600);
+      route.materials.push({...material(game.bosskeeperTonicId,tonicDoses),potion:true});
+    }
+    for (const {id} of route.materials) materialIds.add(id);
   }
-  for (const route of routes) for (const {id} of route.materials) materialIds.add(id);
   return {routes,materialIds};
 }
 
@@ -198,12 +207,13 @@ export function valueRoutes(routes, quotes, {dailyProfit = 0, chargeCraftTime = 
   return routes.map(route => {
     const materials = route.materials.map(row => ({...row,...quotes.get(row.id)}));
     const materialGold = materials.length ? procurementGold(materials) : null;
+    const potionGold = procurementGold(materials.filter(row => row.potion));
     const {supply,limitingIds} = route.kind === 'buy' ? {supply:materials[0]?.sellQty ?? null, limitingIds:[]}
-      : marketSupply(materials.filter(row => row.id !== game.bosskeeperTonicId),route.quantity);
+      : marketSupply(materials.filter(row => !row.potion),route.quantity);
     const costs = goldCost({materialGold,feedSeconds:route.feedSeconds,craftSeconds:route.craftSeconds,dailyProfit,
       chargeCraftTime:route.kind === 'craft' && chargeCraftTime});
-    for (const row of materials) row.limiting = limitingIds.includes(row.id);
-    return {...route,...costs,materials,materialGold,supply,
+    for (const row of materials) row.limiting = !row.potion && limitingIds.includes(row.id);
+    return {...route,...costs,materials,materialGold,potionGold,supply,
       reason:route.reason ?? (materialGold === null ? 'missingPrice' : null)};
   });
 }

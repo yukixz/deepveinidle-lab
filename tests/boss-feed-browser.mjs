@@ -325,6 +325,23 @@ try {
  const details=page.locator('[id="boss-feed-detail-2044:craft"]');
  assert.match(await details.innerText(),/42,000/);
  assert.match(await details.innerText(),/收入损失/);
+ const costWithoutPotion=await coin('2044:craft').textContent();
+ await page.evaluate(async()=>{
+  const {setPrice}=await import('/src/price-service.js');
+  setPrice(1223,100_000);
+ });
+ const elixirSelect=potionPanel.getByLabel('矿脉灵药');
+ await potionPanel.evaluate(el=>el.open=true);
+ await elixirSelect.selectOption('1');
+ const potionCost=details.locator('dl > div').filter({has:page.getByText('其中药水成本',{exact:true})}).locator('dd');
+ await potionCost.filter({hasText:/^[1-9]/}).waitFor();
+ const potionLine=details.getByRole('row').filter({hasText:'矿脉灵药'});
+ assert.match(await potionLine.textContent(),/100\.00K/);
+ assert.notEqual(await coin('2044:craft').textContent(),costWithoutPotion);
+ await elixirSelect.selectOption('-1');
+ await potionCost.filter({hasText:/^0$/}).waitFor();
+ assert.equal(await coin('2044:craft').textContent(),costWithoutPotion);
+ await potionPanel.locator('summary').click();
  await bossButton(1).focus();
  await page.keyboard.press('Enter');
  assert.equal(await selectedBoss(),'1');

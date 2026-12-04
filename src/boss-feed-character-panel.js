@@ -248,7 +248,8 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
       ? t(' · 适用于采集品投喂',' · Applies to feeding gathered items') : ''))),
     checkbox(translatedName(item(game.bosskeeperTonicId).name,language),state.brews.bosskeeper === 0,
       enabled => edit(next => next.brews.bosskeeper = enabled ? 0 : -1)),
-    element('p',t('补剂每瓶持续一小时，按投喂时长计入采购成本。','Each tonic lasts one hour. The purchase cost covers the feeding duration.'),'micro boss-group-note'),
+    element('p',t('普通药水按路线总耗时摊销。饲首者补剂按实际投喂工时每小时一瓶，向上取整。',
+      'Ordinary potions are prorated over the full route. Bosskeeper Tonic is charged per hour of active feeding, rounded up to whole bottles.'),'micro boss-group-note'),
   ],'character-field-grid character-potions');
   section('masteries',t('精通','Masteries'),boss.skills.map(key => {
     const group = element('fieldset','','boss-fieldset');
