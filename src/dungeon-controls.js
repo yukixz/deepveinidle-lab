@@ -406,6 +406,7 @@ function renderOutcome(){
   ${session?.stale?`<p class="table-note">${text('结果来自修改前的配置。','These results use the previous configuration.')}</p>`:''}
   <div class="stats dungeon-stats">
    ${stat(text('通关率','Clear chance'),clearChance)}
+   ${stat(text('总时间','Total time'),tally?.runs?formatDungeonTime(tally.cycleTicks):'—')}
    ${stat(text('平均通关时间','Average clear time'),summary?summary.clearTicks===null?text('未通关','No clears'):formatDungeonTime(summary.clearTicks):'—')}
    ${stat(text('每人每次宝箱','Chests per player per run'),summary?formatCardNumber(summary.chestsPer,language,2):'—')}
    ${stat(text('每人每小时宝箱','Chests per player per hour'),summary?formatCardNumber(summary.chestsPerHour,language,1):'—')}
@@ -437,13 +438,25 @@ function renderCosts(){
   <span>${itemLabel(id)}</span>
   <small>${estimated?text('估算 ','Est. '):''}${formatCardNumber(quantity,language,estimated?2:0)} × ${formatMoney(price)} = ${formatMoney(amount)}</small>
  </div>`;
+ const openDetails=new Set([...host.querySelectorAll('details[open]')].map(detail=>detail.id));
+ const focusedDetail=document.activeElement?.closest('#dungeon-costs details')?.id;
+ const costCell=(items,category,index)=>{
+  if(!items.length)return '—';
+  const priced=items.filter(item=>item.amount!==null);
+  const total=priced.length?priced.reduce((sum,item)=>sum+item.amount,0):null;
+  const warning=text('部分物资缺价，金额仅含已定价项目。','Some supplies are unpriced. Amounts include priced entries only.');
+  const note=priced.length<items.length?`<span title="${warning}" aria-label="${warning}">⚠</span> `:'';
+  const id=`dungeon-cost-${index}-${category}`;
+  return `<details id="${id}" class="reward-detail"${openDetails.has(id)?' open':''}>
+   <summary>${note}${formatMoney(total)}</summary><div>${items.map(costItem).join('')}</div>
+  </details>`;
+ };
  const headers=[text('角色','Character'),entryFee,text('食物','Food'),text('地牢补给','Dungeon supplies'),
   text('药剂','Potions'),text('小计','Subtotal'),text('每小时成本','Cost per hour')];
  const scrollLeft=host.querySelector('.table-scroll')?.scrollLeft??0;
  host.innerHTML=`
   ${stale?`<p class="table-note">${text('结果来自修改前的配置。','These results use the previous configuration.')}</p>`:''}
   <div class="stats dungeon-cost-stats">
-   ${stat(text('总时间','Total time'),tally?.runs?formatDungeonTime(tally.cycleTicks):'—')}
    ${stat(estimate?.missing?text('全队已定价成本','Priced team cost'):text('全队总成本','Total team cost'),formatMoney(estimate?.total))}
    ${stat(estimate?.missing?text('全队每小时已定价成本','Priced team cost per hour'):text('全队每小时成本','Team cost per hour'),formatMoney(estimate?.hourly))}
   </div>
@@ -455,12 +468,13 @@ function renderCosts(){
    <table class="dungeon-cost-table" aria-labelledby="dungeon-cost-table-title"><thead><tr>${headers.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
    <tbody>${estimate?estimate.rows.map(({entryFee:fee,items,total,hourly,missing},index)=>{
     const cells={food:[],supply:[],potion:[]};
-    for(const item of items)cells[dungeonCostCategory(item.id)].push(costItem(item));
+    for(const item of items)cells[dungeonCostCategory(item.id)].push(item);
     return `<tr><th scope="row">${esc(memberLabel(members[index],index))}</th><td>${formatMoney(fee)}</td>
-     ${Object.entries(cells).map(([category,details])=>`<td data-cost-category="${category}">${details.join('')||'—'}</td>`).join('')}
+     ${Object.entries(cells).map(([category,items])=>`<td data-cost-category="${category}">${costCell(items,category,index)}</td>`).join('')}
      <td>${formatMoney(total)}${missing?`<br><small>${text('仅含已定价项目','Priced entries only')}</small>`:''}</td><td>${formatMoney(hourly)}</td></tr>`;
    }).join(''):`<tr><td class="empty-results" colspan="${headers.length}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td></tr>`}</tbody></table></div>`;
  host.querySelector('.table-scroll').scrollLeft=scrollLeft;
+ if(focusedDetail)document.getElementById(focusedDetail)?.querySelector('summary').focus({preventScroll:true});
 }
 
 subscribe(change=>{if(change.prices||change.market)renderCosts();});

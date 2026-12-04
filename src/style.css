@@ -700,11 +700,12 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 
 #dungeon-costs{padding:0 16px 16px}
 #dungeon-costs .table-note{padding-inline:0}
-#dungeon-section .dungeon-cost-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+#dungeon-section .dungeon-cost-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
 .dungeon-cost-stats strong,.dungeon-cost-table :is(th,td){overflow-wrap:anywhere}
 .dungeon-cost-table{min-width:700px}
 .dungeon-cost-table :is(th,td){padding:7px 10px;text-align:left;white-space:normal;vertical-align:top}
 .dungeon-cost-table tbody th{position:static;background:transparent}
+.dungeon-cost-table .reward-detail>div{margin-inline:0}
 .dungeon-cost-item + .dungeon-cost-item{margin-top:6px}
 .dungeon-cost-table small{display:block;color:var(--muted);font-size:10px}
 

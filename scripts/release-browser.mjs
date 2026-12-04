@@ -260,9 +260,13 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      await page.locator('#dungeon-start').click();
      await page.locator('#dungeon-outcome .stat').first().waitFor();
      await page.waitForFunction(()=>document.querySelector('#dungeon-progress-text').textContent.includes('10 / 10'));
-     assert.equal(await page.locator('#dungeon-outcome .stat').count(),4);
-     const chestRate=page.locator('#dungeon-outcome .stat').filter({hasText:language==='zh'?'每人每小时宝箱':'Chests per player per hour'});
-     assert.equal(await chestRate.locator('strong').textContent(),'0.0');
+     const cards=page.locator('#dungeon-outcome .stat');
+     assert.equal(await cards.count(),7);
+     for(const [label,value] of (language==='zh'
+      ?[['每人每小时宝箱','0.0'],['每人每次遗物','0.00'],['每人每小时遗物','0.0']]
+      :[['Chests per player per hour','0.0'],['Relics per player per run','0.00'],['Relics per player per hour','0.0']])){
+      assert.equal(await cards.filter({hasText:label}).locator('strong').textContent(),value);
+     }
      assert.equal(await page.locator('.dungeon-observation-table').count(),3);
      assert.equal(await page.getByRole('table',{name:language==='zh'?'战斗贡献':'Fighter contributions'}).locator('tbody tr').count(),3);
      assert.equal(await page.getByRole('table',{name:language==='zh'?'后勤贡献':'Skiller contributions'}).locator('tbody tr').count(),2);

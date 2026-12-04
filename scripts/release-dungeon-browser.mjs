@@ -70,14 +70,14 @@ export async function verifyDungeonEmptyResults(page,language){
   :'Simulation inputs may differ from actual in-game conditions. Use the results as a guide.'));
  const results=page.locator('#dungeon-outcome');
  assert.deepEqual(await results.locator('.stat span').allTextContents(),language==='zh'
-  ?['通关率','平均通关时间','每人每次宝箱','每人每小时宝箱','每人每次遗物','每人每小时遗物']
-  :['Clear chance','Average clear time','Chests per player per run','Chests per player per hour','Relics per player per run','Relics per player per hour']);
- assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(6).fill('—'));
+  ?['通关率','总时间','平均通关时间','每人每次宝箱','每人每小时宝箱','每人每次遗物','每人每小时遗物']
+  :['Clear chance','Total time','Average clear time','Chests per player per run','Chests per player per hour','Relics per player per run','Relics per player per hour']);
+ assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(7).fill('—'));
  const costs=page.locator('#dungeon-costs');
  assert.deepEqual(await costs.locator('.stat span').allTextContents(),language==='zh'
-  ?['总时间','全队总成本','全队每小时成本']
-  :['Total time','Total team cost','Team cost per hour']);
- assert.deepEqual(await costs.locator('.stat strong').allTextContents(),['—','—','—']);
+  ?['全队总成本','全队每小时成本']
+  :['Total team cost','Team cost per hour']);
+ assert.deepEqual(await costs.locator('.stat strong').allTextContents(),['—','—']);
  const costTitle=language==='zh'?'逐角色成本':'Cost by character';
  assert.equal(await costs.getByRole('heading',{level:3,name:costTitle}).isVisible(),true);
  const costTable=costs.getByRole('table',{name:costTitle});
@@ -296,7 +296,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
  await page.evaluate(()=>window.finishDungeonSample(0,10,true));
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
- assert.equal(await cards.count(),6);
+ assert.equal(await cards.count(),7);
  await cards.getByText('No clears',{exact:true}).waitFor();
  assert.match(await cards.first().locator('strong').textContent(),/^0% \(±\d+ pp\)$/);
  await worldRarity.fill('62');
@@ -327,7 +327,7 @@ export async function verifyDungeonLifecycle(page,base){
   failures:[{reason:'allFightersDown',level:1,foe:null,count:8,firstDownCounts:{1:5,3:3}}]
  }}),{ticks:Math.round(239400/tickMs),fightTicks:20000/tickMs,shark:withRarity(67,4),brew:withRarity(222,2)});
  await cards.getByText('2 min 0 s',{exact:true}).waitFor();
- assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['2 min 0 s','0.50','1.5','2.00','6.0']);
+ assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['200 min 0 s','2 min 0 s','0.50','1.5','2.00','6.0']);
  const fighters=page.getByRole('table',{name:'Fighter contributions'});
  const skillers=page.getByRole('table',{name:'Skiller contributions'});
  assert.deepEqual((await fighters.locator('tbody tr').first().locator('td').allTextContents()).slice(-2),['8 (-2)','0 (-3)']);
@@ -340,12 +340,21 @@ export async function verifyDungeonLifecycle(page,base){
  const pricePanel=page.locator('#dungeon-prices-panel');
  const costTable=costs.locator('.dungeon-cost-table');
  const costRows=costTable.locator('tbody tr');
- const food=costRows.first().locator('[data-cost-category="food"] small');
+ const categoryCell=(row,category)=>costRows.nth(row).locator(`[data-cost-category="${category}"]`);
+ const foodCell=categoryCell(0,'food');
+ const food=foodCell.locator('small');
  assert.equal(await costRows.count(),5);
- assert.equal(await costs.locator('.stat strong').first().textContent(),'200 min 0 s');
  assert.deepEqual(await costRows.locator('td:last-child').allTextContents(),Array(5).fill('75.00K'));
  assert.deepEqual(await costTable.locator('thead th').allTextContents(),['Character','Entry fees','Food','Dungeon supplies','Potions','Subtotal','Cost per hour']);
- const campFood=costRows.nth(3).locator('[data-cost-category="food"]');
+ const campFood=categoryCell(3,'food');
+ const samples=[foodCell,categoryCell(0,'supply'),categoryCell(0,'potion'),campFood];
+ for(const cell of samples){
+  assert.match(await cell.locator('summary').textContent(),/⚠.*—/);
+  assert.equal(await cell.locator('.dungeon-cost-item').isVisible(),false);
+  await cell.locator('summary').press('Enter');
+  assert.equal(await cell.locator('.dungeon-cost-item').isVisible(),true);
+ }
+ assert.equal(await categoryCell(4,'food').textContent(),'—');
  assert.deepEqual(await food.allTextContents(),['2 × — = —']);
  assert.equal(await campFood.locator('small').textContent(),'7 × — = —');
  const labels=category=>costRows.first().locator(`[data-cost-category="${category}"] .dungeon-cost-item span`);
@@ -356,14 +365,14 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await costRows.first().locator('[data-cost-category="supply"] small').textContent(),'1 × — = —');
  await selectLanguage(page,'zh');
  assert.deepEqual(await labels('food').allTextContents(),['熟金枪鱼 · 普通']);
- assert.equal(await campFood.locator('span').textContent(),'熟鲨鱼 · 传说');
+ assert.equal(await campFood.locator('.dungeon-cost-item span').textContent(),'熟鲨鱼 · 传说');
  assert.deepEqual(await labels('supply').allTextContents(),['骨护药剂']);
  assert.deepEqual(await labels('potion').allTextContents(),['战士补剂 · 稀有']);
  assert.equal(await costRows.first().locator('[data-cost-category="potion"] small').textContent(),'估算 0.50 × — = —');
  await selectLanguage(page,'en');
  assert.equal(await costRows.nth(3).locator('[data-cost-category="supply"] small').textContent(),'1 × — = —');
  assert.equal(await food.first().textContent(),'2 × — = —');
- assert.equal(await costs.locator('.stat strong').nth(1).textContent(),'1.25M');
+ assert.equal(await costs.locator('.stat strong').first().textContent(),'1.25M');
  await priceToggle.click();
  await pricePanel.getByRole('combobox',{name:'Consumables'}).selectOption('none');
  assert.equal(await food.first().textContent(),'2 × 0 = 0');
@@ -373,7 +382,7 @@ export async function verifyDungeonLifecycle(page,base){
   const {setPrice}=await import('/src/price-service.js');
   setPrice(64,10.4);
  });
- assert.equal(await costs.locator('.stat strong').nth(1).textContent(),'1.25M');
+ assert.equal(await costs.locator('.stat strong').first().textContent(),'1.25M');
  assert.equal(await food.first().textContent(),'2 × 10 = 21');
  await page.evaluate(async()=>{
   const {setPrice}=await import('/src/price-service.js');
@@ -382,16 +391,27 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await food.first().textContent(),'2 × 1.25K = 2.50K');
  assert.equal(await costRows.first().locator('td').last().textContent(),'75.75K');
  assert.equal(await costRows.first().locator('td').first().textContent(),'250.00K');
- assert.equal(await costs.locator('.stat strong').nth(1).textContent(),'1.25M');
+ assert.equal(await costs.locator('.stat strong').first().textContent(),'1.25M');
  await page.evaluate(async()=>{
   const {setPrice}=await import('/src/price-service.js');
   setPrice(64,0);
  });
  assert.equal(await food.first().textContent(),'2 × 0 = 0');
- assert.equal(await page.evaluate(()=>window.dungeonJobs.length),5);
+ assert.equal(await foodCell.locator('summary').textContent(),'0');
  await pricePanel.getByRole('combobox',{name:'Consumables'}).press('Escape');
  assert.equal(await pricePanel.isVisible(),false);
  assert.equal(await priceToggle.evaluate(el=>el===document.activeElement),true);
+ const collapsedCampFood=campFood.locator('details:not([open]) summary');
+ if(await collapsedCampFood.count())await collapsedCampFood.click();
+ await campFood.locator('small').waitFor({state:'visible'});
+ await page.evaluate(async id=>{
+  const {setPrice}=await import('/src/price-service.js');
+  setPrice(id,300);
+ },withRarity(67,4));
+ assert.equal(await campFood.locator('summary').textContent(),'2.10K');
+ assert.equal(await campFood.locator('small').innerText(),'7 × 300 = 2.10K');
+ assert.equal(await costRows.nth(3).locator('td').last().textContent(),'75.63K');
+ assert.equal(await page.evaluate(()=>window.dungeonJobs.length),5);
  await start.click();
  await page.evaluate(ticks=>window.finishDungeonSample(5,10,true,ticks),Math.round(246600/tickMs));
  await selectLanguage(page,'zh');
