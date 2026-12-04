@@ -1,19 +1,22 @@
 import {pageHeading} from './page-heading.js';
+const storageKey='dvi-admin-access-key';
 const periods=['today','week','month'];
 const copy={
  zh:{today:'今天',week:'近 7 天',month:'近 30 天',users:'活跃人数',sessions:'会话数',date:'UTC 日期',
   token:'管理员访问密钥',unlock:'解锁',lock:'锁定',search:'查询',history:'角色历史',name:'角色全名',more:'加载更早记录',
   empty:'没有找到该角色的记录。',loading:'正在查询…',unauthorized:'访问密钥无效，请重新输入。',
-  invalid:'请输入有效的角色全名。',unavailable:'暂时无法读取统计数据。'},
+  invalid:'请输入有效的角色全名。',unavailable:'暂时无法读取统计数据。',
+  readFailed:'无法读取已保存的访问密钥。',saveFailed:'无法保存访问密钥。',lockFailed:'无法清除已保存的访问密钥。'},
  en:{today:'Today',week:'Last 7 days',month:'Last 30 days',users:'Active characters',sessions:'Sessions',date:'UTC date',
   token:'Administrator access key',unlock:'Unlock',lock:'Lock',search:'Search',history:'Character history',name:'Full character name',more:'Load earlier records',
   empty:'No records for this character.',loading:'Loading…',unauthorized:'Invalid access key. Enter it again.',
-  invalid:'Enter a valid full character name.',unavailable:'Usage data is temporarily unavailable.'},
+  invalid:'Enter a valid full character name.',unavailable:'Usage data is temporarily unavailable.',
+  readFailed:'Unable to read the saved access key.',saveFailed:'Unable to save the access key.',lockFailed:'Unable to clear the saved access key.'},
 };
-let token='',summary=null,name='',rows=[],next=null,busy=false,message='',paint=()=>{};
+let token,summary=null,name='',rows=[],next=null,busy=false,message='',paint=()=>{};
 
-function clear(){
- token='';summary=null;name='';rows=[];next=null;
+function clearData(){
+ summary=null;name='';rows=[];next=null;
 }
 
 async function query(parameters,access=token){
@@ -30,8 +33,8 @@ async function run(action){
  busy=true;message='loading';paint();
  try{await action();message='';}
  catch(status){
-  if(status===401)clear();
-  message=status===401?'unauthorized':status===400?'invalid':'unavailable';
+  if(status===401)clearData();
+  message=status===401?'unauthorized':status===400?'invalid':status==='saveFailed'?status:'unavailable';
  }finally{busy=false;paint();}
 }
 
@@ -39,7 +42,7 @@ export function mountUsageDashboard(host,language){
  const text=copy[language==='zh'?'zh':'en'];
  const number=new Intl.NumberFormat(language==='zh'?'zh-CN':'en');
  host.innerHTML=`
-  ${pageHeading('usage',language,`<button id="usage-lock" type="button">${text.lock}</button>`)}
+  ${pageHeading('admin',language,`<button id="usage-lock" type="button" hidden>${text.lock}</button>`)}
   <form id="usage-login" class="panel usage-form">
    <label for="usage-token">${text.token}</label>
    <div><input id="usage-token" type="password" autocomplete="off" required maxlength="256">
@@ -71,7 +74,7 @@ export function mountUsageDashboard(host,language){
  const counts=host.querySelectorAll('[data-count]');
  input.value=name;
  paint=()=>{
-  login.hidden=Boolean(summary);data.hidden=lock.hidden=!summary;
+  login.hidden=Boolean(summary);data.hidden=!summary;lock.hidden=!token;
   note.hidden=!message;note.textContent=message?text[message]:'';
   for(const button of host.querySelectorAll('button'))button.disabled=busy;
   if(!summary)input.value='';
@@ -90,9 +93,17 @@ export function mountUsageDashboard(host,language){
   event.preventDefault();
   const access=key.value.trim();key.value='';
   if(!access)return;
-  void run(async()=>{summary=await query({},access);token=access;});
+  void run(async()=>{
+   const overview=await query({},access);
+   try{localStorage.setItem(storageKey,access);}catch{throw 'saveFailed';}
+   token=access;summary=overview;
+  });
  };
- lock.onclick=()=>{clear();message='';paint();key.focus();};
+ lock.onclick=()=>{
+  if(busy)return;
+  try{localStorage.removeItem(storageKey);}catch{message='lockFailed';paint();return;}
+  token='';clearData();message='';key.value='';paint();key.focus();
+ };
  search.onsubmit=event=>{
   event.preventDefault();
   const requested=input.value.trim();
@@ -106,5 +117,10 @@ export function mountUsageDashboard(host,language){
   const page=await query({name,before:next});
   rows.push(...page.rows);next=page.next;
  });
+ if(token===undefined){
+  token='';
+  try{token=localStorage.getItem(storageKey)??'';}catch{message='readFailed';}
+  if(token){void run(async()=>{summary=await query({});});return;}
+ }
  paint();
 }

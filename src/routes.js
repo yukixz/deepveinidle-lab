@@ -1,4 +1,4 @@
-export const pages=['combat','gather','craft','boss-feed','enhance','mastery','forecast','debug','dungeon','usage'];
+export const pages=['combat','gather','craft','boss-feed','enhance','mastery','forecast','debug','dungeon','admin'];
 
 const labels = {
  combat: ['战斗', 'Combat'],
@@ -10,7 +10,7 @@ const labels = {
  'boss-feed': ['技能首领', 'Skilling Bosses'],
  forecast: ['预报', 'Forecast'],
  debug: ['调试', 'Debug'],
- usage: ['使用统计', 'Usage statistics'],
+ admin: ['管理', 'Admin'],
 };
 
 export function sectionLabel(page, language) {

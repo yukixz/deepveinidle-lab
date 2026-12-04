@@ -9,21 +9,72 @@ import {priceDefaults} from '../src/item-prices.js';
 import {verifyDungeonChinese,verifyDungeonEmptyResults,verifyDungeonLifecycle,verifyDungeonPartyImport} from './release-dungeon-browser.mjs';
 import {analyticsMode,configureAnalytics} from './release-analytics.mjs';
 
-export async function verifyBrowser(base,version,directory,{analytics='live'}={}){
- analyticsMode(analytics);
- const executablePath=await browserPath(),browser=await chromium.launch({headless:true,executablePath});
- const results={base,version,browser:browser.version(),executablePath,cases:[],errors:[],combat:[]};
- const context=await browser.newContext();results.analytics=await configureAnalytics(context,analytics);
- await context.route(new URL('/api/usage',base).href,route=>route.fulfill({status:204}));
+async function mockUsageStats(context,base){
  const statsUrl=new URL('/api/usage-stats',base);
  await context.route(url=>url.origin===statsUrl.origin&&url.pathname===statsUrl.pathname,route=>{
-  assert.equal(route.request().headers().authorization,'Bearer usage-test-key');
+  if(route.request().headers().authorization!=='Bearer usage-test-key')return route.fulfill({status:401});
   const params=new URL(route.request().url()).searchParams;
   if(params.get('name')==='Missing')return route.fulfill({json:{rows:[],next:null}});
   if(params.get('before'))return route.fulfill({json:{rows:[{date:'2026-11-22',sessions:1}],next:null}});
   if(params.has('name'))return route.fulfill({json:{rows:[{date:'2026-11-25',sessions:2}],next:'2026-11-25'}});
   return route.fulfill({json:{date:'2026-11-25',today_users:1,today_sessions:2,week_users:3,week_sessions:4,month_users:5,month_sessions:6}});
  });
+}
+
+async function verifyAdminAccess(context,base){
+ const url=new URL('/admin/',base).href;
+ const statsUrl=new URL('/api/usage-stats',base).href;
+ let page=await context.newPage();
+ try{
+  await page.goto(url);
+  assert.equal(page.url(),url);
+  await page.locator('#usage-login').waitFor();
+  assert.ok(await page.locator('#usage-data').isHidden());
+  const unlock=async token=>{
+   await page.locator('#usage-token').fill(token);
+   await page.locator('#usage-login button').click();
+  };
+  await unlock('invalid-key');
+  await page.getByText(/访问密钥无效|Invalid access key/).waitFor();
+  assert.ok(await page.locator('#usage-lock').isHidden());
+  await unlock('usage-test-key');
+  await page.locator('#usage-data').waitFor();
+  await page.reload();
+  await page.locator('#usage-data').waitFor();
+  await page.close();
+  page=await context.newPage();
+  await page.goto(url);
+  await page.locator('#usage-data').waitFor();
+  await page.locator('#usage-name').fill('Missing');
+  await page.locator('#usage-search button').click();
+  await page.locator('#usage-empty').waitFor();
+
+  await page.route(statsUrl,route=>route.fulfill({status:401}));
+  await page.reload();
+  await page.getByText(/访问密钥无效|Invalid access key/).waitFor();
+  assert.ok(await page.locator('#usage-data').isHidden());
+  await page.unroute(statsUrl);
+  await page.reload();
+  await page.locator('#usage-data').waitFor();
+
+  await page.locator('#usage-lock').click();
+  assert.ok(await page.locator('#usage-data').isHidden());
+  const requests=[];
+  page.on('request',request=>{if(request.url()===statsUrl)requests.push(request);});
+  await page.reload();
+  await page.locator('#usage-login').waitFor();
+  assert.ok(await page.locator('#usage-lock').isHidden());
+  assert.deepEqual(requests,[]);
+ }finally{await page.close();}
+}
+
+export async function verifyBrowser(base,version,directory,{analytics='live'}={}){
+ analyticsMode(analytics);
+ const executablePath=await browserPath(),browser=await chromium.launch({headless:true,executablePath});
+ const results={base,version,browser:browser.version(),executablePath,cases:[],errors:[],combat:[]};
+ const context=await browser.newContext();results.analytics=await configureAnalytics(context,analytics);
+ await context.route(new URL('/api/usage',base).href,route=>route.fulfill({status:204}));
+ await mockUsageStats(context,base);
  const page=await context.newPage();
  page.setDefaultTimeout(20000);
  page.on('pageerror',e=>results.errors.push({type:'pageerror',message:e.message}));
@@ -235,7 +286,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
   for(const width of [1280,390])for(const language of ['zh','en']){
    await page.setViewportSize({width,height:900});await selectLanguage(page,language);
    for(const id of pages){
-    if(['debug','dungeon','usage'].includes(id)){await page.goto(new URL('/'+id,base).href,{waitUntil:'networkidle'});await selectLanguage(page,language);}
+    if(['debug','dungeon','admin'].includes(id)){await page.goto(new URL('/'+id,base).href,{waitUntil:'networkidle'});await selectLanguage(page,language);}
     else await clickMenu(page,`#${id}-nav`);
     await page.locator(`#${id}-section`).waitFor({state:'visible'});
     if(id==='boss-feed')await page.locator('#boss-feed-comparison-title').waitFor();
@@ -273,8 +324,9 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      await page.getByText(language==='zh'?'战斗成员全倒':'All fighters down',{exact:true}).first().waitFor();
      if(language==='zh')assert.doesNotMatch(await page.locator('#dungeon-outcome').innerText(),/[A-Za-z]/);
     }
-    if(id==='usage'){
-     assert.equal(await page.locator('.section-nav a[href="/usage"]').count(),0);
+    if(id==='admin'){
+     assert.equal(await page.locator('#admin-page-title').textContent(),language==='zh'?'管理':'Admin');
+     assert.equal(await page.locator('.section-nav a[href="/admin"]').count(),0);
      await page.locator('#usage-token').fill('usage-test-key');
      await page.locator('#usage-login button').click();
      await page.locator('#usage-data').waitFor();
@@ -392,6 +444,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     }
     const screenshot=`${id}-${language}-${width}.png`;await page.screenshot({path:path.join(screenshots,screenshot),fullPage:true});
     results.cases.push({page:id,language,width,status:'passed',layout,screenshot:'screenshots/'+screenshot});
+    if(id==='admin')await page.locator('#usage-lock').click();
    }
    await clickMenu(page,'#combat-nav');
    assert.equal(await page.locator('#world-bosses').count(),0);
@@ -404,16 +457,8 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
   results.dungeonLifecycle='passed';
   await verifyDungeonPartyImport(page,base);
   results.dungeonPartyImport='passed';
-  await page.goto(new URL('/usage/',base).href,{waitUntil:'networkidle'});
-  assert.equal(new URL(page.url()).pathname,'/usage/');
-  assert.ok(await page.locator('#usage-data').isHidden());
-  await page.locator('#usage-token').fill('usage-test-key');
-  await page.locator('#usage-login button').click();
-  await page.locator('#usage-name').fill('Missing');
-  await page.locator('#usage-search button').click();
-  await page.locator('#usage-empty').waitFor();
-  await page.locator('#usage-lock').click();
-  assert.ok(await page.locator('#usage-data').isHidden());
+  await verifyAdminAccess(context,base);
+  results.adminAccess='passed';
   assert.equal(results.cases.length,pages.length*4);assert.deepEqual(results.errors,[],'Browser warnings/errors');
   return {cases:results.cases.length,routing:results.routing,combatTargets:game.monsters.length,browser:results.browser,executablePath,analytics:results.analytics};
  }catch(error){results.failure=error.message;results.failureLayout=await page.evaluate(()=>({active:document.activeElement?.outerHTML.slice(0,300),columns:[...document.querySelectorAll('[data-scroll-column]')].filter(e=>!e.closest('[hidden]')).map(e=>({column:e.dataset.scrollColumn,top:e.scrollTop,height:e.scrollHeight,client:e.clientHeight}))})).catch(()=>null);await page.screenshot({path:path.join(directory,'browser-failure.png'),fullPage:true}).catch(e=>results.errors.push({type:'screenshot',message:e.message}));throw error;}

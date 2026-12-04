@@ -10,7 +10,7 @@ node scripts/serve.mjs
 
 打开 [本机页面](http://127.0.0.1:4173/combat)。根地址跳转到 `/combat`，未知路径返回 404。服务仅监听本机，可通过 `PORT` 环境变量修改端口；支持 `/combat`、`/gather`、`/craft`、`/enhance`、`/mastery`、`/dungeon`、`/boss-feed`、`/forecast` 以及隐藏页面 `/debug`。调试页可导出角色配置 JSON。个人角色或地牢队伍导入会映射为可编辑的模拟参数。
 
-`/usage` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `USAGE_DB` 和测试用 `USAGE_READ_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询并返回合成数据。 [使用统计页](modules/usage-statistics.md#使用统计页)
+`/admin` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `USAGE_DB` 和测试用 `USAGE_READ_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询并返回合成数据。 [管理页](modules/usage-statistics.md#管理页)
 
 功能修改默认运行相关测试；涉及共用逻辑、影响范围难以界定或专项检查发现问题时扩大范围，发布前按[发布流程](release.md)执行完整检查。专项示例：
 

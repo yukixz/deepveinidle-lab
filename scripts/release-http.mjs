@@ -3,7 +3,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {combatAliases,combatRedirectStatus,routes,sha256} from './release-common.mjs';
 
-export const notFoundPaths=['/release-unknown-page','/release-unknown-page/nested/','/release-unknown-page?unused=1','/collection','/collection/','/src/release-missing.js','/vendor/release-missing.js'];
+export const notFoundPaths=['/release-unknown-page','/release-unknown-page/nested/','/release-unknown-page?unused=1','/collection','/collection/','/usage','/usage/','/src/release-missing.js','/vendor/release-missing.js'];
 
 export function normalizeHostedHtml(html){
  // Cloudflare's analytics loader is the only permitted hosting modification.

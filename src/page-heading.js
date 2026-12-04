@@ -11,7 +11,7 @@ const titles = {
 };
 
 export function pageHeading(page, language, aside = '') {
- const eyebrow = page === 'usage' ? 'USAGE' : sectionLabel(page, 'en').toUpperCase();
+ const eyebrow = sectionLabel(page, 'en').toUpperCase();
  const title = titles[page]?.[language === 'zh' ? 0 : 1] ?? sectionLabel(page, language);
  return `<header class="result-heading page-heading">
   <div><span class="eyebrow" lang="en">${eyebrow}</span><h1 id="${page}-page-title">${title}</h1></div>

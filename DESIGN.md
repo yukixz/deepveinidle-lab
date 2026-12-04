@@ -18,7 +18,7 @@
 | 导航、语言、布局、保存、角色自动更新、页脚、赞赏及全局物品价格 | [共用页面框架](docs/shared.md) |
 | 战斗、采集、制造和地牢的角色配置面板 | [角色配置面板设计](docs/shared.md#战斗采集和制造的角色配置) |
 | 数值、次数、百分比和掉落期望数量 | [数字格式化](docs/number-format.md) |
-| 使用次数、活跃角色和上报协议 | [使用统计](docs/modules/usage-statistics.md) |
+| 管理入口、使用次数、活跃角色和上报协议 | [使用统计](docs/modules/usage-statistics.md) |
 | 战斗配置、模拟与利润 | [战斗页面](docs/pages/combat.md) |
 | 地牢入口、队伍配置、原版模拟与结果 | [地牢页面](docs/pages/dungeon.md) |
 | 采集配置、最近点与统计 | [采集页面](docs/pages/gathering.md) |
