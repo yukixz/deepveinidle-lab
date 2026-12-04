@@ -371,9 +371,9 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
   {kind:'campMade',id:5,path:'smith',did:'refresh'},
   {kind:'campMade',id:5,path:'smith',did:'upgrade',r:2,from:1},
   {kind:'campMade',id:5,path:'smith',did:'queued',r:1,from:1},
-  {kind:'campMade',id:5,path:'smith',did:'wasted'},
-  {kind:'partyGave',from:5,to:1,itemId:64,n:3}
+  {kind:'campMade',id:5,path:'smith',did:'wasted'}
  ]);
+ report.transferFood(5,64,3);
  report.food(1,[{kind:'ate',itemId:64,kept:true}],0,{64:3});
  report.food(1,[{kind:'ate',itemId:64}],0,{64:3});
  report.coverage([{path:'smith',left:1,then:{r:1,left:10}}]);
@@ -425,6 +425,32 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
   {reason:'allFightersDown',level:2,foe:'Foe',count:3,firstDownCounts:{2:2,3:1}},
   {reason:'fightTimeout',level:2,foe:'Foe',count:1,firstDownCounts:{}}
  ]);
+});
+
+test('the Worker charges both camp members for transferred food even when the native tick discards its events',async()=>{
+ const state=normalizeDungeon({runs:1});
+ for(const member of state.members.slice(0,3)){
+  member.build.levels.hitpoints=20;
+  member.build.eatAt=90;
+  member.food={id:64,tier:0};
+  member.foodKeepFree=10;
+ }
+ for(const [index,member] of state.members.slice(3).entries())member.food={id:67,tier:index+3};
+ const input=createDungeonJob(state);
+ const full=await compareWorkers(input);
+ // Use the same throwaway event list as passive eating for this transfer-heavy fixture.
+ const call='Q5(e,A,o)';
+ assert.ok(observed.includes(call));
+ const [report]=await runWorker(input,observed.replace(call,'Q5(e,A,[])'));
+ assert.deepEqual(report,full);
+ const estimate=dungeonCostEstimate(report.tally,report.observation,state.members,()=>({price:10,fallback:false}));
+ for(const index of [3,4]){
+  const {foodGiven,consumables}=report.observation.members[index+1];
+  const id=game.withRarity(67,index);
+  assert.ok(foodGiven>0);
+  assert.deepEqual(consumables,{[id]:foodGiven});
+  assert.deepEqual(estimate.rows[index].items,[{id,quantity:foodGiven,estimated:false,price:10,amount:foodGiven*10}]);
+ }
 });
 
 test('the original single-fight and total simulation limits report distinct failures',async()=>{

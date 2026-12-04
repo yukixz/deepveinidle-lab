@@ -42,6 +42,10 @@ export function createDungeonObservation(entries){
    member.supplyUsed+=qty;
    consume(id,itemId,qty);
   },
+  transferFood(id,itemId,qty){
+   members[id].foodGiven+=qty;
+   consume(id,itemId,qty);
+  },
   events(events){
    for(const event of events){
     if(event.kind==='campMade'){
@@ -51,9 +55,6 @@ export function createDungeonObservation(entries){
       member.effective++;
       if(event.from!==undefined&&event.r>event.from&&alchemist!==undefined)members[alchemist].effective++;
      }
-    }else if(event.kind==='partyGave'){
-     members[event.from].foodGiven+=event.n;
-     consume(event.from,event.itemId,event.n);
     }
    }
   },
@@ -119,6 +120,9 @@ if(a||u!==null&&e.over===null&&Ft(u)){r.fought++;if(running?.length)observe.cove
    'e.members.some(on)||(observe.fail("allFightersDown",a.level,I.fight.name),Ga(e,n,o,!1))}function bF'],
   ['cr(e.p,t,n===null?1:n.heal,i,o);let a=!1',
    'cr(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r,n===null?null:e.got);let a=!1'],
+  // Passive eating can top up food through an event list local to the native tick.
+  ['ko(l.p,d,1),Me(t.p,d,1),l.gave=',
+   'const qty=ko(l.p,d,1);Me(t.p,d,1),observe.transferFood(l.id,d,qty),l.gave='],
   ['delete e.depths.charged,yd(e,jn(o.level),"depthsFee");',
    'delete e.depths.charged;const fee=jn(o.level);if(yd(e,fee,"depthsFee"))observe.entryFee(e.id,fee);'],
   ['Vk(e,s),fI(e,s,t),o.push(s)','Vk(e,s),observe.drinkBrew(e.id,s),fI(e,s,t),o.push(s)'],
