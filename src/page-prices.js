@@ -12,11 +12,11 @@ const groups={
 const sourceLabels={avg7d:['成交价（7天）','7-day trade average'],sellPrice:['卖单','Ask'],buyPrice:['买单','Bid'],vendorPrice:['商人价','Vendor price'],none:['无价值','No value']};
 const missingPricePages=new Set(['combat','gather','craft','dungeon']);
 const missingLabels={warn:['提示','Warn'],vendorPrice:sourceLabels.vendorPrice,none:sourceLabels.none};
-const defaults={drops:'avg7d',consumables:'avg7d',keys:'avg7d',monsterRare:'vendorPrice',products:'avg7d',materials:'avg7d',missing:'warn'};
+const defaultOverrides={monsterRare:'vendorPrice',missing:'warn'};
 const settings=new Map();
 const storageKey=page=>'dvi-page-prices-'+page;
 const optionLabels=key=>key==='missing'?missingLabels:sourceLabels;
-const defaultPriceSource=(page,key)=>page==='enhance'&&key==='materials'?'sellPrice':defaults[key];
+const defaultPriceSource=(page,key)=>page==='enhance'&&key==='materials'?'sellPrice':defaultOverrides[key]??'avg7d';
 
 export function pagePriceSettings(page){
  if(settings.has(page))return settings.get(page);
