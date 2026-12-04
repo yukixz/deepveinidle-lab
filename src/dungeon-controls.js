@@ -395,6 +395,9 @@ function renderOutcome(){
  const members=(session?.members??[]).map((member,index)=>({
   ...member,label:memberLabel(member,index),route:member.path?text(...pathNames[member.path]):null
  }));
+ const relics=session?.observation?.relics;
+ const relicsPer=tally?.seats>0&&relics!==undefined?relics/tally.seats:null;
+ const cycleHours=tally?.cycleTicks*game.tickMs/3600000;
  const uncertainty=summary&&formatCardNumber(summary.plus,language,0);
  const clearChance=summary
   ?formatPercent(tally.cleared/tally.runs,language)+`<br><small>${text(`（±${uncertainty} 个百分点）`,` (±${uncertainty} pp)`)}</small>`
@@ -406,6 +409,8 @@ function renderOutcome(){
    ${stat(text('平均通关时间','Average clear time'),summary?summary.clearTicks===null?text('未通关','No clears'):formatDungeonTime(summary.clearTicks):'—')}
    ${stat(text('每人每次宝箱','Chests per player per run'),summary?formatCardNumber(summary.chestsPer,language,2):'—')}
    ${stat(text('每人每小时宝箱','Chests per player per hour'),summary?formatCardNumber(summary.chestsPerHour,language,1):'—')}
+   ${stat(text('每人每次遗物','Relics per player per run'),relicsPer===null?'—':formatCardNumber(relicsPer,language,2))}
+   ${stat(text('每人每小时遗物','Relics per player per hour'),relicsPer===null||!(cycleHours>0)?'—':formatCardNumber(relicsPer*tally.runs/cycleHours,language,1))}
   </div>
   ${dungeonObservationMarkup(session?.observation,members,language)}`;
  renderCosts();

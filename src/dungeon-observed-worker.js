@@ -10,7 +10,7 @@ function createDungeonObservation(entries){
  function consume(memberId,itemId,qty=1){
   if(qty)sample.costs.push([memberId,itemId,qty]);
  }
- let fightTicks=0,elapsedTicks=0,sample;
+ let fightTicks=0,elapsedTicks=0,relics=0,sample;
  return {
   begin(){
    sample={failure:null,firstDownByLevel:new Map(),costs:[],brews:[]};
@@ -63,7 +63,8 @@ function createDungeonObservation(entries){
   fail(reason,level,foe=null){
    sample.failure={reason,level,foe};
   },
-  finish(run,ticks){
+  finish(run,ticks,earnedRelics){
+   relics+=earnedRelics;
    for(const [id,itemId,qty] of sample.costs){
     const member=members[id];
     if(itemId===null)member.entryFee+=qty;
@@ -93,7 +94,7 @@ function createDungeonObservation(entries){
    failures.set(key,failure);
   },
   result(){
-   return {members,fightTicks,elapsedTicks,consumables,failures:[...failures.values()]};
+   return {members,fightTicks,elapsedTicks,relics,consumables,failures:[...failures.values()]};
   }
  };
 }
@@ -135,7 +136,12 @@ if(l.over===null){
  // The native cycle tally requires an end tick even at the simulation limit.
  l.over={cleared:false,tick:u-1};
 }
-observe.finish(l,(l.over?.tick??u-1)-o);
+// Match the native chest tally's cleared levels and reuse the repeat-clear relic reward.
+let relics=0;
+for(const member of l.members){
+ for(let level=l.run.from??l.level;level<=(member.upTo??0);level++)relics+=t9(level);
+}
+observe.finish(l,(l.over?.tick??u-1)-o,relics);
 return l}const ob=()=>({runs:0,cleared:0,wipes:{},chests:0,seats:0,clearTicks:0,cycleTicks:0});function KF(e,t){const n=t.run,o=t.over?.cleared===!0,i={...e.wipes};o||(i[n.level]=(i[n.level]??0)+1);let s=0;for(const r of t.members)for(let a=n.from??t.level;a<=(r.upTo??0);a++)s+=$a(a);return{runs:e.runs+1,cleared:e.cleared+(o?1:0),wipes:i,chests:e.chests+s,seats:e.seats+t.members.length,clearTicks:e.clearTicks+(o?t.over.tick-n.start:0),cycleTicks:e.cycleTicks+t.over.tick-n.start+o9}}function*ZF(e,t,n,o,i,s,report,batchSeed){
  let r=ob();
  for(let a=0;a<s;a++){

@@ -70,9 +70,9 @@ export async function verifyDungeonEmptyResults(page,language){
   :'Simulation inputs may differ from actual in-game conditions. Use the results as a guide.'));
  const results=page.locator('#dungeon-outcome');
  assert.deepEqual(await results.locator('.stat span').allTextContents(),language==='zh'
-  ?['通关率','平均通关时间','每人每次宝箱','每人每小时宝箱']
-  :['Clear chance','Average clear time','Chests per player per run','Chests per player per hour']);
- assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(4).fill('—'));
+  ?['通关率','平均通关时间','每人每次宝箱','每人每小时宝箱','每人每次遗物','每人每小时遗物']
+  :['Clear chance','Average clear time','Chests per player per run','Chests per player per hour','Relics per player per run','Relics per player per hour']);
+ assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(6).fill('—'));
  const costs=page.locator('#dungeon-costs');
  assert.deepEqual(await costs.locator('.stat span').allTextContents(),language==='zh'
   ?['总时间','全队总成本','全队每小时成本']
@@ -296,7 +296,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
  await page.evaluate(()=>window.finishDungeonSample(0,10,true));
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
- assert.equal(await cards.count(),4);
+ assert.equal(await cards.count(),6);
  await cards.getByText('No clears',{exact:true}).waitFor();
  assert.match(await cards.first().locator('strong').textContent(),/^0% \(±\d+ pp\)$/);
  await worldRarity.fill('62');
@@ -316,7 +316,7 @@ export async function verifyDungeonLifecycle(page,base){
  await page.evaluate(ticks=>window.finishDungeonSample(4,4,false,ticks),Math.round(60600/tickMs));
  await cards.getByText('30.30 s',{exact:true}).waitFor();
  await page.evaluate(({ticks,fightTicks,shark,brew})=>window.finishDungeonSample(4,10,true,ticks,{chests:25,observation:{
-  elapsedTicks:19000,consumables:{64:2,[shark]:7,912:1,[brew]:1,971:1},fightTicks,
+  elapsedTicks:19000,relics:100,consumables:{64:2,[shark]:7,912:1,[brew]:1,971:1},fightTicks,
   members:{
    1:{dealt:100,taken:20,foodUsed:8,meals:10,supplyUsed:0,supplyTriggers:3,entryFee:250000,consumables:{64:2,912:1,[brew]:1},brewTicks:{[brew]:3000}},
    2:{dealt:0,taken:0,foodUsed:0,meals:0,supplyUsed:0,supplyTriggers:0,entryFee:250000,consumables:{}},
@@ -327,7 +327,7 @@ export async function verifyDungeonLifecycle(page,base){
   failures:[{reason:'allFightersDown',level:1,foe:null,count:8,firstDownCounts:{1:5,3:3}}]
  }}),{ticks:Math.round(239400/tickMs),fightTicks:20000/tickMs,shark:withRarity(67,4),brew:withRarity(222,2)});
  await cards.getByText('2 min 0 s',{exact:true}).waitFor();
- assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['2 min 0 s','0.50','1.5']);
+ assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['2 min 0 s','0.50','1.5','2.00','6.0']);
  const fighters=page.getByRole('table',{name:'Fighter contributions'});
  const skillers=page.getByRole('table',{name:'Skiller contributions'});
  assert.deepEqual((await fighters.locator('tbody tr').first().locator('td').allTextContents()).slice(-2),['8 (-2)','0 (-3)']);

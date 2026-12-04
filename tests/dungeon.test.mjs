@@ -134,6 +134,7 @@ test('native Worker receives five valid seats and reports deterministic wipes an
   for(const [id,qty] of Object.entries(consumables))memberTotals[id]=(memberTotals[id]??0)+qty;
  }
  assert.deepEqual(memberTotals,observation.consumables);
+ assert.equal(observation.relics,0);
  assert.deepEqual(initial,{runs:10,cleared:0,wipes:{1:10},chests:0,seats:50,clearTicks:0,cycleTicks:2406});
  assert.deepEqual(game.summarizeDungeon(initial),{runs:10,pct:0,plus:28,wipeLevel:1,chestsPer:0,clearTicks:null,chestsPerHour:0});
 
@@ -197,6 +198,13 @@ test('native Worker receives five valid seats and reports deterministic wipes an
  }
  assert.ok(completed.observation.consumables[game.withRarity(67,4)]>0);
  assert.deepEqual(completed.observation.failures,[]);
+ assert.equal(completed.observation.relics,10*5*12);
+ const stopAfterFirstLevel='Y4(l,n),e.foeHp=0;';
+ assert.ok(observed.includes(stopAfterFirstLevel));
+ const [partial]=await runWorker({...full,runs:1},observed.replace(stopAfterFirstLevel,
+  stopAfterFirstLevel+'Ga(e,n,o,!1);return;'));
+ assert.deepEqual(partial.tally.wipes,{2:1});
+ assert.equal(partial.observation.relics,5);
  assert.ok(Object.values(completed.observation.members).some(member=>member.dealt>0));
  for(const id of [4,5]){
   const {effective,activeTicks}=completed.observation.members[id];
@@ -373,7 +381,7 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
  report.down(2,2);
  report.down(2,1);
  report.fail('allFightersDown',2,'Foe');
- report.finish({tally:{dealt:{1:90},taken:{1:10},fought:40}},75);
+ report.finish({tally:{dealt:{1:90},taken:{1:10},fought:40}},75,5);
  const first=structuredClone(report.result());
  assert.equal(first.members[1].meals,3);
  assert.equal(first.members[1].foodUsed,2);
@@ -392,26 +400,27 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
  report.coverage([{path:'smith',left:10}]);
  report.down(2,3);
  report.fail('allFightersDown',2,'Foe');
- report.finish({tally:{dealt:{1:10},taken:{1:12},fought:20}},40);
+ report.finish({tally:{dealt:{1:10},taken:{1:12},fought:20}},40,5);
  const final=report.result();
  assert.equal(final.members[1].dealt,100);
  assert.equal(final.members[1].taken,22);
  assert.equal(final.fightTicks,60);
  assert.equal(final.members[5].activeTicks,2);
  assert.equal(final.elapsedTicks,115);
+ assert.equal(final.relics,10);
  assert.deepEqual(final.failures,[{reason:'allFightersDown',level:2,foe:'Foe',count:2,
   firstDownCounts:{2:1,3:1}}]);
  report.begin();
  report.down(2,2);
  report.fail('allFightersDown',2,'Foe');
- report.finish({},0);
+ report.finish({},0,0);
  report.begin();
  report.down(1,1);
  report.fail('fightTimeout',2,'Foe');
- report.finish({},0);
+ report.finish({},0,0);
  report.begin();
  report.down(2,1);
- report.finish({},0);
+ report.finish({},0,0);
  assert.deepEqual(report.result().failures,[
   {reason:'allFightersDown',level:2,foe:'Foe',count:3,firstDownCounts:{2:2,3:1}},
   {reason:'fightTimeout',level:2,foe:'Foe',count:1,firstDownCounts:{}}

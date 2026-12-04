@@ -694,7 +694,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 #dungeon-progress-text{margin:8px 0 0}
 #dungeon-progress-text:empty{display:none}
 #dungeon-outcome:not(:empty){padding:0 16px 16px}
-#dungeon-section .dungeon-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+#dungeon-section .dungeon-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
 @media(max-width:740px){#dungeon-section .dungeon-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #dungeon-outcome .table-note{padding-inline:0}
 

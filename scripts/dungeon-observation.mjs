@@ -10,7 +10,7 @@ export function createDungeonObservation(entries){
  function consume(memberId,itemId,qty=1){
   if(qty)sample.costs.push([memberId,itemId,qty]);
  }
- let fightTicks=0,elapsedTicks=0,sample;
+ let fightTicks=0,elapsedTicks=0,relics=0,sample;
  return {
   begin(){
    sample={failure:null,firstDownByLevel:new Map(),costs:[],brews:[]};
@@ -63,7 +63,8 @@ export function createDungeonObservation(entries){
   fail(reason,level,foe=null){
    sample.failure={reason,level,foe};
   },
-  finish(run,ticks){
+  finish(run,ticks,earnedRelics){
+   relics+=earnedRelics;
    for(const [id,itemId,qty] of sample.costs){
     const member=members[id];
     if(itemId===null)member.entryFee+=qty;
@@ -93,7 +94,7 @@ export function createDungeonObservation(entries){
    failures.set(key,failure);
   },
   result(){
-   return {members,fightTicks,elapsedTicks,consumables,failures:[...failures.values()]};
+   return {members,fightTicks,elapsedTicks,relics,consumables,failures:[...failures.values()]};
   }
  };
 }
@@ -144,7 +145,12 @@ if(l.over===null){
  // The native cycle tally requires an end tick even at the simulation limit.
  l.over={cleared:false,tick:u-1};
 }
-observe.finish(l,(l.over?.tick??u-1)-o);
+// Match the native chest tally's cleared levels and reuse the repeat-clear relic reward.
+let relics=0;
+for(const member of l.members){
+ for(let level=l.run.from??l.level;level<=(member.upTo??0);level++)relics+=t9(level);
+}
+observe.finish(l,(l.over?.tick??u-1)-o,relics);
 return l`],
   ['function*ZF(e,t,n,o,i,s){let r=ob();for(let a=0;a<s;a++){const l=UF(e,t,n,o,i,a);if(!l)return;r=KF(r,l),yield r}}',
    `function*ZF(e,t,n,o,i,s,report,batchSeed){
