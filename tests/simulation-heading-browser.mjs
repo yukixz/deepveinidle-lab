@@ -7,6 +7,7 @@ import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {browserPath} from '../scripts/release-common.mjs';
 import {priceDefaults} from '../src/item-prices.js';
+import {selectLanguage} from './helpers/sidebar.mjs';
 
 const directory=path.resolve(process.argv[2]??'.test-artifacts/heading-status');await fs.mkdir(directory,{recursive:true});
 const target=process.argv[3]?.replace(/\/$/,'')??null;let server,port;
@@ -60,6 +61,19 @@ try{
    await page.locator('[data-path="gear.mount.id"]').selectOption('328');
    await page.locator('[data-path="brews.swift"]').selectOption('0');
    assert.equal(await cards.nth(8).locator('strong').textContent(),'134%');
+   const details=page.locator('#rows .level-detail');
+   const labels={
+    zh:['生命','我方最大伤害','我方命中率','敌方最大伤害','敌方命中率'],
+    en:['Health','Player max hit','Player hit chance','Enemy max hit','Enemy hit chance']
+   };
+   await details.locator('summary').click();
+   assert.equal(await details.getAttribute('open'),'');
+   assert.deepEqual(await details.locator('.loot-line span:first-child').allTextContents(),labels[language]);
+   const otherLanguage=language==='zh'?'en':'zh';
+   await selectLanguage(page,otherLanguage);
+   assert.equal(await details.getAttribute('open'),'');
+   assert.deepEqual(await details.locator('.loot-line span:first-child').allTextContents(),labels[otherLanguage]);
+   await selectLanguage(page,language);
   }
   const root=section==='combat'?'#combat-section':section==='gather'?'#gather-results':'#craft-recipes-panel';
   if(section==='craft')assert.equal(await page.locator(root+' h2').textContent(),language==='zh'?'制造任务':'Crafting tasks');
