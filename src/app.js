@@ -14,7 +14,7 @@ import {characterBonusField,compactRarity,updateCharacterBonusNote} from './char
 import {mountAppreciation} from './appreciation-controls.js';
 import {mountWorkUpgrade,openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
 import {mountUsageDashboard} from './usage-dashboard.js';
-import {bonusPercent,compactNumber,formatCardNumber,formatPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
+import {bonusPercent,compactNumber,formatCardNumber,formatDropQuantity,formatPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
 import {mountScrollLayout,rememberScrollLayout} from './scroll-layout.js';
 import {startAutomaticPriceImport} from './price-auto-import.js';
 import {mountItemPrices} from './item-price-controls.js';
@@ -333,9 +333,9 @@ function scheduleSimulation(force=false){
  }
 
 }
-const formatDropQuantity=n=>{const value=rewardAmount(n,'day',state.manual.simulationHours),locale=language==='zh'?'zh-CN':'en';if(value===0)return '0';if(value<0.1)return '1/'+(1/value).toLocaleString(locale,{maximumFractionDigits:0});const digits=value>=10?0:2;return value.toLocaleString(locale,{minimumFractionDigits:digits,maximumFractionDigits:digits});};
+const formatDailyDropQuantity=n=>formatDropQuantity(rewardAmount(n,'day',state.manual.simulationHours),language);
 const formatRate=(n,metric='count')=>{if(n===null)return language==='zh'?'未完整定价':'Incomplete pricing';const value=rewardAmount(n,'day',state.manual.simulationHours);if(['xp','coins'].includes(metric)){const compact=compactNumber(value);if(compact!==null)return compact;}const digits=['xp','coins','attempts'].includes(metric)?0:1;return value.toLocaleString(language==='zh'?'zh-CN':'en',{minimumFractionDigits:digits,maximumFractionDigits:digits});};
-function lootDetails(items,drop=false){return Object.entries(items).sort((a,b)=>b[1]-a[1]).map(([id,qty])=>{const tier=game.itemTier(Number(id)),base=game.item(game.baseItemId(Number(id)));const p=pageValuation('combat',getSnapshot())(id,drop?'drops':'consumables');const note=game.isPet(Number(id))?'':' '+(p.fallback?'<span title="'+(language==='zh'?'部分物品缺价，按 0 估值':'Some items are missing prices and valued at zero')+'">⚠</span> ':'')+formatUnitPrice(p.price,language);return '<div class="loot-line"><span>'+esc(name(base.name))+(tier?' · '+t('rarity')[tier]:'')+note+'</span><span>'+(drop?formatDropQuantity(qty):formatRate(qty))+'</span></div>';}).join('');}
+function lootDetails(items,drop=false){return Object.entries(items).sort((a,b)=>b[1]-a[1]).map(([id,qty])=>{const tier=game.itemTier(Number(id)),base=game.item(game.baseItemId(Number(id)));const p=pageValuation('combat',getSnapshot())(id,drop?'drops':'consumables');const note=game.isPet(Number(id))?'':' '+(p.fallback?'<span title="'+(language==='zh'?'部分物品缺价，按 0 估值':'Some items are missing prices and valued at zero')+'">⚠</span> ':'')+formatUnitPrice(p.price,language);return '<div class="loot-line"><span>'+esc(name(base.name))+(tier?' · '+t('rarity')[tier]:'')+note+'</span><span>'+(drop?formatDailyDropQuantity(qty):formatRate(qty))+'</span></div>';}).join('');}
 
 function depotCell(monster){
  const result=hourly.get(monster.key);

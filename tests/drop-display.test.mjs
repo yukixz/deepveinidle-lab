@@ -1,7 +1,7 @@
 import {timingDetails} from '../src/activity-timing.js';
 import test from 'node:test';
 import {workUpgradeCell} from '../src/work-upgrade.js';
-import {compactNumber,formatOneDecimal,formatUnitPrice} from '../src/number-format.js';
+import {compactNumber,formatDropQuantity,formatOneDecimal,formatUnitPrice} from '../src/number-format.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -15,7 +15,7 @@ const source=fs.readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 const ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
 const names=['enemyColumns','visibleEnemyColumns','depotCell','priceWarning','hourlyCells','canCalculateCombatUpgrade','combatResultCells'];
 const code=ast.body.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id.name))).map(n=>source.slice(n.start,n.end)).join('\n');
-const quantityNames=['formatRate','formatDropQuantity','lootDetails'];
+const quantityNames=['formatRate','formatDailyDropQuantity','lootDetails'];
 const quantityCode=ast.body.filter(n=>quantityNames.includes(n.id?.name)||n.declarations?.some(d=>quantityNames.includes(d.id.name))).map(n=>source.slice(n.start,n.end)).join('\n');
 test('gathering pet price notes stay empty without looking up prices',()=>{
  const gathering=fs.readFileSync(new URL('../src/gathering-controls.js',import.meta.url),'utf8');
@@ -44,12 +44,12 @@ test('combat methodology note identifies simulated and expected fields in both l
 });
 test('drop quantities use adaptive precision after daily conversion without changing consumables',()=>{
  for(const language of ['zh','en'])for(const hours of [1,6,24,48]){
-  const c=vm.createContext({timingDetails,compactNumber,formatUnitPrice,language,state:{manual:{simulationHours:hours}},rewardAmount,game:{isPet:id=>id===280,itemTier:()=>0,baseItemId:id=>id,item:()=>({name:'Item'})},pageValuation:()=>()=>({price:1,fallback:false}),getSnapshot:()=>({}),esc:String,name:String});
+  const c=vm.createContext({timingDetails,compactNumber,formatDropQuantity,formatUnitPrice,language,state:{manual:{simulationHours:hours}},rewardAmount,game:{isPet:id=>id===280,itemTier:()=>0,baseItemId:id=>id,item:()=>({name:'Item'})},pageValuation:()=>()=>({price:1,fallback:false}),getSnapshot:()=>({}),esc:String,name:String});
   vm.runInContext(quantityCode,c);
   const factor=rewardAmount(1,'day',hours);
   for(const [value,expected] of [[0,'0'],[0.000001,'1/1,000,000'],[0.03,'1/33'],[0.026,'1/38'],[0.027,'1/37'],[0.099,'1/10'],[0.1,'0.10'],[0.1234,'0.12'],[1,'1.00'],[9.994,'9.99'],[10,'10'],[10.6,'11']]){
    const quantity=value/factor;
-   assert.equal(vm.runInContext(`formatDropQuantity(${quantity})`,c),expected,`${language}/${hours}/${value}`);
+   assert.equal(vm.runInContext(`formatDailyDropQuantity(${quantity})`,c),expected,`${language}/${hours}/${value}`);
    assert.ok(c.lootDetails({1:quantity},true).includes(`<span>${expected}</span>`));
   }
   assert.ok(c.lootDetails({1:0.03/factor}).includes('<span>0.0</span>'));

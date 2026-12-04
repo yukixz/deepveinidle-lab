@@ -23,6 +23,12 @@ export function formatOneDecimal(value, language) {
  return value.toLocaleString(language==='zh'?'zh-CN':'en',{minimumFractionDigits:1,maximumFractionDigits:1});
 }
 
+export function formatDropQuantity(value, language) {
+ if(value===0)return '0';
+ if(value>0&&value<0.1)return '1/'+formatCardNumber(1/value,language,0);
+ return formatCardNumber(value,language,value>=10?0:2);
+}
+
 export function bonusPercent(bonus, language) {
  const percent = formatPercent(bonus, language);
  return Number.isFinite(bonus) && bonus >= 0 ? '+' + percent : percent;

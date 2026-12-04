@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {parse} from 'acorn';
-import {bonusPercent,compactNumber,formatCardNumber,formatPercent,formatUnitPrice} from '../src/number-format.js';
+import {bonusPercent,compactNumber,formatCardNumber,formatDropQuantity,formatPercent,formatUnitPrice} from '../src/number-format.js';
 import {rewardAmount} from '../src/combat-hot.js';
 
 function formatters(file,names,context){
@@ -64,12 +64,12 @@ test('read-only unit prices show integers below 1,000 and use compact formatting
 
 test('combat abbreviates daily XP and money while counts and quantities retain precision',()=>{
  for(const language of ['zh','en']){
-  const run=formatters('../src/app.js',['formatRate','formatDropQuantity'],{language,state:{manual:{simulationHours:6}}});
+  const run=formatters('../src/app.js',['formatRate','formatDailyDropQuantity'],{formatDropQuantity,language,state:{manual:{simulationHours:6}}});
   assert.equal(run("formatRate(3125,'xp')"),'12.50K');
   assert.equal(run("formatRate(-3125,'coins')"),'-12.50K');
   assert.equal(run("formatRate(3125,'attempts')"),'12,500');
   assert.equal(run('formatRate(3125)'),'12,500.0');
-  assert.equal(run('formatDropQuantity(3125)'),'12,500');
+  assert.equal(run('formatDailyDropQuantity(3125)'),'12,500');
   assert.equal(run("formatRate(null,'coins')"),language==='zh'?'未完整定价':'Incomplete pricing');
  }
 });
