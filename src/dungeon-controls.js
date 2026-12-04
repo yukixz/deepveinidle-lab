@@ -408,6 +408,7 @@ function renderOutcome(){
    ${stat(text('通关率','Clear chance'),clearChance)}
    ${stat(text('总时间','Total time'),tally?.runs?formatDungeonTime(tally.cycleTicks):'—')}
    ${stat(text('平均通关时间','Average clear time'),summary?summary.clearTicks===null?text('未通关','No clears'):formatDungeonTime(summary.clearTicks):'—')}
+   ${stat(text('每小时通关次数','Clears per hour'),summary&&cycleHours>0?formatCardNumber(tally.cleared/cycleHours,language,1):'—')}
    ${stat(text('每人每次宝箱','Chests per player per run'),summary?formatCardNumber(summary.chestsPer,language,2):'—')}
    ${stat(text('每人每小时宝箱','Chests per player per hour'),summary?formatCardNumber(summary.chestsPerHour,language,1):'—')}
    ${stat(text('每人每次遗物','Relics per player per run'),relicsPer===null?'—':formatCardNumber(relicsPer,language,2))}
