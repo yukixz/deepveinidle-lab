@@ -215,6 +215,23 @@ const current = {
     "workOverflowRarityBonus": "iK"
   },
   "exportGroups": {
+    "dungeonChestRules": {
+      "keyId": "ki",
+      "keyMultiplier": "dMo",
+      "coins": "Nto",
+      "relicMean": "HUo",
+      "heartChance": "M1",
+      "heartPityChests": "HD",
+      "scrollId": "A1",
+      "scrollChance": "Kto",
+      "potionChance": "GD",
+      "potionMin": "kG",
+      "potionMax": "vG",
+      "earringChance": "V6",
+      "coatChance": "J6",
+      "tonicChance": "Z6",
+      "gearTierChances": "qMo"
+    },
     "bossFeedRules": {
       "rawBosses": "Eo",
       "rooms": "b$o",

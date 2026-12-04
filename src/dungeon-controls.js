@@ -5,7 +5,8 @@ import * as game from './upstream.js';
 import {characterFoodThreshold,characterGearRow,characterGroup,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
 import {characterBuildPanel,characterStorageFailureText,isCharacterImportConnectionError,probeCharacter,renderCharacterImportStatus,requestCharacter} from './import-controls.js';
 import {importDungeonParty} from './dungeon-import.js';
-import {dungeonCostCategory,dungeonCostEstimate} from './dungeon-economics.js';
+import {dungeonChestValuation,dungeonCostCategory,dungeonCostEstimate,dungeonDailyEstimate} from './dungeon-economics.js';
+import {dungeonItemLine,dungeonProfitMarkup} from './dungeon-profit-results.js';
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {dungeonObservationMarkup} from './dungeon-results.js';
@@ -421,60 +422,68 @@ function renderOutcome(){
 function renderCosts(){
  const host=document.getElementById('dungeon-costs');
  if(!host)return;
- const {tally,observation,members=[],stale}=outcome??{};
+ const {tally,observation,members=[],stale,zone=getZone()}=outcome??{};
  const valuation=pageValuation('dungeon',getSnapshot());
- let estimate;
+ let chest,estimate,daily,overflow=false;
  try{
+  chest=dungeonChestValuation(zone,state.keyTier,valuation,{zeroEarrings:state.zeroEarrings});
   estimate=dungeonCostEstimate(tally,observation,members,id=>valuation(id,'consumables'));
+  daily=dungeonDailyEstimate(tally,observation,estimate,zone,state.keyTier,chest,valuation);
  }catch(error){
   if(error.message!=='priceOverflow')throw error;
-  host.innerHTML=`<p class="issue-box" role="alert">${text('成本超出可估算范围。','Cost exceeds the supported range.')}</p>`;
-  return;
+  overflow=true;
  }
  const formatMoney=value=>value==null?'—':formatUnitPrice(value,language);
- const entryFee=text('入场费','Entry fees'),supplies=text('物资成本','Supply cost');
+ const entryFee=text('入场费','Entry fees');
  const rarities=characterRarities(language);
  const itemLabel=id=>esc(translatedItemName(id,language)+(game.itemSupportsRarity(game.baseItemId(id))?' · '+rarities[game.itemTier(id)]:''));
- const costItem=({id,quantity,estimated,price,amount})=>`<div class="dungeon-cost-item">
-  <span>${itemLabel(id)}</span>
-  <small>${estimated?text('估算 ','Est. '):''}${formatCardNumber(quantity,language,estimated?2:0)} × ${formatMoney(price)} = ${formatMoney(amount)}</small>
- </div>`;
+ const costItem=({id,quantity,estimated,price,amount})=>dungeonItemLine(itemLabel(id),formatMoney(price),
+  (estimated?text('估算 ','Est. '):'')+formatCardNumber(quantity,language,estimated?2:0),formatMoney(amount));
  const openDetails=new Set([...host.querySelectorAll('details[open]')].map(detail=>detail.id));
  const focusedDetail=document.activeElement?.closest('#dungeon-costs details')?.id;
+ const detail=(id,summary,body)=>`<details id="${id}" class="reward-detail"${openDetails.has(id)?' open':''}>
+   <summary>${summary}</summary><div>${body}</div>
+  </details>`;
  const costCell=(items,category,index)=>{
-  if(!items.length)return '—';
+  const campFood=category==='food'&&members[index].role==='camp';
+  if(!items.length){
+   return campFood&&observation.members[index+1].foodGiven===0?'0':'—';
+  }
   const priced=items.filter(item=>item.amount!==null);
-  const total=priced.length?priced.reduce((sum,item)=>sum+item.amount,0):null;
+  const total=priced.length||campFood?priced.reduce((sum,item)=>sum+item.amount,0):null;
   const warning=text('部分物资缺价，金额仅含已定价项目。','Some supplies are unpriced. Amounts include priced entries only.');
   const note=priced.length<items.length?`<span title="${warning}" aria-label="${warning}">⚠</span> `:'';
-  const id=`dungeon-cost-${index}-${category}`;
-  return `<details id="${id}" class="reward-detail"${openDetails.has(id)?' open':''}>
-   <summary>${note}${formatMoney(total)}</summary><div>${items.map(costItem).join('')}</div>
-  </details>`;
+  return detail(`dungeon-cost-${index}-${category}`,note+formatMoney(total),items.map(costItem).join(''));
  };
- const headers=[text('角色','Character'),entryFee,text('食物','Food'),text('地牢补给','Dungeon supplies'),
-  text('药剂','Potions'),text('小计','Subtotal'),text('每小时成本','Cost per hour')];
- const scrollLeft=host.querySelector('.table-scroll')?.scrollLeft??0;
+ const headers=[text('角色','Character'),entryFee,text('食物','Food'),text('地牢补给','Dungeon supplies'),text('药剂','Potions'),
+  text('地牢成本/天','Dungeon cost/day'),text('钥匙成本/天','Key cost/day'),text('收入/天','Income/day'),text('利润/天','Profit/day')];
+ const dailyCell=(amount,missing,profit=false)=>{
+  const note=profit?text('利润估值不完整','Incomplete profit estimate'):text('仅含已定价项目','Priced entries only');
+  return `<td class="dungeon-daily-amount">${missing?`<span title="${note}" aria-label="${note}">⚠</span> `:''}${formatMoney(amount)}</td>`;
+ };
+ const scrollPositions=Array.from(host.querySelectorAll('.table-scroll'),table=>[table.id,table.scrollLeft]);
  host.innerHTML=`
   ${stale?`<p class="table-note">${text('结果来自修改前的配置。','These results use the previous configuration.')}</p>`:''}
-  <div class="stats dungeon-cost-stats">
-   ${stat(estimate?.missing?text('全队已定价成本','Priced team cost'):text('全队总成本','Total team cost'),formatMoney(estimate?.total))}
-   ${stat(estimate?.missing?text('全队每小时已定价成本','Priced team cost per hour'):text('全队每小时成本','Team cost per hour'),formatMoney(estimate?.hourly))}
-  </div>
-  ${estimate?`<p class="micro">${entryFee} ${formatMoney(estimate.entryFee)} · ${supplies} ${formatMoney(estimate.supplies)}</p>`
-   :''}
+  ${overflow?`<p class="issue-box" role="alert">${text('收益或成本超出可估算范围。','Income or cost exceeds the supported range.')}</p>`
+   :dungeonProfitMarkup(chest,daily,title(zone),language,itemLabel,detail)}
   ${estimate?.missing?`<p class="micro">${text('部分物资缺价，金额仅含已定价项目。','Some supplies are unpriced. Amounts include priced entries only.')}</p>`:''}
-  <h3 id="dungeon-cost-table-title">${text('逐角色成本','Cost by character')}</h3>
-  <div class="table-scroll" tabindex="0" role="region" aria-labelledby="dungeon-cost-table-title">
-   <table class="dungeon-cost-table" aria-labelledby="dungeon-cost-table-title"><thead><tr>${headers.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
-   <tbody>${estimate?estimate.rows.map(({entryFee:fee,items,total,hourly,missing},index)=>{
+  <h3 id="dungeon-cost-table-title">${text('各角色成本与收益','Costs and earnings by character')}</h3>
+  <div class="table-scroll" id="dungeon-character-cost-scroll" tabindex="0" role="region" aria-labelledby="dungeon-cost-table-title">
+   <table class="dungeon-cost-table" aria-labelledby="dungeon-cost-table-title"><thead><tr>${headers.map((label,index)=>`<th scope="col"${index>=5?' class="dungeon-daily-amount"':''}>${label}</th>`).join('')}</tr></thead>
+   <tbody>${estimate?estimate.rows.map(({entryFee:fee,items},index)=>{
     const cells={food:[],supply:[],potion:[]};
     for(const item of items)cells[dungeonCostCategory(item.id)].push(item);
+    const share=daily?.rows[index];
     return `<tr><th scope="row">${esc(memberLabel(members[index],index))}</th><td>${formatMoney(fee)}</td>
      ${Object.entries(cells).map(([category,items])=>`<td data-cost-category="${category}">${costCell(items,category,index)}</td>`).join('')}
-     <td>${formatMoney(total)}${missing?`<br><small>${text('仅含已定价项目','Priced entries only')}</small>`:''}</td><td>${formatMoney(hourly)}</td></tr>`;
-   }).join(''):`<tr><td class="empty-results" colspan="${headers.length}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td></tr>`}</tbody></table></div>`;
- host.querySelector('.table-scroll').scrollLeft=scrollLeft;
+     ${dailyCell(share?.dungeonCost,share?.dungeonCostMissing)}${dailyCell(share?.keyCost,daily?.keys.amount===null)}
+     ${dailyCell(share?.income,daily?.incomeMissing)}${dailyCell(share?.profit,share?.dungeonCostMissing||daily?.keys.amount===null||daily?.incomeMissing,true)}</tr>`;
+   }).join(''):`<tr><td class="empty-results" colspan="${headers.length}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td></tr>`}</tbody></table></div>
+  ${daily?`<p class="table-note">${text('地牢成本按各角色的模拟消耗折算。每日收入和钥匙成本按五人均分。','Dungeon costs use each character’s simulated consumption. Daily income and key costs are shared equally among the five characters.')}</p>`:''}`;
+ for(const [id,left] of scrollPositions){
+  const table=document.getElementById(id);
+  if(table)table.scrollLeft=left;
+ }
  if(focusedDetail)document.getElementById(focusedDetail)?.querySelector('summary').focus({preventScroll:true});
 }
 
@@ -502,7 +511,7 @@ function start(){
  const requestedSeed=enteredSeed();
  if(worker||runsDraft!==null||requestedSeed===null||!validDungeonLineup(state)||dungeonEquipmentIssues(state).length)return;
  const current=++job;
- outcome={runs:state.runs,status:'running',tally:null,stale:false,
+ outcome={runs:state.runs,zone:getZone(),status:'running',tally:null,stale:false,
   members:state.members.map(({name,role,path,build})=>{
    const brew=campBrews[0],tier=role==='camp'?build.brews[brew.kind]:-1;
    return {name,role,path,campDrink:tier>=0?game.withRarity(brew.itemId,tier):null};
@@ -674,6 +683,13 @@ export function renderDungeon(nextLanguage){
   </section>
   <section class="panel enemies" aria-labelledby="dungeon-cost-title">
    <div class="enemies-heading simulation-heading result-panel-heading"><h2 id="dungeon-cost-title">${text('收益估算','Profit estimate')}</h2>${resultSettings('dungeon',language)}</div>
+   <div class="dungeon-profit-options">
+    ${select('keyTier',text('开箱钥匙品质','Chest key rarity'),rarityOptions(),state.keyTier)}
+    <label class="check">
+     <input type="checkbox" data-dungeon-field="zeroEarrings" ${state.zeroEarrings?'checked':''}>
+     <span>${text('耳环按 0 估值','Value earrings at zero')}</span>
+    </label>
+   </div>
    <div id="dungeon-costs"></div>
   </section>
  </div>`;
@@ -723,6 +739,13 @@ export function renderDungeon(nextLanguage){
   }
   if(key==='zone'){
    if(state.zone!==Number(target.value))commit(host,()=>{state.zone=Number(target.value);});
+   return;
+  }
+  if(key==='keyTier'||key==='zeroEarrings'){
+   state[key]=key==='keyTier'?Number(target.value):target.checked;
+   save();
+   document.getElementById('dungeon-save').textContent=storageText();
+   renderCosts();
    return;
   }
   if(!key&&!target.dataset.dungeonGear)return;

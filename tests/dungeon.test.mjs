@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as game from '../src/upstream.js';
 import {createDungeonObservation} from '../scripts/dungeon-observation.mjs';
-import {dungeonCostCategory,dungeonCostEstimate} from '../src/dungeon-economics.js';
+import {dungeonChestExpectation,dungeonChestValuation,dungeonCostCategory,dungeonCostEstimate,dungeonDailyEstimate} from '../src/dungeon-economics.js';
 import {dungeonObservationMarkup} from '../src/dungeon-results.js';
 import {gearForStyle,selectStyle,slots} from '../src/model.js';
 import {campSkillTypes,campSlots,createDungeonJob,dungeonEquipmentIssues,dungeonWorkerUrl,normalizeDungeon,resetDungeonMember} from '../src/dungeon-model.js';
@@ -477,15 +477,107 @@ test('dungeon team costs fold ordinary brews by duration and keep dungeon potion
  const priceFor=id=>({price:{64:10,221:20,912:100,2222:40}[id]??0,fallback:id===67});
  const estimate=dungeonCostEstimate({runs:1,cycleTicks:3000},observation,members,priceFor);
  assert.equal(estimate.total,500240);
- assert.equal(estimate.hourly,1000480);
- assert.deepEqual(estimate.rows.map(row=>row.hourly),[500460,500020]);
- const noTime=dungeonCostEstimate({runs:1,cycleTicks:0},observation,members,priceFor);
- assert.equal(noTime.hourly,null);
- assert.deepEqual(noTime.rows.map(row=>row.hourly),[null,null]);
+ assert.deepEqual(estimate.rows.map(row=>row.total),[250230,250010]);
  assert.equal(estimate.missing,true);
  assert.equal(estimate.rows[0].items[1].amount,null);
  assert.deepEqual(estimate.rows[0].items[2],{id:912,quantity:2,estimated:false,price:100,amount:200});
  assert.deepEqual(estimate.rows[0].items[3],{id:2222,quantity:.25,estimated:true,price:40,amount:10});
  assert.equal(estimate.rows[1].items[0].price,0);
  assert.deepEqual(estimate.rows[1].items[1],{id:221,quantity:.5,estimated:true,price:20,amount:10});
+});
+
+test('chest expectations use the zone jackpot, key odds, capped rolls and full gear quality IDs',()=>{
+ const [ossuary,tomb,frost]=game.dungeonZones;
+ assert.equal(dungeonChestExpectation(ossuary,0).coins,18000+1000000/150);
+ assert.equal(dungeonChestExpectation(tomb,2).coins,48000);
+ assert.equal(dungeonChestExpectation(frost,4).coins,68000+4300000/150);
+ for(const [tier,multiplier] of [1,1.25,2,5,10].entries()){
+  const {items,heartPity}=dungeonChestExpectation(ossuary,tier);
+  const quantity=id=>items.find(item=>item.id===id)?.quantity;
+  assert.equal(quantity(850),1.5);
+  assert.equal(quantity(912),Math.min(1,multiplier/8)*1.5);
+  assert.ok(Math.abs(quantity(915)-(multiplier/450)*599/600)<1e-12);
+  assert.deepEqual(heartPity,{id:915,quantity:1/600});
+  assert.ok(Math.abs(quantity(game.withRarity(980,4))-multiplier/200*.015/9)<1e-12);
+  assert.ok(Math.abs(quantity(game.withRarity(989,1))-multiplier/400*.6)<1e-12);
+  assert.equal(quantity(990),multiplier/40);
+  assert.ok(items.every(({id})=>Number.isInteger(id)&&id!==ossuary.pet));
+ }
+});
+
+test('daily dungeon valuation separates clear relics and chest relics, includes keys, and traces missing prices',()=>{
+ const [zone]=game.dungeonZones;
+ const tally={cycleTicks:21600000/game.tickMs,chests:2.5},observation={relics:3};
+ const battle={entryFee:2000,supplies:1000,missing:false,rows:[{total:2200,missing:false},{total:800,missing:false}]};
+ const used=[];
+ const priceFor=(id,group)=>{
+  used.push([id,group]);
+  return {price:{909:40,850:20,912:8}[id]??0,fallback:id===915};
+ };
+ const chest=dungeonChestValuation(zone,0,priceFor);
+ const daily=dungeonDailyEstimate(tally,observation,battle,zone,0,chest,priceFor);
+ assert.equal(daily.chests,10);
+ assert.deepEqual(daily.keys,{id:909,quantity:10,price:40,amount:400});
+ assert.equal(daily.relics.quantity,12);
+ assert.equal(chest.items.find(({id})=>id===850).quantity,1.5);
+ assert.equal(daily.chestIncome,chest.dropIncome*daily.chests);
+ assert.ok(chest.items.every(({id})=>game.canTradeItem(id)));
+ assert.equal(daily.cost,12400);
+ assert.ok(Math.abs(daily.income-247221.6666666667)<1e-8);
+ assert.equal(daily.profit,daily.income-daily.cost);
+ assert.equal(daily.incomeMissing,true);
+ assert.equal(chest.heartPity.amount,null);
+ assert.equal(daily.pityMissing,true);
+ assert.deepEqual(daily.rows.map(row=>row.dungeonCost),[8800,3200]);
+ assert.deepEqual(daily.rows.map(row=>row.keyCost),[200,200]);
+ assert.equal(daily.rows.reduce((sum,row)=>sum+row.dungeonCost+row.keyCost,0),daily.cost);
+ for(const key of ['income','profit']){
+  assert.ok(Math.abs(daily.rows.reduce((sum,row)=>sum+row[key],0)-daily[key])<1e-8);
+ }
+ assert.equal(daily.costMissing,false);
+ assert.deepEqual(used.at(-2),[909,'keys']);
+ assert.ok(!used.some(([id])=>id===zone.pet||id===zone.chest));
+ const zero=dungeonDailyEstimate({...tally,chests:0},{relics:0},battle,zone,0,chest,()=>assert.fail('zero daily items need no quotes'));
+ assert.equal(zero.income,0);
+ assert.equal(zero.heartPityIncome,0);
+ assert.equal(zero.profit,-12000);
+ assert.equal(zero.costMissing||zero.incomeMissing,false);
+ assert.equal(dungeonDailyEstimate({...tally,cycleTicks:0},observation,battle,zone,0,chest,priceFor),null);
+});
+
+test('zero-valued chest earrings keep quantities and bypass quotes without affecting coats',()=>{
+ const [zone]=game.dungeonZones;
+ const tally={cycleTicks:86400000/game.tickMs,chests:10};
+ const observation={relics:1},battle={entryFee:10000,supplies:400,missing:false,rows:[{total:10400,missing:false}]};
+ const earring=game.withRarity(game.earringIds.warden,1),coat=game.withRarity(game.packmasterCoatId,1);
+ const priceFor=id=>({price:id===earring?900000:id===coat?1000:0,fallback:id===game.withRarity(game.earringIds.warden,4)});
+ const normalChest=dungeonChestValuation(zone,0,priceFor);
+ const zeroChest=dungeonChestValuation(zone,0,(id,group)=>{
+  assert.ok(!Object.values(game.earringIds).includes(game.baseItemId(id)));
+  return priceFor(id,group);
+ },{zeroEarrings:true});
+ const find=(estimate,id)=>estimate.items.find(item=>item.id===id);
+ assert.deepEqual(find(zeroChest,earring),{...find(normalChest,earring),price:0,amount:0});
+ assert.deepEqual(find(zeroChest,coat),find(normalChest,coat));
+ const normal=dungeonDailyEstimate(tally,observation,battle,zone,0,normalChest,priceFor);
+ const zero=dungeonDailyEstimate(tally,observation,battle,zone,0,zeroChest,priceFor);
+ assert.ok(Math.abs(normal.income-zero.income-find(normalChest,earring).amount*10)<1e-8);
+ assert.equal(zero.cost,normal.cost);
+ assert.equal(zero.profit,zero.income-zero.cost);
+ assert.equal(normal.incomeMissing,true);
+ assert.equal(zero.incomeMissing,false);
+});
+
+test('guaranteed quarter hearts add separate daily income at the same price as random drops',()=>{
+ const [zone]=game.dungeonZones;
+ const tally={cycleTicks:86400000/game.tickMs,chests:600};
+ const battle={entryFee:1000,supplies:0,missing:false,rows:[{total:1000,missing:false}]};
+ const priceFor=id=>({price:id===zone.quarterHeart?100000:0,fallback:false});
+ const chest=dungeonChestValuation(zone,4,priceFor);
+ const daily=dungeonDailyEstimate(tally,{relics:0},battle,zone,4,chest,priceFor);
+ assert.ok(Math.abs(daily.heartPityIncome-100000)<1e-8);
+ const randomHeart=chest.items.find(item=>item.id===915);
+ assert.ok(Math.abs(randomHeart.quantity*600-599*10/450)<1e-12);
+ assert.ok(Math.abs(daily.income-daily.chestIncome-100000)<1e-8);
+ assert.equal(daily.rows[0].income,daily.income);
 });

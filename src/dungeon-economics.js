@@ -1,4 +1,8 @@
 import * as game from './upstream.js';
+
+const chestEarrings=new Set(Object.values(game.earringIds));
+export const isDungeonChestEarring=id=>chestEarrings.has(game.baseItemId(id));
+
 export function dungeonCostCategory(id){
  const baseId=game.baseItemId(id);
  if(game.potions.some(({itemId})=>itemId===baseId))return 'potion';
@@ -8,8 +12,6 @@ export function dungeonCostCategory(id){
 
 export function dungeonCostEstimate(tally,observation,members,priceFor){
  if(!tally?.runs||!observation||!members.every((_,index)=>observation.members?.[index+1]?.consumables))return null;
- const hours=tally.cycleTicks*game.tickMs/3600000;
- const hourlyCost=cost=>hours>0?cost/hours:null;
  const rows=members.map(({campDrink},index)=>{
   const {entryFee,consumables,brewTicks={},elapsedTicks}=observation.members[index+1];
   const items=Object.entries(consumables).filter(([id])=>!Object.hasOwn(brewTicks,id))
@@ -28,12 +30,72 @@ export function dungeonCostEstimate(tally,observation,members,priceFor){
    missing||=fallback;
   }
   const total=entryFee+supplies;
-  return {entryFee,items,supplies,total,hourly:hourlyCost(total),missing};
+  return {entryFee,items,supplies,total,missing};
  });
  const entryFee=rows.reduce((sum,row)=>sum+row.entryFee,0);
  const supplies=rows.reduce((sum,row)=>sum+row.supplies,0);
  const total=entryFee+supplies;
- const hourly=hourlyCost(total);
- if([total,hourly??0].some(value=>!Number.isFinite(value)||value>Number.MAX_SAFE_INTEGER))throw Error('priceOverflow');
- return {rows,entryFee,supplies,total,hourly,missing:rows.some(row=>row.missing)};
+ if(!Number.isFinite(total)||total>Number.MAX_SAFE_INTEGER)throw Error('priceOverflow');
+ return {rows,entryFee,supplies,total,missing:rows.some(row=>row.missing)};
+}
+
+export function dungeonChestExpectation(zone,keyTier){
+ const rules=game.dungeonChestRules;
+ const {min,max,jackpot,jackpotOneIn}=rules.coins(zone.id);
+ const multiplier=rules.keyMultiplier(keyTier);
+ const chance=base=>Math.min(1,base*multiplier);
+ // The native roll awards one quarter heart if either the random roll or pity succeeds.
+ const heartPity={id:zone.quarterHeart,quantity:1/rules.heartPityChests};
+ const items=[
+  {id:zone.material,quantity:rules.relicMean},
+  {id:zone.potion,quantity:chance(rules.potionChance)*(rules.potionMin+rules.potionMax)/2},
+  {id:zone.quarterHeart,quantity:chance(rules.heartChance)*(1-heartPity.quantity)},
+  {id:rules.scrollId,quantity:chance(rules.scrollChance)}
+ ];
+ if(game.features.earrings){
+  for(const [index,tierChance] of rules.gearTierChances.entries()){
+   for(const id of chestEarrings)items.push({id:game.withRarity(id,index+1),quantity:chance(rules.earringChance)*tierChance/chestEarrings.size});
+   items.push({id:game.withRarity(game.packmasterCoatId,index+1),quantity:chance(rules.coatChance)*tierChance});
+  }
+  items.push({id:game.bosskeeperTonicId,quantity:chance(rules.tonicChance)});
+ }
+ return {coins:(min+max)/2+jackpot/jackpotOneIn,items,heartPity};
+}
+
+function priceItem(id,quantity,group,priceFor){
+ const {price,fallback}=quantity>0?priceFor(id,group):{price:0,fallback:false};
+ return {id,quantity,price:fallback?null:price,amount:fallback?null:quantity*price};
+}
+
+export function dungeonChestValuation(zone,keyTier,priceFor,{zeroEarrings=false}={}){
+ const {coins,items,heartPity}=dungeonChestExpectation(zone,keyTier);
+ const drops=items.filter(({id})=>game.canTradeItem(id)).map(({id,quantity})=>zeroEarrings&&isDungeonChestEarring(id)
+  ?{id,quantity,price:0,amount:0}:priceItem(id,quantity,'drops',priceFor));
+ const pity=priceItem(heartPity.id,heartPity.quantity,'drops',priceFor);
+ const dropIncome=drops.reduce((sum,item)=>sum+(item.amount??0),coins);
+ const income=dropIncome+(pity.amount??0);
+ if(!Number.isFinite(income)||income>Number.MAX_SAFE_INTEGER)throw Error('priceOverflow');
+ return {coins,items:drops,heartPity:pity,dropIncome,income,dropsMissing:drops.some(item=>item.amount===null)};
+}
+
+export function dungeonDailyEstimate(tally,observation,battleCosts,zone,keyTier,chest,priceFor){
+ if(!battleCosts||!(tally.cycleTicks>0)||observation.relics===undefined)return null;
+ const perDay=86400000/(tally.cycleTicks*game.tickMs);
+ const chests=tally.chests*perDay;
+ const keys=priceItem(game.withRarity(game.dungeonChestRules.keyId,keyTier),chests,'keys',priceFor);
+ const relics=priceItem(zone.material,observation.relics*perDay,'drops',priceFor);
+ const entryFee=battleCosts.entryFee*perDay,supplies=battleCosts.supplies*perDay;
+ const cost=entryFee+supplies+(keys.amount??0);
+ const chestIncome=chest.dropIncome*chests,heartPityIncome=(chest.heartPity.amount??0)*chests;
+ const chestMissing=chests>0&&chest.dropsMissing,pityMissing=chests>0&&chest.heartPity.amount===null;
+ const income=(relics.amount??0)+chestIncome+heartPityIncome,profit=income-cost;
+ if([cost,income].some(value=>!Number.isFinite(value)||value>Number.MAX_SAFE_INTEGER))throw Error('priceOverflow');
+ const sharedIncome=income/battleCosts.rows.length,sharedKeyCost=(keys.amount??0)/battleCosts.rows.length;
+ const rows=battleCosts.rows.map(row=>{
+  const dungeonCost=row.total*perDay;
+  return {dungeonCost,keyCost:sharedKeyCost,income:sharedIncome,profit:sharedIncome-dungeonCost-sharedKeyCost,dungeonCostMissing:row.missing};
+ });
+ return {chests,keys,relics,entryFee,supplies,cost,chestIncome,heartPityIncome,chestMissing,pityMissing,income,profit,rows,
+  supplyMissing:battleCosts.missing,costMissing:battleCosts.missing||keys.amount===null,
+  incomeMissing:relics.amount===null||chestMissing||pityMissing};
 }

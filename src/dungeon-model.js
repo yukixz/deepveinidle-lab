@@ -117,7 +117,8 @@ export function normalizeDungeon(raw){
    dust,
    zonePotion:Object.fromEntries(game.dungeonZones.map(({id})=>[id,member?.zonePotion?.[id]===true])),...review};
  });
- return {zone:zone.id,runs,worldRarity:normalizeWorldRarity(raw?.worldRarity),members};
+ return {zone:zone.id,runs,keyTier:bounded(raw?.keyTier,0,4),zeroEarrings:raw?.zeroEarrings===true,
+  worldRarity:normalizeWorldRarity(raw?.worldRarity),members};
 }
 
 export function validDungeonLineup({members}){

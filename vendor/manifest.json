@@ -206,6 +206,23 @@
     "workOverflowRarityBonus": "iK"
   },
   "exportGroups": {
+    "dungeonChestRules": {
+      "keyId": "ki",
+      "keyMultiplier": "dMo",
+      "coins": "Nto",
+      "relicMean": "HUo",
+      "heartChance": "M1",
+      "heartPityChests": "HD",
+      "scrollId": "A1",
+      "scrollChance": "Kto",
+      "potionChance": "GD",
+      "potionMin": "kG",
+      "potionMax": "vG",
+      "earringChance": "V6",
+      "coatChance": "J6",
+      "tonicChance": "Z6",
+      "gearTierChances": "qMo"
+    },
     "bossFeedRules": {
       "rawBosses": "Eo",
       "rooms": "b$o",
@@ -342,6 +359,12 @@
       "start": 9248,
       "end": 9254,
       "sha256": "4ec18dc627da20a1dbd9163fd5cdd4785070813ebac540b3d80d78c5d0763774"
+    },
+    {
+      "name": "A1",
+      "start": 9255,
+      "end": 9261,
+      "sha256": "52d1447c0638494b94f5f0dbffbf1246c3311aaca35911d622e7dd9e0f32ea61"
     },
     {
       "name": "Tf",
@@ -788,6 +811,30 @@
       "sha256": "5975a2ec17797fe3162321eb1a5ccc6142cb48417fbdee1b4aada833e9d37568"
     },
     {
+      "name": "Kto",
+      "start": 16854,
+      "end": 16863,
+      "sha256": "020166126547f56edaa6a85f6d8bb7c26ae4bed8aad9f7b8f0bfa16944a63122"
+    },
+    {
+      "name": "GD",
+      "start": 16875,
+      "end": 16881,
+      "sha256": "32c9dfee71fdcc1617acc90205323049863eb4eda3da869666cb308077319dd7"
+    },
+    {
+      "name": "kG",
+      "start": 16882,
+      "end": 16886,
+      "sha256": "825ca5a626116828a2a1abdfcec0beb6bef81d2267a248f729d6fcd49956dfa2"
+    },
+    {
+      "name": "vG",
+      "start": 16887,
+      "end": 16891,
+      "sha256": "b5b97bc79c39691e43d5a8509c220c134971d035cabf94853d547788c6602cc7"
+    },
+    {
       "name": "jS",
       "start": 16892,
       "end": 16896,
@@ -822,6 +869,36 @@
       "start": 16950,
       "end": 16985,
       "sha256": "9e5c19475c30c4efdafb11b10ba437a51a9979fba5b163fca68a5093f4b6f3a7"
+    },
+    {
+      "name": "GUo",
+      "start": 16991,
+      "end": 17042,
+      "sha256": "7a659d28b8451a8db92f75bc7c2527e4c88df4af39fe2b4484c5cecc2177c3fb"
+    },
+    {
+      "name": "YUo",
+      "start": 17043,
+      "end": 17096,
+      "sha256": "ecbbd44874e2d9a351c801ccf4ac6ec3c2651f4fae0a21909ef81fd6380a2a00"
+    },
+    {
+      "name": "AUo",
+      "start": 17097,
+      "end": 17151,
+      "sha256": "8616ce4e7053ac8ae6423e4c27e86c0ae7c8b7d71782644bbfb8e82d874213b9"
+    },
+    {
+      "name": "MUo",
+      "start": 17152,
+      "end": 17175,
+      "sha256": "1e85225758e4696aee2cd690f33f742c8bb75b0588600c7b34190623e3c35ce6"
+    },
+    {
+      "name": "Nto",
+      "start": 17176,
+      "end": 17206,
+      "sha256": "ba2da29eaa7dd6483bf3bcb0cb0da7a4467969433d37e415a9cbfa2d52f62be2"
     },
     {
       "name": "$v",
@@ -2138,6 +2215,12 @@
       "sha256": "62249c810946ff156446776a19932f5752b1e3a3a9699bb7347d9f8a277cd202"
     },
     {
+      "name": "hMo",
+      "start": 50283,
+      "end": 50302,
+      "sha256": "70a670c0f1067f634d3113da88c325c7727064708b50c7d85894522135a68030"
+    },
+    {
       "name": "rao",
       "start": 50303,
       "end": 50310,
@@ -2178,6 +2261,12 @@
       "start": 50663,
       "end": 50669,
       "sha256": "e5e7ca697e96d1af076fe6fbc7cabf1d5dcfdef5b2b11f70dfc412ea6d08ab47"
+    },
+    {
+      "name": "dMo",
+      "start": 50670,
+      "end": 50700,
+      "sha256": "756afff031dab6f2b338a03f9162eec976332686d0d4e3ae51b752d3f3368b0d"
     },
     {
       "name": "PP",
@@ -2958,6 +3047,30 @@
       "start": 103165,
       "end": 103169,
       "sha256": "0d840ff7f58cbc5da92ced46cfcec621f26332db6580c2973a028af76daaa763"
+    },
+    {
+      "name": "V6",
+      "start": 103170,
+      "end": 103178,
+      "sha256": "cc8d46ac13dcb47e31ac72320dfbf1a6e31219b5b657b985fa87e1ffe4f0b7d6"
+    },
+    {
+      "name": "J6",
+      "start": 103179,
+      "end": 103187,
+      "sha256": "6079a17e3580bc5671407b87f36af631258b209f15601100530fcd8ddb881dfb"
+    },
+    {
+      "name": "Z6",
+      "start": 103188,
+      "end": 103195,
+      "sha256": "554b5b8561b03293c20fae1d7a61646106ede1b315e26f7cb90346a2de065f4f"
+    },
+    {
+      "name": "qMo",
+      "start": 103196,
+      "end": 103218,
+      "sha256": "3ec02123fc03af2a8c56ee0214778a95a0a01037f7b14d33c8f0c1bcec40269a"
     },
     {
       "name": "fXo",

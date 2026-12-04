@@ -7,6 +7,7 @@ const es={ossuaryRelic:850,wardensHeart:851,littleWarden:852,tombRelic:895,sover
 const _Oo=10;
 const zOo=15;
 const XOo=25;
+const A1=359;
 const Tf=(e,o,t,a,s,n,i)=>({name:e,kind:o,fears:t,level:a,shownLevel:s,speed:5,xp:i,...n});
 const rN={hp:675,rawHp:675.1969020119006,attack:63,defence:59,maxHit:17,rawMaxHit:17.332623142727478};
 const lN={hp:2038,rawHp:2038.1623307218101,attack:74,defence:69,maxHit:20,rawMaxHit:20.49483296896944};
@@ -81,12 +82,21 @@ const Yc=4;
 const M1=1/450;
 const HD=600;
 const Muo=M1/Yc;
+const Kto=1/100;
+const GD=1/8;
+const kG=1;
+const vG=2;
 const jS=1;
 const NS=3;
 const E6=10;
 const L6=100;
 function PAo(e){return Hg(e)?NS:jS}
 function KAo(e){return Hg(e)?L6:E6}
+const GUo={min:9e3,max:27e3,jackpot:1e6,jackpotOneIn:150};
+const YUo={min:17e3,max:51e3,jackpot:21e5,jackpotOneIn:150};
+const AUo={min:34e3,max:102e3,jackpot:43e5,jackpotOneIn:150};
+const MUo={1:GUo,2:YUo,3:AUo};
+function Nto(e){return MUo[e]}
 function $v(e){return Hg(e)?SUo:Math.round((kX+vX*(BR(e)-1))*1e6)/1e6}
 const Zk=3;
 function C2(e){return ks(e)?.fee??Number.POSITIVE_INFINITY}
@@ -306,6 +316,7 @@ const _6=779;
 const iao=778;
 const MX=764;
 const yzo=[_6,iao,MX];
+const hMo=[1,1.25,2,5,10];
 const rao=993;
 const rg=[{level:50,essenceId:_6,essence:600},{level:60,essenceId:_6,essence:1e3},{level:70,essenceId:iao,essence:1e3},{level:80,essenceId:MX,essence:2e3},{level:90,essenceId:MX,essence:4e3}];
 const $X=rg[0].level;
@@ -313,6 +324,7 @@ function cMo(e){return rg[e].level}
 function PY(e){return{itemId:rg[e].essenceId,qty:rg[e].essence}}
 const kzo=30;
 const FX=120;
+function dMo(e){return hMo[e]}
 const PP=[{jobId:rao,itemId:ki,name:"Dungeon key",levelReq:$X,baseTicks:kzo,xp:FX,inputs:[{itemId:Lc,qty:O6},{itemId:rg[0].essenceId,qty:rg[0].essence}]}];
 const uMo=[[909,"Ossuary key"],[910,"Tomb key"],[911,"Frosthold key"],[994,"Break a Tomb key"],[995,"Break a Frosthold key"]].map(([e,o])=>({jobId:e,itemId:e<994?e:Lc,name:o,levelReq:1,baseTicks:1,xp:0,inputs:[],retired:!0}));
 const vzo=new Set(PP.map(e=>e.jobId));
@@ -443,6 +455,10 @@ function l1(e,o){return uXo*sf[e]*(yc(Math.max(0,o))-1)}
 function CMo(e){const o=e.body;return!se.earrings||o===null||io(o)!==Qs?0:l1(Zo(o),Po(o))}
 const Wv=.15;
 const $G=1;
+const V6=1/200;
+const J6=1/400;
+const Z6=1/40;
+const qMo=[.6,.28,.105,.015];
 const fXo=1e5;
 const pXo=1e5;
 const mXo=2e4;
@@ -2268,6 +2284,23 @@ const jat=new Set([200,70]);
 const z9o=(()=>{const e=new Map,o=(t,a)=>{if(jat.has(t)||LY.has(t)||a==="alchemy"||WFo(t))return;const s=e.get(t)??e.set(t,[]).get(t);s.includes(a)||s.push(a)};for(const t of Se)o(t.output.itemId,t.skill),t.bonus&&o(t.bonus.itemId,t.skill);for(const t of Wp)for(const a of t.to)o(a,t.skill);for(const t of nh)o(t.drop,"combat"),o(t.bonus.itemId,"combat"),o(C$o(t.id),"combat");for(const t of B$o)o(t.itemId,t.skill);o(Pv,"mining"),o(Pv,"smithing"),o(GG,"fishing"),o(GG,"cooking"),o(MD,"woodcutting"),o(MD,"fletching"),o($D,"farming"),o($D,"herblore"),o(FD,"thieving"),o(FD,"crafting");for(const t of Eo)for(const a of t.skills)o(t.currency,a);for(const t of Eo)for(const a of t.skills)o(t.core,a),o(t.shard,a);for(const t of ww)o(t.id,lg[t.slot]);for(const t of yw)o(t.id,t.skill);return e})();
 const Ak=new Set(z9o.keys());
 export { se as features, sw as skillOutfits, EMo as outfitXpBonus, UP as skillOffhandBonus, DG as houseLevelLimit, Sw as questDay, nno as questWeek, nh as monsters, BD as equipment, Pc as items, Em as marketCategories, Fao as marketFamilies, QP as marketFamily, gs as gear, ne as item, _i as canSell, xi as canTradeItem, Vm as vendorPrice, Bn as encode, pe as withRarity, ps as levelXp, He as level, ig as maxLevel, P1 as accuracy, Wd as maxHit, NG as minHit, Mh as weaponHitFloorFactor, cf as evasion, qd as hitChance, Fh as magic, Eh as style, Ck as attackTicks, Qa as maxHp, jd as equipmentSlots, Am as masteries, Ys as rooms, P2 as foodBuff, KDo as validEatAt, hA as preferredBankFood, apo as cropDuration, Gso as isCrop, RL as damageReduction, Jn as brewScale, j3o as warriorAccuracyBonus, wso as warriorMaxHitBonus, mso as nourishHealingBonus, gso as hasteAttackSpeedBonus, Mi as combine, HD as tickMs, yae as strength, uDo as armour, s8 as magicDefenceScale, _r as maxEnhancement, zc as potions, Se as recipes, N6 as translations, r1e as worldTranslations, Yye as uiTranslations, Aye as homeTranslations, dg as houseBonus, JFo as houseDamageCap, bh as masteryRankLimit, Hd as masteryRankCost, KVo as masteryTotalCost, Jf as masteriesTotalCost, yb as masteryEarnedPoints, DK as collectionPoints, Ak as collectionItems, Cae as combatTick, Aae as killMonster, Yae as combatRarityMultiplier, br as rarityThresholds, ab as mountRarityThresholds, $te as mountChance, Mh as baseAttackTicks, ND as combatPetChance, C$o as combatPetItem, Fi as isPet, Hae as voidShardChance, Gae as voidShardQuantity, Zl as voidShardItemId, Yb as mountItemId, yso as abyssalGoldBonus, io as baseItemId, Zo as itemTier, as as coinItemId, QR as hotSkill, IVo as masteryOfflineBaseHours, G8 as predict, jT as offline, W5o as tick, V as world, X2 as startFight, ms as resetActivity, mno as depositPack, xA as homeBank, Pue as combatTargetTile, Fs as nearbyTile, lH as predictionStartTick, IT as predictionChunkTicks, ya as allSkills, Sfo as createContext, yp as fullFoodLoad, IL as perks, K$o as hotXp, j$o as hotRare, zuo as tools, Qr as tool, Hp as toolLuck, Bv as equipmentLuck, Kio as brewRarityMultiplier, h5 as houseRarityMultiplier, Hn as masteryMultiplier, JL as mountSpeed, Ls as randomFloat, qc as canEnhance, VG as enhanceChance, jc as enhanceCost, Ene as enhanceXp, $d as enhanceTicks, ls as protectionMin, _l as startWork, K4o as workChance, M7 as workModifiers, fn as recipeInputs, Pio as burnChance, Q2 as workXpMultiplier, A7 as caughtChance, dn as packCapacity, E1 as lootBoxItemId, Ob as nearestWorkSite, OT as depotGatheringSite, EK as armourMultiplier, fgo as restock, Wp as upgradeRecipes, Yw as upgradeResult, U2 as upgradeMaterials, eV as recipeLevel, mf as windowModifiers, sK as hotRarityMultiplier, Kao as skillPet, fL as skillPetChance, kw as itemSupportsRarity, g2 as bonusMinimumUncommon, or as addPack, xG as enhancementTargetLimit, DTo as enhanceMasteryMultiplier, ZK as enhanceMasteryBonusCap, B2 as recipeRarity, F1 as recipeOutput, Eso as collectionExcluded, D4o as startUpgrade, m7 as upgradeSiteJob, v5 as upgradeWorkTicks, Hi as itemEnhancementLimit, oae as rollPlayerDamage, cno as createPlayer, Vo as dungeonZones, bye as dungeonFoeNames, r0 as dungeonPaths, ei as enabledDungeonPaths, Bh as dungeonDust, RX as dungeonToolSlot, sko as dungeonSupplyItem, DD as dungeonSupplyDefinition, Oy as dungeonActiveMasteries, zZo as activeBrewTier, S8o as applyDungeonPicks, jwe as summarizeDungeon, mA as dungeonBrewKinds, Uv as brewDurationTicks, Jr as unfinishedGear, Eb as encodeRelics, Ph as itemRelics, Po as itemEnhancement, Xs as enhanceRules, Ag as enhanceProtectedFailTo, Tne as enhancePityChance, O2 as enhancePityActive, JK as enhancePityBucket, HTo as enhancePityKey, GTo as enhancePityRead, Zl as enhanceShardId, vr as enhanceScrollId, kr as enhanceEssenceId, Eu as enhanceCoreId, l$o as dungeonKeyBaseTicks, XP as isDungeonKey, Gp as worldEarringBonus, Vl as earringIds, Qs as packmasterCoatId, CMo as packmasterMoveBonus, BX as packmasterSlotBonus, Hr as bosskeeperTonicId, Lc as dungeonKeyFragmentId, h$o as dungeonKeyFragmentChance, FG as dungeonKeyFragmentRarityMultiplier, f2 as workRarityMultiplier, jio as workSpeedOverflow, iK as workOverflowRarityBonus };
+export const dungeonChestRules = Object.freeze({
+  keyId: ki,
+  keyMultiplier: dMo,
+  coins: Nto,
+  relicMean: HUo,
+  heartChance: M1,
+  heartPityChests: HD,
+  scrollId: A1,
+  scrollChance: Kto,
+  potionChance: GD,
+  potionMin: kG,
+  potionMax: vG,
+  earringChance: V6,
+  coatChance: J6,
+  tonicChance: Z6,
+  gearTierChances: qMo
+});
 export const bossFeedRules = Object.freeze({
   rawBosses: Eo,
   rooms: b$o,
