@@ -294,7 +294,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .gather-stats .stat{overflow-wrap:anywhere}
 #stats .stat strong{overflow-wrap:anywhere}
 @media(min-width:1400px){
- #stats{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #stats{grid-template-columns:repeat(9,minmax(0,1fr))}
 }
 @media(max-width:400px){
  #stats .stat{padding-inline:8px}

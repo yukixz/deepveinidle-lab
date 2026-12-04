@@ -4,9 +4,20 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {createScenario} from '../src/simulation.js';
 import {game,slots,defaults,normalize,calculate,preset,chooseLanguage,sortEnemies} from '../src/model.js';
-test('empty character: hand-calculated baseline',()=>{const r=calculate(defaults());assert.deepEqual(r.stats,{hit:1,accuracy:11,evasion:11,style:'melee',strength:0,armour:0,hp:10,seconds:3,moveSpeed:1});assert.equal(r.rows.length,20);assert.equal(r.rows.find(x=>x.id===1).chance,.5);});
+test('empty character: hand-calculated baseline',()=>{const r=calculate(defaults());assert.deepEqual(r.stats,{hit:1,minHit:1,accuracy:11,evasion:11,style:'melee',strength:0,armour:0,hp:10,seconds:3,moveSpeed:1});assert.equal(r.rows.length,20);assert.equal(r.rows.find(x=>x.id===1).chance,.5);});
 test('rarity rounds first, enhancement rounds second',()=>{const s=defaults();s.levels.melee=30;s.gear.weapon={id:110,tier:2,plus:5};const r=calculate(s);assert.equal(r.stats.accuracy,53);assert.equal(r.stats.strength,10);assert.equal(r.stats.hit,6);assert.equal(r.stats.seconds,2.4);});
 test('class weapon divisors: shortbow 8, longbow 5, staff 4.5, greatsword 6',()=>{for(const [predicate,divisor]of [[g=>g.ranged&&g.speed===3,8],[g=>g.ranged&&g.speed===5,5],[g=>g.magic,4.5],[g=>g.twoHanded,6]]){const g=game.equipment.find(x=>x.slot==='weapon'&&x.levelReq===1&&predicate(x));assert.ok(g);const s=defaults();s.levels={melee:40,ranged:40,magic:40,defence:40,hitpoints:40};s.gear.weapon={id:g.itemId,tier:0,plus:0};assert.equal(calculate(s).stats.hit,1+Math.floor((40+g.strength)/divisor));}});
+test('minimum hit follows the original panel for unarmed, shortbow and longbow',()=>{
+ const s=defaults();s.levels.melee=80;s.levels.ranged=80;
+ assert.equal(calculate(s).stats.minHit,3);
+ for(const speed of [3,5]){
+  const bow=game.equipment.find(g=>g.slot==='weapon'&&g.ranged&&g.speed===speed&&g.levelReq===1);
+  assert.ok(bow);
+  s.gear.weapon={id:bow.itemId,tier:0,plus:0};
+  const {hit,minHit}=calculate(s).stats;
+  assert.equal(minHit,Math.floor(hit*speed/15));
+ }
+});
 test('magic halves defence before the flat 10',()=>{const s=preset('magic'),r=calculate(s),m=r.rows.find(x=>x.name==='Ice wight');assert.equal(m.chance,r.stats.accuracy/(r.stats.accuracy+10+106/2));});
 test('food + warrior are additive, home and mastery multiplicative',()=>{const s=defaults();s.levels.melee=79;s.fed=true;s.brews.warrior=0;s.house.post=10;s.masteries.maxhit=10;const r=calculate(s);assert.equal(r.stats.hit,Math.ceil(10*1.35*1.05*1.05));assert.equal(r.stats.accuracy,99);});
 test('underlevel weapon and armour contribute stats and enter simulation with warnings',()=>{

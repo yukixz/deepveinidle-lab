@@ -38,6 +38,8 @@ const current = {
     "maxLevel": "ig",
     "accuracy": "P1",
     "maxHit": "Wd",
+    "minHit": "NG",
+    "weaponHitFloorFactor": "Mh",
     "evasion": "cf",
     "hitChance": "qd",
     "magic": "Fh",

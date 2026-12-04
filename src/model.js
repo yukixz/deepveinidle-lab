@@ -78,7 +78,7 @@ export function calculate(raw){
  const rows=selected.monsters.map(m=>({...m,key:`monster-${m.id}`,max:hit,chance:game.hitChance(accuracy,10+m.defence*game.armourMultiplier(p)),enemyChance:game.hitChance(10+m.attack,evasion),enemyMax:Math.max(1,Math.floor(m.maxHit*(1-game.damageReduction(p,p.lastTick))))}));
  const food=game.item(game.withRarity(state.food.id,state.food.tier));
  const healing=Math.floor(food.heals*game.combine(1+.025*state.meals,1+.25*game.brewScale(p,'nourish')));
- const stats={hit,accuracy,evasion,style,strength:game.strength(p),armour:game.armour(p),hp:game.maxHp(p),
+ const stats={hit,minHit:game.minHit(hit,game.weaponHitFloorFactor(p)),accuracy,evasion,style,strength:game.strength(p),armour:game.armour(p),hp:game.maxHp(p),
   seconds:game.attackTicks(p)*game.tickMs/1000,moveSpeed:workStrideSpeed(p)/1000};
  return {state,player:p,issues,rows,stats,food:{...food,healing,fedSeconds:(game.foodBuff(state.food.tier)?.ticks??0)*game.tickMs/1000,rootSeconds:game.isCrop(food.id)?game.cropDuration(food.id)*game.tickMs/1000:0}};
 }

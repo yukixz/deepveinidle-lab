@@ -51,15 +51,15 @@ try{
    assert.ok(await cards.evaluateAll(cards=>cards.every(card=>card.scrollWidth===card.clientWidth)));
    assert.equal(await cards.evaluateAll(cards=>new Set(cards.map(card=>card.offsetTop)).size),width===1440?1:3);
    assert.deepEqual(await cards.locator('span').allTextContents(),language==='zh'
-    ?['最大伤害','命中','闪避','生命上限','力量','攻击间隔','掉落加成','移动速度']
-    :['Max hit','Accuracy','Evasion','Max HP','Strength','Attack interval','Drop bonus','Movement speed']);
+    ?['最大伤害','最小伤害','命中','闪避','生命上限','力量','攻击间隔','掉落加成','移动速度']
+    :['Max hit','Min hit','Accuracy','Evasion','Max HP','Strength','Attack interval','Drop bonus','Movement speed']);
    const values=await cards.locator('strong').allTextContents();
-   for(const index of [0,1,2,3,4])assert.match(values[index],/^\d[\d,]*$/);
-   assert.match(values[5],/^\d[\d,]*\.\d{2}(?: |$)/);
-   assert.deepEqual(values.slice(6),['+13%','100%']);
+   for(const index of [0,1,2,3,4,5])assert.match(values[index],/^\d[\d,]*$/);
+   assert.match(values[6],/^\d[\d,]*\.\d{2}(?: |$)/);
+   assert.deepEqual(values.slice(7),['+13%','100%']);
    await page.locator('[data-path="gear.mount.id"]').selectOption('328');
    await page.locator('[data-path="brews.swift"]').selectOption('0');
-   assert.equal(await cards.nth(7).locator('strong').textContent(),'134%');
+   assert.equal(await cards.nth(8).locator('strong').textContent(),'134%');
   }
   const root=section==='combat'?'#combat-section':section==='gather'?'#gather-results':'#craft-recipes-panel';
   if(section==='craft')assert.equal(await page.locator(root+' h2').textContent(),language==='zh'?'制造任务':'Crafting tasks');
