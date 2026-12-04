@@ -109,17 +109,19 @@ export async function verifyDungeonEmptyResults(page,language){
   :'Simulation inputs may differ from actual in-game conditions. Use the results as a guide.'));
  const results=page.locator('#dungeon-outcome');
  assert.deepEqual(await results.locator('.stat span').allTextContents(),language==='zh'
-  ?['通关率','总时间','平均通关时间','每小时通关次数','每人每次宝箱','每人每小时宝箱','每人每次遗物','每人每小时遗物']
-  :['Clear chance','Total time','Average clear time','Clears per hour','Chests per player per run','Chests per player per hour','Relics per player per run','Relics per player per hour']);
- assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(8).fill('—'));
+  ?['通关率','平均通关时间','每小时通关次数','每人每小时宝箱','每人每小时遗物','每人每次宝箱','每人每次遗物']
+  :['Clear chance','Average clear time','Clears per hour','Chests per player per hour','Relics per player per hour','Chests per player per run','Relics per player per run']);
+ assert.deepEqual(await results.locator('.stat strong').allTextContents(),Array(7).fill('—'));
  const resultCards=results.locator('.dungeon-stats');
  assert.equal(await resultCards.locator('.stat.primary span').textContent(),language==='zh'?'通关率':'Clear chance');
  const layout=await resultCards.evaluate(grid=>({
   width:grid.clientWidth,
   columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+  clearChanceSpan:getComputedStyle(grid.firstElementChild).gridColumnStart,
   fits:[...grid.children].every(card=>card.scrollWidth<=card.clientWidth)
  }));
  assert.equal(layout.columns,layout.width>=720?8:layout.width>=360?4:2);
+ assert.equal(layout.clearChanceSpan,'span 2');
  assert.ok(layout.fits,'Dungeon result labels should fit inside their cards');
  const costs=page.locator('#dungeon-costs');
  const dailyTitle=language==='zh'?'全队收益':'Team earnings';
@@ -350,7 +352,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
  await page.evaluate(()=>window.finishDungeonSample(0,10,true));
  assert.match(await status.textContent(),/Stopped.*2 \/ 10/);
- assert.equal(await cards.count(),8);
+ assert.equal(await cards.count(),7);
  await cards.getByText('No clears',{exact:true}).waitFor();
  assert.equal(await cards.filter({hasText:'Clears per hour'}).locator('strong').textContent(),'0.0');
  assert.match(await cards.first().locator('strong').textContent(),/^0% \(±\d+ pp\)$/);
@@ -382,7 +384,7 @@ export async function verifyDungeonLifecycle(page,base){
   failures:[{reason:'allFightersDown',level:1,foe:null,count:8,firstDownCounts:{1:5,3:3}}]
  }}),{ticks:Math.round(239400/tickMs),fightTicks:20000/tickMs,shark:withRarity(67,4),brew:withRarity(222,2)});
  await cards.getByText('2 min 0 s',{exact:true}).waitFor();
- assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['200 min 0 s','2 min 0 s','0.6','0.50','1.5','2.00','6.0']);
+ assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1),['2 min 0 s','0.6','1.5','6.0','0.50','2.00']);
  const fighters=page.getByRole('table',{name:'Fighter contributions'});
  const skillers=page.getByRole('table',{name:'Skiller contributions'});
  assert.deepEqual((await fighters.locator('tbody tr').first().locator('td').allTextContents()).slice(-2),['8 (-2)','0 (-3)']);

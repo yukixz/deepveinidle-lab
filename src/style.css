@@ -695,7 +695,8 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 #dungeon-progress-text:empty{display:none}
 #dungeon-outcome:not(:empty){padding:0 16px 16px;container-type:inline-size}
 .dungeon-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
-.dungeon-stats .stat small{display:block;margin-top:3px;color:var(--muted);font-size:12px;font-weight:normal}
+.dungeon-stats .stat.primary{grid-column:span 2}
+.dungeon-stats .stat small{white-space:nowrap;color:var(--muted);font-size:12px;font-weight:normal}
 @container(min-width:360px){.dungeon-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @container(min-width:720px){.dungeon-stats{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @container(360px <= width < 520px) or (720px <= width < 1130px){

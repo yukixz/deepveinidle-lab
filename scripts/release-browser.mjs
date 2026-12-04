@@ -315,7 +315,15 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      await page.locator('#dungeon-outcome .stat').first().waitFor();
      await page.waitForFunction(()=>document.querySelector('#dungeon-progress-text').textContent.includes('10 / 10'));
      const cards=page.locator('#dungeon-outcome .stat');
-     assert.equal(await cards.count(),8);
+     assert.equal(await cards.count(),7);
+     const uncertaintyIsInline=await cards.first().locator('strong').evaluate(value=>{
+      const range=document.createRange();
+      range.selectNode(value.firstChild);
+      const percent=range.getBoundingClientRect();
+      const uncertainty=value.querySelector('small').getBoundingClientRect();
+      return uncertainty.left>=percent.right-1&&uncertainty.bottom>percent.top&&uncertainty.top<percent.bottom;
+     });
+     assert.ok(uncertaintyIsInline,'Dungeon clear uncertainty should appear to the right of the percentage on the same line');
      for(const [label,value] of (language==='zh'
       ?[['每小时通关次数','0.0'],['每人每小时宝箱','0.0'],['每人每次遗物','0.00'],['每人每小时遗物','0.0']]
       :[['Clears per hour','0.0'],['Chests per player per hour','0.0'],['Relics per player per run','0.00'],['Relics per player per hour','0.0']])){
