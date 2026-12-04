@@ -6,7 +6,7 @@ import {chromium} from 'playwright-core';
 import {pages,json,browserPath} from './release-common.mjs';
 import {game,preset} from '../src/model.js';
 import {priceDefaults} from '../src/item-prices.js';
-import {verifyDungeonChinese,verifyDungeonEmptyResults,verifyDungeonLifecycle,verifyDungeonPartyImport} from './release-dungeon-browser.mjs';
+import {verifyDungeonChinese,verifyDungeonEmptyResults,verifyDungeonLifecycle,verifyDungeonPartyImport,verifyDungeonProfitVisibility} from './release-dungeon-browser.mjs';
 import {analyticsMode,configureAnalytics} from './release-analytics.mjs';
 
 async function mockUsageStats(context,base){
@@ -282,6 +282,8 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
    }
    results.routing={home:true,navigation:true,notFound:true,history:true,sidebarDialogs:true};
   }finally{await routingPage.close();}
+  await verifyDungeonProfitVisibility(page,base);
+  results.dungeonProfitVisibility='passed';
   await page.goto(new URL('/combat',base).href,{waitUntil:'networkidle'});
   for(const width of [1280,390])for(const language of ['zh','en']){
    await page.setViewportSize({width,height:900});await selectLanguage(page,language);
@@ -293,6 +295,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     if(id==='debug'){
      await page.locator('#debug-export-config').waitFor();
      assert.equal(await page.locator('#debug-section input[type=file]').count(),0);
+     await page.locator('#debug-dungeon').check();
     }
     if(id==='dungeon'){
      assert.equal(new URL(page.url()).pathname,'/dungeon');

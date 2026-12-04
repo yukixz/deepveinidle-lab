@@ -1,7 +1,46 @@
-import {selectLanguage} from '../tests/helpers/sidebar.mjs';
+import {clickMenu,selectLanguage} from '../tests/helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import {tickMs,unfinishedGear,withRarity} from '../src/upstream.js';
 import {dungeonPartyFixture} from '../tests/helpers/dungeon-party.mjs';
+
+export async function verifyDungeonProfitVisibility(page,base){
+ const profit=page.locator('#dungeon-profit');
+ const toggle=page.locator('#debug-dungeon');
+ const dungeonLink='#dungeon-nav';
+ const open=route=>page.goto(new URL(route,base).href);
+ await open('/dungeon');
+ await page.locator('#dungeon-outcome').waitFor();
+ await profit.waitFor({state:'hidden'});
+ assert.equal(await page.locator('#dungeon-start').isEnabled(),true);
+
+ await open('/debug');
+ await toggle.waitFor();
+ assert.equal(await toggle.isChecked(),false);
+ await clickMenu(page,dungeonLink);
+ await profit.waitFor({state:'hidden'});
+ await page.locator('#dungeon-seed').fill('42');
+ await page.goBack();
+ await toggle.check();
+ await page.goForward();
+ await profit.waitFor();
+ assert.equal(await page.locator('#dungeon-seed').inputValue(),'42');
+ await page.goBack();
+ await toggle.uncheck();
+ await clickMenu(page,dungeonLink);
+ await profit.waitFor({state:'hidden'});
+ await page.reload();
+ await page.locator('#dungeon-outcome').waitFor();
+ await profit.waitFor({state:'hidden'});
+
+ await open('/debug');
+ await toggle.check();
+ await clickMenu(page,dungeonLink);
+ await page.reload();
+ await profit.waitFor();
+ await open('/debug');
+ assert.equal(await toggle.isChecked(),true);
+ await toggle.uncheck();
+}
 
 export async function verifyDungeonChinese(page){
  const panel=page.locator('#dungeon-section');

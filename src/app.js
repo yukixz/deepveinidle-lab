@@ -3,7 +3,7 @@ import {pageHeading} from './page-heading.js';
 import {configuredCombatDropBonus} from './combat-expectation.js';
 import {mobileNavMarkup,mountSidebar,sidebarCollapseButton,sidebarMarkup} from './sidebar.js';
 import {pages,sectionForPath} from './routes.js';
-import {renderDungeon,leaveDungeon} from './dungeon-controls.js';
+import {renderDungeon,leaveDungeon,syncDungeonProfitVisibility} from './dungeon-controls.js';
 import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
 import * as game from './upstream.js';
 import {bindSimulationHours} from './simulation-hours-control.js';
@@ -101,7 +101,10 @@ function showSection(section){
  renderCrafting(language,{isActive:section==='craft'});
  for(const id of pages)document.getElementById(`${id}-section`).hidden=id!==section;
  if(section==='combat')scheduleSimulation();
- if(section==='dungeon'&&!$('#dungeon-content').firstElementChild)renderDungeon(language);
+ if(section==='dungeon'){
+  if($('#dungeon-content').firstElementChild)syncDungeonProfitVisibility();
+  else renderDungeon(language);
+ }
  if(section==='admin')mountUsageDashboard($('#admin-section'),language);
  if(section==='boss-feed')renderBossFeed(language);
  setCharacterImportPage(section);
