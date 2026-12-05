@@ -6,21 +6,19 @@
 
 ## 已发布基线
 
-最近一次通过正式域名完整验收的版本为 **1.21.4**，发布提交 `51037f7f982053da896aaa110637e6bac5eba044`。 [1.21.4 精确部署](https://ef8454ac.dvi-lab.pages.dev/combat)
-
-**1.22.0** 已部署，提交为 `4082cb6fd73d7019745ec856b4067752e14fdd98`。精确部署已通过完整验收，正式域名的 `/usage` 和 `/usage/` 仍命中旧缓存并返回 200，正式域名完整验收待通过。 [生产实验室](https://dvi-lab.pages.dev/combat) · [1.22.0 精确部署](https://3964e20d.dvi-lab.pages.dev/combat) · [1.22.0 发布报告](../reports/v1.22.0-release-2026-12-04.md)
+**1.22.1** 已部署，提交为 `12558ca911decaf2bd9e747a94248c8d3286013e`，生产流水线在精确部署和正式域名均通过完整验收。洛杉矶边缘节点的正式域名 `/usage` 和 `/usage/` 仍命中旧缓存并返回 200。 [生产实验室](https://dvi-lab.pages.dev/combat) · [1.22.1 精确部署](https://541bbc3e.dvi-lab.pages.dev/combat) · [1.22.1 发布报告](../reports/v1.22.1-release-2026-12-05.md)
 
 各计算页共用游戏 **1.0.1234** 快照，内置 Work Time **0.6.0**。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。
 
 <a id="已发布范围与本地待发布"></a>
 
-[1.21.4 发布报告](../reports/v1.21.4-release-2026-12-04.md)
+[1.22.0 发布报告](../reports/v1.22.0-release-2026-12-04.md) · [1.21.4 发布报告](../reports/v1.21.4-release-2026-12-04.md)
 
-配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1220) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
+配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1221) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
 
 ## 本地待发布
 
-- 地牢模拟结果卡片调整。 [地牢页面](pages/dungeon.md#模拟与结果)
+暂无。
 
 ## 已知限制
 
