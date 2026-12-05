@@ -5,7 +5,7 @@ import {craftingJobs,craftingSkills,craftingTiers,craftingStats} from './craftin
 import {searchSelectMarkup,bindSearchSelect} from './search-select.js';
 import {translatedItemName,translatedName} from './i18n.js';
 import {getSnapshot} from './price-service.js';
-import {optimizerIncomeItems,optimizerPolicy,optimizerInput,checkOptimizerPrices,optimizerEfforts} from './mastery-optimizer.js';
+import {optimizerIncomeItems,optimizerPolicy,optimizerInput,optimizerUnitPrice,optimizerEfforts} from './mastery-optimizer.js';
 
 import {masteryPlanMetrics,masteryPlanHistoryNote} from './mastery-plan-view.js';
 import {optimizerTaskKey,createMasteryResult,masteryResultEngine} from './mastery-result-store.js';
@@ -18,6 +18,7 @@ const optimizerMonsters=[...game.monsters].sort((a,b)=>b.level-a.level);
 let language='zh',mastery=null,getCombat=()=>null,getGathering=()=>null,objective='combatIncome',jobId=gatheringJobs[0].id,monsterId=7,effort='deep',allocationMode='reset';
 let workMode='fast';
 let worker=null,generation=0,result=null,progress=null,notice=null,taskInputKey=null;
+let missingPriceIds=[];
 let targetRanks=null,onApply=null,resultRequest=null;
 const text=(zh,en)=>language==='zh'?zh:en;
 const name=s=>translatedName(s,language);
@@ -36,7 +37,7 @@ export function invalidateMasteryOptimizer(){
 }
 export function leaveMasteryOptimizer(){if(worker){resetTask('cancelled');paint();}}
 // Reset only the running task; completed recommendations remain available.
-function resetTask(code){clearSavedMasterySuccess();generation++;worker?.terminate();worker=null;progress=null;notice=code?{code}:null;taskInputKey=null;}
+function resetTask(code){clearSavedMasterySuccess();generation++;worker?.terminate();worker=null;progress=null;notice=code?{code}:null;taskInputKey=null;missingPriceIds=[];}
 const errors=()=>({
  invalidOptimizerPoints:text('请填写有效的非负整数总点数。','Enter valid nonnegative integer total points.'),
  invalidOptimizerRanks:text('请先修正当前精通等级。','Correct current mastery ranks first.'),
@@ -50,7 +51,7 @@ const errors=()=>({
  invalidOptimizerTier:text('请选择有效配方品质。','Select a valid recipe rarity.'),
  levelTooLow:text('技能等级不足，无法执行所选任务。','Skill level is too low for this task.'),
  invalidOptimizerScenario:text('无法读取战斗配置，请先在战斗页配置角色。','Configure your character on the Combat page first.'),
- missingOptimizerPrices:text('以下可能产出缺少有效价格，请在物品价格中设置后重算：','Set valid item prices for these possible rewards before running: '),
+ missingOptimizerPrices:text('方案缺少计算时的物品单价。','The plan is missing item prices used in the calculation.'),
  noViableOptimizerPlan:text('本次搜索未找到完成整个时长且战斗无死亡的方案；请检查目标、配装或增加搜索次数。','No searched plan survived the full duration. Check the target and build, or try a deeper search.'),
  workerFailed:text('计算进程失败，请重试。','Calculation process failed. Please retry.'),
  changed:text('输入已更新，本次计算已取消','Inputs updated; calculation cancelled'),
@@ -66,6 +67,10 @@ function message(){
   ?text(`已估算 ${progress.candidates}/${progress.maxCandidates} 个配置`,`Estimated ${progress.candidates}/${progress.maxCandidates} configurations`)
   :text(`${progress.phase==='review'?'独立种子复核':'搜索方案'} · 已筛查 ${progress.candidates}/${progress.maxCandidates} 个配置 · 已模拟 ${progress.simulations} 次`,`${progress.phase==='review'?'Reviewing with independent seeds':'Searching'} · ${progress.candidates}/${progress.maxCandidates} configurations · ${progress.simulations} simulations`));
  else if(notice)messages.push((errors()[notice.code]??text(`计算失败：${notice.code}`,`Calculation failed: ${notice.code}`))+(notice.itemIds?.length?' '+notice.itemIds.map(itemLabel).join(text('、',', ')):'')+(notice.detail?' '+notice.detail:''));
+ if(missingPriceIds.length){
+  const items=missingPriceIds.map(itemLabel).join(text('、',', '));
+  messages.push(text(`以下产出缺价，按商人价估值（无商人价按 0）：${items}`,`Missing prices for these rewards, valued at vendor price (zero if unavailable): ${items}`));
+ }
  const saved=savedMasteryFeedback();if(saved.message)messages.push(saved.message);
  return [...new Set(messages)].join(' · ');
 }
@@ -107,7 +112,7 @@ function applyRecommendation(index){
 function paintStatus(){
  const status=host()?.querySelector('#optimizer-status');if(!status)return;
  status.dataset.running=progress?'true':'false';
- status.textContent=message();status.dataset.kind=savedMasteryFeedback().warning||notice&&!['applied','cancelled'].includes(notice.code)?'warning':'normal';
+ status.textContent=message();status.dataset.kind=missingPriceIds.length||savedMasteryFeedback().warning||notice&&!['applied','cancelled'].includes(notice.code)?'warning':'normal';
 }
 function paint(){
  renderSavedMasteryResults(language,{totalPoints:mastery?.totalPoints,onApply,target:targetRanks,onStatus:paintStatus});
@@ -156,8 +161,19 @@ function start(){
   const totalPoints=draftNumber(mastery?.totalPoints);
   const current=Object.fromEntries(game.masteries.map(m=>[m.id,draftNumber(mastery?.current?.[m.id])]));
   const input=optimizerInput({recipeId,tier,crafting:getCrafting(),objective,allocationMode,totalPoints,current,monsterId,jobId,effort,workMode,combat:getCombat(),gathering:getGathering(),now:Date.now()});
-  const snapshot=getSnapshot(),page=optimizerPolicy(input.objective).gathering?'gather':'combat',prices=Object.fromEntries(optimizerIncomeItems(input).map(id=>[id,{price:pageIncomeUnitPrice(page,snapshot,id)}]));
-  checkOptimizerPrices(input,prices);const request={...input,prices};taskInputKey=currentTaskKey();
+  const snapshot=getSnapshot(),page=optimizerPolicy(input.objective).gathering?'gather':'combat';
+  const prices=Object.fromEntries(optimizerIncomeItems(input).map(id=>{
+   const {price,fallback}=optimizerUnitPrice(id,pageIncomeUnitPrice(page,snapshot,id));
+   if(fallback)missingPriceIds.push(id);
+   return [id,{price}];
+  }));
+  if(input.objective==='gatherIncome'&&input.workMode==='standard'){
+   for(const {itemId} of game.holidayLootBoxes){
+    const price=pageIncomeUnitPrice(page,snapshot,itemId);
+    if(price!==null)prices[itemId]={price};
+   }
+  }
+  const request={...input,prices};taskInputKey=currentTaskKey();
   worker=new Worker(new URL('./mastery-optimizer-worker.js',import.meta.url),{type:'module'});const task=generation,activeWorker=worker;
   progress={phase:'search',candidates:0,maxCandidates:optimizerEfforts[effort],simulations:0,workMode:input.workMode};
   worker.onmessage=async({data})=>{
@@ -167,7 +183,9 @@ function start(){
     if(taskInputKey!==currentTaskKey()){resetTask('changed');paint();return;}
     worker.terminate();worker=null;progress=null;
     try{
-     const record=createMasteryResult(request,data.result);
+     const fallbackPrices=data.result.fallbackPrices??{};
+     const record=createMasteryResult({...request,prices:{...prices,...fallbackPrices}},data.result);
+     missingPriceIds.push(...Object.keys(fallbackPrices).map(Number));
      result=data.result;resultRequest=record.input;notice=null;paint();
      await saveAutomaticMasteryResult(record,()=>task===generation);
      if(task===generation&&taskInputKey===currentTaskKey())applyRecommendation(0);

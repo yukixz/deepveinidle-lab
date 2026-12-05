@@ -119,13 +119,22 @@ test('independent review seeds, cache and paired comparisons preserve the declar
  assert.deepEqual(sampleStats([1,2,3]),{mean:2,sd:1,se:1/Math.sqrt(3)});
  const over=input(0);over.current.enhance=1;const r=optimizeMastery(over,{simulate});assert.equal(r.baseline.overBudget,true);assert.equal(r.plans[0].paired,null);
 });
-test('deaths and early ends are excluded without extrapolation; simulation errors and missing prices fail',()=>{
+test('deaths and early ends are excluded without extrapolation; simulation errors fail',()=>{
  const raw=input(40),simulate=(s,m,{seed})=>({deaths:s.masteries.rare?1:0,endedEarly:false,coins:100,normalItems:{},rareItems:{}});
  const result=optimizeMastery(raw,{simulate});assert.ok(result.excluded>0);assert.equal(result.plans[0].ranks.rare,0);
  for(const sample of [{deaths:1,endedEarly:false},{deaths:0,endedEarly:true}])assert.throws(()=>optimizeMastery(raw,{simulate:()=>sample}),/noViableOptimizerPlan/);
  assert.throws(()=>optimizeMastery(raw,{simulate:()=>{throw Error('route failed');}}),/route failed/);
- assert.throws(()=>optimizeMastery({...raw,prices:{}},{simulate}),/missingOptimizerPrices/);
  assert.throws(()=>optimizeMastery(raw,{simulate:()=>({deaths:0,endedEarly:false,coins:NaN,normalItems:{},rareItems:{}})}));
+});
+test('combat income uses vendor prices for missing and unexpected rewards, and preserves explicit zero',()=>{
+ const raw=input(0),drop=optimizerInput(raw).monster.drop,zeroPrice=game.withRarity(drop,1);
+ const box=game.lootBoxItemId,unsellable=game.items.find(item=>!game.canSell(item.id)&&!game.isPet(item.id)&&item.id!==game.coinItemId).id;
+ raw.prices={[zeroPrice]:{price:0}};
+ const simulate=()=>({deaths:0,coins:50,normalItems:{[drop]:2,[zeroPrice]:3},rareItems:{[box]:4,[unsellable]:5}});
+ const result=optimizeMastery(raw,{simulate});
+ assert.equal(result.plans[0].stats.mean,50+2*game.vendorPrice(drop)+4*game.vendorPrice(box));
+ assert.deepEqual(result.fallbackPrices,{[drop]:{price:game.vendorPrice(drop)},[box]:{price:game.vendorPrice(box)},[unsellable]:{price:0}});
+ assert.deepEqual(raw.prices,{[zeroPrice]:{price:0}});
 });
 test('review can reject a screening winner and an unsafe baseline has no paired comparison',()=>{
  const raw=input(40);
@@ -234,11 +243,9 @@ test('both collection objectives rank weighted output without consulting prices 
   for(const plan of result.plans){assert.ok(plan.cost<=raw.totalPoints);assert.equal(plan.ranks.enhance,allocationMode==='reset'?0:1);}
  }
 });
-test('gather income validates tasks and all possible prices, and includes XP in its independent policy',()=>{
- const raw=gatheringInput(),input=optimizerInput(raw);
+test('gather income validates tasks and includes XP in its standard policy',()=>{
+ const raw=gatheringInput();
  assert.deepEqual(optimizerPolicy(raw.objective).tracks,['gather','move','rare','xp']);
- const missing=optimizerIncomeItems(input)[0];delete raw.prices[missing];assert.throws(()=>checkOptimizerPrices(input,raw.prices),/missingOptimizerPrices/);
- raw.prices[missing]={price:0};assert.doesNotThrow(()=>checkOptimizerPrices(input,raw.prices));
  assert.throws(()=>optimizerInput({...raw,jobId:-1}),/invalidOptimizerJob/);
  const high=gatheringJobs.find(j=>j.levelReq>1);assert.throws(()=>optimizerInput({...raw,jobId:high.id}),/levelTooLow/);
  assert.throws(()=>optimizerInput({...raw,gathering:null}),/invalidOptimizerGathering/);
@@ -367,12 +374,25 @@ test('fast work uses gathering success and discard rules and native crafting qua
  gather.jobId=theft.id;gather.gathering.levels[theft.skill]=theft.levelReq;
  assert.ok(score({...gather,gathering:{...gather.gathering,perks:{hands:5}}})>score(gather));
  assert.ok(score({...gather,gathering:{...gather.gathering,weeklyXp:60}})>score(gather));
- assert.throws(()=>score({...income,prices:{}}),/missingOptimizerPrices/);
  const craft=xpInput('craftXp');
  assert.ok(score({...craft,tier:1})>score(craft));
  const upgrade=craftingJobs.find(job=>job.upgrade);craft.recipeId=upgrade.id;
  craft.crafting.levels[upgrade.skill]=upgrade.levelReq;
  assert.ok(score(craft)>0);assert.equal(score({...craft,tier:4}),score(craft));
+});
+test('both gathering income modes value unpriced drops at the same vendor prices as an explicit quote',()=>{
+ const raw=gatheringInput('gatherIncome',0);
+ raw.gathering.ironman=true;
+ const input=optimizerInput(raw),id=input.job.output.itemId;
+ const prices={...raw.prices,[id]:{price:game.vendorPrice(id)}};
+ const missing={...prices};delete missing[id];
+ for(const workMode of ['fast','standard']){
+  const unpriced=optimizeMastery({...raw,prices:missing,workMode});
+  const priced=optimizeMastery({...raw,prices,workMode});
+  assert.equal(unpriced.plans[0].stats.mean,priced.plans[0].stats.mean);
+  assert.deepEqual(unpriced.fallbackPrices[id],prices[id]);
+  assert.equal(priced.fallbackPrices[id],undefined);
+ }
 });
 
 test('fast gathering counts the two fishing rarity windows once',()=>{

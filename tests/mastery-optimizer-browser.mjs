@@ -217,18 +217,18 @@ try{
  const missingId=ids.find(id=>game.itemTier(id)===4&&game.canSell(id)&&!isMonsterValuable(id));
  const baseName=game.item(game.baseItemId(missingId)).name;
  const status=page.locator('#optimizer-status');
- await page.evaluate(async id=>{const service=await import('/src/price-service.js');service.setPrice(id,null);},missingId);
- const workers=await page.evaluate(()=>window.optimizerWorkers.length);
+ await page.evaluate(async id=>{const service=await import('/src/price-service.js');service.setPrice(id,null);window.optimizerMode=undefined;},missingId);
  await page.click('#optimizer-start');
- assert.match(await status.innerText(),/possible rewards/);
  assert.ok((await status.innerText()).includes(baseName+' · Legendary'));
  await selectLanguage(page,'zh');
  assert.ok((await status.innerText()).includes(translatedName(baseName,'zh')+' · 传说'));
  assert.ok(!(await status.innerText()).includes(baseName));
- await selectLanguage(page,'en');
- assert.equal(await page.evaluate(()=>window.optimizerWorkers.length),workers);
+ await page.waitForFunction(id=>window.optimizerWorkers.at(-1)?.result&&JSON.parse(localStorage.getItem('dvi-mastery-results-v1')).auto.input.prices[id].price===window.optimizerWorkers.at(-1).request.prices[id].price,missingId);
+ assert.equal(await page.evaluate(id=>window.optimizerWorkers.at(-1).request.prices[id].price,missingId),game.vendorPrice(missingId));
+ assert.match(await status.innerText(),/按商人价估值/);
+ await selectLanguage(page,'en');await page.evaluate(()=>window.optimizerMode='wait');
  await page.evaluate(async id=>{const service=await import('/src/price-service.js');service.setPrice(id,0);},missingId);await page.click('#optimizer-start');assert.equal(await page.locator('#optimizer-start').textContent(),'Cancel calculation');await page.click('#optimizer-start');
- results.cases.push('invalid budget and missing prices block start; zero price is accepted; target drafts are independent; live prices leave frozen estimates intact');
+ results.cases.push('missing prices use vendor values and show translated item names and rarity during and after a real Worker run; zero price is valid');
  await page.evaluate(()=>window.optimizerMode='error');await page.click('#optimizer-start');await page.waitForFunction(()=>document.querySelector('#optimizer-status').textContent.includes('controlled failure'));assert.equal(await page.locator('#optimizer-start').isEnabled(),true);
  await page.evaluate(()=>window.optimizerMode='wait');await page.click('#optimizer-start');await page.click('#optimizer-edit-combat');await page.waitForURL('**/combat');assert.ok(await page.evaluate(()=>window.optimizerWorkers.at(-1).wasTerminated));await page.click('[data-preset="melee"]');await clickMenu(page,'#mastery-nav');assert.match(await page.locator('#optimizer-scenario').innerText(),/Melee/);assert.ok(await page.locator('.optimizer-plan').count()>0);
  results.cases.push('Worker errors restore controls; leaving cancels; edited Combat build is read on return without overwriting mastery settings');
@@ -258,17 +258,10 @@ try{
    await selectSearchOption(page,'optimizer-job',gatheringJobs.find(j=>j.id===job));
    assert.equal(await page.locator('#optimizer-edit-combat').getAttribute('href'),'/gather');
   }else await selectSearchOption(page,'optimizer-monster',game.monsters.find(m=>m.id===7));
-  if(objective==='gatherIncome')await page.evaluate(async()=>{
-   const {optimizerInput,optimizerIncomeItems}=await import('/src/mastery-optimizer.js');
-   const {getGatheringConfig}=await import('/src/gathering-controls.js');
-   const {masteryDefaults}=await import('/src/mastery.js');const {setPrice}=await import('/src/price-service.js');
-   const {gatheringJobs}=await import('/src/gathering-model.js');const jobId=gatheringJobs.find(j=>j.skill==='mining'&&j.levelReq===1).id;
-   const input=optimizerInput({objective:'gatherIncome',gathering:getGatheringConfig(),jobId,totalPoints:0,current:masteryDefaults().current,effort:'fast',now:Date.now()});
-   for(const id of optimizerIncomeItems(input))setPrice(id,100);
-  });
   await page.click('#optimizer-start');await page.waitForFunction(()=>!!window.optimizerWorkers.at(-1)?.result&&document.querySelector('#optimizer-start').textContent!=='取消计算'&&document.querySelector('#optimizer-start').textContent!=='Cancel calculation'&&document.querySelector('[data-optimizer-apply="0"]')?.disabled);
   const actual=await page.evaluate(()=>window.optimizerWorkers.at(-1).result);
   assert.equal(actual.objective,objective);assert.equal(actual.hours,24);
+  if(objective==='gatherIncome')assert.match(await status.innerText(),/按商人价估值/);
   await page.waitForFunction(objective=>JSON.parse(localStorage.getItem('dvi-mastery-results-v1')).auto.input.objective===objective,objective);
   const role=await page.locator('[data-saved-slot="auto"] .saved-character-levels').innerText();
   if(gathering){assert.match(role,/采矿|Mining/);assert.doesNotMatch(role,/远程|防御|生命|Ranged|Defence|Hitpoints/);}
@@ -281,6 +274,15 @@ try{
   }
   await page.setViewportSize({width:1440,height:1000});
  }
+ const boxId=game.holidayLootBoxes[0].itemId;
+ await page.evaluate(async id=>{const {setPrice}=await import('/src/price-service.js');setPrice(id,42);},boxId);
+ await page.selectOption('#optimizer-work-mode','standard');
+ await page.locator('#mastery-total').fill('0');
+ await page.click('#optimizer-start');
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('dvi-mastery-results-v1')).auto.input.workMode==='standard');
+ assert.match(await status.innerText(),/按商人价估值/);
+ assert.equal(await page.evaluate(id=>window.optimizerWorkers.at(-1).request.prices[id].price,boxId),42);
+ results.cases.push('both gathering income modes complete with missing prices; standard snapshots configured event box prices');
  // Historical income survives budget and live-price changes.
  const historicalMetric=await page.locator('[data-saved-slot="auto"] dd').nth(2).innerText();
  await page.locator('#mastery-total').fill('124');

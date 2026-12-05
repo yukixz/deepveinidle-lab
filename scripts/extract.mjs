@@ -143,6 +143,7 @@ const current = {
     "caughtChance": "A7",
     "packCapacity": "dn",
     "lootBoxItemId": "E1",
+    "holidayLootBoxes": "HFo",
     "nearestWorkSite": "Ob",
     "depotGatheringSite": "OT",
     "armourMultiplier": "EK",
