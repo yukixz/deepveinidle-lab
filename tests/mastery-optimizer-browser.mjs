@@ -19,6 +19,12 @@ try{
  const ids=combatIncomeItems(combat,game.monsters.find(m=>m.id===7));
  for(const id of ids)prices.prices[id]={price:100,locked:true,source:'manual',updatedAt:Date.now(),quoteCapturedAt:null};
  session=await openMasteryBrowser({url:baseURL,results,build});const {page,context}=session;
+ const setMissingPrice=async (source,policy)=>{
+  await clickMenu(page,`#${source}-nav`);
+  await page.click(`#${source}-prices-title`);
+  await page.selectOption(`#${source}-prices-panel [data-page-price="missing"]`,policy);
+  await clickMenu(page,'#mastery-nav');
+ };
  const ranksInFields=kind=>kind==='current'?page.locator('[data-mastery-current]').evaluateAll(elements=>Object.fromEntries(elements.map(el=>[el.dataset.masteryCurrent,Number(el.textContent.replaceAll(',',''))]))):page.locator(`[data-mastery-field="${kind}"]`).evaluateAll(inputs=>Object.fromEntries(inputs.map(input=>[input.dataset.masteryId,Number(input.value)])));
  const importCurrentRanks=async ranks=>{
   const total=await page.locator('#mastery-total').inputValue();
@@ -224,11 +230,19 @@ try{
  assert.ok((await status.innerText()).includes(translatedName(baseName,'zh')+' · 传说'));
  assert.ok(!(await status.innerText()).includes(baseName));
  await page.waitForFunction(id=>window.optimizerWorkers.at(-1)?.result&&JSON.parse(localStorage.getItem('dvi-mastery-results-v1')).auto.input.prices[id].price===window.optimizerWorkers.at(-1).request.prices[id].price,missingId);
- assert.equal(await page.evaluate(id=>window.optimizerWorkers.at(-1).request.prices[id].price,missingId),game.vendorPrice(missingId));
- assert.match(await status.innerText(),/按商人价估值/);
+ assert.equal(await page.evaluate(id=>window.optimizerWorkers.at(-1).request.prices[id].price,missingId),0);
+ assert.match(await status.innerText(),/缺价，按 0 估值/);
  await selectLanguage(page,'en');await page.evaluate(()=>window.optimizerMode='wait');
+ for(const [policy,expected] of [['vendorPrice',game.vendorPrice(missingId)],['none',0]]){
+  await setMissingPrice('combat',policy);
+  await page.click('#optimizer-start');
+  assert.equal(await page.evaluate(()=>window.optimizerWorkers.at(-1).request.missing),policy);
+  assert.equal(await page.evaluate(id=>window.optimizerWorkers.at(-1).request.prices[id].price,missingId),expected);
+  assert.doesNotMatch(await status.innerText(),/Missing prices/);
+  await page.click('#optimizer-start');
+ }
  await page.evaluate(async id=>{const service=await import('/src/price-service.js');service.setPrice(id,0);},missingId);await page.click('#optimizer-start');assert.equal(await page.locator('#optimizer-start').textContent(),'Cancel calculation');await page.click('#optimizer-start');
- results.cases.push('missing prices use vendor values and show translated item names and rarity during and after a real Worker run; zero price is valid');
+ results.cases.push('combat income inherits all three missing-price settings; Warn localizes names and rarities during and after a real Worker run');
  await page.evaluate(()=>window.optimizerMode='error');await page.click('#optimizer-start');await page.waitForFunction(()=>document.querySelector('#optimizer-status').textContent.includes('controlled failure'));assert.equal(await page.locator('#optimizer-start').isEnabled(),true);
  await page.evaluate(()=>window.optimizerMode='wait');await page.click('#optimizer-start');await page.click('#optimizer-edit-combat');await page.waitForURL('**/combat');assert.ok(await page.evaluate(()=>window.optimizerWorkers.at(-1).wasTerminated));await page.click('[data-preset="melee"]');await clickMenu(page,'#mastery-nav');assert.match(await page.locator('#optimizer-scenario').innerText(),/Melee/);assert.ok(await page.locator('.optimizer-plan').count()>0);
  results.cases.push('Worker errors restore controls; leaving cancels; edited Combat build is read on return without overwriting mastery settings');
@@ -261,7 +275,7 @@ try{
   await page.click('#optimizer-start');await page.waitForFunction(()=>!!window.optimizerWorkers.at(-1)?.result&&document.querySelector('#optimizer-start').textContent!=='取消计算'&&document.querySelector('#optimizer-start').textContent!=='Cancel calculation'&&document.querySelector('[data-optimizer-apply="0"]')?.disabled);
   const actual=await page.evaluate(()=>window.optimizerWorkers.at(-1).result);
   assert.equal(actual.objective,objective);assert.equal(actual.hours,24);
-  if(objective==='gatherIncome')assert.match(await status.innerText(),/按商人价估值/);
+  if(objective==='gatherIncome')assert.match(await status.innerText(),/缺价，按 0 估值/);
   await page.waitForFunction(objective=>JSON.parse(localStorage.getItem('dvi-mastery-results-v1')).auto.input.objective===objective,objective);
   const role=await page.locator('[data-saved-slot="auto"] .saved-character-levels').innerText();
   if(gathering){assert.match(role,/采矿|Mining/);assert.doesNotMatch(role,/远程|防御|生命|Ranged|Defence|Hitpoints/);}
@@ -274,15 +288,17 @@ try{
   }
   await page.setViewportSize({width:1440,height:1000});
  }
+ await setMissingPrice('gather','vendorPrice');
  const boxId=game.holidayLootBoxes[0].itemId;
  await page.evaluate(async id=>{const {setPrice}=await import('/src/price-service.js');setPrice(id,42);},boxId);
  await page.selectOption('#optimizer-work-mode','standard');
  await page.locator('#mastery-total').fill('0');
  await page.click('#optimizer-start');
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('dvi-mastery-results-v1')).auto.input.workMode==='standard');
- assert.match(await status.innerText(),/按商人价估值/);
+ assert.equal(await page.evaluate(()=>window.optimizerWorkers.at(-1).request.missing),'vendorPrice');
+ assert.doesNotMatch(await status.innerText(),/缺价/);
  assert.equal(await page.evaluate(id=>window.optimizerWorkers.at(-1).request.prices[id].price,boxId),42);
- results.cases.push('both gathering income modes complete with missing prices; standard snapshots configured event box prices');
+ results.cases.push('gathering income inherits Warn in fast mode and Vendor price in standard mode; the standard request also freezes configured event box prices');
  // Historical income survives budget and live-price changes.
  const historicalMetric=await page.locator('[data-saved-slot="auto"] dd').nth(2).innerText();
  await page.locator('#mastery-total').fill('124');

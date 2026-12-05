@@ -1,5 +1,5 @@
 import {isPet} from './upstream.js';
-import {isMonsterValuable,validPrice} from './item-prices.js';
+import {isMonsterValuable,missingPriceValuation,validPrice} from './item-prices.js';
 
 const groups={
  combat:{drops:['掉落','Drops'],consumables:['消耗品','Consumables'],monsterRare:['怪物的稀有掉落','Monster rare drops']},
@@ -53,8 +53,7 @@ export function pageValuation(page,snapshot){
   id=Number(id);
   const price=selectedUnitPrice(snapshot,id,sourceFor(page,values,id,group));
   if(price!==null)return {price,fallback:false};
-  if(values.missing==='vendorPrice')return {price:snapshot.getItem(id).vendorPrice??0,fallback:false};
-  return {price:0,fallback:values.missing==='warn'};
+  return missingPriceValuation(values.missing,()=>snapshot.getItem(id).vendorPrice);
  };
 }
 

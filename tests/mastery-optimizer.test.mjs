@@ -126,14 +126,17 @@ test('deaths and early ends are excluded without extrapolation; simulation error
  assert.throws(()=>optimizeMastery(raw,{simulate:()=>{throw Error('route failed');}}),/route failed/);
  assert.throws(()=>optimizeMastery(raw,{simulate:()=>({deaths:0,endedEarly:false,coins:NaN,normalItems:{},rareItems:{}})}));
 });
-test('combat income uses vendor prices for missing and unexpected rewards, and preserves explicit zero',()=>{
+test('combat income applies the selected missing-price policy to unexpected rewards and preserves explicit zero',()=>{
  const raw=input(0),drop=optimizerInput(raw).monster.drop,zeroPrice=game.withRarity(drop,1);
  const box=game.lootBoxItemId,unsellable=game.items.find(item=>!game.canSell(item.id)&&!game.isPet(item.id)&&item.id!==game.coinItemId).id;
  raw.prices={[zeroPrice]:{price:0}};
  const simulate=()=>({deaths:0,coins:50,normalItems:{[drop]:2,[zeroPrice]:3},rareItems:{[box]:4,[unsellable]:5}});
- const result=optimizeMastery(raw,{simulate});
- assert.equal(result.plans[0].stats.mean,50+2*game.vendorPrice(drop)+4*game.vendorPrice(box));
- assert.deepEqual(result.fallbackPrices,{[drop]:{price:game.vendorPrice(drop)},[box]:{price:game.vendorPrice(box)},[unsellable]:{price:0}});
+ for(const missing of [undefined,'warn','vendorPrice','none']){
+  const result=optimizeMastery({...raw,missing},{simulate});
+  const dropPrice=missing==='vendorPrice'?game.vendorPrice(drop):0,boxPrice=missing==='vendorPrice'?game.vendorPrice(box):0;
+  assert.equal(result.plans[0].stats.mean,50+2*dropPrice+4*boxPrice);
+  assert.deepEqual(result.fallbackPrices,{[drop]:{price:dropPrice},[box]:{price:boxPrice},[unsellable]:{price:0}});
+ }
  assert.deepEqual(raw.prices,{[zeroPrice]:{price:0}});
 });
 test('review can reject a screening winner and an unsafe baseline has no paired comparison',()=>{
@@ -380,18 +383,19 @@ test('fast work uses gathering success and discard rules and native crafting qua
  craft.crafting.levels[upgrade.skill]=upgrade.levelReq;
  assert.ok(score(craft)>0);assert.equal(score({...craft,tier:4}),score(craft));
 });
-test('both gathering income modes value unpriced drops at the same vendor prices as an explicit quote',()=>{
+test('both gathering income modes apply the selected policy to unpriced drops',()=>{
  const raw=gatheringInput('gatherIncome',0);
  raw.gathering.ironman=true;
  const input=optimizerInput(raw),id=input.job.output.itemId;
- const prices={...raw.prices,[id]:{price:game.vendorPrice(id)}};
- const missing={...prices};delete missing[id];
+ const missingPrices={...raw.prices};delete missingPrices[id];
  for(const workMode of ['fast','standard']){
-  const unpriced=optimizeMastery({...raw,prices:missing,workMode});
-  const priced=optimizeMastery({...raw,prices,workMode});
-  assert.equal(unpriced.plans[0].stats.mean,priced.plans[0].stats.mean);
-  assert.deepEqual(unpriced.fallbackPrices[id],prices[id]);
-  assert.equal(priced.fallbackPrices[id],undefined);
+  for(const [missing,price] of [['warn',0],['vendorPrice',game.vendorPrice(id)],['none',0]]){
+   const unpriced=optimizeMastery({...raw,prices:missingPrices,workMode,missing});
+   const priced=optimizeMastery({...raw,prices:{...missingPrices,[id]:{price}},workMode});
+   assert.equal(unpriced.plans[0].stats.mean,priced.plans[0].stats.mean);
+   assert.deepEqual(unpriced.fallbackPrices[id],{price});
+   assert.equal(priced.fallbackPrices[id],undefined);
+  }
  }
 });
 

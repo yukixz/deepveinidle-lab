@@ -1,11 +1,11 @@
-import {pageIncomeUnitPrice} from './page-prices.js';
+import {pageIncomeUnitPrice,pagePriceSettings,pageValuation} from './page-prices.js';
 import {game,calculate} from './model.js';
 import {gatheringJobs,gatheringSkills,gatheringStats} from './gathering-model.js';
 import {craftingJobs,craftingSkills,craftingTiers,craftingStats} from './crafting-model.js';
 import {searchSelectMarkup,bindSearchSelect} from './search-select.js';
 import {translatedItemName,translatedName} from './i18n.js';
 import {getSnapshot} from './price-service.js';
-import {optimizerIncomeItems,optimizerPolicy,optimizerInput,optimizerUnitPrice,optimizerEfforts} from './mastery-optimizer.js';
+import {optimizerIncomeItems,optimizerPolicy,optimizerInput,optimizerEfforts} from './mastery-optimizer.js';
 
 import {masteryPlanMetrics,masteryPlanHistoryNote} from './mastery-plan-view.js';
 import {optimizerTaskKey,createMasteryResult,masteryResultEngine} from './mastery-result-store.js';
@@ -69,7 +69,7 @@ function message(){
  else if(notice)messages.push((errors()[notice.code]??text(`计算失败：${notice.code}`,`Calculation failed: ${notice.code}`))+(notice.itemIds?.length?' '+notice.itemIds.map(itemLabel).join(text('、',', ')):'')+(notice.detail?' '+notice.detail:''));
  if(missingPriceIds.length){
   const items=missingPriceIds.map(itemLabel).join(text('、',', '));
-  messages.push(text(`以下产出缺价，按商人价估值（无商人价按 0）：${items}`,`Missing prices for these rewards, valued at vendor price (zero if unavailable): ${items}`));
+  messages.push(text(`以下产出缺价，按 0 估值：${items}`,`Missing prices for these rewards, valued at zero: ${items}`));
  }
  const saved=savedMasteryFeedback();if(saved.message)messages.push(saved.message);
  return [...new Set(messages)].join(' · ');
@@ -162,8 +162,10 @@ function start(){
   const current=Object.fromEntries(game.masteries.map(m=>[m.id,draftNumber(mastery?.current?.[m.id])]));
   const input=optimizerInput({recipeId,tier,crafting:getCrafting(),objective,allocationMode,totalPoints,current,monsterId,jobId,effort,workMode,combat:getCombat(),gathering:getGathering(),now:Date.now()});
   const snapshot=getSnapshot(),page=optimizerPolicy(input.objective).gathering?'gather':'combat';
+  const missing=pagePriceSettings(page).values.missing;
+  const valuePrice=pageValuation(page,snapshot),group=page==='gather'?'products':'drops';
   const prices=Object.fromEntries(optimizerIncomeItems(input).map(id=>{
-   const {price,fallback}=optimizerUnitPrice(id,pageIncomeUnitPrice(page,snapshot,id));
+   const {price,fallback}=valuePrice(id,group);
    if(fallback)missingPriceIds.push(id);
    return [id,{price}];
   }));
@@ -173,7 +175,7 @@ function start(){
     if(price!==null)prices[itemId]={price};
    }
   }
-  const request={...input,prices};taskInputKey=currentTaskKey();
+  const request={...input,prices,missing};taskInputKey=currentTaskKey();
   worker=new Worker(new URL('./mastery-optimizer-worker.js',import.meta.url),{type:'module'});const task=generation,activeWorker=worker;
   progress={phase:'search',candidates:0,maxCandidates:optimizerEfforts[effort],simulations:0,workMode:input.workMode};
   worker.onmessage=async({data})=>{
@@ -185,7 +187,7 @@ function start(){
     try{
      const fallbackPrices=data.result.fallbackPrices??{};
      const record=createMasteryResult({...request,prices:{...prices,...fallbackPrices}},data.result);
-     missingPriceIds.push(...Object.keys(fallbackPrices).map(Number));
+     if(missing==='warn')missingPriceIds.push(...Object.keys(fallbackPrices).map(Number));
      result=data.result;resultRequest=record.input;notice=null;paint();
      await saveAutomaticMasteryResult(record,()=>task===generation);
      if(task===generation&&taskInputKey===currentTaskKey())applyRecommendation(0);

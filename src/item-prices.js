@@ -75,6 +75,10 @@ export function clearUnlockedPrices(state){
  return {state:{...state,prices},cleared};
 }
 export function itemPrice(id,prices){return prices.getItem?prices.getItem(Number(id)).price:prices[id]?.price??null;}
+export function missingPriceValuation(missing='warn',vendorPrice){
+ if(missing==='vendorPrice')return {price:vendorPrice()??0,fallback:false};
+ return {price:0,fallback:missing==='warn'};
+}
 export function valuationPrice(id,prices={}){
  id=Number(id);if(game.isPet(id))return {price:0,fallback:false};
  const price=itemPrice(id,prices);

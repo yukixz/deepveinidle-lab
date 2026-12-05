@@ -5,7 +5,7 @@ import {normalizeGathering,gatheringJobs} from './gathering-model.js';
 import {simulateGatheringJob} from './gathering-simulation.js';
 import {normalizeCrafting,craftingJobs,craftingTiers} from './crafting-model.js';
 import {simulateCraftingWindow} from './crafting-simulation.js';
-import {valuationPrice,valueRewards,validPrice} from './item-prices.js';
+import {missingPriceValuation,valuationPrice,valueRewards,validPrice} from './item-prices.js';
 import {createMasteryWorkEstimator} from './mastery-work-estimate.js';
 
 const optimizerTracks=['xp','move','hp','maxhit','accuracy','rare'];
@@ -126,10 +126,6 @@ export function checkOptimizerPrices(input,prices){
  const missing=optimizerIncomeItems(input).filter(id=>!game.isPet(id)&&!validPrice(prices?.[id]?.price));
  if(missing.length){const error=Error('missingOptimizerPrices');error.itemIds=missing;throw error;}
 }
-export function optimizerUnitPrice(id,price){
- if(game.isPet(id))return {price:0,fallback:false};
- return validPrice(price)?{price,fallback:false}:valuationPrice(id);
-}
 // Collection quality weights are the first milestone's original mastery reward.
 export function collectionScore(result){
  let score=0;
@@ -243,9 +239,10 @@ export function searchMasteryAllocations({totalPoints,current,allocationMode='re
 export function optimizeMastery(raw,{simulate,onProgress=()=>{}}={}){
  const input=optimizerInput(raw),fallbackPrices={};
  const priceFor=id=>{
-  const unit=optimizerUnitPrice(id,input.prices?.[id]?.price??fallbackPrices[id]?.price);
-  if(unit.fallback)fallbackPrices[id]={price:unit.price};
-  return unit;
+  if(game.isPet(id))return {price:0};
+  const quoted=input.prices?.[id];
+  if(validPrice(quoted?.price))return quoted;
+  return fallbackPrices[id]??={price:missingPriceValuation(input.missing,()=>valuationPrice(id).price).price};
  };
  const policy=optimizerPolicy(input.objective),fast=input.workMode==='fast';
  const estimate=fast?createMasteryWorkEstimator(input,policy):null;
