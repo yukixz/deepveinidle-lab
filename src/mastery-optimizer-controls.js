@@ -3,7 +3,7 @@ import {game,calculate} from './model.js';
 import {gatheringJobs,gatheringSkills,gatheringStats} from './gathering-model.js';
 import {craftingJobs,craftingSkills,craftingTiers,craftingStats} from './crafting-model.js';
 import {searchSelectMarkup,bindSearchSelect} from './search-select.js';
-import {translatedName} from './i18n.js';
+import {translatedItemName,translatedName} from './i18n.js';
 import {getSnapshot} from './price-service.js';
 import {optimizerIncomeItems,optimizerPolicy,optimizerInput,checkOptimizerPrices,optimizerEfforts} from './mastery-optimizer.js';
 
@@ -21,6 +21,8 @@ let worker=null,generation=0,result=null,progress=null,notice=null,taskInputKey=
 let targetRanks=null,onApply=null,resultRequest=null;
 const text=(zh,en)=>language==='zh'?zh:en;
 const name=s=>translatedName(s,language);
+const rarities=()=>text(['普通','罕见','稀有','史诗','传说'],['Normal','Uncommon','Rare','Epic','Legendary']);
+const itemLabel=id=>translatedItemName(id,language)+(game.itemSupportsRarity(game.baseItemId(id))?' · '+rarities()[game.itemTier(id)]:'');
 const format=n=>n.toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:2});
 const host=()=>document.getElementById('mastery-optimizer');
 const currentTaskKey=()=>optimizerTaskKey({...mastery,recipeId,tier,crafting:getCrafting(),objective,jobId,monsterId,effort,allocationMode,workMode,combat:getCombat(),gathering:getGathering()});
@@ -63,7 +65,7 @@ function message(){
  if(progress)messages.push(progress.workMode==='fast'
   ?text(`已估算 ${progress.candidates}/${progress.maxCandidates} 个配置`,`Estimated ${progress.candidates}/${progress.maxCandidates} configurations`)
   :text(`${progress.phase==='review'?'独立种子复核':'搜索方案'} · 已筛查 ${progress.candidates}/${progress.maxCandidates} 个配置 · 已模拟 ${progress.simulations} 次`,`${progress.phase==='review'?'Reviewing with independent seeds':'Searching'} · ${progress.candidates}/${progress.maxCandidates} configurations · ${progress.simulations} simulations`));
- else if(notice)messages.push((errors()[notice.code]??text(`计算失败：${notice.code}`,`Calculation failed: ${notice.code}`))+(notice.itemIds?.length?' '+notice.itemIds.map(id=>name(game.item(id).name)).join('、'):'')+(notice.detail?' '+notice.detail:''));
+ else if(notice)messages.push((errors()[notice.code]??text(`计算失败：${notice.code}`,`Calculation failed: ${notice.code}`))+(notice.itemIds?.length?' '+notice.itemIds.map(itemLabel).join(text('、',', ')):'')+(notice.detail?' '+notice.detail:''));
  const saved=savedMasteryFeedback();if(saved.message)messages.push(saved.message);
  return [...new Set(messages)].join(' · ');
 }
