@@ -6,19 +6,19 @@
 
 ## 已发布基线
 
-**1.22.1** 已部署，提交为 `12558ca911decaf2bd9e747a94248c8d3286013e`，生产流水线在精确部署和正式域名均通过完整验收。洛杉矶边缘节点的正式域名 `/usage` 和 `/usage/` 仍命中旧缓存并返回 200。 [生产实验室](https://dvi-lab.pages.dev/combat) · [1.22.1 精确部署](https://541bbc3e.dvi-lab.pages.dev/combat) · [1.22.1 发布报告](../reports/v1.22.1-release-2026-12-05.md)
+**1.22.2** 已部署，提交为 `329bcf1e0181a3f49709cdf453239c1e80d84ad3`，生产流水线在精确部署和正式域名均通过完整验收。洛杉矶边缘节点的正式域名 `/usage` 和 `/usage/` 仍命中旧缓存并返回 200。 [生产实验室](https://dvi-lab.pages.dev/mastery) · [1.22.2 精确部署](https://833d53d0.dvi-lab.pages.dev/mastery) · [1.22.2 发布报告](../reports/v1.22.2-release-2026-12-05.md)
 
 各计算页共用游戏 **1.0.1234** 快照，内置 Work Time **0.6.0**。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。
 
 <a id="已发布范围与本地待发布"></a>
 
-[1.22.0 发布报告](../reports/v1.22.0-release-2026-12-04.md) · [1.21.4 发布报告](../reports/v1.21.4-release-2026-12-04.md)
+[1.22.1 发布报告](../reports/v1.22.1-release-2026-12-05.md) · [1.22.0 发布报告](../reports/v1.22.0-release-2026-12-04.md)
 
-配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1221) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
+配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1222) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
 
 ## 本地待发布
 
-- 精通收入计算继承战斗或采集页的「缺价时」设置，并在提示模式按界面语言列明缺价物品及品质。 [精通计算规则](pages/mastery.md#预算与计算)
+暂无。
 
 ## 已知限制
 
