@@ -2,7 +2,7 @@ import * as game from './upstream.js';
 import {createScenario} from './simulation.js';
 import {DEFAULT_HOT_SETTING,normalizeManual} from './manual-settings.js';
 import {readGuild} from './guild.js';
-import {gatheringGear,normalizeWorkGear,workEquipmentSlots} from './gathering-model.js';
+import {gatheringGear,normalizeWorkGear,slotItems,workEquipmentSlots} from './gathering-model.js';
 import {workStrideSpeed,workXpBonus} from './work-config-effects.js';
 import {importWorkConfig,normalizeWorkXp} from './work-import.js';
 import {valuationPrice} from './item-prices.js';
@@ -11,7 +11,11 @@ import {restoreSkillMasteries} from './character-masteries.js';
 export const craftingStorageKey='dvi-crafting-config-v1';
 export const craftingSkills=['cooking','smithing','fletching','herblore','crafting'];
 export const craftingToolSlots={cooking:'pan',smithing:'hammer',fletching:'knife',herblore:'mortar',crafting:'needle'};
-export const craftingSlots=[...Object.values(craftingToolSlots),'mount',...workEquipmentSlots];
+export const craftingSlots=[...Object.values(craftingToolSlots),'mount',...workEquipmentSlots,'earring'];
+export function craftingSlotItems(slot){
+ const items=slotItems(slot);
+ return slot==='earring'?items.filter(({itemId})=>itemId!==game.earringIds.keyfinder):items;
+}
 export const craftingJobs=[...game.recipes.filter(r=>craftingSkills.includes(r.skill)&&!r.retired),...game.upgradeRecipes.filter(upgrade=>!upgrade.retired).map(upgrade=>({id:'upgrade-'+upgrade.id,name:upgrade.name,skill:upgrade.skill,group:'Upgrades',levelReq:upgrade.levelReq,xp:upgrade.xp,upgrade,output:{itemId:upgrade.to[0],qty:1}}))];
 export const craftingPotions=game.potions.filter(p=>['elixir','swift'].includes(p.kind));
 export const craftingRooms=game.rooms.filter(r=>r.bonus.kind==='craftSpeed'&&craftingSkills.includes(r.bonus.skill));
@@ -33,7 +37,7 @@ export function normalizeCrafting(raw){
  s.skill=craftingSkills.includes(raw.skill)?raw.skill:s.skill;
  for(const k of craftingSkills)s.levels[k]=integer(raw.levels?.[k]??1,1,game.maxLevel);
  s.workXp=normalizeWorkXp(s.levels,raw.workXp);
- for(const slot of craftingSlots)s.gear[slot]=normalizeWorkGear(slot,raw.gear?.[slot]);
+ for(const slot of craftingSlots)s.gear[slot]=normalizeWorkGear(slot,raw.gear?.[slot],craftingSlotItems(slot));
  for(const p of craftingPotions)s.brews[p.kind]=integer(raw.brews?.[p.kind]??-1,-1,4);
  for(const r of craftingRooms)s.house[r.id]=integer(raw.house?.[r.id]??0,0,game.houseLevelLimit);
  for(const m of craftingMasteries)s.masteries[m.id]=integer(raw.masteries?.[m.id]??0,0,game.masteryRankLimit);

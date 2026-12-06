@@ -3,7 +3,7 @@ import {characterGearRow,characterGroup,characterLoadout,characterSkills} from '
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
-import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
+import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {bindSimulationHours,simulationHoursField} from './simulation-hours-control.js';
@@ -11,14 +11,14 @@ import {simulationHotMarkup} from './combat-hot.js';
 import {loadCraftingConfig,saveCraftingConfig,resetCraftingConfig} from './crafting-store.js';
 import * as game from './upstream.js';
 import {translatedName,translatedItemName} from './i18n.js';
-import {slotItems,gatheringGear,workEnhancementLimit} from './gathering-model.js';
+import {gatheringGear,workEnhancementLimit} from './gathering-model.js';
 import {getSnapshot,subscribe} from './price-service.js';
 import {bonusPercent,compactNumber,formatPercent,formatOneDecimal,formatUnitPrice} from './number-format.js';
 import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,setImportProblem} from './import-controls.js';
 import {workCharacterImportWarnings} from './character-import-copy.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
-import {craftingDefaults,craftingTiers,normalizeCrafting,craftingSkills,craftingSlots,craftingToolSlots,craftingJobs,craftingPotions,craftingRooms,craftingMasteries,craftingPerks,recipeKey,craftingMaterials,priceItems,craftingJobStats,craftingStats,importCrafting} from './crafting-model.js';
+import {craftingDefaults,craftingTiers,normalizeCrafting,craftingSkills,craftingSlots,craftingSlotItems,craftingToolSlots,craftingJobs,craftingPotions,craftingRooms,craftingMasteries,craftingPerks,recipeKey,craftingMaterials,priceItems,craftingJobStats,craftingStats,importCrafting} from './crafting-model.js';
 
 let state=craftingDefaults(),language='zh',query='',group='',sort='levelReq',direction='desc',notice='',importStatus=null,importBusy=false,saveOK=true,active=false;
 let worker=null,timer=null,renderTimer=null,generation=0,running=false,progress=null,workerError=null,clock=Date.now(),roundSeed=null;
@@ -191,17 +191,18 @@ const icons={cooking:'<path d="M3 10h13v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Zm13 2h5M
 function workEquipmentNote(slot){
  const equipment=configuredWorkEquipment(state.gear);
  if(slot==='body'&&state.gear.body.id===game.packmasterCoatId)return packmasterEffectsNote(equipment,language);
+ if(slot==='earring')return workEarringNote(equipment,language);
  return slot==='shield'?text('当前技能速度','Current skill speed')+' '+bonusPercent(game.skillOffhandBonus(equipment,state.skill),language)
   :workOutfitNote(equipment,state.skill,language,slot);
 }
 function gearRow(slot){
- const value=state.gear[slot],{id,tier,plus}=value,label=name({pan:'Pan',hammer:'Hammer',knife:'Knife',mortar:'Mortar',needle:'Needle',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs'}[slot]);
+ const value=state.gear[slot],{id,tier,plus}=value,label=name({pan:'Pan',hammer:'Hammer',knife:'Knife',mortar:'Mortar',needle:'Needle',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',earring:'Earring'}[slot]);
  const g=id?gatheringGear(slot,game.encode(game.withRarity(id,tier),plus)):null;
  return characterGearRow({language,attribute:'data-craft-field',slot,label,value,
-  choices:[[0,text('无','None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
+  choices:[[0,text('无','None')],...craftingSlotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
   selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
   canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
-  note:g?(['shield','helmet','body','legs'].includes(slot)?workEquipmentNote(slot):text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' '+bonusPercent(g.bonus,language)):'—'});
+  note:g?(['shield','helmet','body','legs','earring'].includes(slot)?workEquipmentNote(slot):text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' '+bonusPercent(g.bonus,language)):'—'});
 }
 function renderImport(){
  const el=document.getElementById('craft-import-status');if(!el)return;
@@ -309,7 +310,7 @@ const craftingUpdater=registerCharacterUpdates('craft',{
 
 function renderHot(){
  const hot=document.getElementById('craft-hot-schedule');if(!hot)return;
- try{hot.innerHTML=state.hotSetting==='current'?simulationHotMarkup(clock,state.simulationHours,language,esc,state.skill,skillName(state.skill)):state.hotSetting==='game'?`<p class="micro">${text('沿用游戏内置预测的热门规则。','Uses the in-game predictor hot bonus rules.')}</p>`:'';}catch(error){hot.textContent=errorText(error.message);}
+ try{hot.innerHTML=state.hotSetting==='current'?simulationHotMarkup(clock,state.simulationHours,language,esc,state.skill,skillName(state.skill),state.gear.earring):state.hotSetting==='game'?`<p class="micro">${text('沿用游戏内置预测的热门规则。','Uses the in-game predictor hot bonus rules.')}</p>`:'';}catch(error){hot.textContent=errorText(error.message);}
 }
 
 export function getCraftingConfig(){return structuredClone(state);}

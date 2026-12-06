@@ -6,11 +6,11 @@ import {parse} from 'acorn';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
 import {gatheringDefaults,gatheringPlayer,gatheringJobs,selectedGatheringSites} from '../src/gathering-model.js';
-import {simulateGatheringSite} from '../src/gathering-simulation.js';
-import {craftingDefaults,craftingJobs,priceItems,craftingMaterials} from '../src/crafting-model.js';
+import {createGatheringScenario,simulateGatheringSite} from '../src/gathering-simulation.js';
+import {craftingDefaults,craftingJobs,priceItems,craftingMaterials,importCrafting} from '../src/crafting-model.js';
 import {createCraftingScenario,simulateCrafting} from '../src/crafting-simulation.js';
 import {beforeWork,workQualities,expectedWorkRewards,addExpected} from '../src/work-expectation.js';
-import {START_TICK} from '../src/simulation.js';
+import {HOUR_TICKS,START_TICK} from '../src/simulation.js';
 import {createWorkTimeEngine} from '../vendor/work-time/index.js';
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b)),`${a} != ${b}`);
@@ -23,10 +23,40 @@ test('gathering quality expectations normalize and retain rare tiers absent from
  close(Object.values(r.normalItems).reduce((a,b)=>a+b,0),r.completed);
  assert.ok(r.normalItems[game.withRarity(job.output.itemId,4)]>0);
  assert.equal(r.sampleItems[game.withRarity(job.output.itemId,4)],undefined);
+ const fragments=[1-1/40,1/40-1/400,1/400-1/4000,1/4000-1/40000,1/40000];
+ const fragmentQuantity=fragments.reduce((sum,_,tier)=>sum+r.rareItems[game.withRarity(game.dungeonKeyFragmentId,tier)],0);
+ fragments.forEach((p,tier)=>close(r.rareItems[game.withRarity(game.dungeonKeyFragmentId,tier)]/fragmentQuantity,p));
  const {player}=gatheringPlayer(state),context=game.createContext(game.world,0);
  context.windows=[{start:START_TICK,end:START_TICK+10,rarityMult:1e8,xpMult:1}];
  const ps=workQualities(player,context,job,START_TICK+1);
  close(ps.reduce((a,b)=>a+b,0),1);assert.ok(ps.every(p=>p>=0));assert.equal(ps[4],1);
+});
+
+test('Steadfast starts at zero and gains its first speed step after a full hour of native work',()=>{
+ const earring={id:game.earringIds.steadfast,tier:4,plus:0};
+ const state={...gatheringDefaults(),levels:{mining:99},simulationHours:2,hotSetting:'off',gear:{earring}};
+ const job=gatheringJobs.find(job=>job.id===8),site=selectedGatheringSites(state,job)[0];
+ const {player,context}=createGatheringScenario(state,job,site);
+ let prepared;
+ game.predict(player,context,value=>{prepared=value;return false;});
+ assert.ok(game.startWork(prepared,context,site.id,job.id,'drop',null));
+ for(let tick=1;tick<HOUR_TICKS;tick++)questlessTick(game,prepared,context,START_TICK+tick,[]);
+ assert.equal(game.steadfastWorkBonus(prepared,job),0);
+ const previousRate=game.workUncappedRate(job,prepared);
+ const before={taskRun:prepared.taskRun,pack:prepared.pack.map(item=>({...item}))};
+ questlessTick(game,prepared,context,START_TICK+HOUR_TICKS,[]);
+ assert.equal(game.steadfastWorkBonus(prepared,job),.01);
+ close(game.workUncappedRate(job,prepared),previousRate*1.01);
+ const rewards={};
+ expectedWorkRewards(rewards,prepared,context,job,START_TICK+HOUR_TICKS,before,{itemId:job.output.itemId});
+ const mounts=Object.entries(rewards).filter(([id])=>game.baseItemId(Number(id))===game.mountItemId);
+ close(mounts.reduce((sum,[,quantity])=>sum+quantity,0),game.mountChance(1/previousRate));
+ assert.equal(game.steadfastWorkBonus(prepared,gatheringJobs[0]),0);
+ const imported=importCrafting(craftingDefaults(),{version:2,capturedAt:Date.now(),player:prepared});
+ assert.deepEqual(imported.state.gear.earring,earring);
+ const recipe=craftingJobs.find(recipe=>recipe.skill==='smithing'&&!recipe.upgrade);
+ const craft=createCraftingScenario({...imported.state,levels:{smithing:99}},recipe,0,100);
+ assert.equal(craft.player.equipment.earring,prepared.equipment.earring);
 });
 
 test('uncapped work speed adds bounded XP and gathering rarity at one action per tick',()=>{
@@ -51,7 +81,7 @@ test('work-time adapter counts each key fragment quality as its own mining pack 
   movement:{strideSpeed:1000,capacity:30},
  }};
  const fragmentChance=1.5*game.dungeonKeyFragmentChance(source.dungeonKeyBaseTicks(job,source.levelXp(99)),2);
- const cumulative=[1,1/40,1/400,1/8000,1/150000,0].map((p,tier)=>tier===0?p:p*Math.sqrt(2));
+ const cumulative=[1,1/40,1/400,1/4000,1/40000,0].map((p,tier)=>tier===0?p:p*Math.sqrt(2));
  const fragmentProbabilities=cumulative.slice(0,-1).map((p,tier)=>fragmentChance*(p-cumulative[tier+1]));
  const occupied=attempts=>attempts+fragmentProbabilities.reduce((slots,p)=>slots+1-(1-p)**attempts,0);
  const expectedCapacity=29+(30-occupied(29))/(occupied(30)-occupied(29));

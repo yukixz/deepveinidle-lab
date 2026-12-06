@@ -3,7 +3,7 @@ import {characterGearRow,characterGroup,characterLoadout,characterSkills} from '
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
-import {configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
+import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {bonusPercent,compactNumber,formatOneDecimal,formatPercent,formatUnitPrice} from './number-format.js';
@@ -61,7 +61,7 @@ function restoreDetails(root='#gather-section'){
 function workEquipmentNote(slot){
  const equipment=configuredWorkEquipment(state.gear);
  if(slot==='body'&&state.gear.body.id===game.packmasterCoatId)return packmasterEffectsNote(equipment,language);
- if(slot==='earring')return text('钥匙掉率','Key drop chance')+' '+bonusPercent(game.worldEarringBonus(equipment,'keyfinder'),language);
+ if(slot==='earring')return workEarringNote(equipment,language);
  return slot==='shield'?text('当前技能速度','Current skill speed')+' '+bonusPercent(game.skillOffhandBonus(equipment,state.skill),language)
   :workOutfitNote(equipment,state.skill,language,slot);
 }
@@ -260,5 +260,5 @@ const gatheringUpdater=registerCharacterUpdates('gather',{
 });
 
 function renderHot(){
- const hot=document.getElementById('gather-hot-schedule');if(!hot)return;try{hot.innerHTML=state.hotSetting==='current'?simulationHotMarkup(current?.now??Date.now(),state.simulationHours,language,esc,state.skill,skillName(state.skill)):state.hotSetting==='game'?`<p class="micro">${text('沿用游戏内置预测的热门规则。','Uses the in-game predictor hot bonus rules.')}</p>`:'';}catch(error){hot.textContent=errorText(error.message);}
+ const hot=document.getElementById('gather-hot-schedule');if(!hot)return;try{hot.innerHTML=state.hotSetting==='current'?simulationHotMarkup(current?.now??Date.now(),state.simulationHours,language,esc,state.skill,skillName(state.skill),state.gear.earring):state.hotSetting==='game'?`<p class="micro">${text('沿用游戏内置预测的热门规则。','Uses the in-game predictor hot bonus rules.')}</p>`:'';}catch(error){hot.textContent=errorText(error.message);}
 }

@@ -1,11 +1,11 @@
 {
   "name": "@dvi-lab/work-time",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
-  "url": "https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.6.0.tar.gz",
+  "url": "https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.7.0.tar.gz",
   "files": {
     "index.js": "e1baff1127d18c1857cbab7b539abd39015a88b77317b193f4223ddeeda781a5",
-    "effective-engine.js": "696fecf590f5f583941cadbca5bc10e713a11d919a26fc5bdd63a0ae7a2f9302",
+    "effective-engine.js": "1c09130653d1fe792ca6b38e66c8613d1c90441666864ad2a92c782141860471",
     "adapter.js": "a10b9a5718c06648ccf93b5d9960c5534501718f1ff368df34a7508c44502aaa",
     "domain.js": "0609fc988c6ccadb3c0037bfffa236faf85c56a9ad342eec3643dc4e90933b32",
     "batch-time.js": "7997d65f9801ae87aeaf1f68934dd721aab82cfa1fd9bd4609b220c01e29b0d2",

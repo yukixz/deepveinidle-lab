@@ -116,7 +116,7 @@ try{
    await page.waitForFunction(()=>document.querySelector('#rows tr[data-enemy]')&&!document.querySelector('#rows td.hourly-muted'));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await page.screenshot({path:path.join(output,`combat-1225-${language}-${width}.png`),fullPage:true});
-   result.cases.push(`Combat 1.0.1234 ${language} ${width}`);
+   result.cases.push(`Combat 1.0.1235 ${language} ${width}`);
    await context.close();
    continue;
   }
@@ -207,15 +207,22 @@ try{
   const gather=gatheringDefaults();gather.levels.mining=99;gather.jobSelection=344;gather.simulationHours=1;gather.hotSetting='off';gather.worldRarity=100;
   await page.evaluate(({key,gather})=>localStorage.setItem(key,JSON.stringify(gather)),{key:gatheringStorageKey,gather});
   await page.goto(base+'/gather');
+  const gatherEarring=page.locator('[data-gather-field="gear.earring.id"]');
+  await gatherEarring.selectOption(String(game.earringIds.steadfast));
+  assert.match(await gatherEarring.locator('xpath=ancestor::div[contains(@class,"gear-row")]/small').textContent(),language==='zh'?/速度加成上限/:/Speed bonus cap/);
   assert.ok((await page.locator('[data-gather-field^="house."]').evaluateAll(els=>els.map(el=>el.max))).every(max=>max==='50'));
   assert.match(await page.locator('[data-gather-field="jobSelection"] option[value="344"]').textContent(),language==='zh'?/纯净煤矿/:/Pure coal/);
   await page.waitForFunction(()=>document.getElementById('gather-344-level')&&document.querySelector('#gather-results .gather-progress')?.hidden&&!/计算中|Calculating/.test(document.querySelector('#gather-results tbody').textContent));
   assert.ok(!/模拟失败|Simulation failed|invalidRoute/.test(await page.locator('#gather-results').innerText()));
   await page.reload();assert.equal(await page.locator('[data-gather-field="jobSelection"]').inputValue(),'344');
+  assert.equal(await gatherEarring.inputValue(),String(game.earringIds.steadfast));
   await page.waitForFunction(()=>document.getElementById('gather-344-level')&&document.querySelector('#gather-results .gather-progress')?.hidden&&!/计算中|Calculating/.test(document.querySelector('#gather-results tbody').textContent));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const gatherScreenshot=`gather-${language}-${width}.png`;await page.screenshot({path:path.join(output,gatherScreenshot),fullPage:true});
   await clickMenu(page,'#craft-nav');
+  const craftEarring=page.locator('[data-craft-field="gear.earring.id"]');
+  await craftEarring.selectOption(String(game.earringIds.scholar));
+  assert.match(await craftEarring.locator('xpath=ancestor::div[contains(@class,"gear-row")]/small').textContent(),language==='zh'?/额外热门加成/:/Extra hot bonus/);
   assert.equal(await page.locator('[data-craft-field="house.forge"]').getAttribute('max'),'50');await page.locator('[data-craft-rarity="4"]').click();
   await page.selectOption('#craft-group','Upgrades');await page.locator('#craft-search').fill('Colossus blade');
   const upgradeRow=page.locator('.craft-table tbody tr').filter({has:page.locator('[id="craft-upgrade-271:4-recipe"]')});
@@ -227,6 +234,7 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const craftScreenshot=`craft-${language}-${width}.png`;await page.screenshot({path:path.join(output,craftScreenshot),fullPage:true});
   await page.reload();await page.locator('#craft-section').waitFor({state:'visible'});
+  assert.equal(await craftEarring.inputValue(),String(game.earringIds.scholar));
   assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).build.skill,craftingStorageKey),'smithing');
   await page.locator('[data-craft-skill="crafting"]').click();await page.locator('[data-craft-rarity="4"]').click();await page.selectOption('#craft-group','Fireworks');
   assert.equal(await page.locator('.craft-table tbody tr').count(),9);assert.equal(await page.locator('[id="craft-421:4-recipe"]').count(),0);

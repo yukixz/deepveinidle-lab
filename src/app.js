@@ -65,6 +65,10 @@ function save(){try{localStorage.setItem(storageKey,JSON.stringify({language,sta
 function gearSummary(slot,g){
  if(!g)return '—';
  const percent=value=>bonusPercent(value,language);
+ if(slot==='earring'&&state.gear.earring.id===game.earringIds.scholar){
+  const bonus=game.worldEarringBonus({earring:equippedItemId(state.gear.earring)},'scholar');
+  return (language==='zh'?'额外热门加成':'Extra hot bonus')+' '+percent(bonus);
+ }
  const attributes=slot==='mount'?[[g.bonus,t('moveSpeed'),percent]]:[
   [g.accuracy,t('acc')],[g.strength,t('str')],[g.defence,t('def')],
   [g.speed,language==='zh'?'基础攻击间隔':'Base attack interval',value=>`${Number((value*game.tickMs/1000).toFixed(2))} ${t('second')}`],
@@ -328,7 +332,7 @@ function scheduleSimulation(force=false){
   },180);
  }
  const hotPanel=$('#combat-hot-schedule');
- if(hotPanel){try{hotPanel.innerHTML=state.manual.hotSetting==='current'?simulationHotMarkup(simulationNow,state.manual.simulationHours,language,esc):state.manual.hotSetting==='game'?'<p class="micro">'+(language==='zh'?'沿用游戏内置预测的热门加成规则。':'Uses the hot bonus rules of the in-game predictor.')+'</p>':'';}catch(error){hotPanel.textContent=(language==='zh'?'预测失败：':'Forecast failed: ')+(error.message==='invalidTime'?(language==='zh'?'设备时间无效或早于游戏时间纪元。':'Invalid device time or time before the game epoch.'):String(error.message||error));}}
+ if(hotPanel){try{hotPanel.innerHTML=state.manual.hotSetting==='current'?simulationHotMarkup(simulationNow,state.manual.simulationHours,language,esc,'combat',undefined,state.gear.earring):state.manual.hotSetting==='game'?'<p class="micro">'+(language==='zh'?'沿用游戏内置预测的热门加成规则。':'Uses the hot bonus rules of the in-game predictor.')+'</p>':'';}catch(error){hotPanel.textContent=(language==='zh'?'预测失败：':'Forecast failed: ')+(error.message==='invalidTime'?(language==='zh'?'设备时间无效或早于游戏时间纪元。':'Invalid device time or time before the game epoch.'):String(error.message||error));}}
  const status=$('#simulation-status');
  if(status){
   status.hidden=!simulationError&&hourly.size===monsters.length;

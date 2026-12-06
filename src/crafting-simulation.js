@@ -14,8 +14,9 @@ export function createCraftingScenario(raw,job,tier,count,{now=Date.now(),maxTic
  if(!Number.isSafeInteger(maxTicks)||maxTicks<1||maxTicks>(timeWindow?simulationTicks(Math.floor(MAX_SIMULATION_MINUTES/60)):MAX_CRAFT_TICKS))throw Error('invalidDuration');
  const {state:s,player:p}=craftingPlayer(raw);
  if(s.levels[job.skill]<job.levelReq)throw Error('levelTooLow');
- const materials=craftingMaterials(job,tier,count),context={...game.createContext(game.world,validateSimulationSeed(seed)),hypothetical:true,windows:manualWindows(START_TICK,START_TICK+maxTicks,s.weeklyXp,s.hotSetting!=='game',job.skill)};
- if(s.hotSetting==='current')context.windows.push(...combatHotWindows(hotSchedule(now,maxTicks,job.skill)));
+ const scholarBonus=game.worldEarringBonus(p.equipment,'scholar');
+ const materials=craftingMaterials(job,tier,count),context={...game.createContext(game.world,validateSimulationSeed(seed)),hypothetical:true,windows:manualWindows(START_TICK,START_TICK+maxTicks,s.weeklyXp,s.hotSetting!=='game',job.skill,0,scholarBonus)};
+ if(s.hotSetting==='current')context.windows.push(...combatHotWindows(hotSchedule(now,maxTicks,job.skill,scholarBonus)));
  let prepared;game.predict(p,context,player=>{prepared=player;return false;});
  const routeJobId=job.upgrade?game.upgradeSiteJob(job.upgrade):job.id;
  const siteId=game.nearestWorkSite(context,routeJobId,prepared.x,prepared.y),site=game.world.siteById.get(siteId);

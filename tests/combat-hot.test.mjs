@@ -37,6 +37,32 @@ test('mapped windows match forecast for every tick including initialization and 
  }
  assert.deepEqual([...seen].sort(),['rarity','xp']);
 });
+test('Scholar boosts only the selected hot stat during combat hot windows',()=>{
+ const state=preset('ranged');
+ const now=Date.UTC(2026,9,2);
+ state.manual.simulationHours=24;
+ state.gear.earring={id:game.earringIds.scholar,tier:4,plus:10};
+ for(const mode of ['game','current','off']){
+  state.manual.hotSetting=mode;
+  const {player,context}=createScenario(state,null,{now});
+  const bonus=game.worldEarringBonus(player.equipment,'scholar');
+  assert.ok(bonus>0);
+  if(mode==='off'){
+   assert.deepEqual(context.windows,[]);
+   continue;
+  }
+  const baseline=createScenario({...state,gear:{...state.gear,earring:{id:0}}},null,{now}).context.windows;
+  assert.equal(context.windows.length,baseline.length);
+  assert.ok(baseline.some(window=>window.xpMult>1));
+  assert.ok(baseline.some(window=>window.rarityMult>1));
+  for(const [index,window] of baseline.entries()){
+   assert.deepEqual(context.windows[index],{...window,
+    xpMult:window.xpMult+(window.xpMult>1?bonus:0),
+    rarityMult:window.rarityMult+(window.rarityMult>1?bonus:0)
+   });
+  }
+ }
+});
 test('day totals divide uniformly without hourly rounding, including early deaths',()=>{
  for(const value of [0,1,25,1234.5]){assert.equal(rewardAmount(value,'hour',24),value/24);assert.equal(rewardAmount(value,'day',24),value);}
  const s=preset('ranged'),m=game.monsters[0];s.manual.simulationHours=24;const result=simulateMonster(s,m);

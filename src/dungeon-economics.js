@@ -1,6 +1,6 @@
 import * as game from './upstream.js';
 
-const chestEarrings=new Set(Object.values(game.earringIds));
+const chestEarrings=new Set(game.dungeonChestRules.earringKinds.map(kind=>game.earringIds[kind]));
 export const isDungeonChestEarring=id=>chestEarrings.has(game.baseItemId(id));
 
 export function dungeonCostCategory(id){
@@ -53,10 +53,24 @@ export function dungeonChestExpectation(zone,keyTier){
   {id:rules.scrollId,quantity:chance(rules.scrollChance)}
  ];
  if(game.features.earrings){
-  for(const [index,tierChance] of rules.gearTierChances.entries()){
-   for(const id of chestEarrings)items.push({id:game.withRarity(id,index+1),quantity:chance(rules.earringChance)*tierChance/chestEarrings.size});
-   items.push({id:game.withRarity(game.packmasterCoatId,index+1),quantity:chance(rules.coatChance)*tierChance});
+  const tierRolls=rules.gearTierChances.map((probability,index)=>({
+   probability,
+   roll:rules.gearTierChances.slice(index+1).reduce((sum,value)=>sum+value,0)+probability/2
+  }));
+  const earringChance=chance(rules.earringChance)/chestEarrings.size;
+  for(const kind of rules.earringKinds){
+   const qualities=new Map();
+   for(const {probability,roll} of tierRolls){
+    const tier=rules.gearTier(zone.id,roll,kind);
+    qualities.set(tier,(qualities.get(tier)??0)+probability);
+   }
+   for(const [tier,probability] of qualities)items.push({
+    id:game.withRarity(game.earringIds[kind],tier),quantity:earringChance*probability
+   });
   }
+  tierRolls.forEach(({probability},index)=>items.push({
+   id:game.withRarity(game.packmasterCoatId,index+1),quantity:chance(rules.coatChance)*probability
+  }));
   items.push({id:game.bosskeeperTonicId,quantity:chance(rules.tonicChance)});
  }
  return {coins:(min+max)/2+jackpot/jackpotOneIn,items,heartPity};

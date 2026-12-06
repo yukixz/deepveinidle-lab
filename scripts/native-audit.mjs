@@ -30,11 +30,11 @@ for(const node of parse(source,{ecmaVersion:'latest',sourceType:'module',ranges:
   const entry={start:d.start,text:node.kind+' '+source.slice(d.start,d.end)+';'};ids.forEach(id=>declarations.set(id,entry));
  }
 }
-const selected=new Set(),allowed=new Set(['WeakSet','WeakMap','Uint8Array','Uint16Array','Uint32Array','Int16Array','Int32Array','Float64Array','Math','Map','Set','Number','Object','Array','String','Error','Date','Boolean','Infinity','undefined','JSON','RegExp','parseInt','parseFloat']);
+const selected=new Set(),allowed=new Set(['WeakSet','WeakMap','Uint8Array','Uint16Array','Uint32Array','Int16Array','Int32Array','Float64Array','Math','Map','Set','Number','Object','Array','String','Error','Date','Boolean','Infinity','NaN','undefined','JSON','RegExp','parseInt','parseFloat']);
 function collect(name){
  const d=declarations.get(name);if(!d)throw Error('Missing native declaration '+name);if(selected.has(d))return;selected.add(d);
  const refs=analyze(parse(d.text,{ecmaVersion:'latest',sourceType:'module',ranges:true}),{ecmaVersion:2024,sourceType:'module'}).globalScope.through.map(r=>r.identifier.name);
- for(const dep of new Set(refs))if(declarations.has(dep))collect(dep);else if(!allowed.has(dep)&&!(name==='Wte'&&dep==='globalThis'))throw Error('Unexpected native dependency '+dep);
+ for(const dep of new Set(refs))if(declarations.has(dep))collect(dep);else if(!allowed.has(dep)&&!(name==='Eae'&&dep==='globalThis'))throw Error('Unexpected native dependency '+dep);
 }
 Object.values(exports).forEach(collect);
  const file=path.join(directory,output);
@@ -43,11 +43,11 @@ Object.values(exports).forEach(collect);
 }
 
 const exports={
- world:'V',monsters:'nh',gear:'gs',predict:'G8',offline:'jT',startFight:'X2',startWork:'_l',depotGatheringSite:'OT',
- tick:'W5o',killMonster:'Aae',seededFloat:'Wn',bonusSalt:'cae',hotSkill:'QR',
- upgradeResult:'Yw',upgradeRecipes:'Wp',startUpgrade:'D4o',itemSupportsRarity:'kw',itemEnhancementLimit:'Hi',
- enhanceCost:'jc',enhanceChance:'VG',enhanceXp:'Ene',enhanceTicks:'$d',skillPetChance:'fL',
- enhanceProtectedFailTo:'Ag',enhancePityChance:'Tne',enhancePityActive:'O2',enhanceRules:'Xs',
+ world:'J',monsters:'hh',gear:'gs',predict:'O8',offline:'JT',startFight:'ix',startWork:'Vl',depotGatheringSite:'oR',
+ tick:'H4o',killMonster:'$se',seededFloat:'Pn',bonusSalt:'use',hotSkill:'l5',
+ upgradeResult:'Dw',upgradeRecipes:'Ep',startUpgrade:'xCo',itemSupportsRarity:'Gw',itemEnhancementLimit:'li',
+ enhanceCost:'_c',enhanceChance:'iY',enhanceXp:'Lie',enhanceTicks:'Cd',skillPetChance:'TL',
+ enhanceProtectedFailTo:'Tg',enhancePityChance:'Rie',enhancePityActive:'tx',enhanceRules:'Js',
 };
 const directory=fs.mkdtempSync(path.join(os.tmpdir(),'dvi-native-audit-'));
 try{

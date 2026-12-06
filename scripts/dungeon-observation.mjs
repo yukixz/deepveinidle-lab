@@ -104,76 +104,76 @@ export function instrumentDungeonWorker(source){
  // Source digest is checked by extract.mjs. Each insertion must match one exact site.
  const hooks=[
   ['"use strict";','"use strict";let observe;'],
-  ['if(!e.members.some(on)){Ga(e,n,o,!1);return}',
-   'if(!e.members.some(on)){observe.fail("allFightersDown",a.level);Ga(e,n,o,!1);return}'],
-  ['if(++a.fightTicks>xa){Ga(e,n,o,!1);return}',
-   'if(++a.fightTicks>xa){observe.fail("fightTimeout",a.level,I.fight.name);Ga(e,n,o,!1);return}'],
-  [',e.camp&&(e4()?!d.held:d.fought)&&tO(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;(a||u!==null&&e.over===null&&Ft(u))&&r.fought++',
+  ['if(!e.members.some(on)){Xa(e,n,o,!1);return}',
+   'if(!e.members.some(on)){observe.fail("allFightersDown",a.level);Xa(e,n,o,!1);return}'],
+  ['if(++a.fightTicks>La){Xa(e,n,o,!1);return}',
+   'if(++a.fightTicks>La){observe.fail("fightTimeout",a.level,w.fight.name);Xa(e,n,o,!1);return}'],
+  [',e.camp&&(E4()?!d.held:d.fought)&&gC(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;(a||u!==null&&e.over===null&&Bt(u))&&r.fought++',
    `;
-// tO replaces the running list on expiry, so use the list before advancing timers.
+// The native timer replaces the running list on expiry. Capture the list before it advances.
 const running=e.camp?.running;
-e.camp&&(e4()?!d.held:d.fought)&&tO(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;
-if(a||u!==null&&e.over===null&&Ft(u)){r.fought++;if(running?.length)observe.coverage(running);}`],
+e.camp&&(E4()?!d.held:d.fought)&&gC(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;
+if(a||u!==null&&e.over===null&&Bt(u)){r.fought++;if(running?.length)observe.coverage(running);}`],
   ['A.p.hp<=0&&(A.down=!0,o.push({kind:"partyMemberDown",id:A.id}))',
    'A.p.hp<=0&&(A.down=!0,observe.down(a.level,A.id),o.push({kind:"partyMemberDown",id:A.id}))'],
-  ['e.members.some(on)||Ga(e,n,o,!1)}function bF',
-   'e.members.some(on)||(observe.fail("allFightersDown",a.level,I.fight.name),Ga(e,n,o,!1))}function bF'],
-  ['cr(e.p,t,n===null?1:n.heal,i,o);let a=!1',
-   'cr(e.p,t,n===null?1:n.heal,i,o);observe.food(e.id,t,r,n===null?null:e.got);let a=!1'],
+  ['e.members.some(on)||Xa(e,n,o,!1)}function CP',
+   'e.members.some(on)||(observe.fail("allFightersDown",a.level,w.fight.name),Xa(e,n,o,!1))}function CP'],
+  ['kr(e.p,t,n===null?1:n.heal,s,o);let a=!1',
+   'kr(e.p,t,n===null?1:n.heal,s,o);observe.food(e.id,t,r,n===null?null:e.got);let a=!1'],
   // Passive eating can top up food through an event list local to the native tick.
-  ['ko(l.p,d,1),Me(t.p,d,1),l.gave=',
-   'const qty=ko(l.p,d,1);Me(t.p,d,1),observe.transferFood(l.id,d,qty),l.gave='],
-  ['delete e.depths.charged,yd(e,jn(o.level),"depthsFee");',
-   'delete e.depths.charged;const fee=jn(o.level);if(yd(e,fee,"depthsFee"))observe.entryFee(e.id,fee);'],
-  ['Vk(e,s),fI(e,s,t),o.push(s)','Vk(e,s),observe.drinkBrew(e.id,s),fI(e,s,t),o.push(s)'],
-  ['Vk(e,i),e.brews[uo]=t+or(H(i)).ticks','Vk(e,i),observe.consume(e.id,i),e.brews[uo]=t+or(H(i)).ticks'],
-  ['ko(e,i.itemId,1),o|=i.bit','observe.consume(e.id,i.itemId,ko(e,i.itemId,1)),o|=i.bit'],
-  ['c>0&&ie(J5^e.id^(e.run?.start??0),t.id,l.landed)<c||ko(t.p,d,Be.perFire),l.fired++',
-   'observe.signatureSupply(t.id,d,c>0&&ie(J5^e.id^(e.run?.start??0),t.id,l.landed)<c?0:ko(t.p,d,Be.perFire)),l.fired++'],
-  ['ko(o.p,un[n],1),t.push(n)','observe.consume(o.id,un[n],ko(o.p,un[n],1)),t.push(n)'],
-  ['function UF(e,t,n,o,i,s){','function UF(e,t,n,o,i,s,batchSeed){'],
-  ['hF(l,r,o,i),l.run.seed=zF(s);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,mF(l,r,u,c);return l',
-   `hF(l,r,o,i);
-const nativeSeed=zF(s);
-l.run.seed=batchSeed===0?nativeSeed:W(nativeSeed,batchSeed,WF);
+  ['bo(l.p,d,1),Re(t.p,d,1),l.gave=',
+   'const qty=bo(l.p,d,1);Re(t.p,d,1),observe.transferFood(l.id,d,qty),l.gave='],
+  ['delete e.depths.charged,Od(e,Gn(o.level),"depthsFee");',
+   'delete e.depths.charged;const fee=Gn(o.level);if(Od(e,fee,"depthsFee"))observe.entryFee(e.id,fee);'],
+  ['I4(e,i),QI(e,i,t),o.push(i)','I4(e,i),observe.drinkBrew(e.id,i),QI(e,i,t),o.push(i)'],
+  ['I4(e,s),e.brews[fo]=t+dr(H(s)).ticks','I4(e,s),observe.consume(e.id,s),e.brews[fo]=t+dr(H(s)).ticks'],
+  ['bo(e,s.itemId,1),o|=s.bit','observe.consume(e.id,s.itemId,bo(e,s.itemId,1)),o|=s.bit'],
+  ['c>0&&ie(Hb^e.id^(e.run?.start??0),t.id,l.landed)<c||bo(t.p,d,Ge.perFire),l.fired++',
+   'observe.signatureSupply(t.id,d,c>0&&ie(Hb^e.id^(e.run?.start??0),t.id,l.landed)<c?0:bo(t.p,d,Ge.perFire)),l.fired++'],
+  ['bo(o.p,fn[n],1),t.push(n)','observe.consume(o.id,fn[n],bo(o.p,fn[n],1)),t.push(n)'],
+  ['function aD(e,t,n,o,s,i){','function aD(e,t,n,o,s,i,batchSeed){'],
+  ['_P(l,r,o,s),l.run.seed=rD(i);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,qP(l,r,u,c);return l',
+   `_P(l,r,o,s);
+const nativeSeed=rD(i);
+l.run.seed=batchSeed===0?nativeSeed:Z(nativeSeed,batchSeed,iD);
 const c=[];
 let u=o+1;
 for(;l.over===null&&u<o+2e6;u++){
- c.length=0;mF(l,r,u,c);
+ c.length=0;qP(l,r,u,c);
  if(c.length)observe.events(c);
 }
 if(l.over===null){
  const run=l.run,step=run.open?.[0]?.step;
- const foe=step===undefined?null:Di(run.level,run.seed)[step];
- observe.fail("simulationLimit",run.level,foe?Vi(run.level,foe,run.foeMult).fight.name:null);
+ const foe=step===undefined?null:Ns(run.level,run.seed)[step];
+ observe.fail("simulationLimit",run.level,foe?Xs(run.level,foe,run.foeMult).fight.name:null);
  // The native cycle tally requires an end tick even at the simulation limit.
  l.over={cleared:false,tick:u-1};
 }
 // Match the native chest tally's cleared levels and reuse the repeat-clear relic reward.
 let relics=0;
 for(const member of l.members){
- for(let level=l.run.from??l.level;level<=(member.upTo??0);level++)relics+=t9(level);
+ for(let level=l.run.from??l.level;level<=(member.upTo??0);level++)relics+=G9(level);
 }
 observe.finish(l,(l.over?.tick??u-1)-o,relics);
 return l`],
-  ['function*ZF(e,t,n,o,i,s){let r=ob();for(let a=0;a<s;a++){const l=UF(e,t,n,o,i,a);if(!l)return;r=KF(r,l),yield r}}',
-   `function*ZF(e,t,n,o,i,s,report,batchSeed){
- let r=ob();
- for(let a=0;a<s;a++){
+  ['function*dD(e,t,n,o,s,i){let r=zb();for(let a=0;a<i;a++){const l=aD(e,t,n,o,s,a);if(!l)return;r=lD(r,l),yield r}}',
+   `function*dD(e,t,n,o,s,i,report,batchSeed){
+ let r=zb();
+ for(let a=0;a<i;a++){
   observe=report;report.begin();
   let l;
-  try{l=UF(e,t,n,o,i,a,batchSeed);}finally{observe=null;}
+  try{l=aD(e,t,n,o,s,a,batchSeed);}finally{observe=null;}
   if(!l)return;
-  r=KF(r,l);yield r;
+  r=lD(r,l);yield r;
  }
 }`],
-  ['async function VF(e){let t=0;for(const n of ZF(e.members,YF,e.level,e.tick,e.camp,e.runs)){if(e.job!==as)return;t=n.runs,self.postMessage({job:e.job,tally:n,done:n.runs>=e.runs}),await new Promise(o=>setTimeout(o,0))}e.job===as&&t===0&&self.postMessage({job:e.job,tally:ob(),done:!0})}',
-   `async function VF(e){
+  ['async function uD(e){let t=0;for(const n of dD(e.members,cD,e.level,e.tick,e.camp,e.runs)){if(e.job!==ci)return;t=n.runs,self.postMessage({job:e.job,tally:n,done:n.runs>=e.runs}),await new Promise(o=>setTimeout(o,0))}e.job===ci&&t===0&&self.postMessage({job:e.job,tally:zb(),done:!0})}',
+   `async function uD(e){
  const report=createDungeonObservation(e.members),largeBatch=e.runs>100;
- const context=e.windows?.length?{...YF,windows:e.windows}:YF;
+ const context=e.windows?.length?{...cD,windows:e.windows}:cD;
  let lastMessage=-Infinity,lastYield=Date.now(),lastTally=null;
- for(const tally of ZF(e.members,context,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
-  if(e.job!==as)return;
+ for(const tally of dD(e.members,context,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
+  if(e.job!==ci)return;
   lastTally=tally;
   const done=tally.runs>=e.runs,now=Date.now();
   if(!largeBatch||done||now-lastMessage>=100){
@@ -183,11 +183,11 @@ return l`],
   if(done)return;
   if(!largeBatch||now-lastYield>=16){
    await new Promise(resolve=>setTimeout(resolve,0));
-   if(e.job!==as)return;
+   if(e.job!==ci)return;
    lastYield=Date.now();
   }
  }
- if(e.job===as)self.postMessage({job:e.job,tally:lastTally??ob(),observation:lastTally?report.result():undefined,done:true});
+ if(e.job===ci)self.postMessage({job:e.job,tally:lastTally??zb(),observation:lastTally?report.result():undefined,done:true});
 }`]
  ];
  let worker=source;

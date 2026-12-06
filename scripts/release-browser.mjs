@@ -416,7 +416,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     if(oneColumn){
      const build=layout.characterLayout;
      assert.ok(build&&!build.hasSidebar&&build.settingsReady&&build.aligned&&build.ordered&&build.tools&&build.resetOnRight&&build.pairs,`${id} ${language} ${width}: character or settings layout ${JSON.stringify(build)}`);
-     assert.equal(build.equipment,({combat:9,gather:11,craft:10,'boss-feed':8})[id]??0);
+     assert.equal(build.equipment,({combat:9,gather:11,craft:11,'boss-feed':8})[id]??0);
     }
     if(configured&&width>740){
      const right=page.locator(`[data-scroll-column="${id}-information"]`);

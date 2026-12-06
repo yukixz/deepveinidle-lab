@@ -13,8 +13,9 @@ export function createGatheringScenario(raw,job,site,{now=Date.now(),seed=0}={})
  if(!site||!site.jobIds.includes(job.id)||job.skill!==s.skill)throw Error('invalidSite');
  if(s.levels[job.skill]<job.levelReq)throw Error('levelTooLow');
  const durationTicks=simulationTicks(s.simulationHours);
- const context={...game.createContext(game.world,validateSimulationSeed(seed)),hypothetical:true,windows:manualWindows(START_TICK,START_TICK+durationTicks,s.weeklyXp,s.hotSetting!=='game',job.skill,s.worldRarity)};
- if(s.hotSetting==='current')context.windows.push(...combatHotWindows(combatHot(now,s.simulationHours,job.skill)));
+ const scholarBonus=game.worldEarringBonus(p.equipment,'scholar');
+ const context={...game.createContext(game.world,validateSimulationSeed(seed)),hypothetical:true,windows:manualWindows(START_TICK,START_TICK+durationTicks,s.weeklyXp,s.hotSetting!=='game',job.skill,s.worldRarity,scholarBonus)};
+ if(s.hotSetting==='current')context.windows.push(...combatHotWindows(combatHot(now,s.simulationHours,job.skill,scholarBonus)));
  const bank=game.world.bankById.get(p.homeBank);
  if(!bank)throw Error('unreachable');
  return {player:p,context,durationTicks,bank,discardGathered:s.discardGathered};

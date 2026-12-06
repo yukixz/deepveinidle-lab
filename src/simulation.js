@@ -36,10 +36,10 @@ export function createScenario(raw,monster=null,{now=Date.now(),seed=0}={}){
   foodItemId:state.manual.foodRule===0?foodId:state.manual.foodRule===2?-2:null,
   foodPerTrip:state.manual.foodPerTrip,eatAt:state.eatAt/100,ironman:state.manual.ironman,
  });
- const m=state.manual;
+ const m=state.manual,scholarBonus=game.worldEarringBonus(p.equipment,'scholar');
  if(m.foodRule===3)p.eatAt=0;
- const context={...game.createContext(game.world,validateSimulationSeed(seed)),windows:manualWindows(START_TICK,START_TICK+durationTicks,m.weeklyXp,m.hotSetting!=='game','combat',m.worldRarity),hypothetical:true};
- if(m.hotSetting==='current')context.windows.push(...combatHotWindows(combatHot(now,m.simulationHours)));
+ const context={...game.createContext(game.world,validateSimulationSeed(seed)),windows:manualWindows(START_TICK,START_TICK+durationTicks,m.weeklyXp,m.hotSetting!=='game','combat',m.worldRarity,scholarBonus),hypothetical:true};
+ if(m.hotSetting==='current')context.windows.push(...combatHotWindows(combatHot(now,m.simulationHours,'combat',scholarBonus)));
  return {player:p,context,durationTicks};
 }
 

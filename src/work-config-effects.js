@@ -20,6 +20,14 @@ export function workOutfitNote(equipment, skill, language, slot) {
   return label[language === 'zh' ? 0 : 1] + ' ' + bonusPercent(game.outfitXpBonus(worn,skill),language);
 }
 
+export function workEarringNote(equipment,language) {
+  const id=game.baseItemId(equipment.earring);
+  const {steadfast,scholar}=game.earringIds;
+  const [kind,zh,en]=id===steadfast?['steadfast','速度加成上限','Speed bonus cap']
+    :id===scholar?['scholar','额外热门加成','Extra hot bonus']:['keyfinder','钥匙碎片掉率','Key fragment chance'];
+  return (language==='zh'?zh:en)+' '+bonusPercent(game.worldEarringBonus(equipment,kind),language);
+}
+
 export function workStrideSpeed(player) {
   const base = game.mountSpeed(player) + Math.round(game.packmasterMoveBonus(player.equipment) * 1000);
   return Math.round(base * (1 + game.bossFeedRules.swiftSpeedBonus * game.brewScale(player,'swift')) *

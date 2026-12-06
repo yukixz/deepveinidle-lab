@@ -23,7 +23,10 @@ export function slotItems(slot){
  const equipment=game.equipment.filter(g=>g.slot===slot&&g.itemId===game.baseItemId(g.itemId));
  if(slot==='amulet')return equipment;
  if(slot==='shield')return equipment.filter(g=>g.offhand);
- if(slot==='earring')return equipment.filter(g=>g.itemId===game.earringIds.keyfinder);
+ if(slot==='earring'){
+  const {keyfinder,steadfast,scholar}=game.earringIds;
+  return equipment.filter(g=>[keyfinder,steadfast,scholar].includes(g.itemId));
+ }
  return equipment.filter(g=>g.itemId===game.packmasterCoatId||game.skillOutfits.some(o=>o.id===g.itemId));
 }
 export const gatheringGear=(slot,id)=>workGearSlots.includes(slot)?game.gear(id):game.tool(id);

@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@dvi-lab/work-time':
-        specifier: https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.6.0.tar.gz
-        version: https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.6.0.tar.gz
+        specifier: https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.7.0.tar.gz
+        version: https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.7.0.tar.gz
       acorn:
         specifier: 8.15.0
         version: 8.15.0
@@ -23,9 +23,9 @@ importers:
 
 packages:
 
-  '@dvi-lab/work-time@https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.6.0.tar.gz':
-    resolution: {integrity: sha512-DooGd9cfdcHeEbzBYAPPE3GnuR3WYPKz84obj4jwQEexug/b57FK2ytuRzZGTpyo/FbTfKstB1pVL81/hEHMjA==, tarball: https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.6.0.tar.gz}
-    version: 0.6.0
+  '@dvi-lab/work-time@https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.7.0.tar.gz':
+    resolution: {integrity: sha512-e4Q4RMWYEeHpVbk5L9dvaa9AnZFChZR/79o44HafjbMkMTPIEvxy67vze3VTqow18cEHWR+kU+Y/0s+PYreCOA==, tarball: https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.7.0.tar.gz}
+    version: 0.7.0
     engines: {node: '>=20.9.0'}
 
   acorn@8.15.0:
@@ -52,7 +52,7 @@ packages:
 
 snapshots:
 
-  '@dvi-lab/work-time@https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.6.0.tar.gz':
+  '@dvi-lab/work-time@https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.7.0.tar.gz':
     dependencies:
       acorn: 8.15.0
       eslint-scope: 8.4.0

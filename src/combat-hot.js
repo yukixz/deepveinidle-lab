@@ -1,5 +1,5 @@
 import {MAX_SIMULATION_MINUTES} from './manual-settings.js';
-import {game} from './model.js';
+import {game,equippedItemId} from './model.js';
 import {epoch,tickTime} from './hot-forecast.js';
 import {bonusPercent} from './number-format.js';
 export const DAY_TICKS=24*3600000/game.tickMs;
@@ -7,15 +7,15 @@ export function simulationTicks(hours=1){
  if(!Number.isFinite(hours)||hours<1/60||hours>MAX_SIMULATION_MINUTES/60||Math.abs(hours*60-Math.round(hours*60))>1e-6)throw Error('invalidDuration');
  return Math.round(hours*3600000/game.tickMs);
 }
-export function combatHot(now,hours=1,skill='combat'){
- return hotSchedule(now,simulationTicks(hours),skill);
+export function combatHot(now,hours=1,skill='combat',scholarBonus=0){
+ return hotSchedule(now,simulationTicks(hours),skill,scholarBonus);
 }
-export function hotSchedule(now,durationTicks,skill){
+export function hotSchedule(now,durationTicks,skill,scholarBonus=0){
  if(!Number.isFinite(now)||now<epoch)throw Error('invalidTime');
  const start=Math.floor((now-epoch)/game.tickMs),end=start+durationTicks,entries=[];
  for(let tick=start;tick<end;){
   const hot=game.hotSkill(tick),until=Math.min(end,hot.until);
-  if(hot.skill===skill)entries.push({...hot,from:tick,until});
+  if(hot.skill===skill)entries.push({...hot,mult:hot.mult+scholarBonus,from:tick,until});
   tick=until;
  }
  return {start,end,entries};
@@ -36,9 +36,10 @@ export function combatHotMarkup(schedule,language,esc,skillLabel=language==='zh'
  return `<p class="micro">${zh?'模拟区间':'Simulation window'}：${window(schedule.start,schedule.end)}<br>${zh?'本地时区':'Local time zone'}：${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</p>`+
  (schedule.entries.length?schedule.entries.map(hot=>`<p class="micro">${window(hot.from,hot.until)}<br>${esc(skillLabel)} · ${hot.kind==='xp'?(zh?'经验':'XP'):(zh?"稀有度":'Rarity')} ${bonusPercent(hot.mult-1,language)}</p>`).join(''):`<p class="micro">${zh?`此模拟区间内无${esc(skillLabel)}热门加成。`:`No ${esc(skillLabel.toLowerCase())} hot bonuses in this simulation window.`}</p>`);
 }
-export function simulationHotMarkup(now,hours,language,esc,skill,skillLabel){
+export function simulationHotMarkup(now,hours,language,esc,skill,skillLabel,earring){
  const previewHours=Math.min(hours,31*24);
- const schedule=combatHot(now,previewHours,skill);
+ const scholarBonus=game.worldEarringBonus({earring:earring?.id?equippedItemId(earring):null},'scholar');
+ const schedule=combatHot(now,previewHours,skill,scholarBonus);
  const fullWindow={...schedule,end:schedule.start+simulationTicks(hours)};
  const note=previewHours<hours
   ?`<p class="micro">${language==='zh'?'仅列出前 31 天的热门加成。':'Hot bonuses are listed for the first 31 days.'}</p>`:'';
