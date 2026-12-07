@@ -1,3 +1,4 @@
+import {characterMasteries} from './character-masteries.js';
 import * as game from './upstream.js';
 import {readGuild} from './guild.js';
 import {readWorldBuffs,worldBuffWarningText} from './world-buffs.js';
@@ -40,7 +41,7 @@ export function importCharacter(current,snapshot){
  if(!record(snapshot)||snapshot.version!==2||!int(snapshot.capturedAt,1)||snapshot.capturedAt>Date.now()+60000||!record(snapshot.player)||!int(snapshot.player.lastTick))throw new Error('invalidSnapshot');
  const chosen=importTypes.map(([id])=>id);
  const state=defaults(),p=snapshot.player,warnings=[],applied=new Set();
- let category;
+ let category,combatSkill,masteryPage,masteryFallback;
  for(const key of ['food','eatAt','fed','rooted'])state[key]=structuredClone(current[key]);
  for(const key of ['foodRule','foodMaxTier','foodPerTrip','enemySelection','simulationHours','customSimulation','hotSetting','vendorValues','valuationMode'])state.manual[key]=current.manual[key];
  try{state.guild=readGuild(snapshot.guild);}catch(error){
@@ -58,11 +59,16 @@ export function importCharacter(current,snapshot){
     const id=p.equipment[slot];
     if(id===null||(slot==='earring'&&id===undefined)){
      state.gear[slot]={id:0,tier:0,plus:0};applied.add(category);
+     if(slot==='weapon')combatSkill='melee';
      continue;
     }
     const base=int(id)?game.baseItemId(id):0,tier=int(id)?game.itemTier(id):0,plus=int(id)?game.itemEnhancement(id):0,relics=int(id)?game.itemRelics(id):0;
     if(!int(id)||!int(tier,0,4)||!int(plus,0,gearEnhancementLimit(base))||!int(relics,0,gearRelicLimit(base))||gearDetails(slot,id)?.slot!==slot){warn(`equipment.${slot}`);continue;}
     state.gear[slot]=gearRelicLimit(base)?{id:base,tier,plus,relics}:{id:base,tier,plus};applied.add(category);
+    if(slot==='weapon'){
+     const weapon=game.gear(base);
+     combatSkill=weapon?.magic?'magic':weapon?.ranged?'ranged':'melee';
+    }
    }
   }
   if(category==='food'){
@@ -102,8 +108,11 @@ export function importCharacter(current,snapshot){
    for(const r of combatRooms)put(`house.${r.id}`,Object.hasOwn(p.house,r.id)?p.house[r.id]:0,v=>int(v,0,game.houseLevelLimit),v=>state.house[r.id]=record(p.houseFurniture[r.id])?v:0);
   }
   if(category==='masteries'){
-   if(!record(p.masteries)){warn('masteries');continue;}
-   for(const {id}of combatMasteries)put(`masteries.${id}`,Object.hasOwn(p.masteries,id)?p.masteries[id]:0,
+   const selected=characterMasteries(p,combatSkill);
+   const {ranks}=selected;
+   ({masteryPage,masteryFallback}=selected);
+   if(!record(ranks)){warn('masteries');continue;}
+   for(const {id}of combatMasteries)put(`masteries.${id}`,Object.hasOwn(ranks,id)?ranks[id]:0,
     v=>int(v,0,game.masteryRankLimit),v=>state.masteries[id]=v);
   }
   if(category==='guild'){
@@ -123,5 +132,5 @@ export function importCharacter(current,snapshot){
  }
  const normalized=normalize(state);
  for(const slot of slots)if(state.gear[slot].id&&!normalized.gear[slot].id)warnings.push(`equipment: equipment.${slot}`);
- return {state:normalized,applied:[...applied],warnings:[...new Set(warnings)],masteryPage:applied.has('masteries')?p.masteryPage:undefined};
+ return {state:normalized,applied:[...applied],warnings:[...new Set(warnings)],masteryPage:applied.has('masteries')?masteryPage:undefined,masteryFallback};
 }

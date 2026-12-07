@@ -14,14 +14,15 @@ const snapshot=()=>({version:2,capturedAt:Date.now(),player:{
  masterySkills:{melee:2,ranged:1,magic:2,mining:2,smithing:2,enhancing:2},
 }});
 
-test('combat imports the active page for all weapons and keeps manual changes across styles',()=>{
+test('combat imports the weapon style binding and keeps manual changes across styles',()=>{
  const data=snapshot();
  const weapon=skill=>game.equipment.find(item=>item.slot==='weapon'&&item[skill]).itemId;
- for(const [id,style]of [[null,'melee'],[weapon('ranged'),'ranged'],[weapon('magic'),'magic'],[999999999,'melee']]){
+ for(const [id,style,page]of [[null,'melee',2],[weapon('ranged'),'ranged',1],[weapon('magic'),'magic',2],[999999999,'melee',1]]){
   data.player.equipment.weapon=id;
-  const {state}=importCharacter(preset('ranged'),data);
+  const {state,masteryPage}=importCharacter(preset('ranged'),data);
   assert.equal(state.style,style);
-  assert.equal(state.masteries.xp,2);
+  assert.equal(masteryPage,page);
+  assert.equal(state.masteries.xp,page===2?7:2);
   const ranged=selectStyle(state,'ranged');
   ranged.masteries.xp=13;
   const reloaded=normalize(JSON.parse(JSON.stringify(ranged)));
@@ -29,15 +30,17 @@ test('combat imports the active page for all weapons and keeps manual changes ac
  }
 });
 
-test('work, enhancement and planning import the active page regardless of game bindings',()=>{
+test('work and enhancement follow game bindings while planning uses the active page',()=>{
  const data=snapshot();
- for(const [skill,defaults,importConfig]of [
-  ['mining',gatheringDefaults,importGathering],['fishing',gatheringDefaults,importGathering],
-  ['smithing',craftingDefaults,importCrafting],['cooking',craftingDefaults,importCrafting],
+ for(const [skill,defaults,importConfig,page]of [
+  ['mining',gatheringDefaults,importGathering,2],['fishing',gatheringDefaults,importGathering,1],
+  ['smithing',craftingDefaults,importCrafting,2],['cooking',craftingDefaults,importCrafting,1],
  ]){
-  assert.equal(importConfig({...defaults(),skill},data).state.masteries.xp,2);
+  const result=importConfig({...defaults(),skill},data);
+  assert.equal(result.masteryPage,page);
+  assert.equal(result.state.masteries.xp,page===2?7:2);
  }
- assert.equal(importEnhancement(enhancementDefaults(),data).state.mastery,3);
+ assert.equal(importEnhancement(enhancementDefaults(),data).state.mastery,8);
  const plan=masteryDefaults();plan.planned=true;plan.target.xp=9;
  const {state}=importMastery(plan,data);
  assert.equal(state.current.xp,2);
@@ -51,10 +54,10 @@ test('work, enhancement and planning import the active page regardless of game b
  assert.equal(importCrafting(craftingDefaults(),data).state.masteries.xp,7);
 });
 
-test('invalid active ranks retain each page’s existing handling',()=>{
+test('invalid bound ranks retain each page’s existing handling',()=>{
  const data=snapshot(),gather=gatheringDefaults();
  gather.masteries.xp=11;
- data.player.masteries={xp:game.masteryRankLimit+1,enhance:-1};
+ data.player.masteryAway[2]={xp:game.masteryRankLimit+1,enhance:-1};
  const combat=importCharacter(preset('ranged'),data);
  assert.equal(combat.state.masteries.xp,0);
  assert.ok(combat.warnings.includes('masteries: masteries.xp'));
@@ -62,6 +65,20 @@ test('invalid active ranks retain each page’s existing handling',()=>{
  assert.equal(result.state.masteries.xp,11);
  assert.ok(result.warnings.includes('masteries.xp'));
  assert.throws(()=>importEnhancement(enhancementDefaults(),data),/invalidSnapshot/);
+});
+
+test('missing bindings fall back to the active page while an empty backup imports zeros',()=>{
+ const data=snapshot(),gather=gatheringDefaults();
+ data.player.masteryAway={};
+ const fallback=importGathering(gather,data);
+ assert.equal(fallback.masteryPage,1);
+ assert.equal(fallback.masteryFallback,true);
+ assert.equal(fallback.state.masteries.xp,2);
+ data.player.masteryAway[2]={};
+ const empty=importGathering(gather,data);
+ assert.equal(empty.masteryPage,2);
+ assert.equal(empty.masteryFallback,undefined);
+ assert.equal(empty.state.masteries.xp,0);
 });
 
 test('legacy saves retain the displayed ranks and discard the skill profiles',()=>{

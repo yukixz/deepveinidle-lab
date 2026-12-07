@@ -274,7 +274,7 @@ test('imports active Bosskeeper tonic, earring and Packmaster coat without dropp
   assert.equal(exhausted.config.brews.bosskeeper,-1);
 });
 
-test('imports other boss levels, the active mastery page and active world XP', () => {
+test('imports other boss levels, one page in the boss skill order and active world XP', () => {
   const capturedAt = Date.now();
   const snapshot = {version:2,capturedAt,worldTick:10,worldBuffsVersion:1,
     worldBuffs:[{fromTick:5,toTick:10,xpMult:1.25},{fromTick:11,toTick:20,xpMult:2}],
@@ -287,6 +287,10 @@ test('imports other boss levels, the active mastery page and active world XP', (
   assert.equal(result.config.levels.cooking,73);
   assert.ok(result.warnings.includes('skills.cooking'));
   assert.deepEqual(result.config.masteries,{xp:0,move:3,gather:8,craft:0});
+  assert.equal(result.masteryPage,1);
+  const kraken = importLabCharacter(snapshot,previous,['fishing','cooking']);
+  assert.equal(kraken.masteryPage,2);
+  assert.deepEqual(kraken.config.masteries,{xp:11,move:0,gather:0,craft:19});
   const sameSnapshot = importLabCharacter(snapshot,{...result.config,masteries:{...result.config.masteries,xp:15}},
     ['fishing','cooking'],{sameAutomaticCapture:true});
   assert.equal(sameSnapshot.config.masteries.xp,15);

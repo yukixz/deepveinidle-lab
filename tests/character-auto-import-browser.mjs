@@ -338,7 +338,8 @@ try{
   const before=await page.evaluate(()=>window.bridge.reads);await flag(p,'config').check();await wait(p);assert.equal(await page.evaluate(()=>window.bridge.reads),before+1);
   const settings=await page.evaluate(p=>JSON.parse(localStorage.getItem(`dvi-character-auto-import-${p}-v1`)),p);assert.equal(settings.config,true);assert.equal(settings.inventory,undefined);
   const imported=await status(p).innerText();
-  assert.match(imported,/^已导入 · 精通第 1 页 · 快照时间：.*秒前/);
+  const importedPage=['combat','gather','enhance'].includes(p)?2:1;
+  assert.match(imported,new RegExp(`^已导入 · 精通第 ${importedPage} 页 · 快照时间：.*秒前`));
   assert.equal(await status(p).getAttribute('data-import-problem'),null);
   if(p==='combat'){
    await page.waitForFunction(previous=>document.querySelector('#import-status').firstChild.nodeValue!==previous,imported.split('\n')[0]);
@@ -363,12 +364,12 @@ try{
     :()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-simulator-v1')).state.masteries.xp);
    const alternate=p==='gather'?'[data-gather-skill="fishing"]':'[data-preset="ranged"]';
    const original=p==='gather'?'[data-gather-skill="mining"]':'[data-preset="melee"]';
-   assert.equal(await rank(),0);
+   assert.equal(await rank(),7);
    await page.click(alternate);
-   assert.equal(await rank(),0);
+   assert.equal(await rank(),7);
    await focus();
    await page.click(original);
-   assert.equal(await rank(),0);
+   assert.equal(await rank(),7);
    assert.equal(await page.evaluate(()=>window.bridge.reads),reads);
   }
   result.cases.push(`${p}: configuration option, no inventory option, independent persistence, automatic import, coalesced focus and redraw stability`);
@@ -404,17 +405,17 @@ try{
  await page.evaluate(()=>{
   window.bridge.snapshot.capturedAt++;
   window.bridge.snapshot.player.masteryAway={};
-  window.bridge.snapshot.player.masteryPage=2;
  });
  await page.locator('#craft-import').click();await wait('craft');
  assert.equal((await stock()).build.masteries.xp,4);
- assert.doesNotMatch(await status('craft').innerText(),/精通绑定/);
+ assert.match(await status('craft').innerText(),/^已导入 · 精通第 1 页/);
+ assert.match(await status('craft').innerText(),/精通绑定不可用/);
  await selectLanguage(page,'en');
- assert.doesNotMatch(await status('craft').innerText(),/mastery binding/);
+ assert.match(await status('craft').innerText(),/Mastery binding unavailable/);
  await page.evaluate(()=>window.bridge.snapshot.player.masteryAway={2:{xp:7}});
  await page.locator('#craft-import').click();await wait('craft');
- assert.equal((await stock()).build.masteries.xp,4);
- result.cases.push('skill switches keep shared masteries, stale responses are discarded, and binding data is ignored');
+ assert.equal((await stock()).build.masteries.xp,7);
+ result.cases.push('skill switches keep shared masteries, imports use the game binding and show the actual page, and stale responses are discarded');
  for(const width of [1440,390])for(const lang of ['zh','en']){
   await page.setViewportSize({width,height:1000});await selectLanguage(page,lang);
   const imported=await status('craft').innerText();

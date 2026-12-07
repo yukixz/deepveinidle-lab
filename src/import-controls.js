@@ -181,10 +181,14 @@ export function renderCharacterImportStatus(element,language,status,busy,{messag
   element.setAttribute('data-import-language',language);
   if(Number.isInteger(status.masteryPage))element.setAttribute('data-import-mastery-page',status.masteryPage);
  }
- if(warnings){
+ const masteryWarning=status?.masteryFallback
+  ? language==='zh'?'精通绑定不可用，已使用游戏当前激活页。':'Mastery binding unavailable. Used the active in-game page.'
+  : '';
+ const details=[masteryWarning,warnings].filter(Boolean).join(warningSeparator);
+ if(details){
   const warning=document.createElement('span');
   warning.className='import-warning';
-  warning.textContent=(element.textContent?warningSeparator:'')+warnings;
+  warning.textContent=(element.textContent?warningSeparator:'')+details;
   setImportProblem(warning,true);
   element.append(warning);
  }

@@ -27,7 +27,7 @@ let host,language,loadFailed = false,saveFailed = false,dirty = true;
 let calculationError = false,rows = [];
 let estimate, valuation, repaintRequested = false;
 let fuelRanking;
-let importBusy = false,importStatus = null;
+let importBusy = false,importStatus = null,importedMasteryPage;
 let frame;
 
 function readSettings() {
@@ -210,7 +210,8 @@ const updater = registerCharacterUpdates('boss-feed',{
   apply:(snapshot,{sameAutomaticCapture}) => {
     const result = importLabCharacter(snapshot,config,boss.skills,{sameAutomaticCapture});
     config = result.config;
-    importStatus = {...result,bossId:boss.id,capturedAt:snapshot.capturedAt};
+    if (!sameAutomaticCapture) importedMasteryPage = result.masteryPage;
+    importStatus = {...result,bossId:boss.id,capturedAt:snapshot.capturedAt,masteryPage:importedMasteryPage};
     paintCharacter();
     scheduleCalculation();
     return save();
@@ -299,6 +300,7 @@ function wireControls(resetPrices) {
     updater.reset();
     config = resetBossCharacter(config,boss);
     importStatus = null;
+    importedMasteryPage = undefined;
     paintImport();
     paintCharacter();
     save();

@@ -1,3 +1,4 @@
+import {characterMasteries} from './character-masteries.js';
 import {bossFeedRules as game} from './upstream.js';
 import * as upstream from './upstream.js';
 import {workStrideSpeed} from './work-config-effects.js';
@@ -196,12 +197,18 @@ export function importLabCharacter(snapshot, previous, selectedSkills = skills, 
       importedSkills.push(skill);
     });
   }
-  let importedMastery = false;
-  for (const key of masteryKeys) {
-    const rank = player.masteries?.[key] ?? (object(player.masteries) ? 0 : undefined);
-    const valid = integer(rank, 0, game.masteryRankLimit);
-    importedMastery ||= valid;
-    if (!sameAutomaticCapture) assign(`masteries.${key}`, valid, () => config.masteries[key] = rank);
+  let masteryPage,masteryFallback;
+  if (!sameAutomaticCapture) {
+    const selected = characterMasteries(player,...usedSkills);
+    const {ranks} = selected;
+    masteryFallback = selected.masteryFallback;
+    for (const key of masteryKeys) {
+      const rank = ranks?.[key] ?? (object(ranks) ? 0 : undefined);
+      assign(`masteries.${key}`, integer(rank, 0, game.masteryRankLimit), () => {
+        config.masteries[key] = rank;
+        masteryPage = selected.masteryPage;
+      });
+    }
   }
   for (const slot of [...usedSkills.map(skill => toolSlots[skill]), ...sharedEquipmentSlots]) {
     const value = player.equipment?.[slot];
@@ -239,7 +246,7 @@ export function importLabCharacter(snapshot, previous, selectedSkills = skills, 
   config.measuredSkills = importedSkills;
   config.source = 'lab';
   config.capturedAt = new Date(snapshot.capturedAt).toISOString();
-  return {config, warnings:[...new Set(warnings)], masteryPage:importedMastery ? player.masteryPage : undefined};
+  return {config, warnings:[...new Set(warnings)], masteryPage,masteryFallback};
 }
 
 export function characterEquipmentOptions(slot) {
