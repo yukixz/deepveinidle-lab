@@ -1,9 +1,8 @@
 import * as game from './upstream.js';
 import {readGuild} from './guild.js';
 import {readWorldBuffs,worldBuffWarningText} from './world-buffs.js';
-import {defaults,normalize,slots,skills,combatStyles,foods,foodThresholdPercent,gearDetails,gearEnhancementLimit,gearRelicLimit} from './model.js';
+import {defaults,normalize,slots,skills,foods,foodThresholdPercent,gearDetails,gearEnhancementLimit,gearRelicLimit} from './model.js';
 import {combatRooms,combatMasteries,combatPerks,combatPotions} from './combat-options.js';
-import {characterMasteries} from './character-masteries.js';
 import {partialCharacterImportText} from './character-import-copy.js';
 const importTypes=[['skills','技能','Skills'],['equipment','装备','Equipment'],['food','食物','Food'],['potions','药水','Potions'],['home','家园','Home'],['masteries','精通','Masteries'],['guild','公会与祝福','Guild & blessing'],['supplies','补给','Supplies'],['perks','特权','Perks']];
 export function importWarningText(language,warnings=[]){
@@ -41,7 +40,7 @@ export function importCharacter(current,snapshot){
  if(!record(snapshot)||snapshot.version!==2||!int(snapshot.capturedAt,1)||snapshot.capturedAt>Date.now()+60000||!record(snapshot.player)||!int(snapshot.player.lastTick))throw new Error('invalidSnapshot');
  const chosen=importTypes.map(([id])=>id);
  const state=defaults(),p=snapshot.player,warnings=[],applied=new Set();
- let category,combatSkill,masterySource,masteryFallback=false;
+ let category;
  for(const key of ['food','eatAt','fed','rooted'])state[key]=structuredClone(current[key]);
  for(const key of ['foodRule','foodMaxTier','foodPerTrip','enemySelection','simulationHours','customSimulation','hotSetting','vendorValues','valuationMode'])state.manual[key]=current.manual[key];
  try{state.guild=readGuild(snapshot.guild);}catch(error){
@@ -59,16 +58,11 @@ export function importCharacter(current,snapshot){
     const id=p.equipment[slot];
     if(id===null||(slot==='earring'&&id===undefined)){
      state.gear[slot]={id:0,tier:0,plus:0};applied.add(category);
-     if(slot==='weapon')combatSkill='melee';
      continue;
     }
     const base=int(id)?game.baseItemId(id):0,tier=int(id)?game.itemTier(id):0,plus=int(id)?game.itemEnhancement(id):0,relics=int(id)?game.itemRelics(id):0;
     if(!int(id)||!int(tier,0,4)||!int(plus,0,gearEnhancementLimit(base))||!int(relics,0,gearRelicLimit(base))||gearDetails(slot,id)?.slot!==slot){warn(`equipment.${slot}`);continue;}
     state.gear[slot]=gearRelicLimit(base)?{id:base,tier,plus,relics}:{id:base,tier,plus};applied.add(category);
-    if(slot==='weapon'){
-     const weapon=game.gear(base);
-     combatSkill=weapon?.magic?'magic':weapon?.ranged?'ranged':'melee';
-    }
    }
   }
   if(category==='food'){
@@ -108,23 +102,9 @@ export function importCharacter(current,snapshot){
    for(const r of combatRooms)put(`house.${r.id}`,Object.hasOwn(p.house,r.id)?p.house[r.id]:0,v=>int(v,0,game.houseLevelLimit),v=>state.house[r.id]=record(p.houseFurniture[r.id])?v:0);
   }
   if(category==='masteries'){
-   let hasRanks=false;
-   const read=skill=>{
-    const {ranks,source}=characterMasteries(p,skill),values={...state.masteries};
-    masteryFallback ||= Boolean(source.fallback);
-    if(record(ranks)){
-     hasRanks=true;
-     for(const {id}of combatMasteries)put(`masteries.${id}`,Object.hasOwn(ranks,id)?ranks[id]:0,
-      v=>int(v,0,game.masteryRankLimit),v=>values[id]=v);
-    }else warn('masteries');
-    return {values,source};
-   };
-   const active=read(combatSkill);
-   masterySource=active.source;
-   const activeStyle=combatSkill??'melee';
-   const profiles=Object.fromEntries(combatStyles.map(skill=>[skill,skill===activeStyle?active.values:read(skill).values]));
-   if(hasRanks)state.masteriesBySkill=profiles;
-   state.masteries=active.values;
+   if(!record(p.masteries)){warn('masteries');continue;}
+   for(const {id}of combatMasteries)put(`masteries.${id}`,Object.hasOwn(p.masteries,id)?p.masteries[id]:0,
+    v=>int(v,0,game.masteryRankLimit),v=>state.masteries[id]=v);
   }
   if(category==='guild'){
    put('guildBonus',p.guildBonus,v=>valid(v,0,1e5),v=>state.manual.guildXp=v*100);
@@ -143,5 +123,5 @@ export function importCharacter(current,snapshot){
  }
  const normalized=normalize(state);
  for(const slot of slots)if(state.gear[slot].id&&!normalized.gear[slot].id)warnings.push(`equipment: equipment.${slot}`);
- return {state:normalized,applied:[...applied],warnings:[...new Set(warnings)],masterySource,masteryFallback};
+ return {state:normalized,applied:[...applied],warnings:[...new Set(warnings)]};
 }

@@ -32,7 +32,6 @@ import {simulationHotMarkup,rewardAmount} from './combat-hot.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import {renderForecast,updateForecast} from './forecast-controls.js';
 import {importCharacter,importWarningText} from './character-import.js';
-import {rememberSkillMasteries} from './character-masteries.js';
 import {registerCharacterUpdates,setCharacterImportPage,characterBuildPanel,probeCharacter,requestCharacter,characterStorageFailureText,renderCharacterImportStatus,refreshCharacterSnapshotTime,mountScriptDialog,scriptConnectionButton} from './import-controls.js';
 import {combatPotions,combatRooms,combatMasteries} from './combat-options.js';
 import {manualControls} from './manual-controls.js';
@@ -222,7 +221,6 @@ function render(){
     else delete owner.relics;
    }
    state=normalize(state);
-   if(keys[0]==='masteries')rememberSkillMasteries(state,state.style);
    if(bonusField)updateCharacterBonusNote(el,'combat',bonusPath,keys.reduce((value,key)=>value[key],state),language);
    save();
   };
@@ -300,7 +298,7 @@ function stopSimulation(){
  simulationWorker=null;
 }
 function scheduleSimulation(force=false){
- const signature=JSON.stringify({...state,upgradeXp:undefined,masteriesBySkill:undefined,manual:{...state.manual,vendorValues:undefined,valuationMode:undefined}});
+ const signature=JSON.stringify({...state,upgradeXp:undefined,manual:{...state.manual,vendorValues:undefined,valuationMode:undefined}});
  if(force||signature!==simulationSignature){
   stopSimulation();
   simulationSignature=signature;hourly=new Map();simulationError=false;simulationNow=null;simulationSeed=null;

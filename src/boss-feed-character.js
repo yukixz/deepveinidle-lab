@@ -1,7 +1,6 @@
 import {bossFeedRules as game} from './upstream.js';
 import * as upstream from './upstream.js';
 import {workStrideSpeed} from './work-config-effects.js';
-import {characterMasteries} from './character-masteries.js';
 import {validItemId} from './item-prices.js';
 import {readWorldBuffs} from './world-buffs.js';
 
@@ -25,7 +24,7 @@ const integer = (value, min = 0, max = Number.MAX_SAFE_INTEGER) =>
   Number.isSafeInteger(value) && value >= min && value <= max;
 const validDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
 export const isGatheringSkill = skill => gathering.has(skill);
-export const masteryKeys = skill => ['xp', 'move', isGatheringSkill(skill) ? 'gather' : 'craft'];
+export const masteryKeys = ['xp','move','gather','craft'];
 export const roomsFor = names => game.rooms.filter(room => names.includes(room.bonus.skill));
 
 function equipmentInSlot(slot, value) {
@@ -43,16 +42,18 @@ function equipmentInSlot(slot, value) {
   return true;
 }
 
-export function normalizeCharacter(raw = {}) {
+export function normalizeCharacter(raw = {}, preferredSkills = skills) {
   if (!object(raw)) raw = {};
   const levels = {}, equipment = {}, brews = {}, house = {}, masteries = {}, perks = {};
   for (const skill of skills) {
     levels[skill] = integer(raw.levels?.[skill], 1, game.maxLevel) ? raw.levels[skill] : 1;
-    masteries[skill] = {};
-    for (const key of masteryKeys(skill)) {
-      const rank = raw.masteries?.[skill]?.[key];
-      masteries[skill][key] = integer(rank, 0, game.masteryRankLimit) ? rank : 0;
-    }
+  }
+  const masteryOrder = [...new Set([...preferredSkills,...skills])];
+  const validRank = rank => integer(rank, 0, game.masteryRankLimit);
+  for (const key of masteryKeys) {
+    const rank = raw.masteries?.[key] ??
+      masteryOrder.map(skill => raw.masteries?.[skill]?.[key]).find(validRank);
+    masteries[key] = validRank(rank) ? rank : 0;
   }
   for (const slot of slots) {
     const value = raw.equipment?.[slot];
@@ -86,15 +87,14 @@ export function normalizeCharacter(raw = {}) {
 export function resetBossCharacter(config,boss) {
   const defaults = normalizeCharacter();
   const levels = {...config.levels}, equipment = {...config.equipment};
-  const house = {...config.house}, masteries = {...config.masteries};
+  const house = {...config.house};
   for (const skill of boss.skills) {
     levels[skill] = defaults.levels[skill];
     equipment[toolSlots[skill]] = defaults.equipment[toolSlots[skill]];
-    masteries[skill] = defaults.masteries[skill];
   }
   for (const slot of sharedEquipmentSlots) equipment[slot] = defaults.equipment[slot];
   for (const room of roomsFor(boss.skills)) house[room.id] = defaults.house[room.id];
-  return {...defaults,levels,equipment,house,masteries,
+  return {...defaults,levels,equipment,house,
     measuredSkills:config.measuredSkills.filter(skill => !boss.skills.includes(skill)),
     bossMarks:config.bossMarks.filter(id => id !== boss.id)};
 }
@@ -108,7 +108,7 @@ export function createCharacterContext(input) {
     for (const [name, level] of Object.entries(config.levels)) actor.skills[name] = game.levelXp(level);
     Object.assign(actor.equipment, config.equipment);
     Object.assign(actor.perks, config.perks);
-    actor.masteries = {...config.masteries[skill]};
+    actor.masteries = {...config.masteries};
     actor.guildBonus = config.guildXp;
     actor.bossMarks = [...config.bossMarks];
     for (const [room, level] of Object.entries(config.house)) {
@@ -185,7 +185,6 @@ export function importLabCharacter(snapshot, previous, selectedSkills = skills, 
   }
   const config = normalizeCharacter(previous);
   const warnings = [];
-  let masteryFallback = false;
   const importedSkills = [];
   const assign = (label, valid, setter) => valid ? setter() : warnings.push(label);
   const usedSkills = selectedSkills.filter(name => skills.includes(name));
@@ -198,14 +197,10 @@ export function importLabCharacter(snapshot, previous, selectedSkills = skills, 
     });
   }
   if (!sameAutomaticCapture) {
-    for (const skill of skills) {
-      const {ranks, source} = characterMasteries(player, skill);
-      masteryFallback ||= Boolean(source.fallback);
-      for (const key of masteryKeys(skill)) {
-        const rank = ranks?.[key] ?? (object(ranks) ? 0 : undefined);
-        assign(`masteries.${skill}.${key}`, integer(rank, 0, game.masteryRankLimit),
-          () => config.masteries[skill][key] = rank);
-      }
+    for (const key of masteryKeys) {
+      const rank = player.masteries?.[key] ?? (object(player.masteries) ? 0 : undefined);
+      assign(`masteries.${key}`, integer(rank, 0, game.masteryRankLimit),
+        () => config.masteries[key] = rank);
     }
   }
   for (const slot of [...usedSkills.map(skill => toolSlots[skill]), ...sharedEquipmentSlots]) {
@@ -244,7 +239,7 @@ export function importLabCharacter(snapshot, previous, selectedSkills = skills, 
   config.measuredSkills = importedSkills;
   config.source = 'lab';
   config.capturedAt = new Date(snapshot.capturedAt).toISOString();
-  return {config, warnings:[...new Set(warnings)], masteryFallback};
+  return {config, warnings:[...new Set(warnings)]};
 }
 
 export function characterEquipmentOptions(slot) {

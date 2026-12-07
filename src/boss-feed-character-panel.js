@@ -251,16 +251,10 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
     element('p',t('普通药水按路线总耗时摊销。饲首者补剂按实际投喂工时每小时一瓶，向上取整。',
       'Ordinary potions are prorated over the full route. Bosskeeper Tonic is charged per hour of active feeding, rounded up to whole bottles.'),'micro boss-group-note'),
   ],'character-field-grid character-potions');
-  section('masteries',t('精通','Masteries'),boss.skills.map(key => {
-    const group = element('fieldset','','boss-fieldset');
-    const grid = element('div','','character-field-grid');
-    grid.append(...masteryKeys(key).map(stat => withNote(numeric(
-      t(`${t(...masteryNames[stat])}等级`,`${t(...masteryNames[stat])} level`),
-      state.masteries[key][stat],characterLimits.mastery,value => edit(next => next.masteries[key][stat] = value),{live:true}),
-    () => formatPercent(masteryValue(stat,state.masteries[key][stat])/100,language,{signed:true}))));
-    group.append(element('legend',skill(key)),grid);
-    return group;
-  }),'boss-masteries');
+  section('masteries',t('精通','Masteries'),masteryKeys.map(stat => withNote(numeric(
+    t(`${t(...masteryNames[stat])}等级`,`${t(...masteryNames[stat])} level`),
+    state.masteries[stat],characterLimits.mastery,value => edit(next => next.masteries[stat] = value),{live:true}),
+  () => formatPercent(masteryValue(stat,state.masteries[stat])/100,language,{signed:true}))));
   section('home',t('家园','Home'),roomsFor(boss.skills).map(room => withNote(numeric(translatedName(room.name,language),
     state.house[room.id],room.maxLevel ?? characterLimits.house,value => edit(next => next.house[room.id] = value)),
   () => t(`${skill(room.bonus.skill)}速度`,`${skill(room.bonus.skill)} speed`) + ' · ' +

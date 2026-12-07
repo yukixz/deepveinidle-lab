@@ -176,13 +176,10 @@ export function renderCharacterImportStatus(element,language,status,busy,{messag
   element.setAttribute('data-import-captured-at',status.capturedAt);
   element.setAttribute('data-import-language',language);
  }
- const fallback=status?.masteryFallback||status?.masterySource?.fallback;
- const masteryWarning=fallback?(language==='zh'?'部分精通绑定不可用，已使用游戏当前设置。':'Some mastery bindings are unavailable. Used the current in-game settings.') : '';
- const details=[masteryWarning,warnings].filter(Boolean).join(warningSeparator);
- if(details){
+ if(warnings){
   const warning=document.createElement('span');
   warning.className='import-warning';
-  warning.textContent=(element.textContent?warningSeparator:'')+details;
+  warning.textContent=(element.textContent?warningSeparator:'')+warnings;
   setImportProblem(warning,true);
   element.append(warning);
  }

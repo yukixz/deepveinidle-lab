@@ -17,7 +17,6 @@ import {bonusPercent,compactNumber,formatPercent,formatOneDecimal,formatUnitPric
 import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,setImportProblem} from './import-controls.js';
 import {workCharacterImportWarnings} from './character-import-copy.js';
 import {randomSimulationSeed} from './simulation-seed.js';
-import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
 import {craftingDefaults,craftingTiers,normalizeCrafting,craftingSkills,craftingSlots,craftingSlotItems,craftingToolSlots,craftingJobs,craftingPotions,craftingRooms,craftingMasteries,craftingPerks,recipeKey,craftingMaterials,priceItems,craftingJobStats,craftingStats,importCrafting} from './crafting-model.js';
 
 let state=craftingDefaults(),language='zh',query='',group='',sort='levelReq',direction='desc',notice='',importStatus=null,importBusy=false,saveOK=true,active=false;
@@ -264,7 +263,6 @@ export function renderCrafting(lang,{isActive=false}={}){
  host.querySelectorAll('[data-craft-skill]').forEach(el=>el.onclick=()=>{
   const skill=el.dataset.craftSkill;
   if(state.skill!==skill)craftingUpdater.invalidate();
-  switchSkillMasteries(state,state.skill,skill);
   stopWorker();clearTimeout(timer);state.skill=skill;group='';save();renderCrafting(language,{isActive:active});
  });
  host.querySelectorAll('[data-craft-field]:not([data-simulation-hours])').forEach(el=>{
@@ -278,7 +276,6 @@ export function renderCrafting(lang,{isActive=false}={}){
    const target=keys.reduce((owner,part)=>owner[part],state);
    target[last]=el.type==='checkbox'?el.checked:key==='hotSetting'?el.value:Number(el.value);
    state=normalizeCrafting(state);
-   if(group==='masteries')rememberSkillMasteries(state,state.skill);
    clock=Date.now();save();schedule();
    if(group==='levels'||showsBonus){
     el.removeAttribute('aria-invalid');

@@ -15,7 +15,6 @@ import {sortEnemies} from './model.js';
 import {bindSimulationHours,simulationHoursField} from './simulation-hours-control.js';
 import {simulationHotMarkup,rewardAmount} from './combat-hot.js';
 import {randomSimulationSeed} from './simulation-seed.js';
-import {rememberSkillMasteries,switchSkillMasteries} from './character-masteries.js';
 import {workCharacterImportWarnings} from './character-import-copy.js';
 import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus} from './import-controls.js';
 import {workEnhancementLimit,workEquipmentSlots,gatheringStorageKey,gatheringDefaults,normalizeGathering,gatheringSkills,gatheringSlots,slotItems,gatheringGear,gatheringPotions,gatheringRooms,gatheringMasteries,gatheringPerks,selectedGatheringJobs,gatheringStats,gatheringJobStats,importGathering} from './gathering-model.js';
@@ -213,7 +212,6 @@ export function renderGathering(nextLanguage,{isActive=active}={}){
    const target=keys.reduce((owner,part)=>owner[part],state);
    target[last]=el.type==='checkbox'?el.checked:['jobSelection','hotSetting'].includes(key)?el.value:Number(el.value);
    state=normalizeGathering(state);
-   if(group==='masteries')rememberSkillMasteries(state,state.skill);
    if(showsBonus)updateCharacterBonusNote(el,'gather',key,state[group][last],language);
    save();
   };
@@ -234,7 +232,6 @@ export function renderGathering(nextLanguage,{isActive=active}={}){
  host.querySelectorAll('[data-gather-skill]').forEach(el=>el.onclick=()=>{
   const skill=el.dataset.gatherSkill;
   if(state.skill!==skill)gatheringUpdater.invalidate();
-  switchSkillMasteries(state,state.skill,skill);
   state.skill=skill;state.jobSelection='all';save();renderGathering(language,{isActive:true});
  });
  document.getElementById('gather-reset').onclick=()=>{

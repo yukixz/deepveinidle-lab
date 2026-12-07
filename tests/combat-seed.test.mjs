@@ -99,7 +99,6 @@ test('one seed per round, redraws reuse results, forced and configuration reruns
  const s=scheduler();s.context.scheduleSimulation();s.flush();
  const first=s.workers[0];assert.equal(first.data.seed,101);
  s.context.language='en';s.context.state.manual.vendorValues=false;
- s.context.state.masteriesBySkill={melee:{xp:7}};
  s.context.scheduleSimulation();s.flush();assert.equal(s.workers.length,1);
  s.context.scheduleSimulation(true);s.flush();const second=s.workers[1];assert.equal(second.data.seed,102);assert.equal(first.terminated,true);
  first.onmessage({data:{result:{key:'stale',seed:101},done:true}});

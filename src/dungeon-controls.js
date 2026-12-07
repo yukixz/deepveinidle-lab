@@ -727,7 +727,7 @@ export function renderDungeon(nextLanguage){
     Array.from(fields).find(input=>reviewField(input)===path)?.focus({preventScroll:true});
    }
   }
-  if(el.dataset.dungeonStyle)commit(host,()=>{const member=state.members[activeMember];member.build=selectStyle(member.build,el.dataset.dungeonStyle,{switchMasteries:false});});
+  if(el.dataset.dungeonStyle)commit(host,()=>{const member=state.members[activeMember];member.build=selectStyle(member.build,el.dataset.dungeonStyle);});
   if(el.id==='dungeon-reset'||el.id==='dungeon-reset-all')commit(host,()=>{
    state.members=state.members.map((member,index)=>el.id==='dungeon-reset-all'||index===activeMember
     ?resetDungeonMember(member.role,member.path):member);

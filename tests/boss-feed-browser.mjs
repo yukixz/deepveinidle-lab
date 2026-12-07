@@ -34,7 +34,7 @@ try {
   player:{id:1,name:'BrowserTest',lastTick:20,
    skills:Object.fromEntries(levels.map(([skill,level])=>[skill,levelXp(level)])),
    masteryPage:1,masterySkills:{mining:1,smithing:2,fishing:1,cooking:2},
-   masteries:{gather:4},masteryAway:{2:{craft:12}},equipment:{},brews:{},
+   masteries:{gather:4,craft:12},masteryAway:{2:{craft:19}},equipment:{},brews:{},
    house:{},houseFurniture:{},perks:{},guildBonus:.05,bossMarks:[]},
  };
  await context.addInitScript(({prices,key,imported})=>{
@@ -352,7 +352,7 @@ try {
  await find('fuel-next-page').click();
  assert.equal(await find('fuel-page-label').textContent(),'第 2 / 4 页');
  assert.notEqual(await fuelRows.first().getAttribute('data-boss-fuel-item'),firstFuel);
- assert.equal(await find('character-masteries').locator('fieldset').nth(1).locator('input').last().inputValue(),'12');
+ assert.equal(await find('character-masteries').locator('input').last().inputValue(),'12');
  const cookingSpeed=find('attributes').getByRole('group',{name:'烹饪',exact:true}).locator('.stat').filter({hasText:'制造速度加成'});
  assert.equal(await cookingSpeed.locator('strong').textContent(),'+6.0%');
  assert.equal(await page.evaluate(()=>window.bossFeedReads),1);
@@ -401,7 +401,7 @@ try {
  assert.equal((await state()).bossSettings[0].filters.minimumSupply,20);
  await find('import').click();
  await textIs('#boss-feed-import-status','已导入');
- assert.deepEqual((await state()).character.masteries.smithing,{xp:0,move:0,craft:12});
+ assert.deepEqual((await state()).character.masteries,{xp:0,move:0,gather:4,craft:12});
  assert.equal((await state()).character.worldXp,.12);
  assert.equal((await state()).character.id,undefined);
  const auto=page.locator('[data-character-page="boss-feed"]');
@@ -411,18 +411,19 @@ try {
  await miningLevel.blur();
  const masteries=find('character-masteries');
  await masteries.evaluate(el=>el.open=true);
- const miningXp=masteries.locator('fieldset').first().locator('input').first();
- assert.equal(await miningXp.getAttribute('step'),'1');
- await miningXp.fill('15');
+ assert.equal(await masteries.locator('input').count(),4);
+ const sharedXp=masteries.locator('input').first();
+ assert.equal(await sharedXp.getAttribute('step'),'1');
+ await sharedXp.fill('15');
  assert.equal(await masteries.locator('.boss-config-field').first().locator('.micro').textContent(),'+7.5%');
- await miningXp.blur();
- assert.equal((await state()).character.masteries.mining.xp,15);
+ await sharedXp.blur();
+ assert.equal((await state()).character.masteries.xp,15);
  await bossButton(1).click();
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('dvi-boss-feed-v1')).character.measuredSkills.includes('fishing'));
  assert.equal((await state()).character.levels.mining,104);
- assert.equal((await state()).character.masteries.cooking.craft,12);
- assert.equal((await state()).character.masteries.mining.xp,15);
+ assert.equal((await state()).character.masteries.craft,12);
+ assert.equal((await state()).character.masteries.xp,15);
 
  await clickMenu(page,'#craft-nav');
  await page.goBack();
@@ -431,7 +432,7 @@ try {
  await find('reset').click();
  assert.equal((await state()).character.levels.fishing,1);
  assert.equal((await state()).character.levels.mining,104);
- assert.equal((await state()).character.masteries.mining.xp,15);
+ assert.deepEqual((await state()).character.masteries,{xp:0,move:0,gather:0,craft:0});
  assert.equal((await state()).character.capturedAt,null);
  assert.ok(!(await state()).character.measuredSkills.includes('fishing'));
  assert.equal((await state()).bossSettings[0].filters.minimumSupply,20);
@@ -607,6 +608,10 @@ try {
  const elixir=potions.locator('label').filter({hasText:'Elixir of the vein'});
  await elixir.locator('select').selectOption('2');
  assert.equal(await elixir.locator('..').locator('.micro').textContent(),'All XP +16%');
+ const gatherMastery=find('character-masteries').getByRole('spinbutton',{name:'Gathering speed level'});
+ await find('character-masteries').evaluate(el=>el.open=true);
+ await gatherMastery.fill('4');
+ await gatherMastery.blur();
  const farmingCards=find('attributes').getByRole('group',{name:'Farming',exact:true}).locator('.stat');
  assert.equal(await farmingCards.count(),6);
  assert.equal(await farmingCards.filter({hasText:'Gather speed bonus'}).locator('strong').textContent(),'+5.1%');

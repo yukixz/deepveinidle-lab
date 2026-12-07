@@ -363,12 +363,12 @@ try{
     :()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-simulator-v1')).state.masteries.xp);
    const alternate=p==='gather'?'[data-gather-skill="fishing"]':'[data-preset="ranged"]';
    const original=p==='gather'?'[data-gather-skill="mining"]':'[data-preset="melee"]';
-   assert.equal(await rank(),7);
+   assert.equal(await rank(),0);
    await page.click(alternate);
    assert.equal(await rank(),0);
    await focus();
    await page.click(original);
-   assert.equal(await rank(),7);
+   assert.equal(await rank(),0);
    assert.equal(await page.evaluate(()=>window.bridge.reads),reads);
   }
   result.cases.push(`${p}: configuration option, no inventory option, independent persistence, automatic import, coalesced focus and redraw stability`);
@@ -399,7 +399,7 @@ try{
  assert.equal((await stock()).build.masteries.xp,4);
  const beforeSwitch=await page.evaluate(()=>window.bridge.reads);
  await selectCraftSkill('smithing');
- assert.equal((await stock()).build.masteries.xp,7);
+ assert.equal((await stock()).build.masteries.xp,4);
  assert.equal(await page.evaluate(()=>window.bridge.reads),beforeSwitch);
  await page.evaluate(()=>{
   window.bridge.snapshot.capturedAt++;
@@ -407,15 +407,13 @@ try{
  });
  await page.locator('#craft-import').click();await wait('craft');
  assert.equal((await stock()).build.masteries.xp,4);
- assert.match(await status('craft').innerText(),/精通绑定不可用，已使用游戏当前设置/);
- assert.equal(await status('craft').locator('[data-import-problem]').evaluate(el=>getComputedStyle(el).fontWeight),'700');
- assert.equal(await status('craft').locator('[data-import-problem]').evaluate(el=>getComputedStyle(el).color),'rgb(228, 179, 108)');
+ assert.doesNotMatch(await status('craft').innerText(),/精通绑定/);
  await selectLanguage(page,'en');
- assert.match(await status('craft').innerText(),/Some mastery bindings are unavailable\. Used the current in-game settings\./);
+ assert.doesNotMatch(await status('craft').innerText(),/mastery binding/);
  await page.evaluate(()=>window.bridge.snapshot.player.masteryAway={2:{xp:7}});
  await page.locator('#craft-import').click();await wait('craft');
- assert.equal((await stock()).build.masteries.xp,7);
- result.cases.push('stored masteries switch immediately, stale responses are discarded, and invalid bindings fall back');
+ assert.equal((await stock()).build.masteries.xp,4);
+ result.cases.push('skill switches keep shared masteries, stale responses are discarded, and binding data is ignored');
  for(const width of [1440,390])for(const lang of ['zh','en']){
   await page.setViewportSize({width,height:1000});await selectLanguage(page,lang);
   const imported=await status('craft').innerText();
@@ -439,13 +437,13 @@ try{
  await craftXp.blur();
  assert.equal((await stock()).build.masteries.xp,13);
  await selectCraftSkill('cooking');
- assert.equal((await stock()).build.masteries.xp,4);
+ assert.equal((await stock()).build.masteries.xp,13);
  await page.reload();
  await selectCraftSkill('smithing');
  assert.equal((await stock()).build.masteries.xp,13);
  assert.equal(await page.evaluate(()=>window.bridge.reads),0);
  result.cases.push('shared options and capture time are visible in Chinese/English desktop and 390px without page overflow');
- result.cases.push('manual mastery adjustments stay with the selected skill across reload');
+ result.cases.push('shared mastery adjustments survive skill changes and reload');
  const collectionRequests=[];page.on('request',request=>{if(/\/src\/collection-/.test(request.url()))collectionRequests.push(request.url());});
  await page.evaluate(()=>localStorage.setItem('dvi-collection-v1','preserved-old-data'));
  for(const route of ['/collection','/collection/']){

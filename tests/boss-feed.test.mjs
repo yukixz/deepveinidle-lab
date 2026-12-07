@@ -30,7 +30,7 @@ const priceSnapshot = createPriceSnapshot(priceState);
 const character = {
   levels:Object.fromEntries(bossList.flatMap(boss => boss.skills.map(skill => [skill,105]))),
   perks:{pockets:3},
-  masteries:{mining:{move:20,gather:20},smithing:{xp:20,craft:20}},
+  masteries:{xp:20,move:20,gather:20,craft:20},
 };
 const compare = (options = {}) => calculateRows({
   bossId:0, config:character, priceSnapshot, dailyProfit:150_000_000, ...options,
@@ -42,12 +42,14 @@ test('clearing the selected boss character preserves other bosses and restores s
   levels:{mining:65,smithing:70,fishing:75},masteries:{mining:{xp:10},fishing:{xp:15}},
   equipment:{mount:328},guildXp:.2,blessing:true,bossMarks:[0,1]
  });
+ assert.equal(character.masteries.xp,10);
+ const legacy={masteries:{mining:{xp:10,gather:8},fishing:{xp:15},cooking:{craft:11}}};
+ assert.deepEqual(normalizeCharacter(legacy,['fishing','cooking']).masteries,{xp:15,move:0,gather:8,craft:11});
  const cleared=resetBossCharacter(character,{id:0,skills:['mining','smithing']});
  assert.equal(cleared.levels.mining,1);
  assert.equal(cleared.levels.smithing,1);
  assert.equal(cleared.levels.fishing,75);
- assert.equal(cleared.masteries.mining.xp,0);
- assert.equal(cleared.masteries.fishing.xp,15);
+ assert.deepEqual(cleared.masteries,{xp:0,move:0,gather:0,craft:0});
  assert.equal(cleared.equipment.mount,null);
  assert.equal(cleared.guildXp,0);
  assert.equal(cleared.blessing,false);
@@ -122,12 +124,12 @@ test('uses the Lab upstream provenance and both work-time estimates', async () =
   const ore = find(rows,1008,'buy');
   const bar = find(rows,2044,'craft');
   assert.ok(ore.feedWorkSecondsPerItem > 0 && ore.feedLogisticsSecondsPerItem > 0);
-  assert.equal(ore.xpPerItem,102);
+  assert.equal(ore.xpPerItem,112);
   assert.ok(bar.craftSeconds > 0 && bar.craftXp > 0);
   assert.ok(bar.chests >= 100);
   assert.ok(Math.abs(bar.totalGold - (bar.materialGold + bar.totalSeconds * (150_000_000 / 86400))) < 1e-7);
   const adjusted = find(compare({settings:{fire:false,chargeCraftTime:false}}),2044,'craft');
-  assert.equal(find(compare({settings:{fire:false}}),1008,'buy').xpPerItem,93);
+  assert.equal(find(compare({settings:{fire:false}}),1008,'buy').xpPerItem,102);
   assert.equal(adjusted.feedSeconds,bar.feedSeconds);
   assert.equal(adjusted.countedSeconds,adjusted.feedSeconds);
   assert.equal(adjusted.craftSeconds,bar.craftSeconds);
@@ -272,7 +274,7 @@ test('imports active Bosskeeper tonic, earring and Packmaster coat without dropp
   assert.equal(exhausted.config.brews.bosskeeper,-1);
 });
 
-test('imports other boss levels, both bound mastery pages and active world XP', () => {
+test('imports other boss levels, the active mastery page and active world XP', () => {
   const capturedAt = Date.now();
   const snapshot = {version:2,capturedAt,worldTick:10,worldBuffsVersion:1,
     worldBuffs:[{fromTick:5,toTick:10,xpMult:1.25},{fromTick:11,toTick:20,xpMult:2}],
@@ -284,10 +286,10 @@ test('imports other boss levels, both bound mastery pages and active world XP', 
   assert.equal(result.config.levels.fishing,93);
   assert.equal(result.config.levels.cooking,73);
   assert.ok(result.warnings.includes('skills.cooking'));
-  assert.deepEqual(result.config.masteries.mining,{xp:0,move:3,gather:8});
-  assert.deepEqual(result.config.masteries.smithing,{xp:11,move:0,craft:19});
-  assert.deepEqual(result.config.masteries.fishing,{xp:0,move:3,gather:8});
-  assert.deepEqual(result.config.masteries.cooking,{xp:11,move:0,craft:19});
+  assert.deepEqual(result.config.masteries,{xp:0,move:3,gather:8,craft:0});
+  const sameSnapshot = importLabCharacter(snapshot,{...result.config,masteries:{...result.config.masteries,xp:15}},
+    ['fishing','cooking'],{sameAutomaticCapture:true});
+  assert.equal(sameSnapshot.config.masteries.xp,15);
   assert.equal(result.config.worldXp,.25);
 });
 

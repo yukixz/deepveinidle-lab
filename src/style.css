@@ -426,11 +426,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .boss-picker{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));margin-bottom:12px}
 .boss-picker button{min-width:0}
 .boss-group-note{grid-column:1/-1}
-.boss-masteries .boss-fieldset{margin:0 0 6px}
-.boss-masteries .boss-fieldset:last-child{margin-bottom:0}
 #boss-feed-section .import-status{white-space:pre-line;overflow-wrap:anywhere}
-.boss-fieldset{border:0;padding:0;margin:12px 0;min-width:0}
-.boss-fieldset legend{padding:0;color:var(--muted);font-size:12px}
 .boss-config-field .micro{margin:2px 0 8px}
 #boss-feed-boss-badge{white-space:nowrap}
 .boss-attribute-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;margin:0 0 18px}

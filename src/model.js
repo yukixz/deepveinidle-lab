@@ -2,13 +2,11 @@ import {normalizeWorkXp} from './work-import.js';
 import {readGuild} from './guild.js';
 import {selectedEnemies} from './enemy-selection.js';
 import {manualDefaults,normalizeManual,skillXp,applyManualPlayer} from './manual-settings.js';
-import {restoreSkillMasteries,switchSkillMasteries} from './character-masteries.js';
 import {workStrideSpeed} from './work-config-effects.js';
 import * as game from './upstream.js';
 export * as game from './upstream.js';
 export const slots=['weapon','shield','helmet','body','legs','ring','amulet','earring','mount'];
 export const skills=['melee','ranged','magic','defence','hitpoints'];
-export const combatStyles=['melee','ranged','magic'];
 export const foods=game.items.filter(x=>x.id<1000&&x.heals>0);
 export const foodThresholds=Object.freeze(Array.from({length:100},(_,index)=>index+1)
  .filter(percent=>game.validEatAt(percent/100)));
@@ -45,7 +43,6 @@ export function normalize(raw){
  if(foods.some(x=>x.id===Number(raw.food?.id)))s.food={id:Number(raw.food.id),tier:integer(raw.food.tier??0,0,4)};
  for(const k of Object.keys(s.brews))s.brews[k]=integer(raw.brews?.[k]??-1,-1,4,-1);
  for(const k of Object.keys(s.masteries))s.masteries[k]=integer(raw.masteries?.[k]??0,0,game.masteryRankLimit);
- restoreSkillMasteries(s,raw.masteriesBySkill,combatStyles,game.masteryRankLimit);
  for(const k of Object.keys(s.house))s.house[k]=integer(raw.house?.[k]??0,0,game.houseLevelLimit);
  const weapon=game.gear(s.gear.weapon.id);
  s.style=weapon?.magic?'magic':weapon?.ranged?'ranged':'melee';
@@ -88,7 +85,7 @@ export function chooseLanguage(saved,languages){return ['zh','en'].includes(save
 
 function matchesStyle(gear,style){return gear.slot==='weapon'?(gear.magic?'magic':gear.ranged?'ranged':'melee')===style:!gear.style||gear.style===style;}
 export function gearForStyle(slot,style){return baseGear.filter(gear=>gear.slot===slot&&matchesStyle(gear,style));}
-export function selectStyle(raw,style,{switchMasteries=true}={}){const s=normalize(raw);if(switchMasteries)switchSkillMasteries(s,s.style,style);s.style=style;for(const slot of slots){const choices=gearForStyle(slot,style);if(s.gear[slot].id&&!choices.some(g=>g.itemId===s.gear[slot].id))s.gear[slot]={id:0,tier:0,plus:0};if(slot==='weapon'&&!s.gear[slot].id&&style!=='melee')s.gear[slot]={id:choices[0].itemId,tier:0,plus:0};}return s;}
+export function selectStyle(raw,style){const s=normalize(raw);s.style=style;for(const slot of slots){const choices=gearForStyle(slot,style);if(s.gear[slot].id&&!choices.some(g=>g.itemId===s.gear[slot].id))s.gear[slot]={id:0,tier:0,plus:0};if(slot==='weapon'&&!s.gear[slot].id&&style!=='melee')s.gear[slot]={id:choices[0].itemId,tier:0,plus:0};}return s;}
 export function sortEnemies(rows,key,direction=key==='level'?'asc':'desc',value=row=>row[key]){
  const sign=direction==='asc'?1:-1;
  return [...rows].sort((a,b)=>{

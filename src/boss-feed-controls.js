@@ -60,7 +60,7 @@ function normalizeFilters(filters, boss) {
 
 const saved = readSettings();
 let boss = bossList.find(entry => entry.id === saved.bossId) ?? bossList[0];
-let config = normalizeCharacter(saved.character);
+let config = normalizeCharacter(saved.character,boss.skills);
 let dailyProfit = Number.isFinite(saved.dailyProfit) && saved.dailyProfit >= 0 ? saved.dailyProfit : 0;
 const bossSettings = Object.fromEntries(bossList.map(entry => {
   const value = saved.bossSettings?.[entry.id];
@@ -172,13 +172,11 @@ function paintCharacter() {
 
 function warningLabel(warning, {text:t,skill}) {
   const [group,key] = warning.split('.');
-  if (group === 'skills' || group === 'masteries') {
-    return group === 'skills' ? t(`${skill(key)}等级`,`${skill(key)} level`) : t(`${skill(key)}精通`,`${skill(key)} masteries`);
-  }
+  if (group === 'skills') return t(`${skill(key)}等级`,`${skill(key)} level`);
   const toolSkill = Object.keys(toolSlots).find(name => toolSlots[name] === key);
   if (group === 'equipment' && toolSkill) return t(`${skill(toolSkill)}工具`,`${skill(toolSkill)} tool`);
   const labels = {
-    equipment:['共用装备','Shared equipment'], brews:['药水','Potions'], house:['家园','Home'],
+    masteries:['精通','Masteries'], equipment:['共用装备','Shared equipment'], brews:['药水','Potions'], house:['家园','Home'],
     perks:['特权','Perks'], guildBonus:['公会经验','Guild XP'], blessing:['矿脉祝福','Vein Blessing'],
     bossMarks:['首领印记','Boss marks'],
   };
