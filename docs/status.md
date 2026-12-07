@@ -6,19 +6,19 @@
 
 ## 已发布基线
 
-**1.22.4** 已部署，提交为 `a8aba0ec5b3ca7c12c26f06a841ec5fbc30dd307`。生产流水线在精确部署和正式域名均通过完整验收。 [生产实验室](https://dvi-lab.pages.dev/combat) · [1.22.4 精确部署](https://56b0f7b3.dvi-lab.pages.dev/combat) · [1.22.4 发布报告](../reports/v1.22.4-release-2026-12-07.md)
+**1.22.5** 已部署，提交为 `3671b5ba66b5540a1702f2d1626e92624712953d`。生产流水线在精确部署和正式域名均通过完整验收。 [生产实验室](https://dvi-lab.pages.dev/combat) · [1.22.5 精确部署](https://99da5a0f.dvi-lab.pages.dev/combat) · [1.22.5 发布报告](../reports/v1.22.5-release-2026-12-07.md)
 
 各计算页共用游戏 **1.0.1235** 快照，内置 Work Time **0.7.0**。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。
 
 <a id="已发布范围与本地待发布"></a>
 
-[1.22.3 发布报告](../reports/v1.22.3-release-2026-12-06.md) · [1.22.2 发布报告](../reports/v1.22.2-release-2026-12-05.md) · [1.22.1 发布报告](../reports/v1.22.1-release-2026-12-05.md) · [1.22.0 发布报告](../reports/v1.22.0-release-2026-12-04.md)
+[1.22.4 发布报告](../reports/v1.22.4-release-2026-12-07.md) · [1.22.3 发布报告](../reports/v1.22.3-release-2026-12-06.md) · [1.22.2 发布报告](../reports/v1.22.2-release-2026-12-05.md) · [1.22.1 发布报告](../reports/v1.22.1-release-2026-12-05.md) · [1.22.0 发布报告](../reports/v1.22.0-release-2026-12-04.md)
 
-配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1224) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
+配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1225) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
 
 ## 本地待发布
 
-- 个人角色导入恢复按游戏内技能绑定选精通页，并显示实际读取的页号。 [精通导入规则](shared.md#导入精通页)
+暂无。
 
 ## 已知限制
 
