@@ -1,5 +1,5 @@
 import {pageHeading} from './page-heading.js';
-import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
+import {characterGearRow,characterGroup,characterLoadout,characterSkills,workGearLabel,workSkillIcon} from './character-build.js';
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
@@ -28,13 +28,6 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const text=(zh,en)=>language==='zh'?zh:en;
 const name=s=>translatedName(s,language);
 const skillName=k=>name({mining:'Mining',fishing:'Fishing',woodcutting:'Woodcutting',thieving:'Thieving'}[k]);
-const skillIcons={
- mining:'<path d="M5 3c7-1 12 4 14 10M9 5l-6 14 3 2 7-14M4 3l3 1"/>',
- fishing:'<path d="M16 12c-3-6-9-6-13 0 4 6 10 6 13 0Zm0 0 5-5v10l-5-5M8 8l3-4 3 4M8 16l3 4 3-4"/><circle cx="6" cy="11" r=".7" fill="currentColor" stroke="none"/>',
- woodcutting:'<path d="m12 8-7 13 3 1 7-13M10 4l6 3 5-2-1 8-9-4Z"/>',
- thieving:'<path d="m8 3 2 5h4l2-5H8Zm2 5C6 11 4 14 4 17c0 3 3 4 8 4s8-1 8-4c0-3-2-6-6-9M9 8h6"/><circle cx="12" cy="15" r="2.5"/>'
-};
-const skillIcon=k=>`<span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${skillIcons[k]}</svg></span>`;
 const rarities=()=>text(['普通','罕见','稀有','史诗','传说'],['Normal','Uncommon','Rare','Epic','Legendary']);
 const itemLabel=id=>`${translatedItemName(id,language)} · ${rarities()[game.itemTier(id)]}`;
 const options=(arr,value)=>arr.map(([v,label])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(label)}</option>`).join('');
@@ -65,7 +58,7 @@ function workEquipmentNote(slot){
   :workOutfitNote(equipment,state.skill,language,slot);
 }
 function gearRow(slot){
- const value=state.gear[slot],{id,tier,plus}=value,label=name({pickaxe:'Pickaxe',rod:'Fishing rod',axe:'Axe',gloves:'Gloves',amulet:'Amulet',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',earring:'Earring'}[slot]);
+ const value=state.gear[slot],{id,tier,plus}=value,label=workGearLabel(slot,language);
  const g=id?gatheringGear(slot,game.encode(game.withRarity(id,tier),plus)):null;
  return characterGearRow({language,attribute:'data-gather-field',slot,label,value,
   choices:[[0,text('无','None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
@@ -153,7 +146,7 @@ function startSimulation(force=false){
 }
 function characterPanel(){
  const skills=characterSkills(text('技能与等级','Skills and levels'),gatheringSkills.map(k=>({
-  button:`<button type="button" data-gather-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}">${skillIcon(k)}${skillName(k)}</button>`,
+  button:`<button type="button" data-gather-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}">${workSkillIcon(k)}${skillName(k)}</button>`,
   field:field(`levels.${k}`,skillName(k),state.levels[k],1,game.maxLevel)
  })),{work:true});
  const equipment=section('equipment',text('工具与装备','Tools & equipment'),`

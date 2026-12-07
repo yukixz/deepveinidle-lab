@@ -1,8 +1,30 @@
 import {compactRarity} from './character-bonus-fields.js';
 import {foodThresholds} from './model.js';
+import {translatedName} from './i18n.js';
 
 export const escapeCharacterText=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const characterRarities=language=>language==='zh'?['普通','罕见','稀有','史诗','传说']:['Normal','Uncommon','Rare','Epic','Legendary'];
+
+const workSkillIcons={
+ mining:'<path d="M5 3c7-1 12 4 14 10M9 5l-6 14 3 2 7-14M4 3l3 1"/>',
+ fishing:'<path d="M16 12c-3-6-9-6-13 0 4 6 10 6 13 0Zm0 0 5-5v10l-5-5M8 8l3-4 3 4M8 16l3 4 3-4"/><circle cx="6" cy="11" r=".7" fill="currentColor" stroke="none"/>',
+ woodcutting:'<path d="m12 8-7 13 3 1 7-13M10 4l6 3 5-2-1 8-9-4Z"/>',
+ thieving:'<path d="m8 3 2 5h4l2-5H8Zm2 5C6 11 4 14 4 17c0 3 3 4 8 4s8-1 8-4c0-3-2-6-6-9M9 8h6"/><circle cx="12" cy="15" r="2.5"/>',
+ farming:'<path d="M12 21V4m0 6C8 10 6 8 6 5c4 0 6 2 6 5Zm0 6c4 0 6-2 6-5-4 0-6 2-6 5Z"/>',
+ cooking:'<path d="M3 10h13v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Zm13 2h5M6 3v4m4-4v4m4-4v4"/>',
+ smithing:'<path d="m5 3 9 3-3 7-9-3Zm5 9 8 9M15 4l5 2-3 7-5-2"/>',
+ fletching:'<path d="m3 21 17-17M13 4h7v7M5 13v6h6M3 15h6v6"/>',
+ herblore:'<path d="M9 3h6m-5 0v7L4 18a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-8V3M7 15h10"/>',
+ crafting:'<path d="m5 21 13-17a2 2 0 0 1 3 2L7 22Zm11-13 3 2M4 5c7 0 2 7 7 7"/>'
+};
+const workGearNames={
+ pickaxe:'Pickaxe',rod:'Fishing rod',axe:'Axe',gloves:'Gloves',hoe:'Hoe',amulet:'Amulet',
+ pan:'Pan',hammer:'Hammer',knife:'Knife',mortar:'Mortar',needle:'Needle',
+ mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',earring:'Earring'
+};
+
+export const workSkillIcon=skill=>`<span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${workSkillIcons[skill]}</svg></span>`;
+export const workGearLabel=(slot,language)=>translatedName(workGearNames[slot],language);
 
 export function characterOptions(choices,value){
  return choices.map(([id,label])=>`<option value="${escapeCharacterText(id)}" ${String(id)===String(value)?'selected':''}>${escapeCharacterText(label)}</option>`).join('');
@@ -32,9 +54,9 @@ export function characterFoodThreshold(language,attribute,value,disabled=false,l
   ${attribute} value="${value}" title="${hint}" ${disabled?'disabled':''}></label>`;
 }
 
-export function characterGearRow({language,attribute,slot,label,value,choices,selectionTitle,maxPlus,canEnhance,hasRarity,note,relicLimit=0}){
+export function characterGearRow({language,attribute,slot,label,value,choices,selectionTitle,maxPlus,canEnhance,hasRarity,availableTiers=[0,1,2,3,4],note,relicLimit=0}){
  const {id,tier,plus,relics}=value, field=part=>`${attribute}="gear.${slot}.${part}"`,zh=language==='zh',esc=escapeCharacterText;
- const tiers=characterRarities(language).map((rarity,index)=>[index,rarity]);
+ const rarities=characterRarities(language),tiers=availableTiers.map(index=>[index,rarities[index]]);
  return `<div class="gear-row"><label class="gear-name"><span>${esc(label)}</span>
  <select title="${esc(selectionTitle)}" ${field('id')} aria-label="${esc(label)}">${characterOptions(choices,id)}</select></label>
  <div class="gear-mods"><select ${field('tier')} aria-label="${esc(label+' '+(zh?'稀有度':'Rarity'))}" ${!id||!hasRarity?'disabled':''}>${characterOptions(tiers,tier)}</select>

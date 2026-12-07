@@ -22,10 +22,10 @@ export function compactSelectLabel(label){
  return `<span class="compact-select-label" aria-hidden="true">${escapeLabel(label)}</span>`;
 }
 
+export const compactRarityLabel=tier=>['Norm.','Unc.','Rare','Epic','Leg.'][tier];
+
 export function compactRarity(tier,language){
- if(language!=='en')return '';
- const labels=['Norm.','Unc.','Rare','Epic','Leg.'];
- return compactSelectLabel(labels[tier]);
+ return language==='en'?compactSelectLabel(compactRarityLabel(tier)):'';
 }
 
 function perkNote(page,id,level,language){
@@ -34,7 +34,11 @@ function perkNote(page,id,level,language){
  switch(id){
   case 'pockets':return zh?`背包容量 +${level} 格`:`Pack slots +${level}`;
   case 'meals':return (zh?'食物恢复 ':'Food healing ')+bonusPercent(level*.025,language);
-  case 'quick':return (gathering?(zh?'采集速度 ':'Gathering speed '):(zh?'制造速度 ':'Crafting speed '))+bonusPercent(level*.005,language);
+  case 'quick':{
+   const label=page==='boss-feed'?(zh?'采集与制造速度':'Gathering and crafting speed')
+    :gathering?(zh?'采集速度':'Gathering speed'):(zh?'制造速度':'Crafting speed');
+   return label+' '+bonusPercent(level*.005,language);
+  }
   case 'hands':{
    const effect=gathering?(zh?'偷窃被抓概率':'Chance of being caught'):(zh?'烹饪烧焦概率':'Burn chance');
    const reduction=formatPercent(level*3/100,language);
@@ -48,7 +52,7 @@ function perkNote(page,id,level,language){
  }
 }
 
-function bonusNote(page,path,level,language){
+export function characterBonusNote(page,path,level,language){
  const [group,id]=path.split('.');
  const index=language==='zh'?0:1;
  if(group==='perks')return perkNote(page,id,level,language);
@@ -69,11 +73,11 @@ export function characterBonusField(page,path,label,level,language,{inputPath=pa
  const max=group==='perks'?perks.find(perk=>perk.id===id).ranks:group==='masteries'?masteryRankLimit:houseLevelLimit;
  return `<div class="character-bonus-field">
   <label class="number-field"><span>${escapeLabel(label)}</span><input type="number" ${field}="${inputPath}" value="${level}" min="0" max="${max}" step="1" aria-describedby="${noteId}"></label>
-  <p class="micro character-bonus-note" id="${noteId}">${bonusNote(page,path,level,language)}</p>
+  <p class="micro character-bonus-note" id="${noteId}">${characterBonusNote(page,path,level,language)}</p>
  </div>`;
 }
 
 export function updateCharacterBonusNote(input,page,path,level,language){
  const note=input.closest('.character-bonus-field')?.querySelector('.character-bonus-note');
- if(note)note.textContent=bonusNote(page,path,level,language);
+ if(note)note.textContent=characterBonusNote(page,path,level,language);
 }

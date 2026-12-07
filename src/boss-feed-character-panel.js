@@ -9,17 +9,10 @@ import {translatedName} from './i18n.js';
 import {bonusPercent,formatCardNumber,formatPercent} from './number-format.js';
 import {outfitPiece,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
-import {masteryValue} from './model.js';
+import {characterGearRow,workGearLabel,workSkillIcon} from './character-build.js';
+import {characterBonusNote,compactRarityLabel} from './character-bonus-fields.js';
 
-const slotNames = {
-  shield:['副手','Off-hand'], mount:['坐骑','Mount'], helmet:['头部','Head'], body:['胸部','Body'], legs:['护腿','Legs'],
-  earring:['耳环','Earring'],
-};
-const masteryNames = {
-  xp:['经验获取','Experience gain'], move:['移动速度','Movement speed'],
-  gather:['采集速度','Gathering speed'], craft:['制造速度','Crafting speed'],
-};
-const {bossFeedRules,houseBonus,item,potions} = game;
+const {bossFeedRules,item,potions} = game;
 const potionOptions = potionKinds.filter(kind => kind !== 'bosskeeper').map(kind =>
   [kind,item(potions.find(potion => potion.kind === kind).itemId).name]);
 
@@ -70,8 +63,6 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
   const groups = element('div','','character-groups');
   const notes = [];
   const percent = value => bonusPercent(value,language);
-  const current = value => t('当前','current') + ' ' + percent(value);
-  const progression = (perLevel,bonus) => t('每级','per level') + ' ' + percent(perLevel) + ' · ' + current(bonus);
 
   function refreshNotes() {
     const context = createCharacterContext(state);
@@ -97,7 +88,7 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
   }
 
   function withNote(control, describe) {
-    const wrapper = element('div','','boss-config-field');
+    const wrapper = element('div');
     const note = effectNote(describe);
     control.querySelector('input,select').setAttribute('aria-describedby',note.id);
     wrapper.append(control,note);
@@ -117,6 +108,12 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
     input.max = max;
     input.step = step;
     input.value = current;
+    bindNumber(input,update,live);
+    return input;
+  }
+
+  function bindNumber(input,update,live = false) {
+    let current = input.valueAsNumber;
     const commit = () => {
       if (!input.validity.valid || input.value === '') return false;
       if (input.valueAsNumber !== current) {
@@ -129,7 +126,6 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
     input.addEventListener('change', () => {
       if (!commit()) input.value = current;
     });
-    return input;
   }
 
   function numeric(name, current, max, update, options) {
@@ -162,11 +158,13 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
     return labeled(name,selectInput(values,current,update),className);
   }
 
-  function gearField(slot, title, toolSkill) {
-    const fieldset = element('div','','gear-row');
-    const options = [[0,t('无','None')], ...characterEquipmentOptions(slot)
+  function gearField(slot, toolSkill) {
+    const label = workGearLabel(slot,language);
+    const empty = t('无','None');
+    const choices = [[0,empty], ...characterEquipmentOptions(slot)
       .map(item => [item.id,translatedName(item.name,language)])];
     const note = effectNote(context => {
+      if (!state.equipment[slot]) return '—';
       const actor = context.actorFor(toolSkill ?? boss.skills[0]);
       if (toolSkill) return t('工具速度','Tool speed') + ' ' + percent(bossFeedRules.workSpeed(actor,toolSkill).tool - 1);
       if (slot === 'mount') return t('移动速度','Movement speed') + ' ' + percent(bossFeedRules.mountStride(actor) / 1000 - 1);
@@ -180,30 +178,37 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
       return workOutfitNote(actor.equipment,boss.skills[0],language,slot) +
         ' · ' + t('本件投喂贡献','Piece feeding contribution') + ' ' + percent(contribution);
     },'gear-stats','small');
+    const template = element('template');
     function draw() {
       const {base,tier,plus} = decodeEquipment(state.equipment[slot]);
       const update = (id,quality,plus) => edit(next => next.equipment[slot] = encodeEquipment(id,quality,plus));
-      const item = selectInput(options,base,value => {
-        update(value,0,0);
-        draw();
-        fieldset.querySelector('select').focus();
+      const availableTiers = validEquipmentTiers(base);
+      template.innerHTML = characterGearRow({
+        language,attribute:'data-boss-gear',slot,label,value:{id:base,tier,plus},choices,
+        selectionTitle:base ? translatedName(item(base).name,language) : empty,
+        maxPlus:equipmentEnhancementLimit(base),canEnhance:equipmentCanEnhance(base),
+        hasRarity:availableTiers.length > 1,availableTiers,note:'',
       });
-      const choices = validEquipmentTiers(base);
-      const quality = selectInput(choices.map(tier => [tier,rarity(tier)]),tier,
-        value => update(base,value,decodeEquipment(state.equipment[slot]).plus));
-      quality.disabled = choices.length < 2;
-      const enhance = numberInput(plus,equipmentEnhancementLimit(base),value => update(base,Number(quality.value),value));
-      enhance.disabled = !equipmentCanEnhance(base);
-      item.setAttribute('aria-label',title);
-      quality.setAttribute('aria-label',title + ' ' + t('稀有度','Rarity'));
-      enhance.setAttribute('aria-label',title + ' ' + t('强化','Enhance'));
-      for (const field of [item,quality,enhance]) field.setAttribute('aria-describedby',note.id);
-      const mods = element('div','','gear-mods');
-      mods.append(quality,labeled('+',enhance,'enhance'));
-      fieldset.replaceChildren(labeled(title,item,'gear-name'),mods,note);
+      const row = template.content.firstElementChild;
+      const [equipment,quality,enhance] = row.querySelectorAll('[data-boss-gear]');
+      const compact = row.querySelector('.compact-select-label');
+      equipment.addEventListener('change', () => {
+        update(Number(equipment.value),0,0);
+        const next = draw();
+        row.replaceWith(next);
+        next.querySelector('select').focus();
+      });
+      quality.addEventListener('change', () => {
+        const tier = Number(quality.value);
+        update(base,tier,decodeEquipment(state.equipment[slot]).plus);
+        if (compact) compact.textContent = compactRarityLabel(tier);
+      });
+      bindNumber(enhance,value => update(base,Number(quality.value),value));
+      for (const field of [equipment,quality,enhance]) field.setAttribute('aria-describedby',note.id);
+      row.querySelector('.gear-stats').replaceWith(note);
+      return row;
     }
-    draw();
-    return fieldset;
+    return draw();
   }
 
   function section(id, title, controls, className = 'character-field-grid') {
@@ -224,17 +229,16 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
   skillGroup.setAttribute('aria-label',t('技能与等级','Skills and levels'));
   for (const key of boss.skills) {
     const pair = element('div','','character-skill');
-    const label = element('button',skill(key));
-    label.type = 'button';
-    label.disabled = true;
+    const label = element('div',skill(key),'character-skill-label selected');
+    label.insertAdjacentHTML('afterbegin',workSkillIcon(key));
     pair.append(label,numeric(skill(key),state.levels[key],characterLimits.level,
       value => edit(next => next.levels[key] = value),{min:1}));
     skillGroup.append(pair);
   }
   levels.append(skillGroup);
   const equipment = section('equipment',t('工具与装备','Tools & equipment'),[
-    ...boss.skills.map(key => gearField(toolSlots[key],t(`${skill(key)}工具`,`${skill(key)} tool`),key)),
-    ...sharedEquipmentSlots.map(slot => gearField(slot,t(...slotNames[slot]))),
+    ...boss.skills.map(key => gearField(toolSlots[key],key)),
+    ...sharedEquipmentSlots.map(slot => gearField(slot)),
   ],'character-equipment');
   equipment.append(effectNote(() => workOutfitNote(state.equipment,boss.skills[0],language) +
     ' · ' + t('套装投喂贡献合计','Outfit feeding contribution total') + ' ' +
@@ -251,26 +255,22 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
     element('p',t('普通药水按路线总耗时摊销。饲首者补剂按实际投喂工时每小时一瓶，向上取整。',
       'Ordinary potions are prorated over the full route. Bosskeeper Tonic is charged per hour of active feeding, rounded up to whole bottles.'),'micro boss-group-note'),
   ],'character-field-grid character-potions');
-  section('masteries',t('精通','Masteries'),masteryKeys.map(stat => withNote(numeric(
-    t(`${t(...masteryNames[stat])}等级`,`${t(...masteryNames[stat])} level`),
-    state.masteries[stat],characterLimits.mastery,value => edit(next => next.masteries[stat] = value),{live:true}),
-  () => formatPercent(masteryValue(stat,state.masteries[stat])/100,language,{signed:true}))));
+  section('masteries',t('精通','Masteries'),game.masteries.filter(entry => masteryKeys.includes(entry.id)).map(({id,name}) =>
+    withNote(numeric(translatedName(name,language),state.masteries[id],characterLimits.mastery,
+      value => edit(next => next.masteries[id] = value),{live:true}),
+    () => characterBonusNote('boss-feed',`masteries.${id}`,state.masteries[id],language))));
   section('home',t('家园','Home'),roomsFor(boss.skills).map(room => withNote(numeric(translatedName(room.name,language),
-    state.house[room.id],room.maxLevel ?? characterLimits.house,value => edit(next => next.house[room.id] = value)),
-  () => t(`${skill(room.bonus.skill)}速度`,`${skill(room.bonus.skill)} speed`) + ' · ' +
-    progression(houseBonus(room,1),houseBonus(room,state.house[room.id])))));
-  section('perks',t('特权','Perks'),[['pockets',t('大口袋','Big Pockets')],['quick',t('快手','Quick Hands')]].map(([key,label]) => {
-    const perk = bossFeedRules.perkList.find(entry => entry.id === key);
-    return withNote(numeric(label,state.perks[key],characterLimits[key],value => edit(next => next.perks[key] = value)),
-      () => translatedName(perk.each,language));
-  }));
+    state.house[room.id],room.maxLevel ?? characterLimits.house,value => edit(next => next.house[room.id] = value),{live:true}),
+  () => characterBonusNote('boss-feed',`house.${room.id}`,state.house[room.id],language))));
+  section('perks',t('特权','Perks'),game.perks.filter(({id}) => id === 'pockets' || id === 'quick').map(({id,name}) =>
+    withNote(numeric(translatedName(name,language),state.perks[id],characterLimits[id],
+      value => edit(next => next.perks[id] = value),{live:true}),
+    () => characterBonusNote('boss-feed',`perks.${id}`,state.perks[id],language))));
   section('other',t('其它','Other'),[
     numeric(t('公会经验 (%)','Guild XP (%)'),state.guildXp * 100,1e7,
       value => edit(next => next.guildXp = value / 100),{step:'any'}),
-    withNote(numeric(t('世界增益经验 (%)','World buff XP (%)'),state.worldXp * 100,1e7,
+    numeric(t('世界增益经验 (%)','World buff XP (%)'),state.worldXp * 100,1e7,
       value => edit(next => next.worldXp = value / 100),{step:'any'}),
-    () => t('导入捕获时生效的世界增益，整个模拟周期保持生效。',
-      'Imports world buffs active at capture; they remain active throughout the simulation.')),
     checkbox(t('矿脉祝福','Vein Blessing'),state.blessing,value => edit(next => next.blessing = value)),
     checkbox(t('当前首领印记','Current boss mark'),state.bossMarks.includes(boss.id),value => edit(next => {
       next.bossMarks = next.bossMarks.filter(id => id !== boss.id);

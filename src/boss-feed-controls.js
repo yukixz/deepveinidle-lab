@@ -9,6 +9,7 @@ import {bindResultSettings,pagePriceSettings,resultSettings} from './page-prices
 import {characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,registerCharacterUpdates,setImportProblem} from './import-controls.js';
 import {partialCharacterImportText} from './character-import-copy.js';
 import {worldBuffWarningText} from './world-buffs.js';
+import {workGearLabel} from './character-build.js';
 
 const storageKey = 'dvi-boss-feed-v1';
 const strategies = {both:['直购+自制','Buy + craft'],buy:['仅直购','Buy only'],craft:['仅自制','Craft only']};
@@ -173,8 +174,7 @@ function paintCharacter() {
 function warningLabel(warning, {text:t,skill}) {
   const [group,key] = warning.split('.');
   if (group === 'skills') return t(`${skill(key)}等级`,`${skill(key)} level`);
-  const toolSkill = Object.keys(toolSlots).find(name => toolSlots[name] === key);
-  if (group === 'equipment' && toolSkill) return t(`${skill(toolSkill)}工具`,`${skill(toolSkill)} tool`);
+  if (group === 'equipment' && Object.values(toolSlots).includes(key)) return workGearLabel(key,language);
   const labels = {
     masteries:['精通','Masteries'], equipment:['共用装备','Shared equipment'], brews:['药水','Potions'], house:['家园','Home'],
     perks:['特权','Perks'], guildBonus:['公会经验','Guild XP'], blessing:['矿脉祝福','Vein Blessing'],
@@ -423,7 +423,7 @@ export function renderBossFeed(nextLanguage) {
   const copy = bossText(language), {text:t,named} = copy;
   const character = characterBuildPanel(language,{
     page:'boss-feed',importId:'boss-feed-import',statusId:'boss-feed-import-status',
-    content:'<div id="boss-feed-character"></div><p class="save-note" role="status" id="boss-feed-storage"></p>'
+    content:'<div id="boss-feed-character" class="character-build-fields"></div><p class="save-note" role="status" id="boss-feed-storage"></p>'
   });
   host.innerHTML = `<div class="results" id="boss-feed-results">
     ${pageHeading('boss-feed',language)}

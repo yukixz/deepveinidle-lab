@@ -1,5 +1,5 @@
 import {pageHeading} from './page-heading.js';
-import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
+import {characterGearRow,characterGroup,characterLoadout,characterSkills,workGearLabel,workSkillIcon} from './character-build.js';
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
@@ -186,7 +186,6 @@ function startSimulation(){
 const field=(path,label,value,min=0,max=Number.MAX_SAFE_INTEGER,step=1)=>`<label class="number-field"><span>${esc(label)}</span><input type="number" data-craft-field="${path}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(label)}"></label>`;
 const select=(path,label,values,value)=>`<label class="potion"><span>${esc(label)}</span><select data-craft-field="${path}" aria-label="${esc(label)}">${options(values,value)}</select></label>`;
 const section=(id,label,html,open=false)=>characterGroup(`craft-${id}`,label,html,open);
-const icons={cooking:'<path d="M3 10h13v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Zm13 2h5M6 3v4m4-4v4m4-4v4"/>',smithing:'<path d="m5 3 9 3-3 7-9-3Zm5 9 8 9M15 4l5 2-3 7-5-2"/>',fletching:'<path d="m3 21 17-17M13 4h7v7M5 13v6h6M3 15h6v6"/>',herblore:'<path d="M9 3h6m-5 0v7L4 18a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-8V3M7 15h10"/>',crafting:'<path d="m5 21 13-17a2 2 0 0 1 3 2L7 22Zm11-13 3 2M4 5c7 0 2 7 7 7"/>'};
 function workEquipmentNote(slot){
  const equipment=configuredWorkEquipment(state.gear);
  if(slot==='body'&&state.gear.body.id===game.packmasterCoatId)return packmasterEffectsNote(equipment,language);
@@ -195,7 +194,7 @@ function workEquipmentNote(slot){
   :workOutfitNote(equipment,state.skill,language,slot);
 }
 function gearRow(slot){
- const value=state.gear[slot],{id,tier,plus}=value,label=name({pan:'Pan',hammer:'Hammer',knife:'Knife',mortar:'Mortar',needle:'Needle',mount:'Mount',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',earring:'Earring'}[slot]);
+ const value=state.gear[slot],{id,tier,plus}=value,label=workGearLabel(slot,language);
  const g=id?gatheringGear(slot,game.encode(game.withRarity(id,tier),plus)):null;
  return characterGearRow({language,attribute:'data-craft-field',slot,label,value,
   choices:[[0,text('无','None')],...craftingSlotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
@@ -211,7 +210,7 @@ function renderImport(){
 }
 function characterPanel(){
  const skills=characterSkills(text('技能与等级','Skills and levels'),craftingSkills.map(k=>({
-  button:`<button type="button" data-craft-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg></span>${skillName(k)}</button>`,
+  button:`<button type="button" data-craft-skill="${k}" aria-pressed="${state.skill===k}" class="${state.skill===k?'selected':''}">${workSkillIcon(k)}${skillName(k)}</button>`,
   field:field(`levels.${k}`,skillName(k),state.levels[k],1,game.maxLevel)
  })),{work:true});
  const equipment=section('equipment',text('工具与装备','Tools & equipment'),`
