@@ -397,7 +397,11 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
        tools:!!build.querySelector('.character-import-tools .character-import-action')&&!!build.querySelector('.character-import-tools [data-character-update="config"]'),
        resetOnRight:Math.abs(rect(build.querySelector('.character-build-reset')).right-rect(build.querySelector('.character-build-heading')).right)<1,
        equipment:build.querySelectorAll('.character-equipment .gear-row').length,
-       pairs:[...build.querySelectorAll('.character-skill')].every(pair=>rect(pair.querySelector('button')).right<rect(pair.querySelector('input')).left)
+       pairs:[...build.querySelectorAll('.character-skill')].every(pair=>{
+        const label=pair.querySelector(id==='boss-feed'?'.character-skill-label':'button');
+        const input=pair.querySelector('input');
+        return label&&input&&rect(label).right<rect(input).left;
+       })
       }:null
      };
     },id);
