@@ -105,8 +105,7 @@ try {
   ['combat','gather','craft','enhance','mastery','dungeon','boss-feed','forecast']);
  assert.equal(await find('section').locator('h1').textContent(),'技能首领投喂');
  assert.equal(await find('character-title').textContent(),'角色配置');
- assert.equal(await find('title').textContent(),'生效属性');
- assert.equal(await find('boss-badge').count(),1);
+ assert.equal(await find('section').locator('.page-heading #boss-feed-boss-badge').count(),1);
  assert.equal(await find('boss-badge').textContent(),'熔炉之心');
  assert.equal(await find('picker').locator('button').count(),5);
  assert.equal(await selectedBoss(),'0');
@@ -475,7 +474,11 @@ try {
   await selectLanguage(page,language);
   await find('character-title').filter({hasText:language==='zh'?'角色配置':'Character build'}).waitFor();
   await checkCharacterLayout(language,width);
-  assert.equal(await find('title').textContent(),language==='zh'?'生效属性':'Effective stats');
+  const attributesLabel=language==='zh'?'生效属性':'Effective stats';
+  assert.equal(await find('section').getByRole('heading',{name:attributesLabel,exact:true}).count(),0);
+  assert.equal(await find('section').getByRole('group',{name:attributesLabel,exact:true}).count(),1);
+  assert.equal(await find('attributes').evaluate(node=>node.previousElementSibling?.id),'boss-feed-picker');
+  assert.equal(await find('attributes').getByText(language==='zh'?'背包格数':'Backpack slots',{exact:true}).count(),0);
   assert.equal(await find('boss-badge').textContent(),language==='zh'?'海妖':'Kraken');
   assert.equal(await find('comparison-title').textContent(),language==='zh'?'投喂物品性价比':'Feeding item value');
   assert.equal(await find('fuel-page-label').textContent(),language==='zh'?'第 1 / 4 页':'Page 1 of 4');
@@ -494,14 +497,13 @@ try {
   const attributes=await find('attributes').evaluate(node=>({
    groups:[...node.querySelectorAll('.stats')].map(group=>group.querySelectorAll('.stat').length),
    rowTops:[...new Set([...node.querySelectorAll('.stat')].map(card=>card.getBoundingClientRect().top))],
-   widths:[...node.querySelectorAll('.stat')].map(card=>card.getBoundingClientRect().width),
    scrollWidth:node.scrollWidth-node.clientWidth,
    levels:[...node.querySelectorAll('.stat.primary strong')].map(value=>value.textContent.trim()),
    headingSize:getComputedStyle(document.getElementById('boss-feed-page-title')).fontSize,
    gatheringHeadingSize:getComputedStyle(document.querySelector('#gather-page-title')).fontSize,
    values:[...node.querySelectorAll('.stat strong')].map(value=>parseFloat(getComputedStyle(value).fontSize)),
   }));
-  assert.deepEqual(attributes.groups,[5,5]);
+  assert.deepEqual(attributes.groups,[4,4]);
   for(const [skillName,label] of language==='zh'
    ? [['钓鱼','采集速度加成'],['烹饪','制造速度加成']]
    : [['Fishing','Gather speed bonus'],['Cooking','Craft speed bonus']]){
@@ -510,7 +512,7 @@ try {
    const movement=find('attributes').getByRole('group',{name:skillName,exact:true}).locator('.stat').filter({hasText:language==='zh'?'移动速度':'Movement speed'});
    assert.match(await movement.locator('strong').textContent(),/^\d[\d,]*%$/);
   }
-  assert.equal(attributes.rowTops.length,width>740?2:6);
+  assert.equal(attributes.rowTops.length,width>740?2:4);
   assert.equal(attributes.scrollWidth,0);
   const pagination=await pageLabel.evaluate(label=>{
    const nav=label.parentElement;
@@ -637,7 +639,7 @@ try {
  await gatherMastery.fill('4');
  await gatherMastery.blur();
  const farmingCards=find('attributes').getByRole('group',{name:'Farming',exact:true}).locator('.stat');
- assert.equal(await farmingCards.count(),6);
+ assert.equal(await farmingCards.count(),5);
  assert.equal(await farmingCards.filter({hasText:'Gather speed bonus'}).locator('strong').textContent(),'+5.1%');
  assert.equal(await farmingCards.filter({hasText:'Craft speed bonus'}).locator('strong').textContent(),'+2.0%');
  assert.equal(await farmingCards.evaluateAll(cards=>new Set(cards.map(card=>card.getBoundingClientRect().top)).size),3);

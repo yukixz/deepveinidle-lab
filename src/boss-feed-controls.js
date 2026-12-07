@@ -426,12 +426,11 @@ export function renderBossFeed(nextLanguage) {
     content:'<div id="boss-feed-character" class="character-build-fields"></div><p class="save-note" role="status" id="boss-feed-storage"></p>'
   });
   host.innerHTML = `<div class="results" id="boss-feed-results">
-    ${pageHeading('boss-feed',language)}
+    ${pageHeading('boss-feed',language,'<span class="style-badge" id="boss-feed-boss-badge"></span>')}
     <div class="presets gather-skills boss-picker" id="boss-feed-picker" role="group" aria-label="${t('首领','Boss')}">
       ${bossList.map(entry => `<button type="button" value="${entry.id}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${bossIcons[entry.key]}</svg></span>${escape(named(entry.label,entry.name))}</button>`).join('')}
     </div>
-    <div class="result-heading"><h2 id="boss-feed-title">${t('生效属性','Effective stats')}</h2><span class="style-badge" id="boss-feed-boss-badge"></span></div>
-    <div class="boss-attribute-grid" id="boss-feed-attributes" role="group" aria-labelledby="boss-feed-title"></div>
+    <div class="boss-attribute-grid" id="boss-feed-attributes" role="group" aria-label="${t('生效属性','Effective stats')}"></div>
     ${character}
     <section class="panel enemies" id="boss-feed-comparison" aria-labelledby="boss-feed-comparison-title">
       <div class="enemies-heading boss-comparison-heading result-panel-heading"><h2 id="boss-feed-comparison-title">${t('投喂物品性价比','Feeding item value')}</h2><span id="boss-feed-box-basis">${t('每100箱','Per 100 chests')}</span>

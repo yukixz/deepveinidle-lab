@@ -43,7 +43,6 @@ export function renderBossAttributes(host, config, boss, language) {
       ${values.productionSpeed !== values.speedMultiplier ? stat(craftSpeedLabel,bonus(values.productionSpeed)) : ''}
       ${xp}
       ${stat(t('移动速度','Movement speed'),formatPercent(values.strideSpeed / 1000,language))}
-      ${stat(t('背包格数','Backpack slots'),formatCardNumber(values.capacity,language,0))}
     </div>`;
   }).join('');
 }
