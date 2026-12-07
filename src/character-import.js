@@ -123,5 +123,5 @@ export function importCharacter(current,snapshot){
  }
  const normalized=normalize(state);
  for(const slot of slots)if(state.gear[slot].id&&!normalized.gear[slot].id)warnings.push(`equipment: equipment.${slot}`);
- return {state:normalized,applied:[...applied],warnings:[...new Set(warnings)]};
+ return {state:normalized,applied:[...applied],warnings:[...new Set(warnings)],masteryPage:applied.has('masteries')?p.masteryPage:undefined};
 }

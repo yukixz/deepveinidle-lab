@@ -148,7 +148,7 @@ try {
  assert.match(await find('import-status').locator('[data-import-problem]').textContent(),/以下配置未导入，请检查/);
  for(const [id,,,firstLevel,secondLevel] of otherBossLevels){
   await bossButton(id).click();
-  assert.match(await find('import-status').textContent(),/已导入 · 快照时间：.*秒前/);
+  assert.match(await find('import-status').textContent(),/已导入 · 精通第 1 页 · 快照时间：.*秒前/);
   assert.deepEqual(await find('character-skills').locator('input').evaluateAll(inputs=>inputs.map(input=>input.valueAsNumber)),
    [firstLevel,secondLevel]);
  }

@@ -27,7 +27,7 @@ function renderImportStatus(){
  host.querySelector('#mastery-import').disabled=busy;
 }
 export function applyMasteryImport(snapshot){
- const result=importMastery(state,snapshot);state=result.state;status={capturedAt:result.capturedAt};save();return {...status,saveOK};
+ const {state:imported,...result}=importMastery(state,snapshot);state=imported;status=result;save();return {...status,saveOK};
 }
 export function applyMasteryRecommendation({ranks}){
  if(!ranks||Object.keys(ranks).length!==masteryTracks.length||masteryTracks.some(m=>!Object.hasOwn(ranks,m.id)))throw Error('invalidConfiguration');

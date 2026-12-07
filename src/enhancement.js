@@ -102,7 +102,7 @@ export function importEnhancement(current,snapshot){
  const lectern=p.house.lectern??0,mastery=p.masteries.enhance??0;
  if(!integer(lectern,0,game.houseLevelLimit)||!integer(mastery,0,game.masteryRankLimit)||Object.hasOwn(p.houseFurniture,'lectern')&&!record(p.houseFurniture.lectern))throw Error('invalidSnapshot');
  const state=validateEnhancement({...current,guild,level:game.level(p.skills.enhancing),lectern:Object.hasOwn(p.houseFurniture,'lectern')?lectern:0,mastery});
- return {state,capturedAt:snapshot.capturedAt};
+ return {state,capturedAt:snapshot.capturedAt,masteryPage:p.masteryPage};
 }
 
 export function resolveEnhancementPrices(input,prices={},priceFor=id=>itemPrice(id,prices),ignoreMaterials=false){

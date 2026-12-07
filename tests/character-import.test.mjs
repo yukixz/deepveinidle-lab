@@ -241,11 +241,27 @@ test('snapshot age rolls over from seconds through days in both languages',()=>{
   [-1,'0秒','0s'],[59,'59秒','59s'],[60,'1分0秒','1m 0s'],[3600,'1时0分0秒','1h 0m 0s'],
   [86400,'1天0时0分0秒','1d 0h 0m 0s'],[93784,'1天2时3分4秒','1d 2h 3m 4s'],
  ]){
-  assert.equal(page.characterSnapshotText('zh',now-seconds*1000,now),`已导入 · 快照时间：${zh}前`);
-  assert.equal(page.characterSnapshotText('en',now-seconds*1000,now),`Imported · Snapshot: ${en} ago`);
+  assert.equal(page.characterSnapshotText('zh',{capturedAt:now-seconds*1000},now),`已导入 · 快照时间：${zh}前`);
+  assert.equal(page.characterSnapshotText('en',{capturedAt:now-seconds*1000},now),`Imported · Snapshot: ${en} ago`);
  }
 });
 
+
+test('success shows the imported mastery page only for recognized page numbers',()=>{
+ const page=labWorld(new EventTarget()),capturedAt=1700000000000;
+ for(const masteryPage of [1,2,3]){
+  assert.equal(page.characterSnapshotText('zh',{capturedAt,masteryPage},capturedAt),`已导入 · 精通第 ${masteryPage} 页 · 快照时间：0秒前`);
+  assert.equal(page.characterSnapshotText('en',{capturedAt,masteryPage},capturedAt),`Imported · Mastery page ${masteryPage} · Snapshot: 0s ago`);
+ }
+ for(const masteryPage of [undefined,0,4,'2']){
+  assert.equal(page.characterSnapshotText('zh',{capturedAt,masteryPage},capturedAt),'已导入 · 快照时间：0秒前');
+ }
+ const snapshot=fixture();
+ snapshot.player.masteryPage=2;
+ assert.equal(importCharacter(defaults(),snapshot).masteryPage,2);
+ delete snapshot.player.masteries;
+ assert.equal(importCharacter(defaults(),snapshot).masteryPage,undefined);
+});
 
 test('combat import shows auto-update beside the action and keeps script tools in the sidebar',()=>{
  const page=labWorld(new EventTarget());

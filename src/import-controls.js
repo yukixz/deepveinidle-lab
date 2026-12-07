@@ -128,13 +128,16 @@ const importErrors={
 };
 let connectionProbe;
 export function probeCharacter(){return connectionProbe??=requestCharacter('probe');}
-function characterSnapshotText(language,capturedAt,now=Date.now()){
+function characterSnapshotText(language,{capturedAt,masteryPage},now=Date.now()){
  const seconds=Math.max(0,Math.floor((now-capturedAt)/1000));
  const values=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
  const first=values.findIndex(Boolean);
  const zh=language==='zh',units=zh?['天','时','分','秒']:['d','h','m','s'];
  const age=values.map((value,index)=>value+units[index]).slice(first<0?3:first).join(zh?'':' ');
- return zh?`已导入 · 快照时间：${age}前`:`Imported · Snapshot: ${age} ago`;
+ const page=Number.isInteger(masteryPage)&&masteryPage>=1&&masteryPage<=3
+  ? zh?` · 精通第 ${masteryPage} 页`:` · Mastery page ${masteryPage}`
+  : '';
+ return zh?`已导入${page} · 快照时间：${age}前`:`Imported${page} · Snapshot: ${age} ago`;
 }
 export function importStatusText(language,status,busy=false){
  const zh=language==='zh';
@@ -142,7 +145,7 @@ export function importStatusText(language,status,busy=false){
  if(!status)return '';
  if(status.error)return (importErrors[status.error]??[status.error,status.error])[zh?0:1];
  if(status.ready)return zh?'脚本已连接；可读取最近游戏角色数据。':'Script connected; ready to read the latest game character.';
- return Number.isFinite(status.capturedAt)?characterSnapshotText(language,status.capturedAt):zh?'已导入。':'Imported.';
+ return Number.isFinite(status.capturedAt)?characterSnapshotText(language,status):zh?'已导入。':'Imported.';
 }
 
 export function isCharacterImportConnectionError(code){
@@ -171,10 +174,12 @@ export function renderCharacterImportStatus(element,language,status,busy,{messag
  element.textContent=(failed&&errorText)||(message??characterImportFeedbackText(language,status,busy));
  setImportProblem(element,failed);
  element.removeAttribute('data-import-captured-at');
+ element.removeAttribute('data-import-mastery-page');
  if(busy||failed)return;
  if(Number.isFinite(status?.capturedAt)){
   element.setAttribute('data-import-captured-at',status.capturedAt);
   element.setAttribute('data-import-language',language);
+  if(Number.isInteger(status.masteryPage))element.setAttribute('data-import-mastery-page',status.masteryPage);
  }
  if(warnings){
   const warning=document.createElement('span');
@@ -189,7 +194,9 @@ export function refreshCharacterSnapshotTime(){
  if(!activeImportPage)return;
  const status=document.querySelector(`#${activeImportPage}-section [data-import-captured-at]`);
  if(!status)return;
- const message=characterSnapshotText(status.dataset.importLanguage,Number(status.dataset.importCapturedAt));
+ const message=characterSnapshotText(status.dataset.importLanguage,{
+  capturedAt:Number(status.dataset.importCapturedAt),masteryPage:Number(status.dataset.importMasteryPage)
+ });
  if(status.firstChild.nodeValue!==message)status.firstChild.nodeValue=message;
 }
 

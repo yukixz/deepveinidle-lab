@@ -30,8 +30,9 @@ export function importWorkConfig(current,snapshot,{skills,slots,potions,rooms,ma
   put(`brewTier.${kind}`,tier,v=>int(v,0,4),v=>s.brews[kind]=v);
  }
  for(const r of rooms){if(!record(p.house)||!record(p.houseFurniture)){warnings.push(`house.${r.id}`);continue;}put(`house.${r.id}`,p.house[r.id]??0,v=>int(v,0,game.houseLevelLimit),v=>s.house[r.id]=record(p.houseFurniture[r.id])?v:0);}
+ let importedMastery=false;
  for(const {id}of masteries)put(`masteries.${id}`,p.masteries?.[id]??(record(p.masteries)?0:undefined),
-  v=>int(v,0,game.masteryRankLimit),v=>s.masteries[id]=v);
+  v=>int(v,0,game.masteryRankLimit),v=>{s.masteries[id]=v;importedMastery=true;});
  for(const perk of perks)put(`perks.${perk.id}`,p.perks?.[perk.id]??(record(p.perks)?0:undefined),v=>int(v,0,perk.ranks),v=>s.perks[perk.id]=v);
  put('guildBonus',p.guildBonus,v=>valid(v,0,1e5),v=>s.guildXp=v*100);
  if(record(p.brews)&&int(p.brews.blessing??0))s.blessing=(p.brews.blessing??0)>p.lastTick;else warnings.push('blessing');
@@ -41,5 +42,5 @@ export function importWorkConfig(current,snapshot,{skills,slots,potions,rooms,ma
  if(world.warning)warnings.push(world.warning);
  try{s.guild=readGuild(snapshot.guild);}catch{warnings.push('guild');}
  Object.assign(s,reset);
- return {state:normalize(s),capturedAt:snapshot.capturedAt,warnings:[...new Set(warnings)]};
+ return {state:normalize(s),capturedAt:snapshot.capturedAt,warnings:[...new Set(warnings)],masteryPage:importedMastery?p.masteryPage:undefined};
 }

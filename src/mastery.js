@@ -59,7 +59,7 @@ export function importMastery(current,snapshot){
  if(!Number.isSafeInteger(totalPoints)||totalPoints<0||!Number.isSafeInteger(budget)||budget<0)throw Error('invalidSnapshot');
  const planned=current.planned===true||masteryTracks.some(m=>current.target[m.id]!==current.current[m.id]);
  const state=validateMastery({mode:current.mode,budget,totalPoints,current:ranks,target:planned?current.target:{...ranks},planned});
- return {state,capturedAt:snapshot.capturedAt};
+ return {state,capturedAt:snapshot.capturedAt,masteryPage:p.masteryPage};
 }
 
 export function changeMasteryTotal(raw,value){
