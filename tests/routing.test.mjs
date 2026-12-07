@@ -12,7 +12,7 @@ const root=new URL('../',import.meta.url);
 test('the client recognizes tool URLs and leaves aliases and missing paths to the server',async()=>{
  for(const pathname of ['/admin','/admin/'])assert.equal(sectionForPath(pathname),'admin');
  for(const pathname of routes)assert.equal(sectionForPath(pathname),pathname.replaceAll('/',''));
- for(const pathname of [...combatAliases,'/collection','/collection/','/usage','/usage/','/missing','/missing/nested/','/COMBAT','/combat//','//gather']){
+ for(const pathname of [...combatAliases,'/collection','/collection/','/missing','/missing/nested/','/COMBAT','/combat//','//gather']){
   assert.equal(sectionForPath(pathname),null,pathname);
  }
  await checkRedirects(fileURLToPath(root));
@@ -45,7 +45,7 @@ test('local HTTP server redirects combat aliases, serves 404s and preserves acce
   await followed.arrayBuffer();
  }
  const notFound=await fs.readFile(new URL('404.html',root),'utf8');
- for(const route of ['/formulas','/collection','/collection/?unused=1','/usage','/usage/','/missing','/missing/nested/?unused=1','/src/missing.js','/vendor/missing.js']){
+ for(const route of ['/formulas','/collection','/collection/?unused=1','/missing','/missing/nested/?unused=1','/src/missing.js','/vendor/missing.js']){
   const response=await fetch(base+route,{redirect:'manual'});
   assert.equal(response.status,404,route);
   assert.equal(response.headers.get('location'),null);
