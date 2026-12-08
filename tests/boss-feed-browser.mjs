@@ -735,9 +735,23 @@ try {
   await equipment.evaluate(node=>{node.open=true;});
   await checkGearLayout(equipment);
  }
+ async function checkAmuletLuck(equipment,attribute){
+  const field=part=>equipment.locator(`[${attribute}="gear.amulet.${part}"]`);
+  await field('id').selectOption('357');
+  await field('tier').selectOption('4');
+  await field('plus').fill('20');
+  await field('plus').blur();
+  const note=await field('id').locator('../..').locator('.gear-stats').textContent();
+  assert.ok(note.split(' · ').includes('幸运 +990%'),note);
+ }
+ await clickMenu(page,'#combat-nav');
+ await checkAmuletLuck(page.locator('#equipment-settings'),'data-path');
+ await clickMenu(page,'#gather-nav');
+ await checkAmuletLuck(page.locator('#gather-equipment'),'data-gather-field');
  await clickMenu(page,'#dungeon-nav');
  await page.locator('[data-dungeon-member="0"]').click();
  const fighterEquipment=page.locator('#dungeon-member-0-equipment');
+ await checkAmuletLuck(fighterEquipment,'data-dungeon-gear');
  const fighterOutfit=fighterEquipment.locator('.character-outfit-effect');
  assert.equal(await fighterOutfit.isVisible(),false);
  await page.locator('[data-dungeon-style="melee"]').click();
@@ -748,6 +762,7 @@ try {
  assert.equal(await fighterOutfit.textContent(),'套装效果 · 最大伤害 +5.5%');
  await page.locator('[data-dungeon-member="4"]').click();
  const campEquipment=page.locator('#dungeon-member-4-equipment');
+ await checkAmuletLuck(campEquipment,'data-dungeon-gear');
  const campOutfit=campEquipment.locator('.character-outfit-effect');
  await page.locator('[data-dungeon-field="path"]').selectOption('smith');
  await campEquipment.locator('[data-dungeon-gear="gear.helmet.id"]').selectOption('741');

@@ -64,7 +64,7 @@ function gearRow(slot){
   choices:[[0,text('无','None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
   selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
   canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
-  note:g?(workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} +${format(g.luck??0,2)}`:`${slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')} ${bonusPercent(g.bonus??0,language)}`:'—'});
+  note:g?(workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} ${bonusPercent(g.luck??0,language)}`:`${slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')} ${bonusPercent(g.bonus??0,language)}`:'—'});
 }
 const detailLine=(label,value)=>`<div class="loot-line"><span>${label}</span><span>${value}</span></div>`;
 function detail(id,summary,html){return `<details class="reward-detail" id="gather-${id}"><summary>${summary}</summary><div>${html}</div></details>`;}

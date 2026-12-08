@@ -72,7 +72,7 @@ function gearSummary(slot,g){
  const attributes=slot==='mount'?[[g.bonus,t('moveSpeed'),percent]]:[
   [g.accuracy,t('acc')],[g.strength,t('str')],[g.defence,t('def')],
   [g.speed,language==='zh'?'基础攻击间隔':'Base attack interval',value=>`${Number((value*game.tickMs/1000).toFixed(2))} ${t('second')}`],
-  [g.luck,language==='zh'?'幸运加成':'Luck bonus',percent]
+  [g.luck,language==='zh'?'幸运':'Luck',percent]
  ];
  return attributes.filter(([value])=>Number.isFinite(value)&&value!==0).map(([value,label,format])=>`${label} ${format?format(value):value}`).join(' · ')||'—';
 }

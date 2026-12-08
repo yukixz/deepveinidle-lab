@@ -1,5 +1,5 @@
 import {pageHeading} from './page-heading.js';
-import {formatCardNumber,formatPercent,formatUnitPrice} from './number-format.js';
+import {bonusPercent,formatCardNumber,formatPercent,formatUnitPrice} from './number-format.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import * as game from './upstream.js';
 import {characterFoodThreshold,characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
@@ -80,10 +80,14 @@ function gearNote(member,slot){
  const tool=member.role==='camp'&&campSkillTypes(member.path).some(skill=>game.dungeonToolSlot(skill)===slot);
  const gear=tool?game.tool(encoded):gearDetails(slot,encoded);
  if(!gear)return '—';
+ const speedLabel=slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed');
  return [
-  [gear.bonus===undefined?null:formatPercent(gear.bonus,language),slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')],
-  [gear.accuracy,text('命中','Accuracy')],[gear.strength,text('力量','Strength')],[gear.defence,text('防御','Defence')],[gear.luck,text('幸运','Luck')]
- ].filter(([value])=>value).map(([value,label])=>`${label} +${value}`).join(' · ')||'—';
+  Number.isFinite(gear.bonus)&&`${speedLabel} ${bonusPercent(gear.bonus,language)}`,
+  gear.accuracy&&`${text('命中','Accuracy')} +${gear.accuracy}`,
+  gear.strength&&`${text('力量','Strength')} +${gear.strength}`,
+  gear.defence&&`${text('防御','Defence')} +${gear.defence}`,
+  gear.luck&&`${text('幸运','Luck')} ${bonusPercent(gear.luck,language)}`
+ ].filter(Boolean).join(' · ')||'—';
 }
 
 function gearRow(member,slot){
