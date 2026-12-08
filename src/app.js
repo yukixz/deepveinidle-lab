@@ -4,7 +4,8 @@ import {configuredCombatDropBonus} from './combat-expectation.js';
 import {mobileNavMarkup,mountSidebar,sidebarCollapseButton,sidebarMarkup} from './sidebar.js';
 import {pages,sectionForPath} from './routes.js';
 import {renderDungeon,leaveDungeon,syncDungeonProfitVisibility} from './dungeon-controls.js';
-import {characterGearRow,characterGroup,characterLoadout,characterSkills} from './character-build.js';
+import {combatOutfitEffectsNote} from './work-config-effects.js';
+import {characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterSkills} from './character-build.js';
 import * as game from './upstream.js';
 import {bindSimulationHours} from './simulation-hours-control.js';
 import {bindResultSettings,closeResultSettings,pageValuation,resultSettings} from './page-prices.js';
@@ -132,7 +133,7 @@ function combatCharacterPanel(controls){
   ...styleOptions,...['defence','hitpoints'].map(skill=>({button:`<button type="button" disabled>${t(skill)}</button>`,field:level(skill)}))
  ]);
  const equipment=section('equipment-settings',t('equipment'),`
-  <div class="character-equipment">${slots.map(equipRow).join('')}</div>`);
+  <div class="character-equipment">${slots.map(equipRow).join('')}</div>${characterOutfitBlock()}`);
  const food=section('food-settings',t('food'),`
   <div class="character-field-grid character-food-fields">
    <div class="character-food-selection">
@@ -270,6 +271,7 @@ function render(){
  for(const [id,open]of openDetails){const el=document.getElementById(id);if(el)el.open=open;}
 }
 function renderResults(){const openLevels=new Set([...document.querySelectorAll('#rows details.level-detail[open]')].map(el=>el.closest('tr').dataset.enemy));$('thead tr').innerHTML=enemyHeaders();scheduleSimulation();const r=calculate(state),stats=r.stats;
+ $('#equipment-settings .character-outfit-effect').textContent=combatOutfitEffectsNote(r.player.equipment,language);
  const {heals,healing}=r.food;
  $('#combat-food-healing').textContent=language==='zh'
   ?`基础恢复 ${heals} 点生命值 · 实际恢复 ${healing} 点生命值`

@@ -1,9 +1,9 @@
 import {pageHeading} from './page-heading.js';
-import {characterGearRow,characterGroup,characterLoadout,characterSkills,workGearLabel,workSkillIcon} from './character-build.js';
+import {characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterSkills,workGearLabel,workSkillIcon} from './character-build.js';
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
-import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
+import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,workOutfitNote,outfitEffectsNote,workOutfitXpEffect} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {bonusPercent,compactNumber,formatOneDecimal,formatPercent,formatUnitPrice} from './number-format.js';
@@ -151,7 +151,9 @@ function characterPanel(){
  })),{work:true});
  const equipment=section('equipment',text('工具与装备','Tools & equipment'),`
   <div class="character-equipment">${gatheringSlots.map(gearRow).join('')}</div>
-  <p class="micro work-outfit-total">${esc(workEquipmentNote())}</p>`,true);
+  ${characterOutfitBlock(outfitEffectsNote([
+   workOutfitXpEffect(configuredWorkEquipment(state.gear),state.skill,skillName(state.skill),language)
+  ],language))}`,true);
  const potions=section('potions',text('药水','Potions'),`<div class="character-field-grid character-potions">${gatheringPotions.map(({kind,itemId})=>`<div>
   ${select(`brews.${kind}`,name(game.item(itemId).name),[[-1,text('未启用','Inactive')],...rarities().map((value,i)=>[i,value])],state.brews[kind])}
   <p class="micro">${esc(potionEffectNote(kind,state.brews[kind],language))}</p></div>`).join('')}</div>`,true);

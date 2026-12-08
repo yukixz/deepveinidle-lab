@@ -30,6 +30,10 @@ export function characterOptions(choices,value){
  return choices.map(([id,label])=>`<option value="${escapeCharacterText(id)}" ${String(id)===String(value)?'selected':''}>${escapeCharacterText(label)}</option>`).join('');
 }
 
+export function characterOutfitBlock(note = ''){
+ return `<p class="character-outfit-effect">${escapeCharacterText(note)}</p>`;
+}
+
 export function characterGroup(id,label,content,open=true){
  return `<details class="config-detail" id="${id}" ${open?'open':''}><summary>${escapeCharacterText(label)}</summary>${content}</details>`;
 }

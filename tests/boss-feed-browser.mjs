@@ -653,8 +653,20 @@ try {
   await clothing.locator('select').selectOption({label:name});
   assert.equal(await clothing.locator('..').locator('.gear-stats').textContent(),'Piece XP +4.0% · Piece feeding contribution +4.0%');
  }
- assert.equal(await find('character-equipment').locator('.work-outfit-total').textContent(),
-  'Outfit XP total +16% · Outfit feeding contribution total +16%');
+ const bossOutfit=find('character-equipment').locator('.character-outfit-effect');
+ assert.equal(await bossOutfit.textContent(),'Outfit effects · XP +16% · Feeding contribution +16%');
+ const block=await bossOutfit.evaluate(element=>{
+  const slots=element.previousElementSibling.getBoundingClientRect();
+  const box=element.getBoundingClientRect();
+  const style=getComputedStyle(element);
+  const badge=getComputedStyle(document.getElementById('boss-feed-boss-badge'));
+  const matchesBadge=['backgroundColor','borderTopColor','color'].every(property=>style[property]===badge[property]);
+  return {matchesBadge,below:box.top>=slots.bottom,fullWidth:box.width===slots.width};
+ });
+ assert.deepEqual(block,{matchesBadge:true,below:true,fullWidth:true});
+ await bossButton(0).click();
+ assert.equal(await bossOutfit.isVisible(),false);
+ await bossButton(3).click();
  const offHandMods=offHand.locator('..').locator('.gear-mods');
  await offHandMods.locator('select').selectOption('1');
  assert.equal(await offHandMods.locator('.compact-select-label').textContent(),'Unc.');
@@ -673,10 +685,10 @@ try {
    await item.selectOption(id);
    assert.equal(await item.locator('../..').locator('.gear-stats').textContent(),'Piece XP +4.0%');
   }
-  const outfit=equipment.locator('.work-outfit-total');
-  assert.equal(await outfit.textContent(),'Outfit XP total +16%');
+  const outfit=equipment.locator('.character-outfit-effect');
+  assert.equal(await outfit.textContent(),`Outfit effects · ${section==='gather'?'Mining':'Smithing'} XP +16%`);
   await page.locator(`[data-${section}-skill="${other}"]`).click();
-  assert.equal(await outfit.textContent(),'Outfit XP total +0%');
+  assert.equal(await outfit.isVisible(),false);
   const potionField=page.locator(`[data-${section}-field="brews.${section==='gather'?'hunter':'elixir'}"]`);
   await page.locator(`#${section}-potions`).evaluate(node=>{node.open=true;});
   await potionField.selectOption('1');
@@ -687,6 +699,17 @@ try {
  const combatEquipment=page.locator('#equipment-settings');
  await combatEquipment.evaluate(node=>{node.open=true;});
  await checkGearLayout(combatEquipment);
+ await page.locator('[data-preset="melee"]').click();
+ const combatOutfit=combatEquipment.locator('.character-outfit-effect');
+ assert.equal(await combatOutfit.isVisible(),false);
+ for(const [slot,id] of [['helmet','853'],['body','854'],['legs','855'],['weapon','856']]){
+  await combatEquipment.locator(`[data-path="gear.${slot}.id"]`).selectOption(id);
+  if(slot==='helmet')assert.equal(await combatOutfit.isVisible(),false);
+  if(slot==='body')assert.equal(await combatOutfit.textContent(),'Outfit effects · Max hit +5.5%');
+ }
+ assert.equal(await combatOutfit.textContent(),'Outfit effects · Max hit +5.5% · Attack speed +3.0%');
+ await combatEquipment.locator('[data-path="gear.legs.id"]').selectOption('869');
+ assert.equal(await combatOutfit.textContent(),'Outfit effects · Max hit +5.5%');
  await page.locator('#potion-settings').evaluate(node=>{node.open=true;});
  for(const [kind,tier,description] of [
   ['hunter','1','Rarity and rare finds +32%'],['warrior','1','Accuracy +13 · Max hit +13%'],
@@ -712,6 +735,25 @@ try {
   await equipment.evaluate(node=>{node.open=true;});
   await checkGearLayout(equipment);
  }
+ await clickMenu(page,'#dungeon-nav');
+ await page.locator('[data-dungeon-member="0"]').click();
+ const fighterEquipment=page.locator('#dungeon-member-0-equipment');
+ const fighterOutfit=fighterEquipment.locator('.character-outfit-effect');
+ assert.equal(await fighterOutfit.isVisible(),false);
+ await page.locator('[data-dungeon-style="melee"]').click();
+ await fighterEquipment.locator('[data-dungeon-gear="gear.helmet.id"]').selectOption('853');
+ await fighterEquipment.locator('[data-dungeon-gear="gear.body.id"]').selectOption('854');
+ assert.equal(await fighterOutfit.textContent(),'套装效果 · 最大伤害 +5.5%');
+ await page.locator('[data-dungeon-field="role"]').selectOption('back');
+ assert.equal(await fighterOutfit.textContent(),'套装效果 · 最大伤害 +5.5%');
+ await page.locator('[data-dungeon-member="4"]').click();
+ const campEquipment=page.locator('#dungeon-member-4-equipment');
+ const campOutfit=campEquipment.locator('.character-outfit-effect');
+ await page.locator('[data-dungeon-field="path"]').selectOption('smith');
+ await campEquipment.locator('[data-dungeon-gear="gear.helmet.id"]').selectOption('741');
+ assert.equal(await campOutfit.textContent(),'套装效果 · 采矿经验 +4.0% · 锻造经验 +4.0%');
+ await page.locator('[data-dungeon-field="path"]').selectOption('carpenter');
+ assert.equal(await campOutfit.isVisible(),false);
  assert.deepEqual(errors,[]);
  console.log('PASS boss feeding browser: shared market, filters, character import, responsive attributes and work configuration effects');
 } finally {

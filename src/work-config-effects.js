@@ -15,9 +15,27 @@ export function outfitPiece(equipment, slot) {
 }
 
 export function workOutfitNote(equipment, skill, language, slot) {
-  const label = slot ? ['本件经验','Piece XP'] : ['套装经验合计','Outfit XP total'];
-  const worn = slot ? outfitPiece(equipment,slot) : equipment;
-  return label[language === 'zh' ? 0 : 1] + ' ' + bonusPercent(game.outfitXpBonus(worn,skill),language);
+  const label = language === 'zh' ? '本件经验' : 'Piece XP';
+  return label + ' ' + bonusPercent(game.outfitXpBonus(outfitPiece(equipment,slot),skill),language);
+}
+
+export function outfitEffectsNote(effects, language) {
+  const active = effects.filter(([, value]) => value !== 0);
+  if (!active.length) return '';
+  const heading = language === 'zh' ? '套装效果' : 'Outfit effects';
+  return [heading, ...active.map(([label, value]) => `${label} ${bonusPercent(value, language)}`)].join(' · ');
+}
+
+export function workOutfitXpEffect(equipment, skill, skillName, language) {
+  const label = language === 'zh' ? `${skillName}经验` : `${skillName} XP`;
+  return [label, game.outfitXpBonus(equipment, skill)];
+}
+
+export function combatOutfitEffectsNote(equipment, language) {
+  return outfitEffectsNote([
+    [language === 'zh' ? '最大伤害' : 'Max hit', game.dungeonOutfitDamageMultiplier(equipment, game.baseItemId) - 1],
+    [language === 'zh' ? '攻击速度' : 'Attack speed', game.dungeonOutfitAttackSpeedMultiplier(equipment, game.baseItemId) - 1]
+  ], language);
 }
 
 export function workEarringNote(equipment,language) {

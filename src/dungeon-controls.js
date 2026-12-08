@@ -2,7 +2,7 @@ import {pageHeading} from './page-heading.js';
 import {formatCardNumber,formatPercent,formatUnitPrice} from './number-format.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import * as game from './upstream.js';
-import {characterFoodThreshold,characterGearRow,characterGroup,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
+import {characterFoodThreshold,characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
 import {characterBuildPanel,characterStorageFailureText,isCharacterImportConnectionError,probeCharacter,renderCharacterImportStatus,requestCharacter} from './import-controls.js';
 import {importDungeonParty} from './dungeon-import.js';
 import {dungeonChestValuation,dungeonCostCategory,dungeonCostEstimate,dungeonDailyEstimate} from './dungeon-economics.js';
@@ -13,7 +13,8 @@ import {dungeonObservationMarkup} from './dungeon-results.js';
 import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {potionEffectNote} from './potion-effects.js';
 import {translatedItemName,translatedName} from './i18n.js';
-import {equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
+import {combatOutfitEffectsNote,configuredWorkEquipment,outfitEffectsNote,workOutfitXpEffect} from './work-config-effects.js';
+import {makePlayer,equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
 import {campBrews,campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonEquipmentIssues,dungeonFoodBuffs,dungeonFoodKeepFreeLimit,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
 import {MAX_WORLD_RARITY} from './manual-settings.js';
 import {readDungeonDebug} from './debug-controls.js';
@@ -158,6 +159,13 @@ function bonusGroup(id,label,entries,values){
  return group(id,label,grid(fields));
 }
 
+function memberOutfitNote(member){
+ if(member.role!=='camp')return combatOutfitEffectsNote(makePlayer(member.build).player.equipment,language);
+ const equipment=configuredWorkEquipment(member.build.gear);
+ return outfitEffectsNote(campSkillTypes(member.path).map(skill=>
+  workOutfitXpEffect(equipment,skill,named(skill),language)),language);
+}
+
 function memberFields(member){
  const camp=member.role==='camp',build=member.build;
  const skillList=camp?campSkillTypes(member.path):skills;
@@ -166,7 +174,8 @@ function memberFields(member){
   field:levelField(skill,build.levels[skill])
  })),{work:camp});
  const equipment=group('equipment',camp?text('工具与装备','Tools & equipment'):text('装备','Equipment'),
-  `<div class="character-equipment">${(camp?campSlots(member.path):slots).map(slot=>gearRow(member,slot)).join('')}</div>`);
+  `<div class="character-equipment">${(camp?campSlots(member.path):slots).map(slot=>gearRow(member,slot)).join('')}</div>
+   ${characterOutfitBlock(memberOutfitNote(member))}`);
  const masteries=camp?game.masteries.filter(({id})=>Object.hasOwn(build.masteries,id)):dungeonMasteries;
  const perks=camp?game.perks.filter(({id})=>Object.hasOwn(build.perks,id)):fighterPerks;
  const perkFields=perks.map(perk=>{
@@ -595,7 +604,9 @@ function numberEdit(host,input,normalizeInput){
   clearReviewField(input);
   if(gear){
    const slot=gear.split('.')[1];
-   input.closest('.gear-row').querySelector('.gear-stats').textContent=gearNote(state.members[activeMember],slot);
+   const member=state.members[activeMember];
+   input.closest('.gear-row').querySelector('.gear-stats').textContent=gearNote(member,slot);
+   host.querySelector('#dungeon-member .character-outfit-effect').textContent=memberOutfitNote(member);
   }else if(input.closest('.character-bonus-field')){
    const bonusPath=path==='build.meals'?'perks.meals':path.replace(/^build\.(?:manual\.)?/,'');
    updateCharacterBonusNote(input,'dungeon',bonusPath,value(),language);

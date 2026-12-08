@@ -7,7 +7,7 @@ import * as game from './upstream.js';
 import {bossText, escape} from './boss-feed-copy.js';
 import {translatedName} from './i18n.js';
 import {bonusPercent,formatCardNumber,formatPercent} from './number-format.js';
-import {outfitPiece,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
+import {outfitEffectsNote,outfitPiece,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterGearRow,workGearLabel,workSkillIcon} from './character-build.js';
 import {characterBonusNote,compactRarityLabel} from './character-bonus-fields.js';
@@ -239,9 +239,10 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
     ...boss.skills.map(key => gearField(toolSlots[key],key)),
     ...sharedEquipmentSlots.map(slot => gearField(slot)),
   ],'character-equipment');
-  equipment.append(effectNote(() => workOutfitNote(state.equipment,boss.skills[0],language) +
-    ' · ' + t('套装投喂贡献合计','Outfit feeding contribution total') + ' ' +
-    percent(bossFeedRules.outfitContribution(state.equipment,boss.key)),'micro work-outfit-total'));
+  equipment.append(effectNote(() => outfitEffectsNote([
+    [t('经验','XP'),game.outfitXpBonus(state.equipment,boss.skills[0])],
+    [t('投喂贡献','Feeding contribution'),bossFeedRules.outfitContribution(state.equipment,boss.key)]
+  ],language),'character-outfit-effect'));
   loadout.append(groups);
   fields.append(levels,loadout);
   section('potions',t('药水','Potions'),[...potionOptions.map(([kind,name]) =>

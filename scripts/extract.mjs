@@ -38,6 +38,8 @@ const current = {
     "maxLevel": "lg",
     "accuracy": "z1",
     "maxHit": "Kd",
+    "dungeonOutfitDamageMultiplier": "WMo",
+    "dungeonOutfitAttackSpeedMultiplier": "qMo",
     "minHit": "oY",
     "weaponHitFloorFactor": "Th",
     "evasion": "gf",
