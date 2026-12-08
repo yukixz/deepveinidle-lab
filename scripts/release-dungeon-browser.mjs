@@ -660,6 +660,11 @@ export async function verifyDungeonPartyImport(page,base){
  assert.equal(await field('zone').inputValue(),'2');
  assert.equal(await field('runs').inputValue(),'25');
  assert.equal(await marked('supply.2'),'supply.2');
+ assert.equal(await field('supply.2').evaluate(control=>{
+  const grid=control.closest('.character-field-grid');
+  const cell=[...grid.children].find(node=>node.contains(control));
+  return cell.getBoundingClientRect().width===grid.getBoundingClientRect().width;
+ }),true,'Imported signature supply retains its full row');
  await field('zone').selectOption('1');
  assert.equal(await marked('supply.1'),null);
  await field('zone').selectOption('2');

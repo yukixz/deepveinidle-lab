@@ -151,6 +151,11 @@ function potionsGroup(member){
   'character-potions'));
 }
 
+function dungeonSupplyPlayer(member){
+ const weapon=member.build.gear.weapon;
+ return {depths:{gearSet:null},equipment:{weapon:weapon.id?equippedItemId(weapon):null}};
+}
+
 function suppliesGroup(member){
  const dust=characterFieldWithNote(
   select('dust',text('粉尘','Dust'),[['',empty()],...Object.entries(game.dungeonDust).map(([key,id])=>[key,itemName(id)])],member.dust??''),
@@ -158,8 +163,7 @@ function suppliesGroup(member){
  const label=text('地牢补给','Dungeon supplies');
  if(member.role==='camp')return group('supplies',label,grid(dust));
  const zone=getZone(),tier=member.supply[zone.id];
- const gear=member.build.gear.weapon;
- const player={depths:{gearSet:null},equipment:{weapon:gear.id?equippedItemId(gear):null}};
+ const player=dungeonSupplyPlayer(member);
  const item=game.dungeonSupplyItem(player,zone.id);
  const inactive=text('未启用','Inactive'),enabled=text('启用','Enabled');
  return group('supplies',label,grid(
@@ -302,7 +306,7 @@ function pendingReview(member,zone){
   });
  }
  return missing.some(field=>{
-  if(field.startsWith('supply.'))return field===`supply.${zone.id}`&&dungeonSupply(member,zone);
+  if(field.startsWith('supply.'))return field===`supply.${zone.id}`&&game.dungeonSupplyItem(dungeonSupplyPlayer(member),zone.id);
   return !['build.eatAt','foodMaxTier'].includes(field)||member.food!==null;
  });
 }
