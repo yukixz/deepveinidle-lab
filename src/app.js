@@ -5,13 +5,13 @@ import {mobileNavMarkup,mountSidebar,sidebarCollapseButton,sidebarMarkup} from '
 import {pages,sectionForPath} from './routes.js';
 import {renderDungeon,leaveDungeon,syncDungeonProfitVisibility} from './dungeon-controls.js';
 import {combatOutfitEffectsNote} from './work-config-effects.js';
-import {characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterSkills} from './character-build.js';
+import {characterFoodSelection,characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterSkills} from './character-build.js';
 import * as game from './upstream.js';
 import {bindSimulationHours} from './simulation-hours-control.js';
 import {bindResultSettings,closeResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {potionEffectNote} from './potion-effects.js';
-import {characterBonusField,compactRarity,updateCharacterBonusNote} from './character-bonus-fields.js';
+import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {mountAppreciation} from './appreciation-controls.js';
 import {mountWorkUpgrade,openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
 import {mountUsageDashboard} from './usage-dashboard.js';
@@ -136,17 +136,8 @@ function combatCharacterPanel(controls){
   <div class="character-equipment">${slots.map(equipRow).join('')}</div>${characterOutfitBlock()}`);
  const food=section('food-settings',t('food'),`
   <div class="character-field-grid character-food-fields">
-   <div class="character-food-selection">
-    <div class="character-food-choice">
-     <label for="combat-food">${t('food')}</label>
-     <select id="combat-food" title="${esc(name(game.item(state.food.id).name))}" data-path="food.id" aria-describedby="combat-food-healing">${options(foods.map(x=>[x.id,name(x.name)]),state.food.id)}</select>
-     <span class="compact-food-select">
-      <select data-path="food.tier" aria-label="${language==='zh'?'食物稀有度':'Food rarity'}" aria-describedby="combat-food-healing">${options(t('rarity').map((rarity,tier)=>[tier,rarity]),state.food.tier)}</select>
-      ${compactRarity(state.food.tier,language)}
-     </span>
-    </div>
-    <p class="micro" id="combat-food-healing"></p>
-   </div>
+   ${characterFoodSelection({language,attribute:'data-path',id:'combat-food',label:t('food'),
+    choices:foods.map(x=>[x.id,name(x.name)]),value:state.food.id,tier:state.food.tier,noteId:'combat-food-healing'})}
    ${controls.food}
    ${['fed','rooted'].map(key=>`<div class="character-food-buff">
     <label class="check"><span>${t(key)}</span><input type="checkbox" data-path="${key}" aria-describedby="combat-food-${key}-note" ${state[key]?'checked':''}></label>

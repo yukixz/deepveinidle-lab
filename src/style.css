@@ -636,7 +636,9 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .character-food-fields :is(.character-food-selection,.character-food-choice,.micro){grid-column:1/-1}
 :is(.character-food-selection,.character-food-buff){row-gap:0}
 .character-food-choice{align-items:center}
-.character-food-choice #combat-food{grid-column:2/span 2}
+.character-food-choice>select{grid-column:2/span 2}
+.dungeon-food-selection{grid-column:1/-1}
+#dungeon-member .character-field-grid>div:has(>label>[data-dungeon-field^="supply."]){grid-column:1/-1}
 .character-food-fields :is(.character-food-buff,.potion,.check){grid-column:span 2}
 .character-groups>details:has(>.character-potions){container:character-potion-group / inline-size}
 @container character-potion-group (width < 260px){

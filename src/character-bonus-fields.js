@@ -35,7 +35,7 @@ function perkNote(page,id,level,language){
   case 'pockets':return zh?`背包容量 +${level} 格`:`Pack slots +${level}`;
   case 'meals':return (zh?'食物恢复 ':'Food healing ')+bonusPercent(level*.025,language);
   case 'quick':{
-   const label=page==='boss-feed'?(zh?'采集与制造速度':'Gathering and crafting speed')
+   const label=(page==='boss-feed'||page==='dungeon')?(zh?'采集与制造速度':'Gathering and crafting speed')
     :gathering?(zh?'采集速度':'Gathering speed'):(zh?'制造速度':'Crafting speed');
    return label+' '+bonusPercent(level*.005,language);
   }

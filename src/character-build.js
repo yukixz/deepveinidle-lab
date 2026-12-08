@@ -48,6 +48,23 @@ export function characterLoadout(skills,equipment,groups){
  return `${skills}<div class="character-loadout">${equipment}<div class="character-groups">${groups}</div></div>`;
 }
 
+export function characterFoodSelection({language,attribute,id,label,choices,value,tier,canSelectTier=true,noteId,note=''}){
+ const esc=escapeCharacterText;
+ const tierLabel=language==='zh'?'食物稀有度':'Food rarity';
+ const rarities=characterRarities(language).map((name,index)=>[index,name]);
+ return `<div class="character-food-selection">
+  <div class="character-food-choice">
+   <label for="${id}">${esc(label)}</label>
+   <select id="${id}" title="${esc(choices.find(([key])=>key===value)?.[1]??'')}" ${attribute}="food.id" aria-describedby="${noteId}">${characterOptions(choices,value)}</select>
+   <span class="compact-food-select">
+    <select ${attribute}="food.tier" aria-label="${tierLabel}" aria-describedby="${noteId}" ${canSelectTier?'':'disabled'}>${characterOptions(rarities,tier)}</select>
+    ${compactRarity(tier,language)}
+   </span>
+  </div>
+  <p class="micro" id="${noteId}">${esc(note)}</p>
+ </div>`;
+}
+
 export function characterFoodThreshold(language,attribute,value,disabled=false,label){
  const zh=language==='zh';
  label??=zh?'自动进食阈值 (%)':'Auto-eat threshold (%)';

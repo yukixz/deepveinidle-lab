@@ -2,18 +2,19 @@ import {pageHeading} from './page-heading.js';
 import {bonusPercent,formatCardNumber,formatPercent,formatUnitPrice} from './number-format.js';
 import {randomSimulationSeed} from './simulation-seed.js';
 import * as game from './upstream.js';
-import {characterFoodThreshold,characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
+import {characterFoodSelection,characterFoodThreshold,characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterOptions,characterRarities,characterSkills,escapeCharacterText as esc} from './character-build.js';
 import {characterBuildPanel,characterStorageFailureText,isCharacterImportConnectionError,probeCharacter,renderCharacterImportStatus,requestCharacter} from './import-controls.js';
 import {importDungeonParty} from './dungeon-import.js';
 import {dungeonChestValuation,dungeonCostCategory,dungeonCostEstimate,dungeonDailyEstimate} from './dungeon-economics.js';
 import {dungeonItemLine,dungeonProfitMarkup} from './dungeon-profit-results.js';
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {getSnapshot,subscribe} from './price-service.js';
+import {dungeonDustNote,dungeonEarringNote,dungeonFedNote,dungeonFoodNote,dungeonSignatureNote,dungeonZonePotionNote} from './dungeon-config-effects.js';
 import {dungeonObservationMarkup} from './dungeon-results.js';
-import {characterBonusField,updateCharacterBonusNote} from './character-bonus-fields.js';
+import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {potionEffectNote} from './potion-effects.js';
 import {translatedItemName,translatedName} from './i18n.js';
-import {combatOutfitEffectsNote,configuredWorkEquipment,outfitEffectsNote,workOutfitXpEffect} from './work-config-effects.js';
+import {combatOutfitEffectsNote,configuredWorkEquipment,outfitEffectsNote,veinBlessingNote,workOutfitXpEffect} from './work-config-effects.js';
 import {makePlayer,equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
 import {campBrews,campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonEquipmentIssues,dungeonFoodBuffs,dungeonFoodKeepFreeLimit,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
 import {MAX_WORLD_RARITY} from './manual-settings.js';
@@ -77,7 +78,9 @@ function gearNote(member,slot){
  const value=member.build.gear[slot];
  if(!value.id)return '—';
  const encoded=equippedItemId(value);
- const tool=member.role==='camp'&&campSkillTypes(member.path).some(skill=>game.dungeonToolSlot(skill)===slot);
+ const camp=member.role==='camp';
+ const route=camp?game.dungeonPaths[member.path]:null;
+ const tool=camp&&campSkillTypes(member.path).some(skill=>game.dungeonToolSlot(skill)===slot);
  const gear=tool?game.tool(encoded):gearDetails(slot,encoded);
  if(!gear)return '—';
  const speedLabel=slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed');
@@ -86,7 +89,12 @@ function gearNote(member,slot){
   gear.accuracy&&`${text('命中','Accuracy')} +${gear.accuracy}`,
   gear.strength&&`${text('力量','Strength')} +${gear.strength}`,
   gear.defence&&`${text('防御','Defence')} +${gear.defence}`,
-  gear.luck&&`${text('幸运','Luck')} ${bonusPercent(gear.luck,language)}`
+  gear.luck&&`${text('幸运','Luck')} ${bonusPercent(gear.luck,language)}`,
+  gear.speed&&`${text('基础攻击间隔','Base attack interval')} ${formatCardNumber(gear.speed*game.tickMs/1000,language)} ${text('秒','s')}`,
+  tool&&slot===game.dungeonToolSlot(route.gather)&&`${text('幸运','Luck')} ${bonusPercent(game.toolLuck(encoded),language)}`,
+  slot==='earring'&&dungeonEarringNote(encoded,camp,language),
+  camp&&slot==='shield'&&gear.offhand&&campSkillTypes(member.path).includes(gear.offhand.skill)&&
+   `${named(gear.offhand.skill)}${text('速度',' speed')} ${bonusPercent(gear.offhand.lift,language)}`
  ].filter(Boolean).join(' · ')||'—';
 }
 
@@ -104,14 +112,19 @@ function gearRow(member,slot){
 function foodGroup(member){
  const camp=member.role==='camp';
  const caps=text(['仅普通','最高罕见','最高稀有','最高史诗','任意品质'],['Normal only','Up to uncommon','Up to rare','Up to epic','Any rarity']);
- const fields=select('food.id',camp?text('装入','Packs'):text('吃','Eats'),[[0,camp?empty():text('从不进食','Never eats')],...dungeonFoods.map(({id})=>[id,itemName(id)])],member.food?.id??0)
-  +select('food.tier',text('食物稀有度','Food rarity'),rarityOptions(),member.food?.tier??0,!member.food||!game.itemSupportsRarity(member.food.id))
+ const food=characterFoodSelection({language,attribute:'data-dungeon-field',id:'dungeon-food',
+  label:camp?text('装入','Packs'):text('食物','Food'),
+  choices:[[0,camp?empty():text('从不进食','Never eats')],...dungeonFoods.map(({id})=>[id,itemName(id)])],
+  value:member.food?.id??0,tier:member.food?.tier??0,
+  canSelectTier:!!member.food&&game.itemSupportsRarity(member.food.id),
+  noteId:'dungeon-food-healing-note',note:dungeonFoodNote(member,language)});
+ const fields=`<div class="character-field-grid character-food-fields dungeon-food-selection">${food}</div>`
   +(camp?'':characterFoodThreshold(language,'data-dungeon-field="build.eatAt"',member.build.eatAt,!member.food,text('进食于 (%)','Eat at (%)'))
    +`<div>${select('foodMaxTier',text('可吃','May eat'),caps.map((label,tier)=>[tier,label]),member.foodMaxTier,!member.food)}
-   <p class="micro">${text('适用于未指定的食物。','Applies to food other than the selected item.')}</p></div>`);
+   <p class="micro">${text('仅限制其他食物。','Other foods only.')}</p></div>`);
  const buffs=camp?'':dungeonFoodBuffs.map(key=>{
   const label=key==='fed'?text('饱食','Well fed'):text('扎根','Well rooted');
-  const note=key==='fed'?text('按食物品质加伤，最低 15%。','Food rarity sets the damage bonus, at least 15%.')
+  const note=key==='fed'?dungeonFedNote(member,language)
    :text('受到伤害 −20%。','Damage taken −20%.');
   const noteId=`dungeon-food-${key}-note`;
   return `<div class="character-food-buff"><label class="check"><span>${label}</span>
@@ -120,13 +133,8 @@ function foodGroup(member){
  }).join('');
  const keepFree=`<div><label class="number-field"><span>${text('预留空格','Keep free')}</span>
   <input type="number" min="0" max="${dungeonFoodKeepFreeLimit(member)}" step="1" value="${member.foodKeepFree}" data-dungeon-field="foodKeepFree"></label>
-  <p class="micro">${text('入场装食物时留出的背包格数。','Bag slots left free when packing food.')}</p></div>`;
+  <p class="micro">${text('装食物时保留。','Reserved when packing food.')}</p></div>`;
  return group('food',text('食物','Food'),grid(fields+buffs+keepFree));
-}
-
-function dungeonSupply(member,zone){
- const gear=member.build.gear.weapon;
- return game.dungeonSupplyItem({depths:{gearSet:null},equipment:{weapon:gear.id?equippedItemId(gear):null}},zone.id);
 }
 
 function potionsGroup(member){
@@ -138,20 +146,30 @@ function potionsGroup(member){
   <p class="micro">${esc(potionEffectNote(kind,tier,language))}</p></div>`;
  }).join('');
  return group('potions',text('药剂','Potions'),grid(brews+(camp
-  ?select('build.blessing',text('矿脉祝福','Vein Blessing'),[[0,inactive],[1,text('启用','Enabled')]],Number(member.build.blessing)):''),
+  ?characterFieldWithNote(select('build.blessing',text('矿脉祝福','Vein Blessing'),
+   [[0,inactive],[1,text('启用','Enabled')]],Number(member.build.blessing)),veinBlessingNote(language,{xp:false,rarity:true})):''),
   'character-potions'));
 }
 
 function suppliesGroup(member){
- const dust=select('dust',text('粉尘','Dust'),[['',empty()],...Object.entries(game.dungeonDust).map(([key,id])=>[key,itemName(id)])],member.dust??'');
+ const dust=characterFieldWithNote(
+  select('dust',text('粉尘','Dust'),[['',empty()],...Object.entries(game.dungeonDust).map(([key,id])=>[key,itemName(id)])],member.dust??''),
+  dungeonDustNote(member.dust,language));
  const label=text('地牢补给','Dungeon supplies');
  if(member.role==='camp')return group('supplies',label,grid(dust));
- const zone=getZone(),item=dungeonSupply(member,zone);
+ const zone=getZone(),tier=member.supply[zone.id];
+ const gear=member.build.gear.weapon;
+ const player={depths:{gearSet:null},equipment:{weapon:gear.id?equippedItemId(gear):null}};
+ const item=game.dungeonSupplyItem(player,zone.id);
  const inactive=text('未启用','Inactive'),enabled=text('启用','Enabled');
  return group('supplies',label,grid(
-   select(`supply.${zone.id}`,item?itemName(item):text('招牌技补给','Signature supply'),[[-1,empty()],...rarityOptions()],member.supply[zone.id],!item)
+   characterFieldWithNote(
+    select(`supply.${zone.id}`,item?itemName(item):text('招牌技补给','Signature supply'),[[-1,empty()],...rarityOptions()],tier,!item),
+    dungeonSignatureNote(game.dungeonSignature(player),item?tier:-1,language))
    +dust
-   +game.dungeonZones.map(({id,potion})=>select(`zonePotion.${id}`,itemName(potion),[[0,inactive],[1,enabled]],Number(member.zonePotion[id]))).join('')
+   +game.dungeonZones.map(({id,potion})=>characterFieldWithNote(
+    select(`zonePotion.${id}`,itemName(potion),[[0,inactive],[1,enabled]],Number(member.zonePotion[id])),
+    dungeonZonePotionNote(id,language))).join('')
   ));
 }
 
@@ -614,6 +632,9 @@ function numberEdit(host,input,normalizeInput){
   }else if(input.closest('.character-bonus-field')){
    const bonusPath=path==='build.meals'?'perks.meals':path.replace(/^build\.(?:manual\.)?/,'');
    updateCharacterBonusNote(input,'dungeon',bonusPath,value(),language);
+   if(bonusPath==='perks.meals'){
+    host.querySelector('#dungeon-food-healing-note').textContent=dungeonFoodNote(state.members[activeMember],language);
+   }
    if(bonusPath==='perks.pockets'){
     const member=state.members[activeMember];
     const keepFree=host.querySelector('[data-dungeon-field="foodKeepFree"]');

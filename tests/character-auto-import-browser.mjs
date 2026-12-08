@@ -256,7 +256,7 @@ try{
     return {columns,fields,notes:notes.length,notesMatch,overflow};
    });
   },extraSections);
-  assert.deepEqual(extraLayouts,[3,p==='craft'?1:2].map(notes=>({
+  assert.deepEqual(extraLayouts,[3,p==='gather'?3:2].map(notes=>({
    columns:2,fields:true,notes,notesMatch:true,overflow:false
   })),`${p} ${viewport}: perks and other match the mastery grid`);
   if(width===1366&&language==='zh'){

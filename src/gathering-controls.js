@@ -3,7 +3,7 @@ import {characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,ch
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
-import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,workOutfitNote,outfitEffectsNote,workOutfitXpEffect} from './work-config-effects.js';
+import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,veinBlessingNote,workOutfitNote,outfitEffectsNote,workOutfitXpEffect} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {bonusPercent,compactNumber,formatOneDecimal,formatPercent,formatUnitPrice} from './number-format.js';
@@ -59,12 +59,18 @@ function workEquipmentNote(slot){
 }
 function gearRow(slot){
  const value=state.gear[slot],{id,tier,plus}=value,label=workGearLabel(slot,language);
- const g=id?gatheringGear(slot,game.encode(game.withRarity(id,tier),plus)):null;
+ const encoded=id?game.encode(game.withRarity(id,tier),plus):null;
+ const g=encoded?gatheringGear(slot,encoded):null;
+ const movement=slot==='mount';
+ const toolNote=g&&[
+  `${movement?text('移动速度','Movement speed'):text('工具速度','Tool speed')} ${bonusPercent(g.bonus??0,language)}`,
+  !movement&&`${text('幸运','Luck')} ${bonusPercent(game.toolLuck(encoded),language)}`
+ ].filter(Boolean).join(' · ');
  return characterGearRow({language,attribute:'data-gather-field',slot,label,value,
   choices:[[0,text('无','None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
   selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
   canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
-  note:g?(workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} ${bonusPercent(g.luck??0,language)}`:`${slot==='mount'?text('移动速度','Movement speed'):text('工具速度','Tool speed')} ${bonusPercent(g.bonus??0,language)}`:'—'});
+  note:g?(workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} ${bonusPercent(g.luck??0,language)}`:toolNote:'—'});
 }
 const detailLine=(label,value)=>`<div class="loot-line"><span>${label}</span><span>${value}</span></div>`;
 function detail(id,summary,html){return `<details class="reward-detail" id="gather-${id}"><summary>${summary}</summary><div>${html}</div></details>`;}
@@ -169,7 +175,7 @@ function characterPanel(){
   ${field('guildXp',text('公会经验 (%)','Guild XP (%)'),state.guildXp,0,1e7,.1)}
   ${field('weeklyXp',text('世界增益经验 (%)','World buff XP (%)'),state.weeklyXp,0,1e7,.1)}
   ${field('worldRarity',text('世界增益稀有发现 (%)','World buff rare finds (%)'),state.worldRarity,0,1e7,.1)}
-  ${check('blessing',text('矿脉祝福','Vein Blessing'))}
+  ${characterFieldWithNote(check('blessing',text('矿脉祝福','Vein Blessing')),veinBlessingNote(language,{rarity:true}))}
   ${characterFieldWithNote(check('discardGathered',text('丢弃采集物','Drop what I gather')),text('满包时才会丢弃，模拟结束时背包可能仍有剩余产物。','Items are discarded only when the pack is full; some may remain when the simulation ends.'))}
   ${characterFieldWithNote(check('ironman',text('铁人模式','Ironman')),text('不掉落坐骑','No mount drops'))}
  </div>`);

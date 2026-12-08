@@ -7,7 +7,7 @@ import * as game from './upstream.js';
 import {bossText, escape} from './boss-feed-copy.js';
 import {translatedName} from './i18n.js';
 import {bonusPercent,formatCardNumber,formatPercent} from './number-format.js';
-import {outfitEffectsNote,outfitPiece,packmasterEffectsNote,workOutfitNote} from './work-config-effects.js';
+import {outfitEffectsNote,outfitPiece,packmasterEffectsNote,veinBlessingNote,workOutfitNote} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterGearRow,workGearLabel,workSkillIcon} from './character-build.js';
 import {characterBonusNote,compactRarityLabel} from './character-bonus-fields.js';
@@ -250,8 +250,9 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
       state.brews[kind],value => edit(next => next.brews[kind] = value),'potion'),
     () => potionEffectNote(kind,state.brews[kind],language) + (kind === 'gatherer'
       ? t(' · 适用于采集品投喂',' · Applies to feeding gathered items') : ''))),
-    checkbox(translatedName(item(game.bosskeeperTonicId).name,language),state.brews.bosskeeper === 0,
-      enabled => edit(next => next.brews.bosskeeper = enabled ? 0 : -1)),
+    withNote(checkbox(translatedName(item(game.bosskeeperTonicId).name,language),state.brews.bosskeeper === 0,
+      enabled => edit(next => next.brews.bosskeeper = enabled ? 0 : -1)), () =>
+        t('启用时投喂贡献','Feeding contribution when enabled') + ' ' + percent(game.bosskeeperTonicContribution)),
     element('p',t('普通药水按路线总耗时摊销。饲首者补剂按实际投喂工时每小时一瓶，向上取整。',
       'Ordinary potions are prorated over the full route. Bosskeeper Tonic is charged per hour of active feeding, rounded up to whole bottles.'),'micro boss-group-note'),
   ],'character-field-grid character-potions');
@@ -271,11 +272,13 @@ export function renderCharacterPanel(host, {config, boss, language, onChange}) {
       value => edit(next => next.guildXp = value / 100),{step:'any'}),
     numeric(t('世界增益经验 (%)','World buff XP (%)'),state.worldXp * 100,1e7,
       value => edit(next => next.worldXp = value / 100),{step:'any'}),
-    checkbox(t('矿脉祝福','Vein Blessing'),state.blessing,value => edit(next => next.blessing = value)),
-    checkbox(t('当前首领印记','Current boss mark'),state.bossMarks.includes(boss.id),value => edit(next => {
+    withNote(checkbox(t('矿脉祝福','Vein Blessing'),state.blessing,value => edit(next => next.blessing = value)),
+      () => veinBlessingNote(language)),
+    withNote(checkbox(t('当前首领印记','Current boss mark'),state.bossMarks.includes(boss.id),value => edit(next => {
       next.bossMarks = next.bossMarks.filter(id => id !== boss.id);
       if (value) next.bossMarks.push(boss.id);
-    })),
+    })), () => t('启用时投喂点数','Feeding points when enabled') + ' ×' +
+      formatCardNumber(bossFeedRules.markMultiplier,language)),
   ]);
   refreshNotes();
   host.replaceChildren(fields);

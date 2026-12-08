@@ -3,7 +3,7 @@ import {characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,ch
 import {bindResultSettings,pageValuation,resultSettings} from './page-prices.js';
 import {timingDetails} from './activity-timing.js';
 import {openWorkUpgrade,workUpgradeCell} from './work-upgrade.js';
-import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,workOutfitNote,outfitEffectsNote,workOutfitXpEffect} from './work-config-effects.js';
+import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,veinBlessingNote,workOutfitNote,outfitEffectsNote,workOutfitXpEffect} from './work-config-effects.js';
 import {potionEffectNote} from './potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from './character-bonus-fields.js';
 import {bindSimulationHours,simulationHoursField} from './simulation-hours-control.js';
@@ -196,11 +196,16 @@ function workEquipmentNote(slot){
 function gearRow(slot){
  const value=state.gear[slot],{id,tier,plus}=value,label=workGearLabel(slot,language);
  const g=id?gatheringGear(slot,game.encode(game.withRarity(id,tier),plus)):null;
+ const savingSkill=game.bossFeedRules.materialSavingSkill(id||null);
+ const toolNote=g&&[
+  text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' '+bonusPercent(g.bonus,language),
+  savingSkill&&`${skillName(savingSkill)} · ${text('配方材料免耗概率','Recipe material saving chance')} ${formatPercent(game.materialSaveChance,language)}`
+ ].filter(Boolean).join(' · ');
  return characterGearRow({language,attribute:'data-craft-field',slot,label,value,
   choices:[[0,text('无','None')],...craftingSlotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
   selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
   canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
-  note:g?(['shield','helmet','body','legs','earring'].includes(slot)?workEquipmentNote(slot):text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' '+bonusPercent(g.bonus,language)):'—'});
+  note:g?(['shield','helmet','body','legs','earring'].includes(slot)?workEquipmentNote(slot):toolNote):'—'});
 }
 function renderImport(){
  const el=document.getElementById('craft-import-status');if(!el)return;
@@ -232,7 +237,7 @@ function characterPanel(){
  const other=section('other',text('其它','Other'),`<div class="character-field-grid">
   ${field('guildXp',text('公会经验 (%)','Guild XP (%)'),state.guildXp,0,1e7,.1)}
   ${field('weeklyXp',text('世界增益经验 (%)','World buff XP (%)'),state.weeklyXp,0,1e7,.1)}
-  <label class="check"><span>${text('矿脉祝福','Vein Blessing')}</span><input type="checkbox" data-craft-field="blessing" ${state.blessing?'checked':''}></label>
+  ${characterFieldWithNote(`<label class="check"><span>${text('矿脉祝福','Vein Blessing')}</span><input type="checkbox" data-craft-field="blessing" ${state.blessing?'checked':''}></label>`,veinBlessingNote(language))}
   ${characterFieldWithNote(`<label class="check"><span>${text('铁人模式','Ironman')}</span><input type="checkbox" data-craft-field="ironman" ${state.ironman?'checked':''}></label>`,text('不掉落坐骑','No mount drops'))}
  </div>`);
  return characterBuildPanel(language,{page:'craft',importId:'craft-import',statusId:'craft-import-status',content:`

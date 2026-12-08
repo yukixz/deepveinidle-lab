@@ -38,6 +38,16 @@ export function combatOutfitEffectsNote(equipment, language) {
   ], language);
 }
 
+export function veinBlessingNote(language, {xp = true, rarity = false} = {}) {
+  const zh = language === 'zh';
+  const bonus = multiplier => bonusPercent(multiplier - 1, language);
+  const effects = [
+    xp && `${zh ? '经验' : 'XP'} ${bonus(game.veinBlessingXpMultiplier)}`,
+    rarity && `${zh ? '品质判定' : 'Rarity rolls'} ${bonus(game.veinBlessingRarityMultiplier)}`
+  ].filter(Boolean).join(' · ');
+  return (zh ? '启用时 ' : 'When enabled: ') + effects;
+}
+
 export function workEarringNote(equipment,language) {
   const id=game.baseItemId(equipment.earring);
   const {steadfast,scholar}=game.earringIds;

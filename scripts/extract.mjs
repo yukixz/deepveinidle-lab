@@ -52,6 +52,7 @@ const current = {
     "masteries": "Fm",
     "rooms": "Ms",
     "foodBuff": "J2",
+    "foodHealing": "fV",
     "validEatAt": "YTo",
     "preferredBankFood": "wA",
     "cropDuration": "Cpo",
@@ -178,6 +179,7 @@ const current = {
     "dungeonPaths": "m0",
     "enabledDungeonPaths": "si",
     "dungeonDust": "Ph",
+    "dungeonSignature": "$Y",
     "dungeonToolSlot": "tQ",
     "dungeonSupplyItem": "Kko",
     "dungeonSupplyDefinition": "LD",
@@ -205,11 +207,16 @@ const current = {
     "dungeonKeyBaseTicks": "z$o",
     "isDungeonKey": "a5",
     "worldEarringBonus": "th",
+    "wardenReviveFraction": "y$o",
     "earringIds": "Sn",
     "packmasterCoatId": "Zs",
     "packmasterMoveBonus": "k$o",
     "packmasterSlotBonus": "iQ",
     "bosskeeperTonicId": "$r",
+    "bosskeeperTonicContribution": "_v",
+    "veinBlessingXpMultiplier": "uT",
+    "veinBlessingRarityMultiplier": "fT",
+    "materialSaveChance": "x2",
     "dungeonKeyFragmentId": "jc",
     "dungeonKeyFragmentChance": "X$o",
     "dungeonKeyFragmentRarityMultiplier": "IG",
@@ -380,9 +387,25 @@ if(!fs.readFileSync('vendor/game-original.js','utf8').includes('/assets/'+dungeo
  throw Error('Dungeon Worker does not match the client snapshot');
 const observedWorker=instrumentDungeonWorker(workerSource);
 dungeonWorker.observed={path:'src/dungeon-observed-worker.js',sha256:hash(observedWorker)};
+const workerBody=parse(workerSource,{ecmaVersion:'latest',sourceType:'module'}).body[0].expression.callee.body.body;
+const workerVariables=new Map(workerBody
+  .filter(node=>node.type==='VariableDeclaration')
+  .flatMap(node=>node.declarations.map(({id,init})=>[id.name,init])));
+const workerValue=node=>workerSource.slice(node.start,node.end);
+const dungeonConfigRules={
+  wellFed:workerVariables.get('J').properties.find(property=>property.key.name==='wellFed').value,
+  signature:workerVariables.get('Ge'),
+  dust:workerVariables.get('Ai'),
+  wardRecovery:workerVariables.get('$q'),
+  balmAccuracy:workerVariables.get('b4'),
+  tonicDamageTaken:workerVariables.get('y4'),
+};
+const dungeonConfigCode='export const dungeonConfigRules = Object.freeze({\n'
+  +Object.entries(dungeonConfigRules).map(([key,node])=>`  ${key}: ${workerValue(node)}`).join(',\n')
+  +'\n});\n';
 const output = extractSnapshot('vendor/game-original.js', current.sourceInfo, current.exportsMap, current.exportGroups);
 fs.mkdirSync('src',{recursive:true});
-fs.writeFileSync('src/upstream.js', output.moduleCode);
+fs.writeFileSync('src/upstream.js', output.moduleCode+dungeonConfigCode);
 fs.writeFileSync(dungeonWorker.observed.path,observedWorker);
 fs.writeFileSync('vendor/manifest.json', JSON.stringify({...JSON.parse(output.manifest), dungeonWorker},null,2));
 console.log(`Extracted ${output.count} original declarations into src/upstream.js.`);

@@ -748,7 +748,36 @@ try {
  await checkAmuletLuck(page.locator('#equipment-settings'),'data-path');
  await clickMenu(page,'#gather-nav');
  await checkAmuletLuck(page.locator('#gather-equipment'),'data-gather-field');
+ const gearNote=field=>field.locator('../..').locator('.gear-stats').textContent();
+ const fieldNote=field=>field.locator('xpath=../following-sibling::p[1]').textContent();
+ const pickaxe=page.locator('[data-gather-field="gear.pickaxe.id"]');
+ await pickaxe.selectOption('84');
+ await page.locator('[data-gather-field="gear.pickaxe.tier"]').selectOption('4');
+ assert.match(await gearNote(pickaxe),/幸运 \+500%/);
+ assert.match(await fieldNote(page.locator('[data-gather-field="blessing"]')),/经验 \+5\.0% · 品质判定 \+10%/);
+ await clickMenu(page,'#craft-nav');
+ const hammer=page.locator('[data-craft-field="gear.hammer.id"]');
+ await hammer.selectOption('699');
+ assert.match(await gearNote(hammer),/配方材料免耗概率 1\.0%/);
+ assert.match(await fieldNote(page.locator('[data-craft-field="blessing"]')),/经验 \+5\.0%/);
+ await clickMenu(page,'#boss-feed-nav');
+ assert.match(await find('character-potions').textContent(),/启用时投喂贡献 \+15%/);
+ assert.match(await find('character-other').textContent(),/启用时投喂点数 ×1\.10/);
+ assert.match(await find('character-other').textContent(),/启用时 经验 \+5\.0%/);
  await clickMenu(page,'#dungeon-nav');
+ const dungeonField=key=>page.locator(`[data-dungeon-field="${key}"]`);
+ const dungeonGear=key=>page.locator(`[data-dungeon-gear="gear.${key}"]`);
+ async function checkDungeonFoodLayout(){
+  const layout=await page.locator('#dungeon-food').evaluate(food=>{
+   const row=food.closest('.character-food-selection');
+   const [label,,tier]=food.parentElement.children;
+   const note=row.querySelector('.micro');
+   const [l,f,t,n]=[label,food,tier,note].map(node=>node.getBoundingClientRect());
+   return {aligned:l.right<=f.left&&f.right<=t.left&&Math.abs(f.top-t.top)<1,
+    noteBelow:n.top>=f.bottom&&n.left<=l.left&&n.right>=t.right};
+  });
+  assert.deepEqual(layout,{aligned:true,noteBelow:true});
+ }
  await page.locator('[data-dungeon-member="0"]').click();
  const fighterEquipment=page.locator('#dungeon-member-0-equipment');
  await checkAmuletLuck(fighterEquipment,'data-dungeon-gear');
@@ -758,17 +787,77 @@ try {
  await fighterEquipment.locator('[data-dungeon-gear="gear.helmet.id"]').selectOption('853');
  await fighterEquipment.locator('[data-dungeon-gear="gear.body.id"]').selectOption('854');
  assert.equal(await fighterOutfit.textContent(),'套装效果 · 最大伤害 +5.5%');
+ await dungeonField('food.id').selectOption('64');
+ await dungeonField('food.tier').selectOption('2');
+ await checkDungeonFoodLayout();
+ await page.setViewportSize({width:1440,height:950});
+ await checkDungeonFoodLayout();
+ await page.setViewportSize({width:390,height:950});
+ const fedNote=page.locator('#dungeon-food-fed-note');
+ assert.equal(await fedNote.textContent(),'启用时入场伤害 +20%');
+ await dungeonField('build.fed').uncheck();
+ assert.equal(await fedNote.textContent(),'启用时入场伤害 +20%');
+ await dungeonField('build.fed').check();
+ assert.equal(await page.locator('#dungeon-food-healing-note').textContent(),'每份恢复 18 点');
+ await dungeonField('build.meals').fill('10');
+ assert.equal(await page.locator('#dungeon-food-healing-note').textContent(),'每份基础恢复 18 点 · 按当前配置恢复 22 点');
+ await dungeonField('dust').selectOption('drowse');
+ assert.match(await fieldNote(dungeonField('dust')),/攻击间隔 \+3\.5%/);
+ await dungeonField('zonePotion.1').selectOption('1');
+ assert.match(await fieldNote(dungeonField('zonePotion.1')),/恢复 10% 最大生命值/);
+ assert.match(await fieldNote(dungeonField('zonePotion.2')),/命中倍率 ×1\.1/);
+ assert.match(await fieldNote(dungeonField('zonePotion.3')),/基础减伤 10%/);
+ await page.locator('[data-dungeon-member="1"]').click();
+ await page.locator('[data-dungeon-style="magic"]').click();
+ assert.equal(await dungeonField('role').inputValue(),'back');
+ assert.equal(await dungeonField('role').locator('xpath=../following-sibling::*[1][self::p]').count(),0);
+ assert.match(await gearNote(dungeonGear('weapon.id')),/基础攻击间隔/);
+ await dungeonGear('earring.id').selectOption('982');
+ assert.match(await gearNote(dungeonGear('earring.id')),/地牢闪避 \+/);
+ await dungeonField('supply.1').selectOption('4');
+ assert.match(await fieldNote(dungeonField('supply.1')),/处决.*低于 42%/);
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:950});
+  const supplies=await dungeonField('supply.1').evaluate(control=>{
+   const cell=control.closest('label').parentElement;
+   const [signature,dust,ward,balm,tonic]=Array.from(cell.parentElement.children,node=>node.getBoundingClientRect());
+   const grid=cell.parentElement.getBoundingClientRect();
+   return {
+    fullRow:signature.width===grid.width&&signature.bottom<=dust.top,
+    twoColumns:dust.top===ward.top&&dust.left<ward.left&&balm.top===tonic.top&&balm.left<tonic.left
+   };
+  });
+  assert.deepEqual(supplies,{fullRow:true,twoColumns:true},`Dungeon supplies at ${width}px`);
+ }
+ await page.setViewportSize({width:390,height:950});
+ await page.locator('[data-dungeon-member="0"]').click();
  await page.locator('[data-dungeon-field="role"]').selectOption('back');
  assert.equal(await fighterOutfit.textContent(),'套装效果 · 最大伤害 +5.5%');
  await page.locator('[data-dungeon-member="4"]').click();
+ await dungeonField('food.id').selectOption('64');
+ await dungeonField('food.tier').selectOption('2');
+ await checkDungeonFoodLayout();
+ assert.match(await page.locator('#dungeon-food-healing-note').textContent(),/每份基础恢复 18 HP/);
  const campEquipment=page.locator('#dungeon-member-4-equipment');
  await checkAmuletLuck(campEquipment,'data-dungeon-gear');
  const campOutfit=campEquipment.locator('.character-outfit-effect');
  await page.locator('[data-dungeon-field="path"]').selectOption('smith');
+ await dungeonGear('pickaxe.id').selectOption('84');
+ await dungeonGear('pickaxe.tier').selectOption('4');
+ assert.match(await gearNote(dungeonGear('pickaxe.id')),/幸运 \+500%/);
+ await dungeonGear('shield.id').selectOption('720');
+ assert.match(await gearNote(dungeonGear('shield.id')),/采矿速度 \+/);
+ await dungeonGear('earring.id').selectOption('984');
+ assert.match(await gearNote(dungeonGear('earring.id')),/后勤增益强度 \+/);
+ assert.match(await fieldNote(dungeonField('build.blessing')),/品质判定 \+10%/);
+ assert.match(await page.locator('#dungeon-bonus-perks-quick').textContent(),/采集与制造速度/);
  await campEquipment.locator('[data-dungeon-gear="gear.helmet.id"]').selectOption('741');
  assert.equal(await campOutfit.textContent(),'套装效果 · 采矿经验 +4.0% · 锻造经验 +4.0%');
  await page.locator('[data-dungeon-field="path"]').selectOption('carpenter');
  assert.equal(await campOutfit.isVisible(),false);
+ await selectLanguage(page,'en');
+ await checkDungeonFoodLayout();
+ assert.equal(await dungeonField('food.tier').getAttribute('aria-label'),'Food rarity');
  assert.deepEqual(errors,[]);
  console.log('PASS boss feeding browser: shared market, filters, character import, responsive attributes and work configuration effects');
 } finally {
