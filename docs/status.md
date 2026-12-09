@@ -6,19 +6,19 @@
 
 ## 已发布基线
 
-**1.22.6** 已部署，提交为 `f0fe9b05f1872b19e80650325fde21cf2722550a`。生产流水线在精确部署和正式域名均通过完整验收。 [生产实验室](https://dvi-lab.pages.dev/combat) · [1.22.6 精确部署](https://6428f188.dvi-lab.pages.dev/combat) · [1.22.6 发布报告](../reports/v1.22.6-release-2026-12-08.md)
+**1.22.7** 已部署，提交为 `79d9de80f146780897716e2d0498d05ebf88250d`。生产流水线在精确部署和正式域名均通过完整验收。 [生产实验室](https://dvi-lab.pages.dev/combat) · [1.22.7 精确部署](https://4d48c347.dvi-lab.pages.dev/combat) · [1.22.7 发布报告](../reports/v1.22.7-release-2026-12-09.md)
 
-各计算页共用游戏 **1.0.1235** 快照，内置 Work Time **0.7.0**。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。
+各计算页共用游戏 **1.0.1236** 快照，内置 Work Time **0.7.0**。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。
 
 <a id="已发布范围与本地待发布"></a>
 
-[1.22.5 发布报告](../reports/v1.22.5-release-2026-12-07.md) · [1.22.4 发布报告](../reports/v1.22.4-release-2026-12-07.md) · [1.22.3 发布报告](../reports/v1.22.3-release-2026-12-06.md) · [1.22.2 发布报告](../reports/v1.22.2-release-2026-12-05.md) · [1.22.1 发布报告](../reports/v1.22.1-release-2026-12-05.md) · [1.22.0 发布报告](../reports/v1.22.0-release-2026-12-04.md)
+[1.22.6 发布报告](../reports/v1.22.6-release-2026-12-08.md) · [1.22.5 发布报告](../reports/v1.22.5-release-2026-12-07.md) · [1.22.4 发布报告](../reports/v1.22.4-release-2026-12-07.md) · [1.22.3 发布报告](../reports/v1.22.3-release-2026-12-06.md) · [1.22.2 发布报告](../reports/v1.22.2-release-2026-12-05.md) · [1.22.1 发布报告](../reports/v1.22.1-release-2026-12-05.md) · [1.22.0 发布报告](../reports/v1.22.0-release-2026-12-04.md)
 
-配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1226) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
+配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1227) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
 
 ## 本地待发布
 
-- 适配游戏 1.0.1236 公开客户端和地牢 Worker。受影响规则见[地牢](pages/dungeon.md)、[战斗](pages/combat.md)和[投喂性价比](pages/boss-feed.md)。
+暂无。
 
 ## 已知限制
 
