@@ -86,12 +86,17 @@ export function dungeonDustNote(dust,language){
    return label(language,`本层敌人受伤 ${value}`,`Enemy damage taken ${value} this floor`);
   }
   case 'blinding':{
-   const value=formatPercent(1-rules.dust.blinding,language);
-   return label(language,`本层敌人命中倍率上限 ${value}`,`Enemy accuracy multiplier cap ${value} this floor`);
+   const value=bonusPercent(-rules.dust.blinding,language);
+   return label(language,`本层敌人命中 ${value} · 与盗贼叠加`,`Enemy accuracy ${value} this floor · stacks with Thief`);
   }
   case 'drowse':{
    const value=bonusPercent(rules.dust.drowse,language);
    return label(language,`本层敌人攻击间隔 ${value}`,`Enemy attack interval ${value} this floor`);
+  }
+  case 'culling':{
+   const value=formatPercent(rules.dust.culling,language);
+   return label(language,`本层敌人受击及招牌技结算后剩余生命 ≤ ${value} 时斩杀`,
+    `Execute enemies left at ≤ ${value} HP after the hit and its signature this floor`);
   }
   default:return label(language,'未选择粉尘','No dust selected');
  }

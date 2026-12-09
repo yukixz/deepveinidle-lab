@@ -21,7 +21,7 @@ test('party frames preserve full raw members and cards, and remain isolated from
  assert.deepEqual(saved.group.value,group.value);
  assert.deepEqual(saved.cards.value,cards.value);
  assert.deepEqual(saved.groupAtCards,saved.group);
- assert.deepEqual(saved.player,player);
+ assert.deepEqual(saved.player,JSON.parse(JSON.stringify(player)));
  assert.equal(h.writes.filter(write=>write.key===roleKey).length,1);
  assert.equal(h.storage.get(roleKey).group,undefined);
  assert.equal(saved.group.tick,101);
@@ -123,7 +123,7 @@ test('imports door potions and food rules, and marks camp buffs that the card ca
  smith.lifts.keepFree=0;
  smith.brews=[{kind:'hunter',item:game.withRarity(221,3),left:4},{kind:'blessing',left:7}];
  const smithPicks=snapshot.group.value.members.find(({id})=>id===15).picks;
- smithPicks.dust='blinding';
+ smithPicks.dust='culling';
  snapshot.groupAtCards=structuredClone(snapshot.group);
  const [own,ally,,camp,chef]=importedState(normalizeDungeon(),snapshot).members;
  assert.equal(own.build.brews.warrior,4);
@@ -137,7 +137,7 @@ test('imports door potions and food rules, and marks camp buffs that the card ca
  assert.equal(camp.build.gear.earring.id,game.earringIds.warden);
  assert.equal(camp.build.brews.hunter,3);
  assert.equal(camp.build.blessing,true);
- assert.equal(camp.dust,'blinding');
+ assert.equal(camp.dust,'culling');
  assert.ok(!camp.missing.includes('dust'));
  assert.ok(!camp.missing.includes('build.blessing'));
  assert.ok(chef.missing.includes('build.brews.hunter'));

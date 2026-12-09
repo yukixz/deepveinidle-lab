@@ -14,7 +14,7 @@ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-12,`${a} != ${b}`);
 
 test('The shared reviewed build applies live features and initializes synthetic account state',()=>{
  const manifest=JSON.parse(fs.readFileSync('vendor/manifest.json'));
- assert.equal(manifest.changelogVersion,'1.0.1235');assert.deepEqual(manifest.overrides,[]);
+ assert.equal(manifest.changelogVersion,'1.0.1236');assert.deepEqual(manifest.overrides,[]);
  assert.deepEqual(game.features,{enhanceRedesign:true,alchemy:true,profiles:true,guildIsles:false,campUncapped:true,earrings:true});
  assert.equal(game.rooms.length,19);
  for(const slot of ['flask','earring'])assert.ok(game.equipmentSlots.includes(slot));

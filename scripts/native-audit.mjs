@@ -34,7 +34,7 @@ const selected=new Set(),allowed=new Set(['WeakSet','WeakMap','Uint8Array','Uint
 function collect(name){
  const d=declarations.get(name);if(!d)throw Error('Missing native declaration '+name);if(selected.has(d))return;selected.add(d);
  const refs=analyze(parse(d.text,{ecmaVersion:'latest',sourceType:'module',ranges:true}),{ecmaVersion:2024,sourceType:'module'}).globalScope.through.map(r=>r.identifier.name);
- for(const dep of new Set(refs))if(declarations.has(dep))collect(dep);else if(!allowed.has(dep)&&!(name==='Eae'&&dep==='globalThis'))throw Error('Unexpected native dependency '+dep);
+ for(const dep of new Set(refs))if(declarations.has(dep))collect(dep);else if(!allowed.has(dep)&&!(name==='vre'&&dep==='globalThis'))throw Error('Unexpected native dependency '+dep);
 }
 Object.values(exports).forEach(collect);
  const file=path.join(directory,output);
@@ -43,11 +43,11 @@ Object.values(exports).forEach(collect);
 }
 
 const exports={
- world:'J',monsters:'hh',gear:'gs',predict:'O8',offline:'JT',startFight:'ix',startWork:'Vl',depotGatheringSite:'oR',
- tick:'H4o',killMonster:'$se',seededFloat:'Pn',bonusSalt:'use',hotSkill:'l5',
- upgradeResult:'Dw',upgradeRecipes:'Ep',startUpgrade:'xCo',itemSupportsRarity:'Gw',itemEnhancementLimit:'li',
- enhanceCost:'_c',enhanceChance:'iY',enhanceXp:'Lie',enhanceTicks:'Cd',skillPetChance:'TL',
- enhanceProtectedFailTo:'Tg',enhancePityChance:'Rie',enhancePityActive:'tx',enhanceRules:'Js',
+ world:'J',monsters:'Ll',gear:'ys',predict:'ZI',offline:'VR',startFight:'Ex',startWork:'rh',depotGatheringSite:'ZR',
+ tick:'jBo',killMonster:'ule',seededFloat:'On',bonusSalt:'Xre',hotSkill:'r4',
+ upgradeResult:'zw',upgradeRecipes:'If',startUpgrade:'Nqo',itemSupportsRarity:'Pw',itemEnhancementLimit:'ui',
+ enhanceCost:'ed',enhanceChance:'KY',enhanceXp:'xce',enhanceTicks:'Od',skillPetChance:'P8',
+ enhanceProtectedFailTo:'Zg',enhancePityChance:'gce',enhancePityActive:'Cx',enhanceRules:'en',
 };
 const directory=fs.mkdtempSync(path.join(os.tmpdir(),'dvi-native-audit-'));
 try{

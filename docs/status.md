@@ -18,7 +18,7 @@
 
 ## 本地待发布
 
-暂无。
+- 适配游戏 1.0.1236 公开客户端和地牢 Worker。受影响规则见[地牢](pages/dungeon.md)、[战斗](pages/combat.md)和[投喂性价比](pages/boss-feed.md)。
 
 ## 已知限制
 

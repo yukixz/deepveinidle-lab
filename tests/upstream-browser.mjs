@@ -116,7 +116,7 @@ try{
    await page.waitForFunction(()=>document.querySelector('#rows tr[data-enemy]')&&!document.querySelector('#rows td.hourly-muted'));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await page.screenshot({path:path.join(output,`combat-1225-${language}-${width}.png`),fullPage:true});
-   result.cases.push(`Combat 1.0.1235 ${language} ${width}`);
+   result.cases.push(`Combat 1.0.1236 ${language} ${width}`);
    await context.close();
    continue;
   }

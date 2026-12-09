@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {createScenario} from '../src/simulation.js';
+import {combatOutfitEffectsNote} from '../src/work-config-effects.js';
 import {game,slots,defaults,normalize,calculate,preset,chooseLanguage,sortEnemies} from '../src/model.js';
 test('empty character: hand-calculated baseline',()=>{const r=calculate(defaults());assert.deepEqual(r.stats,{hit:1,minHit:1,accuracy:11,evasion:11,style:'melee',strength:0,armour:0,hp:10,seconds:3,moveSpeed:1});assert.equal(r.rows.length,20);assert.equal(r.rows.find(x=>x.id===1).chance,.5);});
 test('rarity rounds first, enhancement rounds second',()=>{const s=defaults();s.levels.melee=30;s.gear.weapon={id:110,tier:2,plus:5};const r=calculate(s);assert.equal(r.stats.accuracy,53);assert.equal(r.stats.strength,10);assert.equal(r.stats.hit,6);assert.equal(r.stats.seconds,2.4);});
@@ -19,6 +20,22 @@ test('minimum hit follows the original panel for unarmed, shortbow and longbow',
  }
 });
 test('magic halves defence before the flat 10',()=>{const s=preset('magic'),r=calculate(s),m=r.rows.find(x=>x.name==='Ice wight');assert.equal(m.chance,r.stats.accuracy/(r.stats.accuracy+10+106/2));});
+test('higher dungeon pieces preserve the earlier outfit bonuses across upgrades',()=>{
+ const state=defaults();
+ state.levels.melee=120;
+ state.gear.helmet={id:881,tier:0,plus:0};
+ state.gear.body={id:854,tier:0,plus:0};
+ const mixed=calculate(state);
+ assert.equal(mixed.stats.hit,17);
+ assert.equal(combatOutfitEffectsNote(mixed.player.equipment,'en'),'Outfit effects · Max hit +5.5%');
+ state.gear.helmet.id=853;
+ state.gear.body.id=868;
+ state.gear.legs={id:855,tier:0,plus:0};
+ state.gear.weapon={id:856,tier:0,plus:0};
+ const full=calculate(state);
+ assert.ok(Math.abs(full.stats.seconds-2.4/1.03)<1e-12);
+ assert.equal(combatOutfitEffectsNote(full.player.equipment,'en'),'Outfit effects · Max hit +5.5% · Attack speed +3.0%');
+});
 test('food + warrior are additive, home and mastery multiplicative',()=>{const s=defaults();s.levels.melee=79;s.fed=true;s.brews.warrior=0;s.house.post=10;s.masteries.maxhit=10;const r=calculate(s);assert.equal(r.stats.hit,Math.ceil(10*1.35*1.05*1.05));assert.equal(r.stats.accuracy,99);});
 test('underlevel weapon and armour contribute stats and enter simulation with warnings',()=>{
  const s=defaults();s.gear.weapon={id:114,tier:2,plus:5};

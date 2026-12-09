@@ -193,6 +193,9 @@ test('covers the five skill pairings, existing direct-buy variants and universal
       && Number.isFinite(row.feedLogisticsSecondsPerItem) && row.feedLogisticsSecondsPerItem >= 0
       && Number.isFinite(row.feedSeconds) && row.chests >= 100));
     assert.ok(rows.every(row => row.status === 'ok' && row.feedSecondsPerItem > 0));
+    if (boss.key === 'siege') {
+      assert.deepEqual([260,261,262].map(id => find(rows,id,'buy').points),[1.607684,2.906198,2.040522]);
+    }
     count += rows.length;
   }
   assert.equal(count,565);

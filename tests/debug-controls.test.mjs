@@ -25,7 +25,7 @@ test('debug configuration download preserves captured fields and reports errors'
   callbacks.refresh();assert.doesNotMatch(host.innerHTML,/character-import\.user\.js|type="file"|data-debug-import/);
   await host.querySelector('#debug-export-config').onclick();assert.ok(clicked);
   assert.equal(download,`dvi-character-config-${capturedAt}.json`);
-  assert.deepEqual(JSON.parse(await blob.text()),source);
+  assert.deepEqual(JSON.parse(await blob.text()),JSON.parse(JSON.stringify(source)));
   language='en';callbacks.refresh();
   assert.match(host.innerHTML,/Export to file/);
   assert.doesNotMatch(host.innerHTML,/type="file"|data-debug-import/);
