@@ -428,6 +428,15 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await characterDaily(0,0).textContent(),'⚠ 1.80M');
  assert.equal(await characterDaily(0,1).textContent(),'⚠ -912.00K');
  assert.deepEqual(await costTable.locator('thead th').allTextContents(),['Character','Entry fees/day','Food/day','Dungeon supplies/day','Potions/day','Dungeon cost/day','Profit/day']);
+ if(page.viewportSize()?.width===390){
+  for(const table of [costs.locator('.dungeon-profit-table'),costTable]){
+   const visibleColumns=await table.evaluate(el=>{
+    const edge=el.parentElement.getBoundingClientRect().right;
+    return [...el.tHead.rows[0].cells].filter(cell=>cell.getBoundingClientRect().right<=edge+1).length;
+   });
+   assert.ok(visibleColumns>=5,'At least five columns should fit at 390px with the sample details collapsed');
+  }
+ }
  const campFood=categoryCell(3,'food');
  const samples=[[foodCell,'⚠ —'],[categoryCell(0,'supply'),'⚠ —'],[categoryCell(0,'potion'),'⚠ —'],[campFood,'⚠ 0']];
  for(const [cell,summary] of samples){
@@ -506,14 +515,17 @@ export async function verifyDungeonLifecycle(page,base){
   [...new Set(cells.map(cell=>getComputedStyle(cell).color))]);
  assert.deepEqual(dailyColors,[await daily.locator('td').nth(5).evaluate(cell=>getComputedStyle(cell).color)]);
  assert.notEqual(dailyColors[0],await daily.locator('td').nth(2).evaluate(cell=>getComputedStyle(cell).color));
- if(page.viewportSize()?.width===390){
-  assert.ok(await daily.evaluate(table=>{
-   const scroll=table.parentElement,profit=table.querySelector('tbody tr').cells[6];
-   scroll.scrollLeft=scroll.scrollWidth;
-   const reachable=profit.getBoundingClientRect().right<=scroll.getBoundingClientRect().right+1;
-   scroll.scrollLeft=0;
-   return reachable;
-  }),'The rightmost daily amount should remain reachable at 390px');
+ if(page.viewportSize()?.width<=740){
+  for(const table of [daily,costTable]){
+   assert.ok(await table.evaluate(el=>{
+    const scroll=el.parentElement,profit=el.tBodies[0].rows[0].cells[el.tHead.rows[0].cells.length-1];
+    const previousLeft=scroll.scrollLeft;
+    scroll.scrollLeft=scroll.scrollWidth;
+    const reachable=profit.getBoundingClientRect().right<=scroll.getBoundingClientRect().right+1;
+    scroll.scrollLeft=previousLeft;
+    return reachable;
+   }),'The rightmost amount should remain reachable on narrow screens');
+  }
  }
  assert.equal(await daily.locator('tbody td').last().textContent(),'⚠ -4.58M');
  assert.equal(await daily.locator('tbody td').nth(3).textContent(),'9.00M');

@@ -714,20 +714,20 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 #dungeon-costs .table-note{padding-inline:0}
 .dungeon-profit-options{display:flex;padding:0 16px 8px}
 .dungeon-profit-options .potion{display:inline-flex;gap:8px;align-items:center;margin:0}
-.dungeon-profit-table{min-width:550px}
+:is(.dungeon-profit-table,.dungeon-cost-table){min-width:0}
+:is(.dungeon-profit-table,.dungeon-cost-table) th{white-space:normal}
+:is(.dungeon-profit-table,.dungeon-cost-table) td{white-space:nowrap}
 .dungeon-profit-table :is(th,td){padding:7px 10px;text-align:right;vertical-align:top}
 .dungeon-profit-table :is(th,td):first-child{position:static;box-shadow:none}
-.dungeon-profit-table .reward-detail>div{width:max-content;min-width:125px;font-weight:normal;color:var(--muted)}
+.dungeon-profit-table .reward-detail>div{font-weight:normal;color:var(--muted)}
 .dungeon-profit-table td:first-child .reward-detail>div{margin-left:auto}
 .dungeon-income-details{margin-bottom:0}
 .dungeon-income-details>.loot-line:not(:first-child){margin-top:5px}
 .dungeon-income-details .reward-detail summary>.loot-line{display:inline-grid;width:calc(100% - 16px);vertical-align:top}
 .dungeon-income-details .reward-detail>div{width:auto;min-width:0;margin:0}
-.dungeon-cost-table :is(th,td){overflow-wrap:anywhere}
-.dungeon-cost-table{min-width:860px}
-.dungeon-cost-table :is(th,td){padding:7px 10px;text-align:left;white-space:normal;vertical-align:top}
-#dungeon-costs .dungeon-daily-amount{text-align:right;white-space:nowrap;color:var(--gold);font-weight:650}
-.dungeon-cost-table tbody th{position:static;background:transparent}
+.dungeon-cost-table :is(th,td){padding:7px 10px;text-align:left;vertical-align:top}
+#dungeon-costs .dungeon-daily-amount{text-align:right;color:var(--gold);font-weight:650}
+.dungeon-cost-table tbody th{position:static;background:transparent;overflow-wrap:anywhere}
 .dungeon-cost-table .reward-detail>div{margin-inline:0}
 .dungeon-cost-item + .dungeon-cost-item{margin-top:3px}
 .dungeon-item-price{white-space:nowrap}
@@ -745,8 +745,7 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
  #dungeon-zone-picker button{padding-inline:4px;gap:4px}
  #dungeon-zone-picker svg{width:16px;height:16px}
  :is(.dungeon-cost-table,.dungeon-profit-table) .empty-results{text-align:left}
- .dungeon-profit-table:not(:has(details[open])){table-layout:fixed;min-width:480px}
- .dungeon-profit-table :is(th,td){overflow-wrap:anywhere}
+ :is(.dungeon-profit-table,.dungeon-cost-table) :is(th,td){padding-inline:5px}
 }
 
 .work-upgrade-button{width:auto;margin:0;white-space:nowrap}
