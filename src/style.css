@@ -42,6 +42,8 @@ th.column-highlight,td.column-highlight{color:var(--gold);font-weight:650}.sort-
  color:#c4d0d2;font-size:14px;text-decoration:none;text-align:left
 }
 .section-nav a:hover,.sidebar-action:hover{background:#1e3036;color:#fff}
+.sidebar-links{display:grid;gap:3px;padding-top:8px;border-top:1px solid var(--line)}
+#sidebar-links-title{padding-inline:10px;color:#a1b5b9;font-size:12px}
 .sidebar-status{display:grid;gap:3px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
 .sidebar-action{width:100%;min-height:44px}
 .sidebar-icon{display:block;width:19px;height:19px;flex:none}

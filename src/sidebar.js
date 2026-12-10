@@ -3,6 +3,9 @@ import {sectionLabel} from './routes.js';
 
 const compactSidebar = '(max-width: 1000px)';
 const sections = ['combat','gather','craft','enhance','mastery','dungeon','boss-feed','forecast'];
+const friendLinks = [
+ {name:'DVIconomy',url:'https://dviconomy.pages.dev/',icon:'/src/assets/dviconomy.png'},
+];
 const icons = {
  combat:'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M13.5 9.5 20 3h1v3l-6.5 6.5M5 14l5 5m-2.5-2.5L4 20m-1-1 2 2',
  gather:'m4 20 9-9M3 19l2 2m4-13 7 7m-4-10a12 12 0 0 1 9 9m-9-9-3 3m12 6-3 3-2-2',
@@ -68,6 +71,14 @@ export function sidebarMarkup({language,activeSection,gameInviteUrl,translate,sc
     const label=sectionLabel(id,language);
     return `<a id="${id}-nav" href="/${id}" title="${label}" data-section="${id}" aria-controls="${id}-section" ${activeSection===id?'aria-current="page"':''}>${sidebarIcon(id)}<span class="sidebar-label">${label}</span></a>`;
    }).join('')}
+  </nav>
+  <nav class="sidebar-links" aria-labelledby="sidebar-links-title">
+   <div id="sidebar-links-title" class="sidebar-label">${zh?'友情链接':'Links'}</div>
+   ${friendLinks.map(({name,url,icon})=>`
+    <a class="sidebar-action" href="${url}" target="_blank" rel="noopener noreferrer" title="${name}">
+     <img class="sidebar-icon" src="${icon}" width="19" height="19" alt="">
+     <span class="sidebar-label">${name}</span>
+    </a>`).join('')}
   </nav>
   <div class="sidebar-status">
    ${scriptButton}

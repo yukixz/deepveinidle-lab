@@ -4,7 +4,7 @@ import path from 'node:path';
 import {combatAliases,combatRedirectStatus,routes} from './release-common.mjs';
 
 const root=process.cwd(),port=Number(process.env.PORT||4173);
-const mime={'.jpg':'image/jpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml'};
+const mime={'.jpg':'image/jpeg','.png':'image/png','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml'};
 const notFound=fs.readFileSync(path.join(root,'404.html'));
 
 function send(res,status,type,body){
