@@ -6,7 +6,7 @@
 
 ## 已发布基线
 
-**1.22.8** 已部署，提交为 `89a5189fa220b322b12d4b39c06e775f1f6d50be`。生产流水线在精确部署和正式域名均通过完整验收。 [生产实验室](https://dvi-lab.pages.dev/combat) · [1.22.8 精确部署](https://bb8683a5.dvi-lab.pages.dev/combat) · [1.22.8 发布报告](../reports/v1.22.8-release-2026-12-10.md)
+**1.22.9** 已部署，提交为 `e2334d72fc4e7566f3c438b7c2ea706ca847a5ae`。生产流水线在精确部署和正式域名均通过完整验收。 [生产实验室](https://dvi-lab.pages.dev/combat) · [1.22.9 精确部署](https://62b114b5.dvi-lab.pages.dev/combat) · [1.22.9 发布报告](../reports/v1.22.9-release-2026-12-10.md)
 
 各计算页共用游戏 **1.0.1236** 快照，内置 Work Time **0.7.0**。角色脚本 **2.11.0**、桥接 **2.4**、个人角色协议 **2**、地牢队伍协议 **1**。
 
@@ -14,12 +14,11 @@
 
 [1.22.7 发布报告](../reports/v1.22.7-release-2026-12-09.md) · [1.22.6 发布报告](../reports/v1.22.6-release-2026-12-08.md) · [1.22.5 发布报告](../reports/v1.22.5-release-2026-12-07.md) · [1.22.4 发布报告](../reports/v1.22.4-release-2026-12-07.md) · [1.22.3 发布报告](../reports/v1.22.3-release-2026-12-06.md) · [1.22.2 发布报告](../reports/v1.22.2-release-2026-12-05.md) · [1.22.1 发布报告](../reports/v1.22.1-release-2026-12-05.md) · [1.22.0 发布报告](../reports/v1.22.0-release-2026-12-04.md)
 
-配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1228) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
+配置兼容以 1.17.2 为基线，价格存档版本为 8。 [变更日志](changelog.md#1229) · [导入协议](technical.md#61-角色导入组件与-userscript-协议) · [价格存档](modules/item-prices.md#价格快照与更新)
 
 ## 本地待发布
 
-- 侧栏新增「友情链接」，首条为 DVIconomy。 [导航设计](shared.md#21-导航与网址)
-- 侧栏底部的游戏入口改用取自原站图标的镐头与矿石线稿。 [导航设计](shared.md#21-导航与网址)
+暂无待发布变更。
 
 ## 已知限制
 
