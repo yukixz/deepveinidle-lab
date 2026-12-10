@@ -150,7 +150,18 @@ export async function verifyDungeonEmptyResults(page,language){
  assert.deepEqual(await dailyTable.locator('thead th').allTextContents(),language==='zh'
   ?['角色','收入/天','利润/天','利润/宝箱','宝箱/天','通层遗物/天','入场费/天','物资成本/天']
   :['Character','Income/day','Profit/day','Profit/chest','Chests/day','Clear relics/day','Entry fees/day','Supply cost/day']);
- assert.equal(await dailyTable.locator('td.empty-results').getAttribute('colspan'),'4');
+ const emptyTeam=dailyTable.locator('td.empty-results');
+ assert.equal(await emptyTeam.getAttribute('colspan'),'8');
+ assert.equal(await emptyTeam.textContent(),language==='zh'?'暂无可估算的模拟样本。':'No simulation samples to estimate yet.');
+ if(page.viewportSize()?.width<=740){
+  assert.ok(await emptyTeam.evaluate(cell=>{
+   const range=document.createRange();
+   range.selectNodeContents(cell);
+   const {left,right}=range.getBoundingClientRect();
+   const viewport=cell.closest('.table-scroll').getBoundingClientRect();
+   return left>=viewport.left&&right<=viewport.right;
+  }),'The team empty message should be readable without horizontal scrolling');
+ }
  assert.equal(await dailyTable.getByRole('rowheader').textContent(),language==='zh'?'全队':'Team');
  assert.deepEqual(await dailyTable.locator('tbody .dungeon-daily-amount').allTextContents(),['—','—']);
  const costTitle=language==='zh'?'各角色收益':'Earnings by character';

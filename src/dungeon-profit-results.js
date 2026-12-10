@@ -51,19 +51,22 @@ export function dungeonProfitMarkup(chest,estimate,zoneLabel,language,itemLabel,
   <div class="activity-timing-breakdown">${itemLine(chest.key)}</div>
  </div>`);
  let dailyTotals='<td class="dungeon-daily-amount">—</td><td class="dungeon-daily-amount">—</td>';
- let dailyCosts=`<td class="empty-results" colspan="${columns.length-4}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td>`;
+ let dailyDetails='<td>—</td>'.repeat(columns.length-4);
  if(estimate){
   const {entryFee,supplies,relics,chests,income,profit,costMissing,incomeMissing,supplyMissing}=estimate;
   dailyTotals=`<td class="dungeon-daily-amount">${priced(income,incomeMissing)}</td>
    <td class="dungeon-daily-amount">${costMissing||incomeMissing?warning(incomplete):''}${money(profit)}</td>`;
-  dailyCosts=`<td>${quantity(chests)}</td><td>${quantity(relics.quantity)}</td>
+  dailyDetails=`<td>${quantity(chests)}</td><td>${quantity(relics.quantity)}</td>
    <td>${money(entryFee)}</td><td>${priced(supplies,supplyMissing)}</td>`;
  }
  return `<h3 id="dungeon-profit-table-title">${heading} · ${esc(zoneLabel)}</h3>
   <div class="table-scroll" id="dungeon-daily-scroll" tabindex="0" role="region" aria-labelledby="dungeon-profit-table-title">
   <table class="dungeon-profit-table" aria-labelledby="dungeon-profit-table-title">
    <thead><tr>${columns.map((label,index)=>`<th scope="col"${index===1||index===2?' class="dungeon-daily-amount"':''}>${label}</th>`).join('')}</tr></thead>
-   <tbody><tr><th scope="row">${text('全队','Team')}</th>${dailyTotals}<td>${profitPerChest}</td>${dailyCosts}</tr></tbody>
+   <tbody>
+   <tr><th scope="row">${text('全队','Team')}</th>${dailyTotals}<td>${profitPerChest}</td>${dailyDetails}</tr>
+   ${estimate?'':`<tr><td class="empty-results" colspan="${columns.length}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td></tr>`}
+  </tbody>
   </table></div>
   <p class="table-note">${text('利润/宝箱为单箱产出与保底价值减去一把钥匙的成本。每日开箱产出和心脏保底分别按单箱期望乘以预期宝箱数，假设打开全部宝箱。心脏保底按每 600 箱一份折算。',
    'Profit per chest is the value of chest rewards and the guarantee minus the cost of one key. Daily chest rewards and the quarter-heart guarantee scale with the expected chest count. All chests are assumed opened, with one guaranteed quarter heart per 600 chests.')}</p>`;
