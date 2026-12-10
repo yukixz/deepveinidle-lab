@@ -159,6 +159,11 @@ export async function verifyDungeonEmptyResults(page,language){
  assert.deepEqual(await costTable.locator('thead th').allTextContents(),language==='zh'
   ?['角色','利润/天','地牢成本/天','入场费/天','食物/天','地牢补给/天','药剂/天']
   :['Character','Profit/day','Dungeon cost/day','Entry fees/day','Food/day','Dungeon supplies/day','Potions/day']);
+ for(const table of [dailyTable,costTable]){
+  assert.ok(await table.locator('thead th').evaluateAll(headers=>headers.every(header=>
+   getComputedStyle(header).whiteSpace==='nowrap'&&header.scrollWidth<=header.clientWidth
+  )),'Table headers should fit on one line');
+ }
  const emptyCost=costTable.locator('tbody td.empty-results');
  assert.equal(await costTable.locator('th.dungeon-daily-amount').count(),2);
  assert.match(await dailyTable.locator('#dungeon-chest-profit > summary').textContent(),/\d/);
@@ -426,6 +431,15 @@ export async function verifyDungeonLifecycle(page,base){
  const itemPrice=cell=>cell.locator('.dungeon-item-price');
  const food=itemAmount(foodCell);
  assert.equal(await costRows.count(),5);
+ assert.ok(await costRows.first().getByRole('rowheader').evaluate(cell=>{
+  const name=cell.textContent;
+  try{
+   cell.textContent='A long imported dungeon character name';
+   return getComputedStyle(cell).whiteSpace==='nowrap'&&cell.scrollWidth<=cell.clientWidth;
+  }finally{
+   cell.textContent=name;
+  }
+ }),'Long character names should fit on one line inside the scrollable table');
  const characterDaily=(row,column)=>costRows.nth(row).locator('td.dungeon-daily-amount').nth(column);
  assert.equal(await characterDaily(0,1).textContent(),'⚠ 1.80M');
  assert.equal(await characterDaily(0,0).textContent(),'⚠ -912.00K');
@@ -436,7 +450,7 @@ export async function verifyDungeonLifecycle(page,base){
     const edge=el.parentElement.getBoundingClientRect().right;
     return [...el.tHead.rows[0].cells].filter(cell=>cell.getBoundingClientRect().right<=edge+1).length;
    });
-   assert.ok(visibleColumns>=5,'At least five columns should fit at 390px with the sample details collapsed');
+   assert.ok(visibleColumns>=3,'The character and daily totals should fit at 390px with the sample details collapsed');
   }
  }
  const campFood=categoryCell(3,'food');
@@ -557,6 +571,11 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await chestBreakdown.locator(':scope > .dungeon-cost-item').filter({hasText:'Bone ward —'}).innerText(),/—\s+× 0\.19 = —/);
  await earrings.locator('summary').press('Enter');
  assert.match(await earrings.innerText(),/Warden's earring/);
+ for(const cell of [foodCell,earrings]){
+  assert.ok(await cell.locator('.dungeon-cost-item > span:first-child').evaluateAll(items=>
+   items.length>0&&items.every(item=>getComputedStyle(item).whiteSpace==='nowrap'&&item.scrollWidth<=item.clientWidth)
+  ),'Expanded item names should fit on one line inside the scrollable table');
+ }
  assert.equal(await coats.getAttribute('open'),null);
  await coats.locator('summary').press('Enter');
  assert.match(await coats.innerText(),/Packmaster's coat/);
