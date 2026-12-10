@@ -511,7 +511,8 @@ export async function verifyDungeonLifecycle(page,base){
  for(const index of [3,4]){
   assert.equal(await daily.locator('tbody td').nth(index).evaluate(cell=>cell.classList.contains('dungeon-daily-amount')),false);
  }
- const dailyTotalIncome=daily.locator('#dungeon-daily-income > summary');
+ const dailyTotalIncome=daily.locator('tbody td').nth(5);
+ assert.equal(await dailyTotalIncome.locator('details').count(),0);
  const chestProfit=page.locator('#dungeon-chest-profit');
  assert.equal(await dailyTotalIncome.textContent(),'⚠ 4.44M');
  assert.equal(await chestProfit.locator(':scope > summary').textContent(),'⚠ 24.67K');
@@ -565,11 +566,6 @@ export async function verifyDungeonLifecycle(page,base){
  const randomHeart=randomLoot.locator(':scope > .dungeon-cost-item').filter({hasText:"Quarter Warden's heart"});
  assert.equal(await randomHeart.locator(':scope > span:last-child').textContent(),'× 1/45 = 2.22K');
  assert.equal(await dailyTotalIncome.textContent(),'⚠ 5.59M');
- const dailyIncomeDetail=page.locator('#dungeon-daily-income');
- await dailyTotalIncome.press('Enter');
- assert.match(await dailyIncomeDetail.innerText(),/Clear relics\s+36\.00K/);
- assert.match(await dailyIncomeDetail.innerText(),/Chest rewards\s+⚠ 5\.53M/);
- assert.match(await dailyIncomeDetail.innerText(),/Guaranteed quarter heart\s+30\.00K/);
  assert.equal(await characterDaily(3,0).textContent(),'⚠ 1.82M');
  assert.equal(await characterDaily(3,1).textContent(),'⚠ -703.90K');
  await zoneButton(page,'2').click();

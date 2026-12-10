@@ -52,13 +52,10 @@ export function dungeonProfitMarkup(chest,estimate,zoneLabel,language,itemLabel,
  </div>`);
  let dailyCells=`<td class="empty-results" colspan="${columns.length-1}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td>`;
  if(estimate){
-  const {entryFee,supplies,relics,chests,chestIncome,heartPityIncome,chestMissing,pityMissing,income,profit,costMissing,incomeMissing,supplyMissing}=estimate;
-  const relicsMissing=relics.amount===null;
-  const dailyIncomeBody=line(text('通层遗物','Clear relics'),priced(relics.amount,relicsMissing))+
-   line(chestRewards,priced(chestIncome,chestMissing))+line(pityReward,priced(heartPityIncome,pityMissing));
+  const {entryFee,supplies,relics,chests,income,profit,costMissing,incomeMissing,supplyMissing}=estimate;
   dailyCells=`<td>${quantity(chests)}</td><td>${quantity(relics.quantity)}</td>
    <td>${money(entryFee)}</td><td>${priced(supplies,supplyMissing)}</td>
-   <td class="dungeon-daily-amount">${detail('dungeon-daily-income',priced(income,incomeMissing),dailyIncomeBody)}</td>
+   <td class="dungeon-daily-amount">${priced(income,incomeMissing)}</td>
    <td class="dungeon-daily-amount">${costMissing||incomeMissing?warning(incomplete):''}${money(profit)}</td>`;
  }
  return `<h3 id="dungeon-profit-table-title">${heading} · ${esc(zoneLabel)}</h3>
