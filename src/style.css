@@ -712,9 +712,8 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 
 #dungeon-costs{padding:0 16px 16px}
 #dungeon-costs .table-note{padding-inline:0}
-.dungeon-profit-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:0 16px 8px}
+.dungeon-profit-options{display:flex;padding:0 16px 8px}
 .dungeon-profit-options .potion{display:inline-flex;gap:8px;align-items:center;margin:0}
-.dungeon-profit-options .check{margin:0}
 .dungeon-profit-table{min-width:550px}
 .dungeon-profit-table :is(th,td){padding:7px 10px;text-align:right;vertical-align:top}
 .dungeon-profit-table :is(th,td):first-child{position:static;box-shadow:none}

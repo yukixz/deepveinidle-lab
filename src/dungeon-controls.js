@@ -475,7 +475,7 @@ function renderCosts(){
  const valuation=pageValuation('dungeon',getSnapshot());
  let chest,estimate,daily,overflow=false;
  try{
-  chest=dungeonChestValuation(zone,state.keyTier,valuation,{zeroEarrings:state.zeroEarrings});
+  chest=dungeonChestValuation(zone,state.keyTier,valuation);
   estimate=dungeonCostEstimate(tally,observation,members,id=>valuation(id,'consumables'));
   daily=dungeonDailyEstimate(tally,observation,estimate,zone,state.keyTier,chest,valuation);
  }catch(error){
@@ -746,10 +746,6 @@ export function renderDungeon(nextLanguage){
    <div class="enemies-heading simulation-heading result-panel-heading"><h2 id="dungeon-cost-title">${text('收益估算','Profit estimate')}</h2>${resultSettings('dungeon',language)}</div>
    <div class="dungeon-profit-options">
     ${select('keyTier',text('开箱钥匙品质','Chest key rarity'),rarityOptions(),state.keyTier)}
-    <label class="check">
-     <input type="checkbox" data-dungeon-field="zeroEarrings" ${state.zeroEarrings?'checked':''}>
-     <span>${text('耳环按 0 估值','Value earrings at zero')}</span>
-    </label>
    </div>
    <div id="dungeon-costs"></div>
   </section>
@@ -809,8 +805,8 @@ export function renderDungeon(nextLanguage){
    if(runsDraft===null)target.value=state.runs;
    return;
   }
-  if(key==='keyTier'||key==='zeroEarrings'){
-   state[key]=key==='keyTier'?Number(target.value):target.checked;
+  if(key==='keyTier'){
+   state.keyTier=Number(target.value);
    save();
    document.getElementById('dungeon-save').textContent=storageText();
    renderCosts();

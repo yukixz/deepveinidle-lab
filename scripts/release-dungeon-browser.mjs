@@ -546,22 +546,15 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await chestIncome.innerText(),/Bone ward —\s+× 1\.50 = —/);
  assert.equal(await chestIncome.locator(':scope > summary').textContent(),'⚠ 24.74K');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-dungeon-v1')).keyTier),4);
- const zeroEarrings=page.getByRole('checkbox',{name:'Value earrings at zero'});
- assert.equal(await zeroEarrings.isChecked(),false);
+ assert.equal(await page.locator('#dungeon-profit input[type=checkbox]').count(),0);
  await page.evaluate(async()=>{
   const {setPrice}=await import('/src/price-service.js');
   setPrice(1980,1000000);
   setPrice(1989,10000);
  });
  assert.equal(await dailyTotalIncome.textContent(),'⚠ 5.16M');
- await zeroEarrings.check();
- assert.equal(await dailyTotalIncome.textContent(),'⚠ 4.52M');
- assert.equal(await earrings.locator('summary').textContent(),'Earrings0');
- assert.match(await earrings.innerText(),/0\s+× 1\/282 = 0/);
+ assert.match(await earrings.innerText(),/1\.00M\s+× 1\/282 = 3\.55K/);
  assert.match(await coats.innerText(),/10\.00K\s+× 1\/51 = 195/);
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-dungeon-v1')).zeroEarrings),true);
- await zeroEarrings.uncheck();
- assert.equal(await dailyTotalIncome.textContent(),'⚠ 5.16M');
  const pity=chestIncome.locator('.dungeon-income-details > .loot-line').filter({hasText:'Guaranteed quarter heart'});
  const randomLoot=chestIncome.locator('.activity-timing-breakdown').filter({hasText:'Chest coins'});
  await page.evaluate(async()=>{

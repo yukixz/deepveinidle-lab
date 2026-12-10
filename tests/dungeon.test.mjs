@@ -562,27 +562,25 @@ test('daily dungeon valuation separates clear relics and chest relics, includes 
  assert.equal(dungeonDailyEstimate({...tally,cycleTicks:0},observation,battle,zone,0,chest,priceFor),null);
 });
 
-test('zero-valued chest earrings keep quantities and bypass quotes without affecting coats',()=>{
+test('chest earrings follow drop prices and missing-price rules with legacy settings',()=>{
  const [zone]=game.dungeonZones;
  const tally={cycleTicks:86400000/game.tickMs,chests:10};
  const observation={relics:1},battle={entryFee:10000,supplies:400,missing:false,rows:[{total:10400,missing:false}]};
  const earring=game.withRarity(game.earringIds.warden,1),coat=game.withRarity(game.packmasterCoatId,1);
  const priceFor=id=>({price:id===earring?900000:id===coat?1000:0,fallback:id===game.withRarity(game.earringIds.warden,4)});
- const normalChest=dungeonChestValuation(zone,0,priceFor);
- const zeroChest=dungeonChestValuation(zone,0,(id,group)=>{
-  assert.ok(!Object.values(game.earringIds).includes(game.baseItemId(id)));
-  return priceFor(id,group);
- },{zeroEarrings:true});
- const find=(estimate,id)=>estimate.items.find(item=>item.id===id);
- assert.deepEqual(find(zeroChest,earring),{...find(normalChest,earring),price:0,amount:0});
- assert.deepEqual(find(zeroChest,coat),find(normalChest,coat));
- const normal=dungeonDailyEstimate(tally,observation,battle,zone,0,normalChest,priceFor);
- const zero=dungeonDailyEstimate(tally,observation,battle,zone,0,zeroChest,priceFor);
- assert.ok(Math.abs(normal.income-zero.income-find(normalChest,earring).amount*10)<1e-8);
- assert.equal(zero.cost,normal.cost);
- assert.equal(zero.profit,zero.income-zero.cost);
- assert.equal(normal.incomeMissing,true);
- assert.equal(zero.incomeMissing,false);
+ const settings=normalizeDungeon({zone:zone.id,keyTier:0,zeroEarrings:true});
+ assert.equal(Object.hasOwn(settings,'zeroEarrings'),false);
+ const chest=dungeonChestValuation(zone,settings.keyTier,priceFor);
+ const pricedEarring=chest.items.find(item=>item.id===earring);
+ const missingEarring=chest.items.find(item=>item.id===game.withRarity(game.earringIds.warden,4));
+ assert.equal(pricedEarring.amount,pricedEarring.quantity*900000);
+ assert.ok(pricedEarring.amount>0);
+ assert.equal(missingEarring.amount,null);
+ assert.equal(chest.items.find(item=>item.id===coat).price,1000);
+ const daily=dungeonDailyEstimate(tally,observation,battle,zone,0,chest,priceFor);
+ assert.equal(daily.chestIncome,chest.dropIncome*10);
+ assert.equal(daily.profit,daily.income-daily.cost);
+ assert.equal(daily.incomeMissing,true);
 });
 
 test('guaranteed quarter hearts add separate daily income at the same price as random drops',()=>{

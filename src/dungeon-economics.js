@@ -81,10 +81,9 @@ function priceItem(id,quantity,group,priceFor){
  return {id,quantity,price:fallback?null:price,amount:fallback?null:quantity*price};
 }
 
-export function dungeonChestValuation(zone,keyTier,priceFor,{zeroEarrings=false}={}){
+export function dungeonChestValuation(zone,keyTier,priceFor){
  const {coins,items,heartPity}=dungeonChestExpectation(zone,keyTier);
- const drops=items.filter(({id})=>game.canTradeItem(id)).map(({id,quantity})=>zeroEarrings&&isDungeonChestEarring(id)
-  ?{id,quantity,price:0,amount:0}:priceItem(id,quantity,'drops',priceFor));
+ const drops=items.filter(({id})=>game.canTradeItem(id)).map(({id,quantity})=>priceItem(id,quantity,'drops',priceFor));
  const pity=priceItem(heartPity.id,heartPity.quantity,'drops',priceFor);
  const dropIncome=drops.reduce((sum,item)=>sum+(item.amount??0),coins);
  const income=dropIncome+(pity.amount??0);
