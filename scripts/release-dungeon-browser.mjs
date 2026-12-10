@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {tickMs,unfinishedGear,withRarity} from '../src/upstream.js';
 import {dungeonPartyFixture} from '../tests/helpers/dungeon-party.mjs';
 
+const zoneButton=(page,zone)=>page.locator(`[data-dungeon-zone="${zone}"]`);
+const selectedZone=page=>page.locator('#dungeon-zone-picker button[aria-pressed="true"]');
+
 export async function verifyDungeonProfitVisibility(page,base){
  const profit=page.locator('#dungeon-profit');
  const toggle=page.locator('#debug-dungeon');
@@ -73,15 +76,15 @@ export async function verifyDungeonChinese(page){
  await xpNote.waitFor({state:'hidden'});
  assert.equal(await panel.locator('[data-dungeon-gear="gear.weapon.id"]').getAttribute('aria-label'),'武器');
  assert.equal(await panel.locator('[data-dungeon-gear="gear.ring.id"]').getAttribute('aria-label'),'戒指');
- const initialZone=await field('zone').inputValue();
+ const initialZone=await selectedZone(page).getAttribute('data-dungeon-zone');
  for(const style of ['melee','ranged','magic']){
   await panel.locator(`[data-dungeon-style="${style}"]`).click();
   for(const zone of ['1','2','3']){
-   await field('zone').selectOption(zone);
+   await zoneButton(page,zone).click();
    await assertChinese(`${style}, dungeon ${zone}`);
   }
  }
- await field('zone').selectOption(initialZone);
+ await zoneButton(page,initialZone).click();
  await panel.locator('[data-dungeon-style="melee"]').click();
  await panel.locator('[data-dungeon-member="3"]').click();
  for(const path of ['quartermaster','carpenter','herbalist','thief','alchemist']){
@@ -99,6 +102,13 @@ export async function verifyDungeonChinese(page){
 }
 
 export async function verifyDungeonEmptyResults(page,language){
+ const picker=page.locator('#dungeon-zone-picker');
+ const prefix=language==='zh'?'地下城':'Dungeon';
+ assert.deepEqual(await picker.getByRole('button').allTextContents().then(labels=>labels.map(label=>label.trim())),
+  [1,2,3].map(zone=>`${prefix} ${zone}`));
+ assert.equal(await selectedZone(page).count(),1);
+ assert.equal(await picker.evaluate(el=>el.nextElementSibling.id),'dungeon-member');
+ assert.equal(await page.locator('#dungeon-settings select').count(),0);
  const warning=page.locator('.issue-box[role="alert"]:has(+ #dungeon-settings)');
  await warning.waitFor({state:'visible'});
  assert.equal(await warning.locator('strong').textContent(),language==='zh'
@@ -569,10 +579,10 @@ export async function verifyDungeonLifecycle(page,base){
  assert.match(await dailyIncomeDetail.innerText(),/Guaranteed quarter heart\s+30\.00K/);
  assert.equal(await characterDaily(3,0).textContent(),'⚠ 1.82M');
  assert.equal(await characterDaily(3,1).textContent(),'⚠ -703.90K');
- await field('zone').selectOption('2');
+ await zoneButton(page,'2').click();
  assert.equal(await costs.locator('#dungeon-profit-table-title').textContent(),'Team earnings · Dungeon 1');
  assert.equal(await page.locator('#dungeon-costs').getByText('These results use the previous configuration.').count(),1);
- await field('zone').selectOption('1');
+ await zoneButton(page,'1').click();
  assert.equal(await page.evaluate(()=>window.dungeonJobs.length),5);
  await start.click();
  await page.evaluate(ticks=>{
@@ -639,7 +649,7 @@ export async function verifyDungeonPartyImport(page,base){
  assert.equal(await review.isVisible(),false);
  assert.equal(await page.locator('#dungeon-section .character-update-options').count(),0);
  assert.equal(await page.locator('#dungeon-section .character-import-action').count(),1);
- await field('zone').selectOption('2');
+ await zoneButton(page,'2').click();
  await field('runs').fill('25');
  await page.locator('#dungeon-party-buffs summary').click();
  const worldRarity=page.getByRole('spinbutton',{name:'World buff rare finds (%)',exact:true});
@@ -658,7 +668,7 @@ export async function verifyDungeonPartyImport(page,base){
  assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(),names);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
  assert.equal(await field('build.levels.melee').inputValue(),'70');
- assert.equal(await field('zone').inputValue(),'2');
+ assert.equal(await selectedZone(page).getAttribute('data-dungeon-zone'),'2');
  assert.equal(await field('runs').inputValue(),'25');
  assert.equal(await marked('supply.2'),'supply.2');
  assert.equal(await field('supply.2').evaluate(control=>{
@@ -666,9 +676,9 @@ export async function verifyDungeonPartyImport(page,base){
   const cell=[...grid.children].find(node=>node.contains(control));
   return cell.getBoundingClientRect().width===grid.getBoundingClientRect().width;
  }),true,'Imported signature supply retains its full row');
- await field('zone').selectOption('1');
+ await zoneButton(page,'1').click();
  assert.equal(await marked('supply.1'),null);
- await field('zone').selectOption('2');
+ await zoneButton(page,'2').click();
  const saved=()=>page.evaluate(()=>localStorage.getItem('dvi-dungeon-v1'));
  const imported=await saved();
  assert.ok(!imported.includes('test-party-code'));

@@ -690,10 +690,9 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .dungeon-development-warning strong{display:block;margin-bottom:4px;color:var(--gold);font-size:15px}
 #dungeon-settings,#dungeon-settings + .panel{margin-bottom:18px}
 #dungeon-settings .import-actions{margin-top:12px}
-.dungeon-simulation-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+.dungeon-simulation-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
 .dungeon-simulation-fields .potion{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0}
-.dungeon-simulation-fields :is(select,input){width:100%;min-width:0;font-size:11px}
-.dungeon-simulation-fields select{padding-inline:4px}
+.dungeon-simulation-fields input{width:100%;min-width:0;font-size:11px}
 .dungeon-simulation-fields .micro{margin:4px 0 0;overflow-wrap:anywhere}
 #dungeon-progress{width:100%;margin-top:8px}
 #dungeon-progress-text{margin:8px 0 0}

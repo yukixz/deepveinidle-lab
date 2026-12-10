@@ -32,6 +32,11 @@ const labels={
  pan:'Pan',hammer:'Hammer',knife:'Knife',mortar:'Mortar',needle:'Needle',
  weapon:'Weapon',shield:'Off-hand',helmet:'Head',body:'Body',legs:'Legs',ring:'Ring',amulet:'Amulet',earring:'Earring',mount:'Mount'
 };
+const zoneIcons={
+ 1:'<path d="M8 16l8-8a2 2 0 1 0 2-3 2 2 0 1 0-3 2l-8 8a2 2 0 1 0-2 3 2 2 0 1 0 3-2Z"/>',
+ 2:'<path d="M5 21h14M7 21V8a5 5 0 0 1 10 0v13M12 7v7m-2-4h4"/>',
+ 3:'<path d="M12 3v18M4.2 7.5l15.6 9m0-9-15.6 9M9 5l3 3 3-3m-6 14 3-3 3 3"/>'
+};
 const details=new Map();
 let state,language='zh',activeMember=0,storageStatus='',worker=null,job=0,outcome=null;
 let importBusy=false,importResult=null,importGeneration=0;
@@ -688,7 +693,6 @@ function renderSettings(){
  host.innerHTML=`
  <div class="panel-heading configuration-heading"><h2 id="dungeon-title">${text('地牢模拟','Dungeon simulation')}</h2></div>
  <div class="dungeon-simulation-fields">
-  ${select('zone',text('地下城','Dungeon'),game.dungeonZones.map(zone=>[zone.id,title(zone)]),state.zone)}
   <div>
    <label class="potion"><span>${text('模拟次数','Runs')}</span>
     <input id="dungeon-runs" data-dungeon-field="runs" type="number" required min="1" max="${dungeonMaxRuns}" step="1"
@@ -720,6 +724,14 @@ export function renderDungeon(nextLanguage){
  if(!host)return;
  host.innerHTML=`<div class="results">
   ${pageHeading('dungeon',language)}
+  <div class="presets gather-skills boss-picker" id="dungeon-zone-picker" role="group" aria-label="${text('地下城','Dungeon')}">
+   ${game.dungeonZones.map(zone=>{
+    const selected=zone.id===state.zone;
+    return `<button type="button" data-dungeon-zone="${zone.id}" class="${selected?'selected':''}" aria-pressed="${selected}">
+     <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${zoneIcons[zone.id]??''}</svg></span>${title(zone)}
+    </button>`;
+   }).join('')}
+  </div>
   <div id="dungeon-member"></div>
   <p class="issue-box dungeon-development-warning" role="alert">
    <strong>${text('地牢模拟仍在开发中','Dungeon simulation is still in development')}</strong>
@@ -749,6 +761,17 @@ export function renderDungeon(nextLanguage){
  host.onclick=event=>{
   const el=event.target.closest('button');
   if(!el)return;
+  if(el.dataset.dungeonZone){
+   const zone=Number(el.dataset.dungeonZone);
+   if(zone===state.zone)return;
+   commit(host,()=>{state.zone=zone;});
+   for(const button of host.querySelectorAll('[data-dungeon-zone]')){
+    const selected=button===el;
+    button.classList.toggle('selected',selected);
+    button.setAttribute('aria-pressed',String(selected));
+   }
+   return;
+  }
   if(el.id==='dungeon-import')void readParty();
   if(el.id==='dungeon-start')start();
   if(el.id==='dungeon-stop')finish('stopped');
@@ -784,10 +807,6 @@ export function renderDungeon(nextLanguage){
   const key=target.dataset.dungeonField;
   if(key==='runs'){
    if(runsDraft===null)target.value=state.runs;
-   return;
-  }
-  if(key==='zone'){
-   if(state.zone!==Number(target.value))commit(host,()=>{state.zone=Number(target.value);});
    return;
   }
   if(key==='keyTier'||key==='zeroEarrings'){

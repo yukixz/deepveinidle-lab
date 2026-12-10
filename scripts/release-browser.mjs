@@ -362,7 +362,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
      const panel=resultSettings?section.querySelector('.enemies'):id==='enhance'?section.querySelector('.enhance-equipment'):section.querySelector('#mastery-optimizer');
      const rect=element=>element.getBoundingClientRect();
      const dungeonPanels=id==='dungeon'?[build,section.querySelector('#dungeon-settings'),section.querySelector('#dungeon-outcome').closest('section'),section.querySelector('#dungeon-costs').closest('section')]:null;
-     const dungeonFields=id==='dungeon'?[...section.querySelectorAll('#dungeon-settings .potion :is(select,input)')].map(rect):null;
+     const dungeonFields=id==='dungeon'?[...section.querySelectorAll('#dungeon-settings .potion input')].map(rect):null;
      return {
       width:root.scrollWidth,bodyHeight:root.scrollHeight,height:innerHeight,
       single:document.getElementById('app').classList.contains('single-scroll'),
@@ -374,7 +374,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
        return Math.abs(current.left-first.left)<1&&Math.abs(current.width-first.width)<1
         &&(index===0||rect(dungeonPanels[index-1]).bottom<=current.top);
       }),
-      dungeonFieldsAligned:dungeonFields?.length===3&&dungeonFields.every((field,index)=>
+      dungeonFieldsAligned:dungeonFields?.length===2&&dungeonFields.every((field,index)=>
        Math.abs(field.width-dungeonFields[0].width)<1&&Math.abs(field.top-dungeonFields[0].top)<1
        &&(index===0||dungeonFields[index-1].right<field.left)),
       characterLayout:build&&panel?{
@@ -409,7 +409,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     assert.equal(layout.single,configured);
     if(id==='dungeon'){
      assert.equal(layout.dungeonStack,true,'Dungeon panels should share one column in character, settings, results, cost order');
-     assert.equal(layout.dungeonFieldsAligned,true,'Dungeon simulation options should share one row in three equally wide columns');
+     assert.equal(layout.dungeonFieldsAligned,true,'Dungeon simulation options should share one row in two equally wide columns');
     }
     if(configured&&width>740){
      assert.equal(layout.rightOverflow,'auto');
