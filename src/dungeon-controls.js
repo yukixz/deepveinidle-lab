@@ -483,10 +483,11 @@ function renderCosts(){
   overflow=true;
  }
  const formatMoney=value=>value==null?'—':formatUnitPrice(value,language);
+ const formatDailyCost=value=>formatMoney(daily&&value!==null?value*daily.perDay:null);
  const rarities=characterRarities(language);
  const itemLabel=id=>esc(translatedItemName(id,language)+(game.itemSupportsRarity(game.baseItemId(id))?' · '+rarities[game.itemTier(id)]:''));
  const costItem=({id,quantity,estimated,price,amount})=>dungeonItemLine(itemLabel(id),formatMoney(price),
-  (estimated?text('估算 ','Est. '):'')+formatCardNumber(quantity*daily.perDay,language,2),formatMoney(amount===null?null:amount*daily.perDay));
+  (estimated?text('估算 ','Est. '):'')+formatCardNumber(quantity*daily.perDay,language,2),formatDailyCost(amount));
  const openDetails=new Set([...host.querySelectorAll('details[open]')].map(detail=>detail.id));
  const focusedDetail=document.activeElement?.closest('#dungeon-costs details')?.id;
  const detail=(id,summary,body)=>`<details id="${id}" class="reward-detail"${openDetails.has(id)?' open':''}>
@@ -502,7 +503,7 @@ function renderCosts(){
   const total=priced.length||campFood?priced.reduce((sum,item)=>sum+item.amount,0):null;
   const warning=text('部分物资缺价，金额仅含已定价项目。','Some supplies are unpriced. Amounts include priced entries only.');
   const note=priced.length<items.length?`<span title="${warning}" aria-label="${warning}">⚠</span> `:'';
-  return detail(`dungeon-cost-${index}-${category}`,note+formatMoney(total===null?null:total*daily.perDay),items.map(costItem).join(''));
+  return detail(`dungeon-cost-${index}-${category}`,note+formatDailyCost(total),items.map(costItem).join(''));
  };
  const headers=[text('角色','Character'),text('利润/天','Profit/day'),text('地牢成本/天','Dungeon cost/day'),
   text('入场费/天','Entry fees/day'),text('食物/天','Food/day'),text('地牢补给/天','Dungeon supplies/day'),text('药剂/天','Potions/day')];
@@ -525,7 +526,7 @@ function renderCosts(){
     const share=daily?.rows[index];
     return `<tr><th scope="row">${esc(memberLabel(members[index],index))}</th>
      ${dailyCell(share?.profit,share?.dungeonCostMissing||daily?.keys.amount===null||daily?.incomeMissing,true)}
-     ${dailyCell(share?.dungeonCost,share?.dungeonCostMissing)}<td>${formatMoney(daily?fee*daily.perDay:null)}</td>
+     ${dailyCell(share?.dungeonCost,share?.dungeonCostMissing)}<td>${formatDailyCost(fee)}</td>
      ${Object.entries(cells).map(([category,items])=>`<td data-cost-category="${category}">${costCell(items,category,index)}</td>`).join('')}</tr>`;
    }).join(''):`<tr><td class="empty-results" colspan="${headers.length}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td></tr>`}</tbody></table></div>
   ${daily?`<p class="table-note">${text('地牢成本按各角色的模拟消耗折算。每日收入和钥匙成本按五人均分。','Dungeon costs use each character’s simulated consumption. Daily income and key costs are shared equally among the five characters.')}</p>`:''}`;

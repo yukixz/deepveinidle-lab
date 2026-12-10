@@ -110,7 +110,7 @@ export function dungeonDailyEstimate(tally,observation,battleCosts,zone,chest,pr
   const dungeonCost=row.total*perDay;
   return {dungeonCost,keyCost:sharedKeyCost,income:sharedIncome,profit:sharedIncome-dungeonCost-sharedKeyCost,dungeonCostMissing:row.missing};
  });
- return {perDay,chests,keys,relics,entryFee,supplies,cost,chestIncome,heartPityIncome,chestMissing,pityMissing,income,profit,rows,
+ return {perDay,chests,keys,relics,entryFee,supplies,cost,chestIncome,heartPityIncome,pityMissing,income,profit,rows,
   supplyMissing:battleCosts.missing,costMissing:battleCosts.missing||keys.amount===null,
   incomeMissing:relics.amount===null||chestMissing||pityMissing};
 }
