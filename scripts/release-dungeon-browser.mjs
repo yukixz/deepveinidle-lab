@@ -138,9 +138,9 @@ export async function verifyDungeonEmptyResults(page,language){
  assert.equal(await costs.getByRole('heading',{level:3,name:dailyTitle}).isVisible(),true);
  const dailyTable=costs.getByRole('table',{name:dailyTitle});
  assert.deepEqual(await dailyTable.locator('thead th').allTextContents(),language==='zh'
-  ?['收入/宝箱','宝箱/天','通层遗物/天','入场费/天','物资成本/天','钥匙成本/天','收入/天','利润/天']
-  :['Income/chest','Chests/day','Clear relics/day','Entry fees/day','Supply cost/day','Key cost/day','Income/day','Profit/day']);
- assert.equal(await dailyTable.locator('td.empty-results').getAttribute('colspan'),'7');
+  ?['利润/宝箱','宝箱/天','通层遗物/天','入场费/天','物资成本/天','收入/天','利润/天']
+  :['Profit/chest','Chests/day','Clear relics/day','Entry fees/day','Supply cost/day','Income/day','Profit/day']);
+ assert.equal(await dailyTable.locator('td.empty-results').getAttribute('colspan'),'6');
  const costTitle=language==='zh'?'各角色成本与收益':'Costs and earnings by character';
  assert.equal(await costs.getByRole('heading',{level:3,name:costTitle}).isVisible(),true);
  const costTable=costs.getByRole('table',{name:costTitle});
@@ -149,7 +149,7 @@ export async function verifyDungeonEmptyResults(page,language){
   :['Character','Entry fees/day','Food/day','Dungeon supplies/day','Potions/day','Dungeon cost/day','Profit/day']);
  const emptyCost=costTable.locator('tbody td.empty-results');
  assert.equal(await costTable.locator('th.dungeon-daily-amount').count(),2);
- assert.match(await dailyTable.locator('#dungeon-chest-income > summary').textContent(),/\d/);
+ assert.match(await dailyTable.locator('#dungeon-chest-profit > summary').textContent(),/\d/);
  assert.equal(await dailyTable.locator('th.dungeon-daily-amount').count(),2);
  assert.equal(await emptyCost.getAttribute('colspan'),'7');
  assert.equal(await emptyCost.textContent(),language==='zh'?'暂无可估算的模拟样本。':'No simulation samples to estimate yet.');
@@ -494,11 +494,11 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await daily.locator('td.dungeon-daily-amount').count(),2);
  const dailyColors=await costs.locator('.dungeon-daily-amount').evaluateAll(cells=>
   [...new Set(cells.map(cell=>getComputedStyle(cell).color))]);
- assert.deepEqual(dailyColors,[await daily.locator('td').nth(6).evaluate(cell=>getComputedStyle(cell).color)]);
+ assert.deepEqual(dailyColors,[await daily.locator('td').nth(5).evaluate(cell=>getComputedStyle(cell).color)]);
  assert.notEqual(dailyColors[0],await daily.locator('td').nth(2).evaluate(cell=>getComputedStyle(cell).color));
  if(page.viewportSize()?.width===390){
   assert.ok(await daily.evaluate(table=>{
-   const scroll=table.parentElement,profit=table.querySelector('tbody tr').cells[7];
+   const scroll=table.parentElement,profit=table.querySelector('tbody tr').cells[6];
    scroll.scrollLeft=scroll.scrollWidth;
    const reachable=profit.getBoundingClientRect().right<=scroll.getBoundingClientRect().right+1;
    scroll.scrollLeft=0;
@@ -508,27 +508,26 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await daily.locator('tbody td').last().textContent(),'⚠ -4.58M');
  assert.equal(await daily.locator('tbody td').nth(3).textContent(),'9.00M');
  assert.equal(await daily.locator('tbody td').nth(4).textContent(),'⚠ 15.12K');
- for(const index of [3,4,5]){
+ for(const index of [3,4]){
   assert.equal(await daily.locator('tbody td').nth(index).evaluate(cell=>cell.classList.contains('dungeon-daily-amount')),false);
  }
- const dailyCost=page.locator('#dungeon-daily-keys');
  const dailyTotalIncome=daily.locator('#dungeon-daily-income > summary');
- const chestIncome=page.locator('#dungeon-chest-income');
+ const chestProfit=page.locator('#dungeon-chest-profit');
  assert.equal(await dailyTotalIncome.textContent(),'⚠ 4.44M');
- assert.equal(await chestIncome.locator(':scope > summary').textContent(),'⚠ 24.67K');
- await dailyCost.locator('summary').press('Enter');
- assert.match(await dailyCost.innerText(),/—\s+× 180 = —/);
- await chestIncome.locator(':scope > summary').press('Enter');
- assert.doesNotMatch(await chestIncome.innerText(),/Relics from clears|× 4\.00 =/);
- assert.match(await chestIncome.innerText(),/Chest coins\s+24.67K/);
- const chestBreakdown=chestIncome.locator('.activity-timing-breakdown').filter({hasText:'Chest coins'});
- const earrings=chestIncome.locator('#dungeon-income-earrings');
- const coats=chestIncome.locator('#dungeon-income-coats');
+ assert.equal(await chestProfit.locator(':scope > summary').textContent(),'⚠ 24.67K');
+ await chestProfit.locator(':scope > summary').press('Enter');
+ assert.doesNotMatch(await chestProfit.innerText(),/Relics from clears|× 4\.00 =/);
+ assert.match(await chestProfit.innerText(),/Opening cost\s+⚠ —/);
+ assert.match(await chestProfit.innerText(),/—\s+× 1\.00 = —/);
+ assert.match(await chestProfit.innerText(),/Chest coins\s+24.67K/);
+ const chestBreakdown=chestProfit.locator('.activity-timing-breakdown').filter({hasText:'Chest coins'});
+ const earrings=chestProfit.locator('#dungeon-income-earrings');
+ const coats=chestProfit.locator('#dungeon-income-coats');
  assert.match(await earrings.locator('summary').textContent(),/Earrings/);
  assert.match(await coats.locator('summary').textContent(),/Coats/);
  assert.equal(await earrings.getAttribute('open'),null);
  assert.equal(await coats.getAttribute('open'),null);
- assert.doesNotMatch(await chestIncome.innerText(),/Other items|Warden's earring|Little Warden|Ossuary Keeper/);
+ assert.doesNotMatch(await chestProfit.innerText(),/Other items|Warden's earring|Little Warden|Ossuary Keeper/);
  assert.match(await chestBreakdown.locator(':scope > .dungeon-cost-item').filter({hasText:'Bone ward —'}).innerText(),/—\s+× 0\.19 = —/);
  await earrings.locator('summary').press('Enter');
  assert.match(await earrings.innerText(),/Warden's earring/);
@@ -542,9 +541,10 @@ export async function verifyDungeonLifecycle(page,base){
  });
  const keyRarity=page.getByRole('combobox',{name:'Chest key rarity'});
  await keyRarity.selectOption('4');
- assert.match(await dailyCost.innerText(),/200\s+× 180 = 36.00K/);
- assert.match(await chestIncome.innerText(),/Bone ward —\s+× 1\.50 = —/);
- assert.equal(await chestIncome.locator(':scope > summary').textContent(),'⚠ 24.74K');
+ assert.match(await chestProfit.innerText(),/Opening cost\s+200/);
+ assert.match(await chestProfit.innerText(),/200\s+× 1\.00 = 200/);
+ assert.match(await chestProfit.innerText(),/Bone ward —\s+× 1\.50 = —/);
+ assert.equal(await chestProfit.locator(':scope > summary').textContent(),'⚠ 24.54K');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-dungeon-v1')).keyTier),4);
  assert.equal(await page.locator('#dungeon-profit input[type=checkbox]').count(),0);
  await page.evaluate(async()=>{
@@ -555,8 +555,8 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await dailyTotalIncome.textContent(),'⚠ 5.16M');
  assert.match(await earrings.innerText(),/1\.00M\s+× 1\/282 = 3\.55K/);
  assert.match(await coats.innerText(),/10\.00K\s+× 1\/51 = 195/);
- const pity=chestIncome.locator('.dungeon-income-details > .loot-line').filter({hasText:'Guaranteed quarter heart'});
- const randomLoot=chestIncome.locator('.activity-timing-breakdown').filter({hasText:'Chest coins'});
+ const pity=chestProfit.locator('.dungeon-income-details > .loot-line').filter({hasText:'Guaranteed quarter heart'});
+ const randomLoot=chestProfit.locator('.activity-timing-breakdown').filter({hasText:'Chest coins'});
  await page.evaluate(async()=>{
   const {setPrice}=await import('/src/price-service.js');
   setPrice(915,100000);
@@ -589,7 +589,7 @@ export async function verifyDungeonLifecycle(page,base){
  await cards.getByText('2分3秒',{exact:true}).waitFor();
  assert.equal(await daily.locator('tbody td').nth(1).textContent(),'0');
  assert.equal(await clearRelics.textContent(),'720');
- assert.equal(await chestIncome.locator(':scope > summary').textContent(),'⚠ 30.87K');
+ assert.equal(await chestProfit.locator(':scope > summary').textContent(),'⚠ 30.67K');
  assert.equal(await dailyTotalIncome.textContent(),'36.00K');
  await seed.fill('43');
  await page.locator('#dungeon-outcome').getByText('结果来自修改前的配置。',{exact:true}).waitFor();

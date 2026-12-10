@@ -19,8 +19,8 @@ export function dungeonProfitMarkup(chest,estimate,zoneLabel,language,itemLabel,
  const itemLine=({id,quantity:count,price,amount})=>dungeonItemLine(
   (amount===null?warning(missing):'')+itemLabel(id),money(price),quantity(count),money(amount));
  const heading=text('全队收益','Team earnings');
- const columns=[text('收入/宝箱','Income/chest'),text('宝箱/天','Chests/day'),text('通层遗物/天','Clear relics/day'),
-  text('入场费/天','Entry fees/day'),text('物资成本/天','Supply cost/day'),text('钥匙成本/天','Key cost/day'),
+ const columns=[text('利润/宝箱','Profit/chest'),text('宝箱/天','Chests/day'),text('通层遗物/天','Clear relics/day'),
+  text('入场费/天','Entry fees/day'),text('物资成本/天','Supply cost/day'),
   text('收入/天','Income/day'),text('利润/天','Profit/day')];
  const chestRewards=text('开箱产出','Chest rewards'),pityReward=text('心脏保底','Guaranteed quarter heart');
  const other=[],earrings=[],coats=[];
@@ -35,7 +35,9 @@ export function dungeonProfitMarkup(chest,estimate,zoneLabel,language,itemLabel,
    `<div class="activity-timing-breakdown">${drops.map(itemLine).join('')}</div>`);
  };
  const missingPity=chest.heartPity.amount===null;
- const incomePerChest=detail('dungeon-chest-income',priced(chest.income,chest.dropsMissing||missingPity),`<div class="activity-timing dungeon-income-details">
+ const keyMissing=chest.key.amount===null;
+ const chestWarning=chest.dropsMissing||missingPity||keyMissing?warning(incomplete):'';
+ const profitPerChest=detail('dungeon-chest-profit',chestWarning+money(chest.profit),`<div class="activity-timing dungeon-income-details">
   ${line(chestRewards,priced(chest.dropIncome,chest.dropsMissing))}
   <div class="activity-timing-breakdown">
    ${line(text('开箱金币','Chest coins'),money(chest.coins))}
@@ -45,16 +47,17 @@ export function dungeonProfitMarkup(chest,estimate,zoneLabel,language,itemLabel,
   </div>
   ${line(pityReward,priced(chest.heartPity.amount,missingPity))}
   <div class="activity-timing-breakdown">${itemLine(chest.heartPity)}</div>
+  ${line(text('开箱成本','Opening cost'),priced(chest.key.amount,keyMissing))}
+  <div class="activity-timing-breakdown">${itemLine(chest.key)}</div>
  </div>`);
  let dailyCells=`<td class="empty-results" colspan="${columns.length-1}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td>`;
  if(estimate){
-  const {entryFee,supplies,keys,relics,chests,chestIncome,heartPityIncome,chestMissing,pityMissing,income,profit,costMissing,incomeMissing,supplyMissing}=estimate;
+  const {entryFee,supplies,relics,chests,chestIncome,heartPityIncome,chestMissing,pityMissing,income,profit,costMissing,incomeMissing,supplyMissing}=estimate;
   const relicsMissing=relics.amount===null;
   const dailyIncomeBody=line(text('通层遗物','Clear relics'),priced(relics.amount,relicsMissing))+
    line(chestRewards,priced(chestIncome,chestMissing))+line(pityReward,priced(heartPityIncome,pityMissing));
   dailyCells=`<td>${quantity(chests)}</td><td>${quantity(relics.quantity)}</td>
    <td>${money(entryFee)}</td><td>${priced(supplies,supplyMissing)}</td>
-   <td>${detail('dungeon-daily-keys',priced(keys.amount,keys.amount===null),itemLine(keys))}</td>
    <td class="dungeon-daily-amount">${detail('dungeon-daily-income',priced(income,incomeMissing),dailyIncomeBody)}</td>
    <td class="dungeon-daily-amount">${costMissing||incomeMissing?warning(incomplete):''}${money(profit)}</td>`;
  }
@@ -62,8 +65,8 @@ export function dungeonProfitMarkup(chest,estimate,zoneLabel,language,itemLabel,
   <div class="table-scroll" id="dungeon-daily-scroll" tabindex="0" role="region" aria-labelledby="dungeon-profit-table-title">
   <table class="dungeon-profit-table" aria-labelledby="dungeon-profit-table-title">
    <thead><tr>${columns.map((label,index)=>`<th scope="col"${index>=columns.length-2?' class="dungeon-daily-amount"':''}>${label}</th>`).join('')}</tr></thead>
-   <tbody><tr><td>${incomePerChest}</td>${dailyCells}</tr></tbody>
+   <tbody><tr><td>${profitPerChest}</td>${dailyCells}</tr></tbody>
   </table></div>
-  <p class="table-note">${text('收入/宝箱直接按掉落表计算。每日开箱产出和心脏保底分别按单箱期望乘以预期宝箱数，假设打开全部宝箱。心脏保底按每 600 箱一份折算。',
-   'Income per chest comes from the loot table. Daily chest rewards and the quarter-heart guarantee scale with the expected chest count. All chests are assumed opened, with one guaranteed quarter heart per 600 chests.')}</p>`;
+  <p class="table-note">${text('利润/宝箱为单箱产出与保底价值减去一把钥匙的成本。每日开箱产出和心脏保底分别按单箱期望乘以预期宝箱数，假设打开全部宝箱。心脏保底按每 600 箱一份折算。',
+   'Profit per chest is the value of chest rewards and the guarantee minus the cost of one key. Daily chest rewards and the quarter-heart guarantee scale with the expected chest count. All chests are assumed opened, with one guaranteed quarter heart per 600 chests.')}</p>`;
 }

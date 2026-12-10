@@ -85,17 +85,19 @@ export function dungeonChestValuation(zone,keyTier,priceFor){
  const {coins,items,heartPity}=dungeonChestExpectation(zone,keyTier);
  const drops=items.filter(({id})=>game.canTradeItem(id)).map(({id,quantity})=>priceItem(id,quantity,'drops',priceFor));
  const pity=priceItem(heartPity.id,heartPity.quantity,'drops',priceFor);
+ const key=priceItem(game.withRarity(game.dungeonChestRules.keyId,keyTier),1,'keys',priceFor);
  const dropIncome=drops.reduce((sum,item)=>sum+(item.amount??0),coins);
  const income=dropIncome+(pity.amount??0);
  if(!Number.isFinite(income)||income>Number.MAX_SAFE_INTEGER)throw Error('priceOverflow');
- return {coins,items:drops,heartPity:pity,dropIncome,income,dropsMissing:drops.some(item=>item.amount===null)};
+ return {coins,items:drops,heartPity:pity,key,dropIncome,income,profit:income-(key.amount??0),dropsMissing:drops.some(item=>item.amount===null)};
 }
 
-export function dungeonDailyEstimate(tally,observation,battleCosts,zone,keyTier,chest,priceFor){
+export function dungeonDailyEstimate(tally,observation,battleCosts,zone,chest,priceFor){
  if(!battleCosts||!(tally.cycleTicks>0)||observation.relics===undefined)return null;
  const perDay=86400000/(tally.cycleTicks*game.tickMs);
  const chests=tally.chests*perDay;
- const keys=priceItem(game.withRarity(game.dungeonChestRules.keyId,keyTier),chests,'keys',priceFor);
+ const keyPrice=chests>0?chest.key.price:0;
+ const keys={id:chest.key.id,quantity:chests,price:keyPrice,amount:keyPrice===null?null:chests*keyPrice};
  const relics=priceItem(zone.material,observation.relics*perDay,'drops',priceFor);
  const entryFee=battleCosts.entryFee*perDay,supplies=battleCosts.supplies*perDay;
  const cost=entryFee+supplies+(keys.amount??0);

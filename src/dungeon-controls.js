@@ -477,7 +477,7 @@ function renderCosts(){
  try{
   chest=dungeonChestValuation(zone,state.keyTier,valuation);
   estimate=dungeonCostEstimate(tally,observation,members,id=>valuation(id,'consumables'));
-  daily=dungeonDailyEstimate(tally,observation,estimate,zone,state.keyTier,chest,valuation);
+  daily=dungeonDailyEstimate(tally,observation,estimate,zone,chest,valuation);
  }catch(error){
   if(error.message!=='priceOverflow')throw error;
   overflow=true;

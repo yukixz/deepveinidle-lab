@@ -532,7 +532,7 @@ test('daily dungeon valuation separates clear relics and chest relics, includes 
   return {price:{909:40,850:20,912:8}[id]??0,fallback:id===915};
  };
  const chest=dungeonChestValuation(zone,0,priceFor);
- const daily=dungeonDailyEstimate(tally,observation,battle,zone,0,chest,priceFor);
+ const daily=dungeonDailyEstimate(tally,observation,battle,zone,chest,priceFor);
  assert.equal(daily.chests,10);
  assert.deepEqual(daily.keys,{id:909,quantity:10,price:40,amount:400});
  assert.equal(daily.relics.quantity,12);
@@ -552,14 +552,21 @@ test('daily dungeon valuation separates clear relics and chest relics, includes 
   assert.ok(Math.abs(daily.rows.reduce((sum,row)=>sum+row[key],0)-daily[key])<1e-8);
  }
  assert.equal(daily.costMissing,false);
- assert.deepEqual(used.at(-2),[909,'keys']);
+ assert.deepEqual(used.filter(([,group])=>group==='keys'),[[909,'keys']]);
+ assert.deepEqual(chest.key,{id:909,quantity:1,price:40,amount:40});
+ assert.equal(chest.profit,chest.income-40);
  assert.ok(!used.some(([id])=>id===zone.pet||id===zone.chest));
- const zero=dungeonDailyEstimate({...tally,chests:0},{relics:0},battle,zone,0,chest,()=>assert.fail('zero daily items need no quotes'));
+ const missingKeyChest=dungeonChestValuation(zone,0,(id,group)=>({price:0,fallback:group==='keys'}));
+ assert.equal(missingKeyChest.key.amount,null);
+ assert.equal(missingKeyChest.profit,missingKeyChest.income);
+ assert.equal(dungeonDailyEstimate(tally,observation,battle,zone,missingKeyChest,priceFor).costMissing,true);
+ const zero=dungeonDailyEstimate({...tally,chests:0},{relics:0},battle,zone,missingKeyChest,()=>assert.fail('zero daily items need no quotes'));
+ assert.equal(zero.keys.amount,0);
  assert.equal(zero.income,0);
  assert.equal(zero.heartPityIncome,0);
  assert.equal(zero.profit,-12000);
  assert.equal(zero.costMissing||zero.incomeMissing,false);
- assert.equal(dungeonDailyEstimate({...tally,cycleTicks:0},observation,battle,zone,0,chest,priceFor),null);
+ assert.equal(dungeonDailyEstimate({...tally,cycleTicks:0},observation,battle,zone,chest,priceFor),null);
 });
 
 test('chest earrings follow drop prices and missing-price rules with legacy settings',()=>{
@@ -577,7 +584,7 @@ test('chest earrings follow drop prices and missing-price rules with legacy sett
  assert.ok(pricedEarring.amount>0);
  assert.equal(missingEarring.amount,null);
  assert.equal(chest.items.find(item=>item.id===coat).price,1000);
- const daily=dungeonDailyEstimate(tally,observation,battle,zone,0,chest,priceFor);
+ const daily=dungeonDailyEstimate(tally,observation,battle,zone,chest,priceFor);
  assert.equal(daily.chestIncome,chest.dropIncome*10);
  assert.equal(daily.profit,daily.income-daily.cost);
  assert.equal(daily.incomeMissing,true);
@@ -589,7 +596,7 @@ test('guaranteed quarter hearts add separate daily income at the same price as r
  const battle={entryFee:1000,supplies:0,missing:false,rows:[{total:1000,missing:false}]};
  const priceFor=id=>({price:id===zone.quarterHeart?100000:0,fallback:false});
  const chest=dungeonChestValuation(zone,4,priceFor);
- const daily=dungeonDailyEstimate(tally,{relics:0},battle,zone,4,chest,priceFor);
+ const daily=dungeonDailyEstimate(tally,{relics:0},battle,zone,chest,priceFor);
  assert.ok(Math.abs(daily.heartPityIncome-100000)<1e-8);
  const randomHeart=chest.items.find(item=>item.id===915);
  assert.ok(Math.abs(randomHeart.quantity*600-599*10/450)<1e-12);
