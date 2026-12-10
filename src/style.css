@@ -686,8 +686,6 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
  .dungeon-roles button:nth-child(n+4){grid-column:span 3}
 }
 #dungeon-member .character-build-fields>:is(.potion,.dungeon-import-field) select{width:auto;max-width:70%}
-.dungeon-development-warning{border-inline-start:4px solid var(--gold);font-size:13px;line-height:1.6}
-.dungeon-development-warning strong{display:block;margin-bottom:4px;color:var(--gold);font-size:15px}
 #dungeon-settings,#dungeon-settings + .panel{margin-bottom:18px}
 #dungeon-settings .import-actions{margin-top:12px}
 .dungeon-simulation-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}

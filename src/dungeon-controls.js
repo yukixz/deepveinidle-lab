@@ -18,7 +18,6 @@ import {combatOutfitEffectsNote,configuredWorkEquipment,outfitEffectsNote,veinBl
 import {makePlayer,equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
 import {campBrews,campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonEquipmentIssues,dungeonFoodBuffs,dungeonFoodKeepFreeLimit,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
 import {MAX_WORLD_RARITY} from './manual-settings.js';
-import {readDungeonDebug} from './debug-controls.js';
 
 const pathNames={
  quartermaster:['厨师','Chef'],smith:['铁匠','Smith'],carpenter:['制箭师','Fletcher'],
@@ -459,18 +458,9 @@ function renderOutcome(){
  renderCosts();
 }
 
-export function syncDungeonProfitVisibility(){
- const panel=document.getElementById('dungeon-profit');
- const hidden=readDungeonDebug()!==true;
- if(panel.hidden===hidden)return;
- panel.hidden=hidden;
- if(!hidden)renderCosts();
-}
-
 function renderCosts(){
- const panel=document.getElementById('dungeon-profit');
- if(!panel||panel.hidden)return;
  const host=document.getElementById('dungeon-costs');
+ if(!host)return;
  const {tally,observation,members=[],stale,zone=getZone()}=outcome??{};
  const valuation=pageValuation('dungeon',getSnapshot());
  let chest,estimate,daily,overflow=false;
@@ -734,16 +724,12 @@ export function renderDungeon(nextLanguage){
    }).join('')}
   </div>
   <div id="dungeon-member"></div>
-  <p class="issue-box dungeon-development-warning" role="alert">
-   <strong>${text('地牢模拟仍在开发中','Dungeon simulation is still in development')}</strong>
-   ${text('模拟使用的参数可能与游戏内的实际情况不一致，结果仅供参考。','Simulation inputs may differ from actual in-game conditions. Use the results as a guide.')}
-  </p>
   <section id="dungeon-settings" class="panel config simulation-config" aria-labelledby="dungeon-title"></section>
   <section class="panel enemies" aria-labelledby="dungeon-result-title">
    <div class="enemies-heading"><h2 id="dungeon-result-title">${text('模拟结果','Simulation results')}</h2></div>
    <div id="dungeon-outcome"></div>
   </section>
-  <section id="dungeon-profit" class="panel enemies" aria-labelledby="dungeon-cost-title" ${readDungeonDebug()===true?'':'hidden'}>
+  <section id="dungeon-profit" class="panel enemies" aria-labelledby="dungeon-cost-title">
    <div class="enemies-heading simulation-heading result-panel-heading"><h2 id="dungeon-cost-title">${text('收益估算','Profit estimate')}</h2>${resultSettings('dungeon',language)}</div>
    <div class="dungeon-profit-options">
     ${select('keyTier',text('开箱钥匙品质','Chest key rarity'),rarityOptions(),state.keyTier)}

@@ -27,7 +27,7 @@
 | 强化概率、投入与收费测算 | [强化页面](docs/pages/enhancement.md) |
 | 精通点数、升级成本与最优分配搜索 | [精通页面](docs/pages/mastery.md) |
 | 热门日程与筛选 | [预报页面](docs/pages/forecast.md) |
-| 调试选项与角色配置文件导出 | [调试页面](docs/pages/debug.md) |
+| 角色配置文件导出 | [调试页面](docs/pages/debug.md) |
 | 导入协议、模块职责、原始代码与上游更新 | [技术方案](docs/technical.md) |
 | 运行、测试与内容维护 | [本地开发](docs/development.md) |
 | 打包、部署与发布验收 | [发布流程](docs/release.md) |

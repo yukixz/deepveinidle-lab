@@ -295,7 +295,7 @@ export async function verifyBrowser(base,version,directory,{analytics='live'}={}
     if(id==='debug'){
      await page.locator('#debug-export-config').waitFor();
      assert.equal(await page.locator('#debug-section input[type=file]').count(),0);
-     await page.locator('#debug-dungeon').check();
+     assert.equal(await page.locator('#debug-section input[type=checkbox]').count(),0);
     }
     if(id==='dungeon'){
      assert.equal(new URL(page.url()).pathname,'/dungeon');

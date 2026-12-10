@@ -8,41 +8,23 @@ const selectedZone=page=>page.locator('#dungeon-zone-picker button[aria-pressed=
 
 export async function verifyDungeonProfitVisibility(page,base){
  const profit=page.locator('#dungeon-profit');
- const toggle=page.locator('#debug-dungeon');
- const dungeonLink='#dungeon-nav';
- const open=route=>page.goto(new URL(route,base).href);
- await open('/dungeon');
- await page.locator('#dungeon-outcome').waitFor();
- await profit.waitFor({state:'hidden'});
- assert.equal(await page.locator('#dungeon-start').isEnabled(),true);
-
- await open('/debug');
- await toggle.waitFor();
- assert.equal(await toggle.isChecked(),false);
- await clickMenu(page,dungeonLink);
- await profit.waitFor({state:'hidden'});
- await page.locator('#dungeon-seed').fill('42');
- await page.goBack();
- await toggle.check();
- await page.goForward();
+ await page.goto(new URL('/dungeon',base).href);
  await profit.waitFor();
- assert.equal(await page.locator('#dungeon-seed').inputValue(),'42');
- await page.goBack();
- await toggle.uncheck();
- await clickMenu(page,dungeonLink);
- await profit.waitFor({state:'hidden'});
- await page.reload();
- await page.locator('#dungeon-outcome').waitFor();
- await profit.waitFor({state:'hidden'});
-
- await open('/debug');
- await toggle.check();
- await clickMenu(page,dungeonLink);
- await page.reload();
- await profit.waitFor();
- await open('/debug');
- assert.equal(await toggle.isChecked(),true);
- await toggle.uncheck();
+ await page.evaluate(()=>localStorage.setItem('dvi-debug-dungeon','false'));
+ try{
+  await page.reload();
+  await profit.waitFor();
+  await page.goto(new URL('/debug',base).href);
+  await page.locator('#debug-export-config').waitFor();
+  await clickMenu(page,'#dungeon-nav');
+  await profit.waitFor();
+  await page.goBack();
+  await page.locator('#debug-export-config').waitFor();
+  await page.goForward();
+  await profit.waitFor();
+ }finally{
+  await page.evaluate(()=>localStorage.removeItem('dvi-debug-dungeon'));
+ }
 }
 
 export async function verifyDungeonChinese(page){
@@ -119,14 +101,8 @@ export async function verifyDungeonEmptyResults(page,language){
   }),'Dungeon options should fit in three equal columns on narrow screens');
  }
  assert.equal(await page.locator('#dungeon-settings select').count(),0);
- const warning=page.locator('.issue-box[role="alert"]:has(+ #dungeon-settings)');
- await warning.waitFor({state:'visible'});
- assert.equal(await warning.locator('strong').textContent(),language==='zh'
-  ?'地牢模拟仍在开发中'
-  :'Dungeon simulation is still in development');
- assert.ok((await warning.textContent()).includes(language==='zh'
-  ?'模拟使用的参数可能与游戏内的实际情况不一致，结果仅供参考。'
-  :'Simulation inputs may differ from actual in-game conditions. Use the results as a guide.'));
+ assert.equal(await page.locator('#dungeon-member + #dungeon-settings').count(),1);
+ await page.locator('section:has(#dungeon-outcome) + #dungeon-profit').waitFor();
  const results=page.locator('#dungeon-outcome');
  assert.deepEqual(await results.locator('.stat span').allTextContents(),language==='zh'
   ?['通关率','平均通关时间','每小时通关次数','每人每小时宝箱','每人每小时遗物','每人每次宝箱','每人每次遗物']
