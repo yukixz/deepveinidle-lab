@@ -718,9 +718,9 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 :is(.dungeon-profit-table,.dungeon-cost-table) th{white-space:normal}
 :is(.dungeon-profit-table,.dungeon-cost-table) td{white-space:nowrap}
 .dungeon-profit-table :is(th,td){padding:7px 10px;text-align:right;vertical-align:top}
-.dungeon-profit-table :is(th,td):first-child{position:static;box-shadow:none}
+.dungeon-profit-table th:first-child{position:static;box-shadow:none;text-align:left}
+.dungeon-profit-table tbody th{background:transparent}
 .dungeon-profit-table .reward-detail>div{font-weight:normal;color:var(--muted)}
-.dungeon-profit-table td:first-child .reward-detail>div{margin-left:auto}
 .dungeon-income-details{margin-bottom:0}
 .dungeon-income-details>.loot-line:not(:first-child){margin-top:5px}
 .dungeon-income-details .reward-detail summary>.loot-line{display:inline-grid;width:calc(100% - 16px);vertical-align:top}

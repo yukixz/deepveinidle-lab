@@ -148,15 +148,17 @@ export async function verifyDungeonEmptyResults(page,language){
  assert.equal(await costs.getByRole('heading',{level:3,name:dailyTitle}).isVisible(),true);
  const dailyTable=costs.getByRole('table',{name:dailyTitle});
  assert.deepEqual(await dailyTable.locator('thead th').allTextContents(),language==='zh'
-  ?['利润/宝箱','宝箱/天','通层遗物/天','入场费/天','物资成本/天','收入/天','利润/天']
-  :['Profit/chest','Chests/day','Clear relics/day','Entry fees/day','Supply cost/day','Income/day','Profit/day']);
- assert.equal(await dailyTable.locator('td.empty-results').getAttribute('colspan'),'6');
- const costTitle=language==='zh'?'各角色成本与收益':'Costs and earnings by character';
+  ?['角色','收入/天','利润/天','利润/宝箱','宝箱/天','通层遗物/天','入场费/天','物资成本/天']
+  :['Character','Income/day','Profit/day','Profit/chest','Chests/day','Clear relics/day','Entry fees/day','Supply cost/day']);
+ assert.equal(await dailyTable.locator('td.empty-results').getAttribute('colspan'),'4');
+ assert.equal(await dailyTable.getByRole('rowheader').textContent(),language==='zh'?'全队':'Team');
+ assert.deepEqual(await dailyTable.locator('tbody .dungeon-daily-amount').allTextContents(),['—','—']);
+ const costTitle=language==='zh'?'各角色收益':'Earnings by character';
  assert.equal(await costs.getByRole('heading',{level:3,name:costTitle}).isVisible(),true);
  const costTable=costs.getByRole('table',{name:costTitle});
  assert.deepEqual(await costTable.locator('thead th').allTextContents(),language==='zh'
-  ?['角色','入场费/天','食物/天','地牢补给/天','药剂/天','地牢成本/天','利润/天']
-  :['Character','Entry fees/day','Food/day','Dungeon supplies/day','Potions/day','Dungeon cost/day','Profit/day']);
+  ?['角色','利润/天','地牢成本/天','入场费/天','食物/天','地牢补给/天','药剂/天']
+  :['Character','Profit/day','Dungeon cost/day','Entry fees/day','Food/day','Dungeon supplies/day','Potions/day']);
  const emptyCost=costTable.locator('tbody td.empty-results');
  assert.equal(await costTable.locator('th.dungeon-daily-amount').count(),2);
  assert.match(await dailyTable.locator('#dungeon-chest-profit > summary').textContent(),/\d/);
@@ -425,9 +427,9 @@ export async function verifyDungeonLifecycle(page,base){
  const food=itemAmount(foodCell);
  assert.equal(await costRows.count(),5);
  const characterDaily=(row,column)=>costRows.nth(row).locator('td.dungeon-daily-amount').nth(column);
- assert.equal(await characterDaily(0,0).textContent(),'⚠ 1.80M');
- assert.equal(await characterDaily(0,1).textContent(),'⚠ -912.00K');
- assert.deepEqual(await costTable.locator('thead th').allTextContents(),['Character','Entry fees/day','Food/day','Dungeon supplies/day','Potions/day','Dungeon cost/day','Profit/day']);
+ assert.equal(await characterDaily(0,1).textContent(),'⚠ 1.80M');
+ assert.equal(await characterDaily(0,0).textContent(),'⚠ -912.00K');
+ assert.deepEqual(await costTable.locator('thead th').allTextContents(),['Character','Profit/day','Dungeon cost/day','Entry fees/day','Food/day','Dungeon supplies/day','Potions/day']);
  if(page.viewportSize()?.width===390){
   for(const table of [costs.locator('.dungeon-profit-table'),costTable]){
    const visibleColumns=await table.evaluate(el=>{
@@ -458,7 +460,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await itemAmount(categoryCell(0,'potion')).textContent(),'× Est. 3.60 = —');
  assert.equal(await itemAmount(categoryCell(0,'supply')).textContent(),'× 7.20 = —');
  await selectLanguage(page,'zh');
- const clearRelics=costs.locator('.dungeon-profit-table tbody td').nth(2);
+ const clearRelics=costs.locator('.dungeon-profit-table tbody td').nth(4);
  assert.equal(await clearRelics.textContent(),'720');
  assert.equal(await clearRelics.locator('details').count(),0);
  assert.deepEqual(await labels('food').allTextContents(),['熟金枪鱼 · 普通 —']);
@@ -486,8 +488,8 @@ export async function verifyDungeonLifecycle(page,base){
  });
  assert.equal(await itemPrice(foodCell).textContent(),'1.25K');
  assert.equal(await food.first().textContent(),'× 14.40 = 18.00K');
- assert.equal(await characterDaily(0,0).textContent(),'⚠ 1.82M');
- assert.equal(await costRows.first().locator('td').first().textContent(),'1.80M');
+ assert.equal(await characterDaily(0,1).textContent(),'⚠ 1.82M');
+ assert.equal(await costRows.first().locator('td').nth(2).textContent(),'1.80M');
  await page.evaluate(async()=>{
   const {setPrice}=await import('/src/price-service.js');
   setPrice(64,0);
@@ -508,12 +510,13 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await itemPrice(campFood).textContent(),'300');
  assert.equal(await itemAmount(campFood).innerText(),'× 50.40 = 15.12K');
  assert.equal(await itemAmount(campFood).evaluate(el=>getComputedStyle(el).textAlign),'right');
- assert.equal(await characterDaily(3,0).textContent(),'⚠ 1.82M');
+ assert.equal(await characterDaily(3,1).textContent(),'⚠ 1.82M');
  const daily=costs.locator('.dungeon-profit-table');
+ assert.equal(await daily.getByRole('rowheader').textContent(),'Team');
  assert.equal(await daily.locator('td.dungeon-daily-amount').count(),2);
  const dailyColors=await costs.locator('.dungeon-daily-amount').evaluateAll(cells=>
   [...new Set(cells.map(cell=>getComputedStyle(cell).color))]);
- assert.deepEqual(dailyColors,[await daily.locator('td').nth(5).evaluate(cell=>getComputedStyle(cell).color)]);
+ assert.deepEqual(dailyColors,[await daily.locator('td').nth(0).evaluate(cell=>getComputedStyle(cell).color)]);
  assert.notEqual(dailyColors[0],await daily.locator('td').nth(2).evaluate(cell=>getComputedStyle(cell).color));
  if(page.viewportSize()?.width<=740){
   for(const table of [daily,costTable]){
@@ -527,13 +530,13 @@ export async function verifyDungeonLifecycle(page,base){
    }),'The rightmost amount should remain reachable on narrow screens');
   }
  }
- assert.equal(await daily.locator('tbody td').last().textContent(),'⚠ -4.58M');
- assert.equal(await daily.locator('tbody td').nth(3).textContent(),'9.00M');
- assert.equal(await daily.locator('tbody td').nth(4).textContent(),'⚠ 15.12K');
- for(const index of [3,4]){
+ assert.equal(await daily.locator('tbody td').nth(1).textContent(),'⚠ -4.58M');
+ assert.equal(await daily.locator('tbody td').nth(5).textContent(),'9.00M');
+ assert.equal(await daily.locator('tbody td').nth(6).textContent(),'⚠ 15.12K');
+ for(const index of [5,6]){
   assert.equal(await daily.locator('tbody td').nth(index).evaluate(cell=>cell.classList.contains('dungeon-daily-amount')),false);
  }
- const dailyTotalIncome=daily.locator('tbody td').nth(5);
+ const dailyTotalIncome=daily.locator('tbody td').nth(0);
  assert.equal(await dailyTotalIncome.locator('details').count(),0);
  const chestProfit=page.locator('#dungeon-chest-profit');
  assert.equal(await dailyTotalIncome.textContent(),'⚠ 4.44M');
@@ -588,8 +591,8 @@ export async function verifyDungeonLifecycle(page,base){
  const randomHeart=randomLoot.locator(':scope > .dungeon-cost-item').filter({hasText:"Quarter Warden's heart"});
  assert.equal(await randomHeart.locator(':scope > span:last-child').textContent(),'× 1/45 = 2.22K');
  assert.equal(await dailyTotalIncome.textContent(),'⚠ 5.59M');
- assert.equal(await characterDaily(3,0).textContent(),'⚠ 1.82M');
- assert.equal(await characterDaily(3,1).textContent(),'⚠ -703.90K');
+ assert.equal(await characterDaily(3,1).textContent(),'⚠ 1.82M');
+ assert.equal(await characterDaily(3,0).textContent(),'⚠ -703.90K');
  await zoneButton(page,'2').click();
  assert.equal(await costs.locator('#dungeon-profit-table-title').textContent(),'Team earnings · Dungeon 1');
  assert.equal(await page.locator('#dungeon-costs').getByText('These results use the previous configuration.').count(),1);
@@ -605,7 +608,7 @@ export async function verifyDungeonLifecycle(page,base){
  },Math.round(246600/tickMs));
  await selectLanguage(page,'zh');
  await cards.getByText('2分3秒',{exact:true}).waitFor();
- assert.equal(await daily.locator('tbody td').nth(1).textContent(),'0');
+ assert.equal(await daily.locator('tbody td').nth(3).textContent(),'0');
  assert.equal(await clearRelics.textContent(),'720');
  assert.equal(await chestProfit.locator(':scope > summary').textContent(),'⚠ 30.67K');
  assert.equal(await dailyTotalIncome.textContent(),'36.00K');
