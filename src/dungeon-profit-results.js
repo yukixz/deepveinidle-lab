@@ -20,7 +20,8 @@ export function dungeonProfitMarkup(chest,estimate,zoneLabel,language,itemLabel,
   (amount===null?warning(missing):'')+itemLabel(id),money(price),quantity(count),money(amount));
  const heading=text('全队收益','Team earnings');
  const columns=[text('收入/宝箱','Income/chest'),text('宝箱/天','Chests/day'),text('通层遗物/天','Clear relics/day'),
-  text('成本/天','Cost/day'),text('收入/天','Income/day'),text('利润/天','Profit/day')];
+  text('入场费/天','Entry fees/day'),text('物资成本/天','Supply cost/day'),text('钥匙成本/天','Key cost/day'),
+  text('收入/天','Income/day'),text('利润/天','Profit/day')];
  const chestRewards=text('开箱产出','Chest rewards'),pityReward=text('心脏保底','Guaranteed quarter heart');
  const other=[],earrings=[],coats=[];
  for(const item of chest.items){
@@ -47,24 +48,20 @@ export function dungeonProfitMarkup(chest,estimate,zoneLabel,language,itemLabel,
  </div>`);
  let dailyCells=`<td class="empty-results" colspan="${columns.length-1}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td>`;
  if(estimate){
-  const {entryFee,supplies,keys,relics,chests,chestIncome,heartPityIncome,chestMissing,pityMissing,cost,income,profit,costMissing,incomeMissing,supplyMissing}=estimate;
-  const costBody=line(text('入场费','Entry fees'),money(entryFee))+
-   line(text('物资成本','Supply cost'),priced(supplies,supplyMissing))+itemLine(keys);
+  const {entryFee,supplies,keys,relics,chests,chestIncome,heartPityIncome,chestMissing,pityMissing,income,profit,costMissing,incomeMissing,supplyMissing}=estimate;
   const relicsMissing=relics.amount===null;
-  const relicCount=quantity(relics.quantity);
-  const clearRelics=relics.quantity>0?detail('dungeon-clear-relics',
-   (relicsMissing?warning(missing):'')+relicCount,itemLine(relics)):relicCount;
   const dailyIncomeBody=line(text('通层遗物','Clear relics'),priced(relics.amount,relicsMissing))+
    line(chestRewards,priced(chestIncome,chestMissing))+line(pityReward,priced(heartPityIncome,pityMissing));
-  dailyCells=`<td>${quantity(chests)}</td><td>${clearRelics}</td>
-   <td class="dungeon-daily-amount">${detail('dungeon-daily-cost',priced(cost,costMissing),costBody)}</td>
+  dailyCells=`<td>${quantity(chests)}</td><td>${quantity(relics.quantity)}</td>
+   <td>${money(entryFee)}</td><td>${priced(supplies,supplyMissing)}</td>
+   <td>${detail('dungeon-daily-keys',priced(keys.amount,keys.amount===null),itemLine(keys))}</td>
    <td class="dungeon-daily-amount">${detail('dungeon-daily-income',priced(income,incomeMissing),dailyIncomeBody)}</td>
    <td class="dungeon-daily-amount">${costMissing||incomeMissing?warning(incomplete):''}${money(profit)}</td>`;
  }
  return `<h3 id="dungeon-profit-table-title">${heading} · ${esc(zoneLabel)}</h3>
   <div class="table-scroll" id="dungeon-daily-scroll" tabindex="0" role="region" aria-labelledby="dungeon-profit-table-title">
   <table class="dungeon-profit-table" aria-labelledby="dungeon-profit-table-title">
-   <thead><tr>${columns.map((label,index)=>`<th scope="col"${index>=3?' class="dungeon-daily-amount"':''}>${label}</th>`).join('')}</tr></thead>
+   <thead><tr>${columns.map((label,index)=>`<th scope="col"${index>=columns.length-2?' class="dungeon-daily-amount"':''}>${label}</th>`).join('')}</tr></thead>
    <tbody><tr><td>${incomePerChest}</td>${dailyCells}</tr></tbody>
   </table></div>
   <p class="table-note">${text('收入/宝箱直接按掉落表计算。每日开箱产出和心脏保底分别按单箱期望乘以预期宝箱数，假设打开全部宝箱。心脏保底按每 600 箱一份折算。',

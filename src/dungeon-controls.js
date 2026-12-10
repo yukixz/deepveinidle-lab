@@ -478,17 +478,17 @@ function renderCosts(){
   overflow=true;
  }
  const formatMoney=value=>value==null?'—':formatUnitPrice(value,language);
- const entryFee=text('入场费','Entry fees');
  const rarities=characterRarities(language);
  const itemLabel=id=>esc(translatedItemName(id,language)+(game.itemSupportsRarity(game.baseItemId(id))?' · '+rarities[game.itemTier(id)]:''));
  const costItem=({id,quantity,estimated,price,amount})=>dungeonItemLine(itemLabel(id),formatMoney(price),
-  (estimated?text('估算 ','Est. '):'')+formatCardNumber(quantity,language,estimated?2:0),formatMoney(amount));
+  (estimated?text('估算 ','Est. '):'')+formatCardNumber(quantity*daily.perDay,language,2),formatMoney(amount===null?null:amount*daily.perDay));
  const openDetails=new Set([...host.querySelectorAll('details[open]')].map(detail=>detail.id));
  const focusedDetail=document.activeElement?.closest('#dungeon-costs details')?.id;
  const detail=(id,summary,body)=>`<details id="${id}" class="reward-detail"${openDetails.has(id)?' open':''}>
    <summary>${summary}</summary><div>${body}</div>
   </details>`;
  const costCell=(items,category,index)=>{
+  if(!daily)return '—';
   const campFood=category==='food'&&members[index].role==='camp';
   if(!items.length){
    return campFood&&observation.members[index+1].foodGiven===0?'0':'—';
@@ -497,10 +497,10 @@ function renderCosts(){
   const total=priced.length||campFood?priced.reduce((sum,item)=>sum+item.amount,0):null;
   const warning=text('部分物资缺价，金额仅含已定价项目。','Some supplies are unpriced. Amounts include priced entries only.');
   const note=priced.length<items.length?`<span title="${warning}" aria-label="${warning}">⚠</span> `:'';
-  return detail(`dungeon-cost-${index}-${category}`,note+formatMoney(total),items.map(costItem).join(''));
+  return detail(`dungeon-cost-${index}-${category}`,note+formatMoney(total===null?null:total*daily.perDay),items.map(costItem).join(''));
  };
- const headers=[text('角色','Character'),entryFee,text('食物','Food'),text('地牢补给','Dungeon supplies'),text('药剂','Potions'),
-  text('地牢成本/天','Dungeon cost/day'),text('钥匙成本/天','Key cost/day'),text('收入/天','Income/day'),text('利润/天','Profit/day')];
+ const headers=[text('角色','Character'),text('入场费/天','Entry fees/day'),text('食物/天','Food/day'),text('地牢补给/天','Dungeon supplies/day'),text('药剂/天','Potions/day'),
+  text('地牢成本/天','Dungeon cost/day'),text('利润/天','Profit/day')];
  const dailyCell=(amount,missing,profit=false)=>{
   const note=profit?text('利润估值不完整','Incomplete profit estimate'):text('仅含已定价项目','Priced entries only');
   return `<td class="dungeon-daily-amount">${missing?`<span title="${note}" aria-label="${note}">⚠</span> `:''}${formatMoney(amount)}</td>`;
@@ -518,10 +518,10 @@ function renderCosts(){
     const cells={food:[],supply:[],potion:[]};
     for(const item of items)cells[dungeonCostCategory(item.id)].push(item);
     const share=daily?.rows[index];
-    return `<tr><th scope="row">${esc(memberLabel(members[index],index))}</th><td>${formatMoney(fee)}</td>
+    return `<tr><th scope="row">${esc(memberLabel(members[index],index))}</th><td>${formatMoney(daily?fee*daily.perDay:null)}</td>
      ${Object.entries(cells).map(([category,items])=>`<td data-cost-category="${category}">${costCell(items,category,index)}</td>`).join('')}
-     ${dailyCell(share?.dungeonCost,share?.dungeonCostMissing)}${dailyCell(share?.keyCost,daily?.keys.amount===null)}
-     ${dailyCell(share?.income,daily?.incomeMissing)}${dailyCell(share?.profit,share?.dungeonCostMissing||daily?.keys.amount===null||daily?.incomeMissing,true)}</tr>`;
+     ${dailyCell(share?.dungeonCost,share?.dungeonCostMissing)}
+     ${dailyCell(share?.profit,share?.dungeonCostMissing||daily?.keys.amount===null||daily?.incomeMissing,true)}</tr>`;
    }).join(''):`<tr><td class="empty-results" colspan="${headers.length}">${text('暂无可估算的模拟样本。','No simulation samples to estimate yet.')}</td></tr>`}</tbody></table></div>
   ${daily?`<p class="table-note">${text('地牢成本按各角色的模拟消耗折算。每日收入和钥匙成本按五人均分。','Dungeon costs use each character’s simulated consumption. Daily income and key costs are shared equally among the five characters.')}</p>`:''}`;
  for(const [id,left] of scrollPositions){
