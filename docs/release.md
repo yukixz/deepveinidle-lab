@@ -86,7 +86,7 @@ HTML 一致性检查仅允许已知 analytics loader、Cloudflare Web／Pages An
 
 ### 发布包白名单
 
-静态发布包含 `index.html`、`404.html`、`_redirects`、`_routes.json`、`src/` 和 `vendor/`，保持模块 Worker 与资源路径。`_routes.json` 指定交给 Functions 的路径。其中允许 js、css、svg、json，以及指定赞赏图片 `src/assets/appreciation.jpg`和指定的工时模块许可证。`package.json` 包清单保存在证据目录，不放进发布包。
+静态发布包含 `index.html`、`404.html`、`_redirects`、`_routes.json`、`src/` 和 `vendor/`，保持模块 Worker 与资源路径。`_routes.json` 指定交给 Functions 的路径。其中允许 js、css、svg、json，以及指定图片 `src/assets/appreciation.jpg`、`src/assets/dviconomy.png` 和指定的工时模块许可证。`package.json` 包清单保存在证据目录，不放进发布包。
 
 拒绝已存在的包目录、符号链接、隐藏文件、非白名单内容、缺失文件及过时证据。项目文档和验证证据不随生产或预览发布，页面不提供内部文档或报告链接。
 
