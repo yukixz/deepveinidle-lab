@@ -713,8 +713,8 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .dungeon-profit-options{display:flex;padding:0 16px 8px}
 .dungeon-profit-options .potion{display:inline-flex;gap:8px;align-items:center;margin:0}
 :is(.dungeon-profit-table,.dungeon-cost-table){min-width:0}
-:is(.dungeon-profit-table,.dungeon-cost-table) :is(th,td){white-space:nowrap}
-.dungeon-profit-table :is(th,td){padding:7px 10px;text-align:right;vertical-align:top}
+:is(.dungeon-profit-table,.dungeon-cost-table) :is(th,td){padding:7px 10px;vertical-align:top;white-space:nowrap}
+.dungeon-profit-table :is(th,td){text-align:right}
 .dungeon-profit-table th:first-child{position:static;box-shadow:none;text-align:left}
 .dungeon-profit-table tbody th{background:transparent}
 .dungeon-profit-table .reward-detail>div{font-weight:normal;color:var(--muted)}
@@ -722,14 +722,13 @@ body:has(#sidebar-drawer[open]){overflow:hidden}
 .dungeon-income-details>.loot-line:not(:first-child){margin-top:5px}
 .dungeon-income-details .reward-detail summary>.loot-line{display:inline-grid;width:calc(100% - 16px);vertical-align:top}
 .dungeon-income-details .reward-detail>div{width:auto;min-width:0;margin:0}
-.dungeon-cost-table :is(th,td){padding:7px 10px;text-align:left;vertical-align:top}
+.dungeon-cost-table :is(th,td){text-align:left}
 #dungeon-costs .reward-detail>div{max-width:none}
 #dungeon-costs .dungeon-daily-amount{text-align:right;color:var(--gold);font-weight:650}
 .dungeon-cost-table tbody th{position:static;background:transparent}
 .dungeon-cost-table .reward-detail>div{margin-inline:0}
 .dungeon-cost-item>span:first-child{white-space:nowrap}
 .dungeon-cost-item + .dungeon-cost-item{margin-top:3px}
-.dungeon-cost-table small{display:block;color:var(--muted);font-size:10px}
 
 .dungeon-observation h3,#dungeon-cost-table-title{font-size:14px;margin:16px 0 8px}
 #dungeon-profit-table-title{font-size:14px;margin:0 0 8px}
