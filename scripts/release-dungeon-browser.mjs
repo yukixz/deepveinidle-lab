@@ -108,6 +108,16 @@ export async function verifyDungeonEmptyResults(page,language){
   [1,2,3].map(zone=>`${prefix} ${zone}`));
  assert.equal(await selectedZone(page).count(),1);
  assert.equal(await picker.evaluate(el=>el.nextElementSibling.id),'dungeon-member');
+ if(page.viewportSize()?.width<=740){
+  assert.ok(await picker.evaluate(el=>{
+   const buttons=[...el.querySelectorAll('button')];
+   const first=buttons[0].getBoundingClientRect();
+   return buttons.every(button=>{
+    const {top,width}=button.getBoundingClientRect();
+    return top===first.top&&Math.abs(width-first.width)<1&&button.scrollWidth<=button.clientWidth;
+   });
+  }),'Dungeon options should fit in three equal columns on narrow screens');
+ }
  assert.equal(await page.locator('#dungeon-settings select').count(),0);
  const warning=page.locator('.issue-box[role="alert"]:has(+ #dungeon-settings)');
  await warning.waitFor({state:'visible'});
