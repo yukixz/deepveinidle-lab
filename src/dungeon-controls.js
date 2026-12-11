@@ -15,7 +15,7 @@ import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} fro
 import {potionEffectNote} from './potion-effects.js';
 import {translatedItemName,translatedName} from './i18n.js';
 import {combatOutfitEffectsNote,configuredWorkEquipment,outfitEffectsNote,veinBlessingNote,workOutfitXpEffect} from './work-config-effects.js';
-import {makePlayer,equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,selectStyle,skills,slots} from './model.js';
+import {makePlayer,equippedItemId,gearDetails,gearEnhancementLimit,gearForStyle,gearRelicLimit,manualGearRelics,selectStyle,skills,slots} from './model.js';
 import {campBrews,campGearChoices,campRooms,campSkillTypes,campSlots,createDungeonJob,dungeonBrews,dungeonEquipmentIssues,dungeonFoodBuffs,dungeonFoodKeepFreeLimit,dungeonFoods,dungeonMasteries,dungeonMaxRuns,dungeonPaths,dungeonRooms,dungeonStorageKey,dungeonWorkerUrl,fighterPerks,normalizeDungeon,resetDungeonMember,validDungeonLineup} from './dungeon-model.js';
 import {MAX_WORLD_RARITY} from './manual-settings.js';
 
@@ -597,10 +597,9 @@ function commit(host,edit,{refresh=true,persist=true}={}){
  renderOutcome();
 }
 
-function setMemberField(input){
+function setMemberField(input,value=input.value){
  const member=state.members[activeMember],path=reviewField(input);
  confirmField(path);
- const value=input.value;
  if(path==='food.id'){member.food=Number(value)?{id:Number(value),tier:member.food?.tier??0}:null;return;}
  const keys=path.split('.'),key=keys.pop(),owner=keys.reduce((target,part)=>target[part],member);
  if(['role','path','dust'].includes(key)){owner[key]=value||null;return;}
@@ -616,13 +615,14 @@ function numberEdit(host,input,normalizeInput){
  const key=input.dataset.dungeonField,gear=input.dataset.dungeonGear;
  if(!key&&!gear)return;
  const path=key??`build.${gear}`;
- if(gear?.endsWith('.relics')&&input.valueAsNumber===0){
-  if(!normalizeInput)return;
-  input.value='1';
- }
+ const relicSlot=gear?.endsWith('.relics')?gear.split('.')[1]:null;
+ const valid=Number.isFinite(input.valueAsNumber)&&(relicSlot||input.checkValidity());
+ const next=valid&&relicSlot
+  ?manualGearRelics(state.members[activeMember].build.gear[relicSlot].id,input.valueAsNumber)
+  :input.valueAsNumber;
  const value=()=>path.split('.').reduce((current,part)=>current?.[part],state.members[activeMember]);
- if(input.value!==''&&input.checkValidity()&&Number(input.value)!==value()){
-  commit(host,()=>setMemberField(input),{refresh:false});
+ if(valid&&next!==value()){
+  commit(host,()=>setMemberField(input,relicSlot?next:input.value),{refresh:false});
   clearReviewField(input);
   if(gear){
    const slot=gear.split('.')[1];

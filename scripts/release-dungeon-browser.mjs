@@ -260,15 +260,24 @@ export async function verifyDungeonLifecycle(page,base){
  await page.locator('#dungeon-equipment-error').getByText(/Fighter 1.*Melee level 99/).waitFor();
  await gear('body.tier').selectOption('4');
  await gear('body.plus').fill('10');
- await gear('body.relics').fill('2200');
- await gear('body.relics').fill('0');
+ const relics=gear('body.relics');
+ const savedBody=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-dungeon-v1')).members[0].build.gear.body);
+ const relicLimit=Number(await relics.getAttribute('max'));
+ for(const [input,expected] of [['2200.9',2200],[String(relicLimit+1),relicLimit],['-2',1],['2200',2200],['',2200]]){
+  await relics.fill(input);
+  assert.equal((await savedBody()).relics,expected);
+  await relics.press('Tab');
+  assert.equal(await relics.inputValue(),String(expected));
+ }
+ await relics.fill('0');
+ assert.equal((await savedBody()).relics,1);
  assert.equal(await gear('body.id').inputValue(),'919');
  await gear('body.relics').press('Tab');
  assert.equal(await gear('body.id').inputValue(),'919');
  assert.equal(await gear('body.tier').inputValue(),'4');
  assert.equal(await gear('body.plus').inputValue(),'10');
  assert.equal(await gear('body.relics').inputValue(),'1');
- assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-dungeon-v1')).members[0].build.gear.body),
+ assert.deepEqual(await savedBody(),
   {id:919,tier:4,plus:10,relics:1});
  await gear('body.id').selectOption(String(unfinishedGear(919).from));
  assert.equal(await gear('body.relics').count(),0);
