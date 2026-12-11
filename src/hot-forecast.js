@@ -5,6 +5,8 @@ export {hotSkills} from './forecast-filters.js';
 export const epoch=Date.UTC(2026,0,1);
 const rareSkills=new Set(['mining','fishing','woodcutting','farming','thieving','combat']);
 export const tickTime=tick=>epoch+tick*game.tickMs;
+export const matchesHot=(hot,skills,kinds)=>
+ (!skills.length||skills.includes(hot.skill))&&(!kinds.length||kinds.includes(hot.kind));
 export function forecast(now,skill='all',kind='all'){
  if(!Number.isFinite(now)||now<epoch)throw Error('invalidTime');
  const skills=normalizeSelection(skill,hotSkills),kinds=normalizeSelection(kind,hotKinds);
@@ -14,7 +16,7 @@ export function forecast(now,skill='all',kind='all'){
  let tick=current.until;
  for(let i=0;i<(filtered?366*48:48);i++){
   const hot=game.hotSkill(tick);
-  if((!skills.length||skills.includes(hot.skill))&&(!kinds.length||kinds.includes(hot.kind)))entries.push(hot);
+  if(matchesHot(hot,skills,kinds))entries.push(hot);
   if(filtered&&entries.length===10)break;
   tick=hot.until;
  }

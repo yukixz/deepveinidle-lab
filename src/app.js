@@ -104,6 +104,7 @@ function showSection(section){
  renderGathering(language,{isActive:section==='gather'});
  renderCrafting(language,{isActive:section==='craft'});
  for(const id of pages)document.getElementById(`${id}-section`).hidden=id!==section;
+ if(section==='forecast')updateForecast(esc);
  if(section==='combat')scheduleSimulation();
  if(section==='dungeon'&&!$('#dungeon-content').firstElementChild)renderDungeon(language);
  if(section==='admin')mountUsageDashboard($('#admin-section'),language);
