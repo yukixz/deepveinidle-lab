@@ -239,10 +239,6 @@
 #craft-section[hidden] {
   display: none;
 }
-.gather-config,
-.gather-config .skill-grid > * {
-  min-width: 0;
-}
 .gather-skills {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -254,12 +250,6 @@
 .gather-skills .selected {
   border-color: var(--gold);
   color: var(--gold);
-}
-.gather-config .number-field {
-  margin: 10px 0;
-}
-.gather-config .potion select {
-  width: 150px;
 }
 .gather-table th:not(:first-child),
 .gather-table td:not(:first-child) {
@@ -279,8 +269,4 @@
 }
 .gather-item span:first-child {
   text-align: left;
-}
-.gather-config .import-status {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
 }

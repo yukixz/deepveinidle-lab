@@ -125,9 +125,6 @@ h2 {
   font-size: 12px;
   line-height: 1.7;
 }
-.intro {
-  margin: 2px 0 17px;
-}
 .presets {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -160,11 +157,6 @@ h2 {
   color: #c4d0d2;
   margin-bottom: 13px;
   letter-spacing: 0.5px;
-}
-.skill-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
 }
 .number-field {
   display: flex;
@@ -529,9 +521,6 @@ footer a:hover {
   }
   .config {
     padding: 18px;
-  }
-  .skill-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .gear-row {
     display: grid;
