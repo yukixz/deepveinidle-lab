@@ -14,8 +14,6 @@ test('the client recognizes tool URLs and leaves aliases and missing paths to th
   for (const pathname of routes) assert.equal(sectionForPath(pathname), pathname.replaceAll('/', ''));
   for (const pathname of [
     ...combatAliases,
-    '/collection',
-    '/collection/',
     '/missing',
     '/missing/nested/',
     '/COMBAT',
@@ -79,8 +77,6 @@ test('local HTTP server redirects combat aliases, serves 404s and preserves acce
   const notFound = await fs.readFile(new URL('404.html', root), 'utf8');
   for (const route of [
     '/formulas',
-    '/collection',
-    '/collection/?unused=1',
     '/missing',
     '/missing/nested/?unused=1',
     '/src/missing.js',

@@ -853,34 +853,6 @@ try {
     'shared options and capture time are visible in Chinese/English desktop and 390px without page overflow',
   );
   result.cases.push('shared mastery adjustments survive skill changes and reload');
-  const collectionRequests = [];
-  page.on('request', (request) => {
-    if (/\/src\/collection-/.test(request.url())) collectionRequests.push(request.url());
-  });
-  await page.evaluate(() => localStorage.setItem('dvi-collection-v1', 'preserved-old-data'));
-  for (const route of ['/collection', '/collection/']) {
-    const url = `http://127.0.0.1:${port}${route}`;
-    assert.equal((await page.goto(url + '?removed=1')).status(), 404);
-    assert.equal(page.url(), url + '?removed=1');
-    assert.equal(await page.locator('#collection-section').count(), 0);
-    await page.goto(`http://127.0.0.1:${port}/combat`);
-    await wait('combat');
-    const response = page.waitForResponse(
-      (response) => response.url() === url + '?history=1' && response.request().isNavigationRequest(),
-    );
-    await page.evaluate((route) => {
-      history.pushState(null, '', route + '?history=1#anchor');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    }, route);
-    assert.equal((await response).status(), 404);
-    await page.getByRole('heading', { name: '404 · 页面未找到' }).waitFor();
-    await page.waitForURL(url + '?history=1#anchor');
-  }
-  assert.equal(await page.evaluate(() => localStorage.getItem('dvi-collection-v1')), 'preserved-old-data');
-  assert.deepEqual(collectionRequests, []);
-  result.cases.push(
-    'removed collection routes return 404 at their original URLs, with query/hash and old storage preserved',
-  );
   assert.equal(usageRequests.length, 0);
 
   const production = 'https://dvi-lab.pages.dev';

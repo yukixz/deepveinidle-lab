@@ -72,7 +72,7 @@ pnpm release:verify --evidence .test-artifacts/release/candidate-check --package
 
 本机预览与 Cloudflare Pages 共用同一套路由行为。有效工具地址返回同一 `index.html`，Cloudflare Pages 通过 `_redirects` 的 200 代理到 `/`，只应用第一条匹配规则。直接请求 `/`、`/combat/` 或 `/index.html` 以 308 跳转到 `/combat`。代理目标使用 `/`，以避开 `/index.html` 的 URL 规范化。
 
-发布包根目录的 `404.html` 由 Pages 用于未匹配请求。HTTP 验收核对原址 404、缺失资源、旧收藏路径和错误页正文，并检查各跳转目的地和查询参数。浏览器验收检查片段保留、站内导航和历史记录，以及窄屏错误页可用键盘返回。
+发布包根目录的 `404.html` 由 Pages 用于未匹配请求。HTTP 验收核对原址 404、缺失资源和错误页正文，并检查各跳转目的地和查询参数。浏览器验收检查片段保留、站内导航和历史记录，以及窄屏错误页可用键盘返回。
 
 HTML 一致性检查仅允许已知 analytics loader、Cloudflare Web／Pages Analytics 边界注释及标签间空白。除显式选择的第三方统计脚本替代外，HTTP 与浏览器错误不得忽略；线上失败不改写发布前已通过的结果，正式版准备也不等于部署成功。
 
@@ -88,7 +88,7 @@ HTML 一致性检查仅允许已知 analytics loader、Cloudflare Web／Pages An
 
 ### 发布包白名单
 
-生产包只包含生成的 `index.html`、`assets/` 下带内容哈希的 JS、CSS、SVG、PNG、JPG 和 [固定文件白名单](../scripts/release-common.mjs) 中的资源。原样复制 `404.html`、`_redirects`、`_routes.json`、`_headers`、角色安装脚本和 Work Time 许可证。地牢观测 Worker 仅文件名带哈希，构建时校验其内容与上游快照一致。页面与模块 Worker 共享构建依赖。保留价格服务的哈希入口用于浏览器验收。禁止上传完整游戏快照、开发模块目录和 Source Map。检查 `/src/app.js`、`/vendor/game-original.js` 返回 404。
+生产包只包含生成的 `index.html`、`assets/` 下带内容哈希的 JS、CSS、SVG、PNG、JPG 和 [固定文件白名单](../scripts/release-common.mjs) 中的资源。原样复制 `404.html`、`_redirects`、`_routes.json`、`_headers`、角色安装脚本和 Work Time 许可证。地牢观测 Worker 仅文件名带哈希，构建时校验其内容与提取器生成的观测脚本一致。页面与模块 Worker 共享构建依赖。保留价格服务的哈希入口用于浏览器验收。禁止上传完整游戏快照、开发模块目录和 Source Map。
 
 [`_headers`](../_headers) 仅对 `/assets/*` 设置 `public, max-age=31536000, immutable`。页面入口和角色安装脚本沿用 Pages 默认的 `public, max-age=0, must-revalidate`。HTTP 验收检查这两类响应的缓存指令。
 

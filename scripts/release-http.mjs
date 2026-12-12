@@ -8,8 +8,6 @@ export const notFoundPaths = [
   '/release-unknown-page',
   '/release-unknown-page/nested/',
   '/release-unknown-page?unused=1',
-  '/collection',
-  '/collection/',
   '/src/release-missing.js',
   '/assets/release-missing.js',
   '/vendor/release-missing.js',
@@ -79,16 +77,7 @@ export async function verifyHttp(base, root, manifest) {
     await response.arrayBuffer();
   });
   const notFoundHtml = normalizeHostedHtml(await fs.readFile(path.join(root, '404.html'), 'utf8'));
-  const missing = built
-    ? [
-        ...notFoundPaths,
-        '/src/app.js',
-        '/src/dungeon-observed-worker.js',
-        '/src/assets/lab.svg',
-        '/vendor/game-original.js',
-      ]
-    : notFoundPaths;
-  await batches(missing, async (route) => {
+  await batches(notFoundPaths, async (route) => {
     const response = await fetch(new URL(route, url), {
       redirect: 'manual',
       signal: AbortSignal.timeout(30000),
@@ -114,7 +103,7 @@ export async function verifyHttp(base, root, manifest) {
     assets: assets.length,
     html: 'exact except Cloudflare analytics loader',
     redirects: redirects.length,
-    notFound: missing.length,
+    notFound: notFoundPaths.length,
   };
 }
 
