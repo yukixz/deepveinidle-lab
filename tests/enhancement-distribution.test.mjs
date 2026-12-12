@@ -234,7 +234,7 @@ test('integer and decimal price regressions complete with validated bounds',()=>
 
 test('adaptive bounds contain exact independent prices across tiers, starts and protection',()=>{
  for(const tier of [0,4])for(const current of [0,3])for(const protect of [true,false]){
-  const s=config({tier,current,target:5,shardPrice:123,scrollPrice:23456});
+  const s=config({tier,current,protect,target:5,shardPrice:123,scrollPrice:23456});
   containsExact(gameSolve(s),gameExact(s).quantiles.map(q=>q.minPrice));
  }
  // Decimal prices with a tractable exact grid, and certain-success rebuilding.
