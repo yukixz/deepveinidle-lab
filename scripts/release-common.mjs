@@ -86,16 +86,7 @@ export async function inputs(root) {
     '.gitignore',
     '.gitattributes',
   ];
-  for (const directory of [
-    'src',
-    'vendor',
-    'tests',
-    'scripts',
-    'docs',
-    '.github',
-    'functions',
-    'migrations',
-  ])
+  for (const directory of ['src', 'vendor', 'tests', 'scripts', 'docs', '.github', 'functions', 'migrations'])
     names.push(...(await filesIn(root, directory)));
   const files = await digestFiles(root, names);
   const environment = {
@@ -227,12 +218,9 @@ export function markdownAnchors(text) {
   return anchors;
 }
 export async function checkDocs(root) {
-  const paths = [
-    'README.md',
-    'DESIGN.md',
-    'AGENTS.md',
-    ...(await filesIn(root, 'docs')),
-  ].filter((p) => p.endsWith('.md'));
+  const paths = ['README.md', 'DESIGN.md', 'AGENTS.md', ...(await filesIn(root, 'docs'))].filter((p) =>
+    p.endsWith('.md'),
+  );
   let links = 0;
   const cache = new Map();
   for (const name of paths) {
