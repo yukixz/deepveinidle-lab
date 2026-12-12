@@ -1,6 +1,6 @@
 # 使用统计
 
-使用 Cloudflare 免费版 Pages Functions 和 D1，按 UTC 日统计实验室使用次数和活跃角色。实验室页面聚焦时尝试上报，每次页面加载最多计一次使用。管理员可在管理页或 D1 Console 查询，全站 Visits 继续使用现有 Web Analytics。部署状态见[当前状态](../status.md)。
+使用 Cloudflare 免费版 Pages Functions 和 D1，按 UTC 日统计实验室使用次数和活跃角色。实验室页面聚焦时尝试上报，每次页面加载最多计一次使用。管理员可在管理页或 D1 Console 查询，全站 Visits 继续使用现有 Web Analytics。
 
 ## 上报规则
 

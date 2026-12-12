@@ -1,0 +1,60 @@
+# 工程规范
+
+## 依赖与职责
+
+应用入口装配导航和服务。页面控制器协调输入、存储和任务，视图接收数据并渲染。计算函数不访问 DOM。共用组件通过参数和回调表达差异，不读取页面私有状态。跨页业务规则归共用模块，基础工具不依赖业务。提取公共实现前核对至少两个调用方的语义、错误处理和生命周期。
+
+组件使用稳定的字段标识，明确纯文本与 HTML 的边界。重绘保留焦点、展开状态和滚动位置，卸载释放监听和任务。Worker 取消后不得接收迟到结果。存档校验、迁移和失败处理由所属模块负责。
+
+## 开发约定
+
+文件用 kebab-case，函数与变量用 camelCase。公共接口和复杂数据用 JSDoc 说明约束。注释解释业务原因、上游边界和兼容条件。提交按目的拆分，使用 `类型(范围): 中文摘要`。修改共用能力须覆盖各调用方，交互验证覆盖中英文、键盘和窄屏。操作见[本地开发](development.md)。
+
+### 6.3 模块职责
+
+| 文件 | 职责 |
+| --- | --- |
+| `vendor/game-original.js` | 共用游戏计算的完整公开资源快照 |
+| `vendor/manifest.json` | 来源、摘要、导出映射、原始声明位置与摘要 |
+| `scripts/extract.mjs` | AST 与作用域依赖分析、已审阅摘要及映射校验、生成原始代码子集 |
+| `src/upstream.js` | 生成的原始声明与语义导出，禁止手工修改 |
+| `src/model.js` | 输入规范化、玩家状态适配、配置过滤、结果组合与排序 |
+| `src/simulation.js`、`src/simulation-worker.js` | 原始战斗函数状态适配、可配置时长统计及异步计算 |
+| `src/gathering-model.js`、`src/gathering-simulation.js`、`src/gathering-worker.js`、`src/gathering-controls.js` | 独立采集配置与导入、原始工作逐刻适配、最近点选择、异步进度及页面交互 |
+| `src/crafting-model.js`、`src/crafting-store.js`、`src/crafting-simulation.js`、`src/crafting-worker.js`、`src/crafting-controls.js` | 制造角色配置及旧存档迁移、配方速率模拟、材料消耗与产物估值及页面交互（Worker只接收配方／品质列表，不区分订单与速率模式） |
+| `src/boss-feed-*.js`、`vendor/work-time/` | 技能首领角色配置、投喂及单层制造耗时、路线估值和比较页面。耗时使用固定版本的 work-time 浏览器模块 |
+| `src/work-expectation.js` | 采集／制造共用机会期望、品质、烧焦及奖励容量门槛；支持直接写入目标期望账本，使用最小背包状态调用原始容量校验，不改原始过程 |
+| `src/world-buffs.js` | 战斗、采集与制造共用世界增益窗口校验、捕获时汇总与旧捕获提示 |
+| `src/work-import.js` | 采集与制造共用角色导入校验及字段映射 |
+| `tests/crafting.test.mjs` | 有效配方／品质原始离线对照、烧焦／升级／限次、材料预算、窗口速率与导入回归 |
+| `tests/gathering.test.mjs` | 最近点及起点一致性、四技能全部任务／点位原始离线对照、配置与导入回归 |
+| `src/enhancement.js`、`src/enhancement-controls.js` | 强化专用校验、导入、解析期望与独立页面交互 |
+| `src/enhancement-distribution.js`、`src/enhancement-distribution-worker.js` | 成本 CDF 上下界递推、费用网格细化与后台求解；算法、误差及资源预算见[强化计算规则](pages/enhancement.md#成本分布递推) |
+| `src/hot-forecast.js`、`src/forecast-filters.js`、`src/forecast-controls.js` | 热门日程计算、多选筛选规范化与独立本地存储、预报页面交互 |
+| `src/appreciation-controls.js`、`src/assets/appreciation.jpg` | 共用赞赏弹窗及原始赞赏图片；复用物品价格弹窗样式与交互约定 |
+| `src/combat-hot.js` | 战斗热门加成时钟映射，采集和制造复用带技能参数的日程和窗口换算 |
+| `src/search-select.js` | 可搜索选择框与键盘交互 |
+| `src/i18n.js` | 上游翻译整合与缺失名称补充 |
+| `src/character-import.user.js` | 角色配置读取与脚本管理器本地存储桥接 |
+| `src/character-import.js`、`src/import-controls.js`、`src/character-auto-import.js` | 全部支持字段校验与转换、共用角色导入面板、各页独立配置选项、手动／自动读取调度、页面／输入保护及跨页面请求 |
+| `tests/character-import.test.mjs`、`tests/character-auto-import.test.mjs`、`tests/character-auto-import-browser.mjs` | 字段映射、角色脚本桥接、共用角色配置自动更新及旧设置兼容、页面生命周期与输入保护回归 |
+| `src/character-build.js` | 战斗、采集、制造与地牢共用的技能、装备和分组渲染 |
+| `src/dungeon-model.js`、`src/dungeon-controls.js`、`src/dungeon-results.js` | 五槽配置、原版队伍输入适配、模拟生命周期与结果展示 |
+| `scripts/dungeon-observation.mjs` | 生成地牢 Worker 的种子派生、进度和明细记录 |
+| `src/dungeon-import.js` | 校验队伍快照与成员关联，转换为可编辑地牢配置 |
+| `src/debug-controls.js`、`tests/debug-controls.test.mjs` | 隐藏调试页、角色配置 JSON 下载及失败状态验证 |
+| `src/mastery.js`、`src/mastery-controls.js` | 独立精通预算、升级成本、配置校验与双语交互 |
+| `src/mastery-optimizer.js`、`src/mastery-optimizer-worker.js`、`src/mastery-optimizer-controls.js` | 目标策略、有界搜索、独立复核与专用 Worker；冻结输入、运行任务输入检查与迟到消息隔离；任务重置与已完成推荐独立，应用只填入本页目标。具体预算、评分和交互见[精通优化设计](pages/mastery.md#计算最优分配方案) |
+| `src/mastery-work-estimate.js` | 精通快速模式。使用采集／制造场景的角色、工位、仓库和增益，适配内置 work-time 的单次期望与批次耗时，折算 24 小时指标 |
+| `src/mastery-result-store.js`、`src/mastery-result-controls.js`、`src/mastery-plan-view.js` | 精通双栏分配保存、历史指标与共用卡片展示、跨标签冲突检查；新计算严格校验，恢复仅校验分配等级。计算、搜索、估值或上游规则不兼容时更新计算兼容版本，旧分配仍可应用，指标标记历史版本；辅助信息异常明确提示且不丢分配 |
+| `tests/mastery-optimizer.test.mjs`、`tests/mastery-optimizer-browser.mjs` | 独立穷举算例、真实模拟对照、预算／缺价／异常与种子隔离，以及真实 Worker、取消、结果保留和双语窄屏验证 |
+| `src/price-protocol.js`、`src/price-service.js` | 物品价格八项数据的只读快照、固定公开协议、统一设价命令及分类变更通知 |
+| `src/item-prices.js`、`src/item-price-store.js`、`src/market-import.js`、`src/item-price-controls.js`、`src/price-auto-import.js` | 价格模块内部规则、存储、官方价格及挂单总量解析、管理弹窗与自动导入通知 |
+| `src/app.js`、`src/style.css` | 双语交互、呈现、本地保存和响应式布局 |
+| `src/sidebar.js` | 共用品牌与导航、窄屏抽屉、侧栏弹窗关闭后的焦点回退 |
+| `scripts/release.mjs`、`scripts/release-*.mjs` | 发布三阶段编排、证据摘要、隔离提取、HTTP／浏览器验收与完整日志 |
+| `scripts/native-audit.mjs` | 全部页面独立原始计算对照，常规发布唯一完整对照入口 |
+| `scripts/serve.mjs` | 仅监听本机的静态预览服务 |
+| `tests/model.test.mjs` | 计算、配置、完整性及源码一致性回归测试 |
+
+运行网页不需要安装开发依赖，启动方式见 [本地开发](../docs/development.md)。原游戏代码和数据归原作者，保存来源不代表获得开源许可。

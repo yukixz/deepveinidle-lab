@@ -1,6 +1,6 @@
 # 本地开发
 
-[项目入口](../README.md) · [技术方案与上游更新](technical.md) · [发布流程](release.md)
+[项目入口](../README.md) · [工程规范](engineering.md) · [发布流程](release.md)
 
 需要 Node.js 20+。本地运行网页无需安装开发依赖：
 
@@ -32,7 +32,7 @@ pnpm install --frozen-lockfile
 node scripts/extract.mjs
 ```
 
-完整公开资源位于 `vendor/game-original.js`，来源、摘要、语义导出及声明摘要记录于 `vendor/manifest.json`；当前快照与提取边界见[原始代码复用](technical.md#62-原始代码复用)。禁止手工修改生成文件 `src/upstream.js` 和 `src/dungeon-observed-worker.js`；更新资源前遵循[上游更新流程](technical.md#64-上游更新流程)，完成映射审阅、重新提取及回归验证。
+完整公开资源位于 `vendor/game-original.js`，来源、摘要、语义导出及声明摘要记录于 `vendor/manifest.json`；当前快照与提取边界见[原始代码复用](development.md#62-原始代码复用)。禁止手工修改生成文件 `src/upstream.js` 和 `src/dungeon-observed-worker.js`；更新资源前遵循[上游更新流程](development.md#64-上游更新流程)，完成映射审阅、重新提取及回归验证。
 
 本机服务有意不开放 `docs/`、`reports/` 与 `AGENTS.md`；文档通过仓库或本地编辑器阅读。README 与 DESIGN 仍可直接访问，但其拆分文档链接不属于网页预览服务范围。无需为文档整理扩大服务器访问范围。
 
@@ -80,13 +80,13 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 运行 `node --test tests/character-capture.test.mjs tests/character-import.test.mjs tests/market-import.test.mjs` 验证角色捕获、保存协调、市场捕获移除、角色桥接及官方市场价格适配。运行 `node scripts/check-capture-browser.mjs` 后，在 Chrome 打开 `http://127.0.0.1:4186/`，页面自动验证直接捕获（不提供 Worker／Blob API）、完整 you（含未知字段）、慢存储合并、跨连接隔离和失败提示，完成后显示 PASS。此服务只暴露测试页与当前候选脚本，不连接游戏，GM 存储和 WebSocket 使用合成替身；`PORT` 可修改端口。源码变化后刷新重测，结束后停止服务。
 
-本地合成消息验证不代表脚本管理器沙箱兼容或真实账号卡顿改善；安装／更新角色脚本后仍须刷新游戏和实验室（生产基线及本地候选见 [当前状态](status.md)），并单独记录该环境的验收。角色数据不兼容或保存失败时明确提示失败并要求刷新。
+本地合成消息验证不代表脚本管理器沙箱兼容或真实账号卡顿改善；安装／更新角色脚本后仍须刷新游戏和实验室，并单独记录该环境的验收。角色数据不兼容或保存失败时明确提示失败并要求刷新。
 
 ## 发布工具开发
 
 发布前检查、打包及目标验收使用 `pnpm release:check`、`pnpm release:package`、`pnpm release:verify`，参数及证据规则见 [发布流程](release.md)。三个入口不自动提交、登录或部署。开发发布工具时先运行 `node --test --test-reporter=tap tests/release-tools.test.mjs`；其中 HTTP 测试只使用临时回环服务器。应用测试按影响范围选择，发布前必须执行完整检查。
 
-完整独立原始计算对照的常规入口为 `node scripts/native-audit.mjs`，复用已核验全部页面审计；日期型报告脚本仅保留历史证据。浏览器依赖为固定版本 playwright-core，需本机 Chrome／Chromium，或通过 RELEASE_BROWSER 指定可执行文件；不下载浏览器，也不使用用户已有会话和游戏账号。
+完整独立原始计算对照的常规入口为 `node scripts/native-audit.mjs`，复用已核验全部页面审计。浏览器依赖为固定版本 playwright-core，需本机 Chrome／Chromium，或通过 RELEASE_BROWSER 指定可执行文件；不下载浏览器，也不使用用户已有会话和游戏账号。
 
 ## 官方市场价格与价格弹窗专项
 
@@ -135,3 +135,48 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 工作流位于 `.github/workflows/`，共用安装及检查位于 `.github/actions/release-check/`；发布约定与远端凭证配置见[发布流程](release.md#github-actions-双通道发布)。`node --test tests/ci-release.test.mjs tests/release-tools.test.mjs` 验证正式标签、版本防倒退及候选证据失效；完整候选使用 `pnpm release:check`。本地不能证明 GitHub 事件、Environment、Linux runner 或 Cloudflare 上传成功，须分别实跑并保留证据。
 
 统计隔离专项：`node tests/release-analytics-browser.mjs .test-artifacts/analytics-isolation/result.json`，使用隔离 Chromium 和受控脚本响应，不访问真实统计服务；覆盖排除／真实模式、精确脚本匹配、版本与查询参数、其他脚本执行及错误保留，结果独立落盘。CI 在完整检查后执行该专项；线上验收边界见[发布流程](release.md#github-actions-双通道发布)。
+
+### 6.2 原始代码复用
+
+- 游戏地址：<https://deepveinidle.com/>。
+- 战斗、采集、制造、强化、精通、热门、技能首领及行情目录共用 [游戏 1.0.1236 公开资源](https://deepveinidle.com/assets/index-R2-3baQE.js)。`vendor/manifest.json` 记录语义映射与 SHA-256，生成模块为 `src/upstream.js`。技能首领与精通快速模式均使用该模块提供的游戏规则调用工时库。工时库以原版的碎片掉落、品质和速度溢出函数估算采集回仓批次。精通产出及估值继续使用共用掉落期望账本。
+- 地牢沿用同一快照的地牢目录、后勤路线、入场选项与结果汇总，并原样保留该客户端引用的 [地牢模拟 Worker](https://deepveinidle.com/assets/depthssim.worker-BU4j9UC3.js)。提取器校验 Worker 的 SHA-256 和客户端资源引用，来源记录于 `vendor/manifest.json` 的 `dungeonWorker`。提取器基于已校验资源生成 `src/dungeon-observed-worker.js`，其摘要记录于同一清单。生成时在已核验的状态和事件出口加入角色贡献、逐角色消耗及结束原因记录，保留原版模拟过程和整队汇总。地牢批次种子通过原版整数混合函数派生每场挑战的种子，种子 0 使用原版样本序列。浏览器运行本站静态资源，合成入场资料无需请求游戏队伍接口。
+- 全局行情筛选的一级分类复用原始 `marketCategories`，剔除宝石快捷分类后将宝石纳入资源；上游同步时核对该导出、细分类归属与价格存档迁移。
+- 保存完整公开资源；`.gitattributes` 仅对 `vendor/game-original.js` 关闭行尾空格检查，保留上游模板字符串中的原始空格及完整摘要，其余空白检查保持。原样提取计算函数及数据依赖，不加载整个游戏应用，也不依赖游戏账号。函数体及数据字面量保持原样，每个提取声明可追溯并校验摘要；原始计算模块不依赖 DOM、网络或账号。压缩符号只是当前快照定位信息，不是稳定接口。
+- 1.0.1190 引入的物品 397 为满月礼盒（Moon box），定义价值 25，原始商人售价函数返回 10，归贵重物品分类；仅补齐物品定义、翻译、分类与价格导入，不增加现实活动利润模拟。新版活动 `box` 事件已携带实际 `itemId`，统计优先读取该字段，不把其他活动礼盒计成旧礼盒。
+- 新版制造任务按初始仓库重选最近制造点；采集任务无输入材料时保留指定点。制造适配的默认起点与选仓规则见[制造页面](pages/crafting.md)。
+- 新版制造／强化订单、增强契约、后备任务及农场杂务进入原始依赖闭包，但不新增手动配置功能；手动玩家保持这些状态为空。当前不提供完整角色快照输入。
+
+### 预测与手动角色适配
+
+使用原始有效物品／配方导出 `items`／`recipes`，不导出未开放烹饪总表；烟花品质与产物分别复用 `recipeRarity`／`recipeOutput`；精通收藏计点继续复用原始收藏目录及排除规则。收藏页移除后，不再公开仅该页使用的 `collectionThresholds` 和 `potionDurationTicks` 语义导出；原始计算闭包需要的内部声明继续由提取器保留。具体行为与验收见[制造](pages/crafting.md)和[精通](pages/mastery.md)。
+
+新版预测负责清背包、平移药剂剩余时间并初始化空日／周任务。合成角色每刻同步日／周编号并保持空任务；订单、农场为空。hypothetical 上下文禁用内置热门，实验室用正向窗口表达[三个热门模式](pages/combat.md#336-模拟配置)，工作品质期望传递相同标志，防止重复计入。
+
+模拟使用当前客户端的角色构造函数生成空白地牢状态、套装和路线字段，再填入实验室配置。精通战斗优化复用战斗页的角色属性，旧精通结果仍可应用分配，指标显示历史。
+
+合成角色使用原始初始化字段，包括空的首领奖励队列、精通备用页、待开箱奖励、装备方案和炼金进度。手动角色保持空银行锁定，角色导入按捕获的 lockedUsable 决定是否允许选用锁定食物。物品目录包含五种技能首领未开封奖励箱。
+
+圣诞活动采用与游戏假设预测一致的边界：合成角色的挂饰状态为空。活动日历、挂饰奖励与节日首领流程不模拟；世界经验及稀有度仍按已有窗口规则处理。首领自动参战、有限保护卷库存执行及原生角色文件输入不在当前范围。
+
+### 当前上游适配边界
+
+完整同步资源及声明不表示开放原游戏的全部功能。技能首领团战、外观工坊、任务计划双页、游戏内精通绑定编辑和切页操作、游戏绘制动画、聊天、邮箱、交易操作及农场自动收获不属于实验室范围；合成角色的任务、原生订单与农场保持为空。等级约束与旧配置处理见[上游等级上限](shared.md#上游等级上限)。
+
+任务缓存、家园升级封顶、农耕与市场等原始依赖按计算闭包保留；宝石包的游戏商人菜单限制不改变实验室的 `canSell`／`vendorPrice` 估值协议。页面特有规则分别由[采集](pages/gathering.md#纯净煤矿)、[制造](pages/crafting.md)、[强化](pages/enhancement.md#45-计算规则)及[商人售价兼容](modules/item-prices.md#上游商人售价兼容)维护。
+
+### 强化旧配置兼容
+
+缺书台字段的旧配置迁移、严格校验及导入失败保留规则统一见[强化配置](pages/enhancement.md#42-装备保护与价格设置)，不按历史版本调整当前公式。
+
+### 6.4 上游更新流程
+
+1. 保存新公开资源快照和该客户端引用的地牢模拟 Worker，并更新来源信息。
+2. 复核并更新提取器的来源、日期、版本、SHA-256、导出映射、数据和函数签名；快照摘要不匹配、未知依赖或签名不匹配时在生成前停止提取，不能猜测替代公式。
+3. 重新生成原始代码子集与摘要清单，审阅差异。仅同步已核验的局部行为时，可保留基础快照并保存补充版本完整资源，按声明原样提取、显式绑定已审阅的原依赖；manifest 分别记录两份来源、摘要、声明范围和绑定关系，不把混合提取标记为全量升级。
+4. 同步 [设计索引](../DESIGN.md) 所指向的受影响规则、清单和边界，再调整适配层。
+5. 核验角色消息格式、全部导入消费者与角色捕获逻辑，保持桥接和数据协议兼容；协议变化时明确迁移或拒绝规则。通过源码一致性、计算回归、数据完整性和浏览器检查后，更新来源、版本与验证状态。角色脚本只旁听同源 WebSocket，不维护已移除的预测字段钩子或资源源码位置表。
+
+### 构建功能开关与合成角色边界
+
+当前客户端开启强化重制及炼金。强化计算接入原始费用和保底，技能首领接入精华投喂。组队地牢接入本地队伍模拟。炼金生产、强化委托和按流派装备方案管理在独立游戏流程中。
