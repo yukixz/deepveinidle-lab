@@ -52,6 +52,7 @@ export default [
   {
     ignores: [
       'vendor/**',
+      'dist/**',
       'reports/**',
       '.test-artifacts/**',
       'src/upstream.js',

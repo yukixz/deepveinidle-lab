@@ -1,3 +1,4 @@
+import { parse } from 'acorn';
 import fs from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -18,8 +19,11 @@ for (const args of [
 for (const folder of ['src', 'scripts', 'tests', 'functions'])
   for (const file of await filesIn(root, folder))
     if (/\.(mjs|js)$/.test(file)) {
-      const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
-      assert.equal(result.status, 0, `${file}: ${result.error ?? result.stderr}`);
+      try {
+        parse(await fs.readFile(file, 'utf8'), { sourceType: 'module', ecmaVersion: 'latest' });
+      } catch (error) {
+        throw new Error(file + ': ' + error.message, { cause: error });
+      }
       count++;
     }
 const { version } = await readJson('package.json');

@@ -11,7 +11,9 @@ import {
   routes,
   json,
   inputs,
-  packageFiles,
+  sourceFiles,
+  distributionFiles,
+  copiedFiles,
   filesIn,
   checkDocs,
   tapSummary,
@@ -79,8 +81,18 @@ async function fixture(t) {
       status: 'passed',
       version: '9.0.0',
       inputs: await inputs(root),
-      steps: ['static', 'tests', 'native', 'extraction', 'local'].map((name) => ({ name, status: 'passed' })),
+      steps: ['static', 'build', 'tests', 'native', 'extraction', 'local'].map((name) => ({
+        name,
+        status: 'passed',
+      })),
     };
+  const dist = path.join(evidence, 'dist');
+  for (const file of [...copiedFiles, 'index.html', 'assets/app-12345678.js']) {
+    const target = path.join(dist, file);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, file === 'assets/app-12345678.js' ? 'compiled' : file);
+  }
+  receipt.steps[1].summary = { files: await distributionFiles(dist) };
   await json(path.join(evidence, 'check.json'), receipt);
   return { root, evidence, receipt };
 }
@@ -124,20 +136,36 @@ test('package contains only application files, keeps manifest outside and refuse
   await fs.writeFile(path.join(root, '.test-artifacts', 'private.txt'), 'do not publish');
   const out = path.join(root, '.test-artifacts/package');
   const result = await buildPackage(root, evidence, out);
-  assert.deepEqual(await filesIn(out), [
-    '_redirects',
-    '_routes.json',
-    '404.html',
-    'index.html',
-    'src/app.js',
-    'vendor/game-original.js',
-  ]);
-  assert.equal(result.files.length, 6);
+  assert.deepEqual(await filesIn(out), await filesIn(path.join(evidence, 'dist')));
+  assert.ok(!result.files.some((f) => f.path === 'src/app.js' || f.path === 'vendor/game-original.js'));
   assert.equal(result.version, '9.0.0');
   await assert.rejects(buildPackage(root, evidence, out), /EEXIST/);
-  assert.equal(await fs.readFile(path.join(out, 'src/app.js'), 'utf8'), 'console.log("app");');
+  assert.equal(await fs.readFile(path.join(out, 'assets/app-12345678.js'), 'utf8'), 'compiled');
   await assert.rejects(freshDirectory(root, root), /Output must|Repository output/);
   await assert.rejects(freshDirectory(root, path.join(root, 'src/out')), /Repository output/);
+});
+test('only the verified build may be copied, without maps, sources or extra chunks', async (t) => {
+  const { root, evidence } = await fixture(t);
+  const dist = path.join(evidence, 'dist');
+  for (const name of [
+    'assets/app-12345678.js.map',
+    'src/app.js',
+    'vendor/game-original.js',
+    'assets/extra-12345678.js',
+  ]) {
+    const file = path.join(dist, name);
+    await fs.writeFile(file, 'unexpected');
+    await assert.rejects(
+      buildPackage(root, evidence, path.join(root, '.test-artifacts/package')),
+      /Not a production file|Package file list/,
+    );
+    await fs.unlink(file);
+  }
+  await fs.writeFile(path.join(dist, 'assets/app-12345678.js'), 'changed');
+  await assert.rejects(
+    buildPackage(root, evidence, path.join(root, '.test-artifacts/package')),
+    /Package file list/,
+  );
 });
 test('package evidence is invalidated by app/test/docs/lock changes and rejects incomplete receipts', async (t) => {
   const { root, evidence, receipt } = await fixture(t);
@@ -197,7 +225,7 @@ test('linked application entries cannot be packaged', async (t) => {
       return entries;
     });
   }
-  await assert.rejects(packageFiles(root), /Symbolic link/);
+  await assert.rejects(sourceFiles(root), /Symbolic link/);
 });
 test('HTTP checks verify all routes, content and asset hashes and reject route/version-page substitution', async (t) => {
   const { root } = await fixture(t);
@@ -235,7 +263,7 @@ test('HTTP checks verify all routes, content and asset hashes and reject route/v
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`,
-    manifest = await packageFiles(root);
+    manifest = await sourceFiles(root);
   const result = await verifyHttp(base, root, manifest);
   assert.equal(result.routes, routes.length);
   assert.equal(result.assets, 2);
@@ -297,11 +325,21 @@ test('check orchestration persists passed and failed receipts with full step log
     path.join(root, 'tests', 'sample.test.mjs'),
     'import test from "node:test";import assert from "node:assert/strict";test("release fixture",()=>assert.equal(2+2,4));',
   );
+  await fs.writeFile(
+    path.join(root, 'scripts/build.mjs'),
+    `
+    import fs from 'node:fs';
+    import path from 'node:path';
+    const evidence='.test-artifacts/evidence';
+    fs.cpSync(evidence+'/dist',path.join(path.dirname(process.argv[2]),'dist'),{recursive:true});
+    fs.writeFileSync(process.argv[2],JSON.stringify(JSON.parse(fs.readFileSync(evidence+'/check.json')).steps[1].summary));
+  `,
+  );
   const good = path.join(root, '.test-artifacts/good');
   const receipt = await check(root, good);
   assert.equal(receipt.status, 'passed');
-  assert.equal(receipt.steps.length, 5);
-  assert.equal(receipt.steps[1].summary.tests, 1);
+  assert.equal(receipt.steps.length, 6);
+  assert.equal(receipt.steps[2].summary.tests, 1);
   assert.equal(await fs.readFile(path.join(good, 'static.log'), 'utf8'), '');
   assert.match(await fs.readFile(path.join(good, 'tests.log'), 'utf8'), /release fixture/);
   await fs.writeFile(
@@ -312,9 +350,9 @@ test('check orchestration persists passed and failed receipts with full step log
   await assert.rejects(check(root, bad), /native difference sentinel/);
   const failure = JSON.parse(await fs.readFile(path.join(bad, 'check.json')));
   assert.equal(failure.status, 'failed');
-  assert.equal(failure.steps.at(-1).name, 'native');
-  assert.equal(failure.steps.at(-1).exitCode, 3);
-  assert.equal(failure.steps.length, 3);
+  assert.equal(failure.steps.find((step) => step.status === 'failed').name, 'native');
+  assert.equal(failure.steps.find((step) => step.name === 'native').exitCode, 3);
+  assert.equal(failure.steps.length, 6);
   await fs.writeFile(
     path.join(root, 'scripts', 'native-audit.mjs'),
     '// exit successfully but omit the required result file',
@@ -323,13 +361,13 @@ test('check orchestration persists passed and failed receipts with full step log
   await assert.rejects(check(root, missing), /ENOENT/);
   const incomplete = JSON.parse(await fs.readFile(path.join(missing, 'check.json')));
   assert.equal(incomplete.status, 'failed');
-  assert.equal(incomplete.steps.at(-1).status, 'failed');
+  assert.equal(incomplete.steps.find((step) => step.name === 'native').status, 'failed');
 });
 test('verification refuses modified package bytes before contacting its target', async (t) => {
   const { root, evidence } = await fixture(t),
     out = path.join(root, '.test-artifacts/package');
   await buildPackage(root, evidence, out);
-  await fs.writeFile(path.join(out, 'src/app.js'), 'changed bytes');
+  await fs.writeFile(path.join(out, 'assets/app-12345678.js'), 'changed bytes');
   await assert.rejects(
     verify(root, evidence, out, 'http://127.0.0.1:1', path.join(root, '.test-artifacts/verify')),
     /Package file list or content changed/,
@@ -339,10 +377,10 @@ test('verification refuses modified package bytes before contacting its target',
 test('hidden and unknown application files are refused', async (t) => {
   const { root } = await fixture(t);
   await fs.writeFile(path.join(root, 'src', '.env'), 'private');
-  await assert.rejects(packageFiles(root), /Not an application file/);
+  await assert.rejects(sourceFiles(root), /Not an application file/);
   await fs.unlink(path.join(root, 'src', '.env'));
   await fs.writeFile(path.join(root, 'src', 'notes.md'), 'not an application');
-  await assert.rejects(packageFiles(root), /Not an application file/);
+  await assert.rejects(sourceFiles(root), /Not an application file/);
 });
 test('symbolic source directories are refused', async (t) => {
   const { root } = await fixture(t),
@@ -359,7 +397,7 @@ test('symbolic source directories are refused', async (t) => {
       file === source ? { isSymbolicLink: () => true } : lstat(file, options),
     );
   }
-  await assert.rejects(packageFiles(root), /Symbolic directory/);
+  await assert.rejects(sourceFiles(root), /Symbolic directory/);
 });
 
 test('local verification reports server startup failure without hanging or claiming success', async (t) => {

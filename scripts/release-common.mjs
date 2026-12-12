@@ -50,7 +50,7 @@ async function digestFiles(root, names) {
   }
   return files;
 }
-export async function packageFiles(root) {
+export async function sourceFiles(root) {
   const names = [...publicEntries, ...(await filesIn(root, 'src')), ...(await filesIn(root, 'vendor'))];
   for (const name of names)
     assert.ok(
@@ -293,12 +293,17 @@ export async function checkRedirects(root) {
 export function sameFiles(actual, expected) {
   assert.deepEqual(actual, expected, 'Package file list or content changed');
 }
+export function checkedFiles(receipt) {
+  const files = receipt.steps.find((step) => step.name === 'build')?.summary?.files;
+  assert.ok(files?.length, 'Missing production manifest');
+  return files;
+}
 export async function assertReceipt(root, evidence) {
   const receipt = await readJson(path.join(evidence, 'check.json'));
   assert.equal(receipt.status, 'passed', 'Release checks did not pass');
   assert.deepEqual(
     receipt.steps.map((s) => s.name),
-    ['static', 'tests', 'native', 'extraction', 'local'],
+    ['static', 'build', 'tests', 'native', 'extraction', 'local'],
     'Incomplete check receipt',
   );
   assert.ok(
@@ -310,6 +315,7 @@ export async function assertReceipt(root, evidence) {
     receipt.inputs.id,
     'Release inputs/environment changed; rerun release:check',
   );
+  checkedFiles(receipt);
   return receipt;
 }
 export function failureExcerpt(log) {
@@ -319,4 +325,30 @@ export function failureExcerpt(log) {
     .slice(index < 0 ? Math.max(0, lines.length - 35) : index, index < 0 ? undefined : index + 45)
     .join('\n')
     .slice(0, 5000);
+}
+
+export const copiedFiles = [
+  '404.html',
+  '_routes.json',
+  '_redirects',
+  'src/character-import.user.js',
+  'src/dungeon-observed-worker.js',
+  'src/assets/lab.svg',
+  'src/assets/search.svg',
+  'src/assets/appreciation.jpg',
+  'src/assets/dviconomy.png',
+  'vendor/work-time/LICENSE.txt',
+];
+export async function distributionFiles(root) {
+  const names = await filesIn(root);
+  for (const name of names)
+    assert.ok(
+      name === 'index.html' ||
+        copiedFiles.includes(name) ||
+        /^assets\/[\w-]+-[\w-]{8,}\.(js|css|svg)$/.test(name),
+      'Not a production file: ' + name,
+    );
+  for (const name of ['index.html', ...copiedFiles])
+    assert.ok(names.includes(name), 'Missing production file: ' + name);
+  return digestFiles(root, names);
 }

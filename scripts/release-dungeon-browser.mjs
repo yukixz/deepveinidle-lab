@@ -289,7 +289,15 @@ export async function verifyDungeonEmptyResults(page, language) {
   ]);
 }
 
-export async function verifyDungeonLifecycle(page, base) {
+export async function verifyDungeonLifecycle(page, base, priceUrl) {
+  const setPrices = (...entries) =>
+    page.evaluate(
+      async ({ priceUrl, entries }) => {
+        const { setPrice } = await import(priceUrl);
+        for (const [id, price] of entries) setPrice(id, price);
+      },
+      { priceUrl, entries },
+    );
   await page.addInitScript(() => {
     const native = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (target) => {
@@ -300,7 +308,7 @@ export async function verifyDungeonLifecycle(page, base) {
       return target;
     };
   });
-  await page.goto(new URL('/dungeon/', base).href, { waitUntil: 'networkidle' });
+  await page.goto(new URL('/dungeon/', base).href, { waitUntil: 'load' });
   await selectLanguage(page, 'en');
   const member = (index) => page.locator(`[data-dungeon-member="${index}"]`);
   const field = (key) => page.locator(`[data-dungeon-field="${key}"]`);
@@ -419,7 +427,7 @@ export async function verifyDungeonLifecycle(page, base) {
   await field('path').selectOption('quartermaster');
   assert.equal(await field('build.levels.fishing').inputValue(), '47');
 
-  await page.reload({ waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'load' });
   assert.equal(new URL(page.url()).pathname, '/dungeon/');
   assert.equal(await collapsed.count(), 0);
   await selectLanguage(page, 'en');
@@ -729,24 +737,15 @@ export async function verifyDungeonLifecycle(page, base) {
   assert.equal(await food.first().textContent(), '× 14.40 = 0');
   await pricePanel.getByRole('button', { name: 'Reset settings' }).click();
   assert.equal(await food.first().textContent(), '× 14.40 = —');
-  await page.evaluate(async () => {
-    const { setPrice } = await import('/src/shared/prices/price-service.js');
-    setPrice(64, 10.4);
-  });
+  await setPrices([64, 10.4]);
   assert.equal(await itemPrice(foodCell).textContent(), '10');
   assert.equal(await food.first().textContent(), '× 14.40 = 150');
-  await page.evaluate(async () => {
-    const { setPrice } = await import('/src/shared/prices/price-service.js');
-    setPrice(64, 1250);
-  });
+  await setPrices([64, 1250]);
   assert.equal(await itemPrice(foodCell).textContent(), '1.25K');
   assert.equal(await food.first().textContent(), '× 14.40 = 18.00K');
   assert.equal(await characterDaily(0, 1).textContent(), '⚠ 1.82M');
   assert.equal(await costRows.first().locator('td').nth(2).textContent(), '1.80M');
-  await page.evaluate(async () => {
-    const { setPrice } = await import('/src/shared/prices/price-service.js');
-    setPrice(64, 0);
-  });
+  await setPrices([64, 0]);
   assert.equal(await food.first().textContent(), '× 14.40 = 0');
   assert.equal(await foodCell.locator('summary').textContent(), '0');
   await pricePanel.getByRole('combobox', { name: 'Consumables' }).press('Escape');
@@ -755,13 +754,7 @@ export async function verifyDungeonLifecycle(page, base) {
   const collapsedCampFood = campFood.locator('details:not([open]) summary');
   if (await collapsedCampFood.count()) await collapsedCampFood.click();
   await itemAmount(campFood).waitFor({ state: 'visible' });
-  await page.evaluate(
-    async (id) => {
-      const { setPrice } = await import('/src/shared/prices/price-service.js');
-      setPrice(id, 300);
-    },
-    withRarity(67, 4),
-  );
+  await setPrices([withRarity(67, 4), 300]);
   assert.equal(await campFood.locator('summary').textContent(), '15.12K');
   assert.equal(await itemPrice(campFood).textContent(), '300');
   assert.equal(await itemAmount(campFood).innerText(), '× 50.40 = 15.12K');
@@ -862,11 +855,7 @@ export async function verifyDungeonLifecycle(page, base) {
   assert.equal(await coats.getAttribute('open'), null);
   await coats.locator('summary').press('Enter');
   assert.match(await coats.innerText(), /Packmaster's coat/);
-  await page.evaluate(async () => {
-    const { setPrice } = await import('/src/shared/prices/price-service.js');
-    setPrice(4909, 200);
-    setPrice(850, 50);
-  });
+  await setPrices([4909, 200], [850, 50]);
   const keyRarity = page.getByRole('combobox', { name: 'Chest key rarity' });
   await keyRarity.selectOption('4');
   assert.match(await chestProfit.innerText(), /Opening cost\s+200/);
@@ -875,11 +864,7 @@ export async function verifyDungeonLifecycle(page, base) {
   assert.equal(await chestProfit.locator(':scope > summary').textContent(), '⚠ 24.54K');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('dvi-dungeon-v1')).keyTier), 4);
   assert.equal(await page.locator('#dungeon-profit input[type=checkbox]').count(), 0);
-  await page.evaluate(async () => {
-    const { setPrice } = await import('/src/shared/prices/price-service.js');
-    setPrice(1980, 1000000);
-    setPrice(1989, 10000);
-  });
+  await setPrices([1980, 1000000], [1989, 10000]);
   assert.equal(await dailyTotalIncome.textContent(), '⚠ 5.16M');
   assert.match(await earrings.innerText(), /1\.00M\s+× 1\/282 = 3\.55K/);
   assert.match(await coats.innerText(), /10\.00K\s+× 1\/51 = 195/);
@@ -887,10 +872,7 @@ export async function verifyDungeonLifecycle(page, base) {
     .locator('.dungeon-income-details > .loot-line')
     .filter({ hasText: 'Guaranteed quarter heart' });
   const randomLoot = chestProfit.locator('.activity-timing-breakdown').filter({ hasText: 'Chest coins' });
-  await page.evaluate(async () => {
-    const { setPrice } = await import('/src/shared/prices/price-service.js');
-    setPrice(915, 100000);
-  });
+  await setPrices([915, 100000]);
   assert.equal(await pity.locator(':scope > span:last-child').textContent(), '167');
   const randomHeart = randomLoot
     .locator(':scope > .dungeon-cost-item')
@@ -982,7 +964,7 @@ export async function verifyDungeonPartyImport(page, base) {
       document.dispatchEvent(new CustomEvent('dvi-character-response', { detail: JSON.stringify(reply) }));
     });
   }, fixture);
-  await page.goto(new URL('/dungeon/', base).href, { waitUntil: 'networkidle' });
+  await page.goto(new URL('/dungeon/', base).href, { waitUntil: 'load' });
   const field = (key) => page.locator(`[data-dungeon-field="${key}"]`);
   const button = page.locator('#dungeon-import'),
     status = page.locator('#dungeon-import-status');
@@ -1121,7 +1103,7 @@ export async function verifyDungeonPartyImport(page, base) {
   assert.ok(members[2].missing.includes('build.gear.weapon.id'));
   assert.deepEqual(members[3], JSON.parse(imported).members[3]);
 
-  await page.reload({ waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'load' });
   await selectLanguage(page, 'en');
   assert.equal(await field('build.levels.melee').inputValue(), '1');
   assert.equal(await saved(), partial);
@@ -1191,7 +1173,7 @@ export async function verifyDungeonPartyImport(page, base) {
   assert.equal(await saved(), imported);
 
   await page.evaluate(() => sessionStorage.setItem('olderDungeonScript', '1'));
-  await page.reload({ waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'load' });
   await selectLanguage(page, 'en');
   await button.click();
   await status.getByText('Update the Lab Assistant and refresh the game and the Lab.').waitFor();
@@ -1213,11 +1195,11 @@ export async function verifyDungeonPartyImport(page, base) {
   const defaultNames = ['Fighter 1', 'Fighter 2', 'Fighter 3', 'Skiller 1', 'Skiller 2'];
   assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(), defaultNames);
   assert.equal(await page.locator('[data-dungeon-review-pending]').count(), 0);
-  await page.reload({ waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'load' });
   await selectLanguage(page, 'en');
   assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(), defaultNames);
 
-  await page.goto(new URL('/combat', base).href, { waitUntil: 'networkidle' });
+  await page.goto(new URL('/combat', base).href, { waitUntil: 'load' });
   const combatButton = page.locator('#import-character'),
     combatStatus = page.locator('#import-status');
   await selectLanguage(page, 'en');

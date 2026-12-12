@@ -10,6 +10,7 @@ export const notFoundPaths = [
   '/collection',
   '/collection/',
   '/src/release-missing.js',
+  '/assets/release-missing.js',
   '/vendor/release-missing.js',
 ];
 
@@ -44,7 +45,13 @@ export async function verifyHttp(base, root, manifest) {
     assert.equal(new URL(response.url).pathname, relative, `${relative}: route path changed`);
     return response;
   }
-  for (const route of routes) {
+  async function batches(items, check) {
+    for (let i = 0; i < items.length; i += 6) {
+      const results = await Promise.allSettled(items.slice(i, i + 6).map(check));
+      for (const result of results) if (result.status === 'rejected') throw result.reason;
+    }
+  }
+  await batches(routes, async (route) => {
     const response = await fetchPath(route);
     assert.match(response.headers.get('content-type') ?? '', /text\/html/);
     assert.equal(
@@ -52,9 +59,9 @@ export async function verifyHttp(base, root, manifest) {
       normalizeHostedHtml(html),
       `${route}: unexpected HTML content`,
     );
-  }
+  });
   const redirects = [...combatAliases, '/?unused=1'];
-  for (const route of redirects) {
+  await batches(redirects, async (route) => {
     const response = await fetch(new URL(route, url), {
       redirect: 'manual',
       signal: AbortSignal.timeout(30000),
@@ -66,9 +73,12 @@ export async function verifyHttp(base, root, manifest) {
       `${route}: unexpected redirect target`,
     );
     await response.arrayBuffer();
-  }
+  });
   const notFoundHtml = normalizeHostedHtml(await fs.readFile(path.join(root, '404.html'), 'utf8'));
-  for (const route of notFoundPaths) {
+  const missing = manifest.some((file) => file.path.startsWith('assets/'))
+    ? [...notFoundPaths, '/src/app.js', '/vendor/game-original.js']
+    : notFoundPaths;
+  await batches(missing, async (route) => {
     const response = await fetch(new URL(route, url), {
       redirect: 'manual',
       signal: AbortSignal.timeout(30000),
@@ -77,29 +87,24 @@ export async function verifyHttp(base, root, manifest) {
     assert.equal(response.headers.get('location'), null, `${route}: unexpected redirect`);
     assert.match(response.headers.get('content-type') ?? '', /text\/html/);
     assert.equal(normalizeHostedHtml(await response.text()), notFoundHtml, `${route}: unexpected 404 page`);
-  }
+  });
   const assets = manifest.filter(
     (f) => !['index.html', '404.html', '_redirects', '_routes.json'].includes(f.path),
   );
   // Limited batches avoid flooding the production origin; all resources are verified.
-  for (let i = 0; i < assets.length; i += 6) {
-    const results = await Promise.allSettled(
-      assets.slice(i, i + 6).map(async (file) => {
-        const response = await fetchPath('/' + file.path);
-        const data = Buffer.from(await response.arrayBuffer());
-        assert.equal(data.length, file.bytes, `${file.path}: byte length mismatch`);
-        assert.equal(sha256(data), file.sha256, `${file.path}: SHA-256 mismatch`);
-      }),
-    );
-    for (const result of results) if (result.status === 'rejected') throw result.reason;
-  }
+  await batches(assets, async (file) => {
+    const response = await fetchPath('/' + file.path);
+    const data = Buffer.from(await response.arrayBuffer());
+    assert.equal(data.length, file.bytes, `${file.path}: byte length mismatch`);
+    assert.equal(sha256(data), file.sha256, `${file.path}: SHA-256 mismatch`);
+  });
   return {
     base: url.origin,
     routes: routes.length,
     assets: assets.length,
     html: 'exact except Cloudflare analytics loader',
     redirects: redirects.length,
-    notFound: notFoundPaths.length,
+    notFound: missing.length,
   };
 }
 

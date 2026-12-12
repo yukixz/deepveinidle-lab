@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { combatAliases, combatRedirectStatus, routes } from './release-common.mjs';
 
-const root = process.cwd(),
+const root = path.resolve(process.argv[2] ?? process.cwd()),
   port = Number(process.env.PORT || 4173);
 const mime = {
   '.jpg': 'image/jpeg',
@@ -55,6 +55,7 @@ const server = http
       if (
         !toolPage &&
         !docs.includes(relative) &&
+        !relative.startsWith('assets/') &&
         !relative.startsWith('src/') &&
         !relative.startsWith('vendor/')
       ) {

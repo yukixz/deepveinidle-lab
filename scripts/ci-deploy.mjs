@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { assertReceipt, packageFiles, readJson, sameFiles, json, runLogged } from './release-common.mjs';
+import {
+  assertReceipt,
+  checkedFiles,
+  distributionFiles,
+  readJson,
+  sameFiles,
+  json,
+  runLogged,
+} from './release-common.mjs';
 import { allowProduction, git, guardRelease, productionBaseline } from './ci-release-guard.mjs';
 
 const channel = process.argv[2];
@@ -19,7 +27,8 @@ async function api(url, token) {
 try {
   const receipt = await assertReceipt(process.cwd(), `${directory}/check`),
     manifest = await readJson(`${directory}/check/package.json`);
-  sameFiles(await packageFiles(`${directory}/package`), manifest.files);
+  sameFiles(manifest.files, checkedFiles(receipt));
+  sameFiles(await distributionFiles(`${directory}/package`), manifest.files);
   assert.equal(manifest.inputId, receipt.inputs.id);
   record.version = receipt.version;
   record.inputId = receipt.inputs.id;

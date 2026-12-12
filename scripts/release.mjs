@@ -9,7 +9,8 @@ import {
   json,
   readJson,
   filesIn,
-  packageFiles,
+  checkedFiles,
+  distributionFiles,
   freshDirectory,
   runLogged,
   tapSummary,
@@ -64,8 +65,7 @@ export async function check(root, out) {
     receipt.inputs = await inputs(root);
     receipt.version = receipt.inputs.version;
     await json(path.join(directory, 'check.json'), receipt);
-    const definitions = [
-      ['static', ['scripts/release-static.mjs', path.join(directory, 'static.json')]],
+    const parallelChecks = [
       [
         'tests',
         [
@@ -78,31 +78,47 @@ export async function check(root, out) {
       ['extraction', ['scripts/release-extraction.mjs', path.join(directory, 'extraction.json')]],
       ['local', ['scripts/release-local.mjs', directory]],
     ];
-    for (const [name, args] of definitions) {
-      const log = path.join(directory, name + '.log');
-      const result = await runLogged(process.execPath, args, {
-        cwd: root,
-        log,
-        timeout: name === 'local' ? 900000 : 600000,
-      });
-      const step = { name, status: 'failed', ...result };
+    async function runStep([name, args]) {
+      const step = { name, status: 'running' };
       receipt.steps.push(step);
-      const text = await fs.readFile(log, 'utf8');
-      if (result.exitCode !== 0 || result.timedOut) {
-        await json(path.join(directory, 'check.json'), receipt);
-        throw Error(
-          `${name}: ${result.timedOut ? 'timed out' : 'exit ' + result.exitCode}\n${failureExcerpt(text)}\nFull log: ${log}`,
+      try {
+        const log = path.join(directory, name + '.log');
+        const result = await runLogged(process.execPath, args, {
+          cwd: root,
+          log,
+          timeout: name === 'local' ? 900000 : 600000,
+        });
+        Object.assign(step, result);
+        const text = await fs.readFile(log, 'utf8');
+        if (result.exitCode !== 0 || result.timedOut) {
+          throw Error(
+            `${name}: ${result.timedOut ? 'timed out' : 'exit ' + result.exitCode}\n${failureExcerpt(text)}\nFull log: ${log}`,
+          );
+        }
+        if (name === 'tests') step.summary = tapSummary(text);
+        else step.summary = await readJson(path.join(directory, name + '.json'));
+        assert.ok(step.summary && typeof step.summary === 'object', `${name}: missing structured result`);
+        step.status = 'passed';
+        console.log(
+          `PASS ${name} ${(result.milliseconds / 1000).toFixed(1)}s ${name === 'tests' ? JSON.stringify(step.summary) : ''}`.trim(),
         );
+      } catch (error) {
+        step.status = 'failed';
+        throw error;
       }
-      if (name === 'tests') step.summary = tapSummary(text);
-      else step.summary = await readJson(path.join(directory, name + '.json'));
-      assert.ok(step.summary && typeof step.summary === 'object', `${name}: missing structured result`);
-      step.status = 'passed';
-      await json(path.join(directory, 'check.json'), receipt);
-      console.log(
-        `PASS ${name} ${(result.milliseconds / 1000).toFixed(1)}s ${name === 'tests' ? JSON.stringify(step.summary) : ''}`.trim(),
-      );
     }
+    // Write receipts only at barriers; no child can update evidence after a failure is reported.
+    for (const group of [
+      [['static', ['scripts/release-static.mjs', path.join(directory, 'static.json')]]],
+      [['build', ['scripts/build.mjs', path.join(directory, 'build.json')]]],
+      parallelChecks,
+    ]) {
+      const outcomes = await Promise.allSettled(group.map(runStep));
+      await json(path.join(directory, 'check.json'), receipt);
+      const failures = outcomes.filter((result) => result.status === 'rejected');
+      if (failures.length) throw new Error(failures.map((result) => result.reason.message).join('\n'));
+    }
+    sameFiles(await distributionFiles(path.join(directory, 'dist')), checkedFiles(receipt));
     assert.equal((await inputs(root)).id, receipt.inputs.id, 'Inputs changed while checks were running');
     receipt.status = 'passed';
     receipt.finishedAt = new Date().toISOString();
@@ -122,15 +138,17 @@ export async function check(root, out) {
 }
 export async function buildPackage(root, evidence, out) {
   const receipt = await assertReceipt(root, evidence),
-    expected = await packageFiles(root),
-    directory = await freshDirectory(root, out);
+    source = path.join(evidence, 'dist'),
+    expected = checkedFiles(receipt);
+  sameFiles(await distributionFiles(source), expected);
+  const directory = await freshDirectory(root, out);
   try {
     for (const file of expected) {
       const destination = path.join(directory, file.path);
       await fs.mkdir(path.dirname(destination), { recursive: true });
-      await fs.copyFile(path.join(root, file.path), destination);
+      await fs.copyFile(path.join(source, file.path), destination);
     }
-    const actual = await packageFiles(directory);
+    const actual = await distributionFiles(directory);
     assert.deepEqual(
       await filesIn(directory),
       expected.map((f) => f.path).sort((a, b) => a.localeCompare(b)),
@@ -161,6 +179,7 @@ export async function verify(root, evidence, packageDirectory, url, out, { analy
   assert.ok(url, '--url is required; production is never selected implicitly');
   const receipt = await assertReceipt(root, evidence),
     manifest = await readJson(path.join(evidence, 'package.json'));
+  sameFiles(manifest.files, checkedFiles(receipt));
   assert.equal(manifest.inputId, receipt.inputs.id, 'Package was built for different inputs');
   assert.equal(path.resolve(packageDirectory), manifest.package, 'Package directory differs from receipt');
   assert.deepEqual(
@@ -168,7 +187,7 @@ export async function verify(root, evidence, packageDirectory, url, out, { analy
     manifest.files.map((f) => f.path).sort(),
     'Unexpected package files',
   );
-  sameFiles(await packageFiles(packageDirectory), manifest.files);
+  sameFiles(await distributionFiles(packageDirectory), manifest.files);
   const directory = await freshDirectory(root, out),
     result = {
       schema: 1,
@@ -190,10 +209,13 @@ export async function verify(root, evidence, packageDirectory, url, out, { analy
     result.http.usageStatsRoute = await verifyUsageStatsRoute(url);
     await fs.appendFile(log, JSON.stringify(result.http) + '\nBrowser verification started\n');
     await json(path.join(directory, 'verify.json'), result);
-    result.browser = await verifyBrowser(url, receipt.version, directory, { analytics });
+    result.browser = await verifyBrowser(url, receipt.version, directory, {
+      analytics,
+      files: manifest.files,
+    });
     await fs.appendFile(log, JSON.stringify(result.browser) + '\n');
     assert.equal((await inputs(root)).id, receipt.inputs.id, 'Inputs changed during verification');
-    sameFiles(await packageFiles(packageDirectory), manifest.files);
+    sameFiles(await distributionFiles(packageDirectory), manifest.files);
     result.status = 'passed';
     result.finishedAt = new Date().toISOString();
     await json(path.join(directory, 'verify.json'), result);

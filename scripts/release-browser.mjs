@@ -94,7 +94,7 @@ async function verifyAdminAccess(context, base) {
   }
 }
 
-export async function verifyBrowser(base, version, directory, { analytics = 'live' } = {}) {
+export async function verifyBrowser(base, version, directory, { analytics = 'live', files } = {}) {
   analyticsMode(analytics);
   const executablePath = await browserPath(),
     browser = await chromium.launch({ headless: true, executablePath });
@@ -366,14 +366,14 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
     }
     await verifyDungeonProfitVisibility(page, base);
     results.dungeonProfitVisibility = 'passed';
-    await page.goto(new URL('/combat', base).href, { waitUntil: 'networkidle' });
+    await page.goto(new URL('/combat', base).href, { waitUntil: 'load' });
     for (const width of [1280, 390])
       for (const language of ['zh', 'en']) {
         await page.setViewportSize({ width, height: 900 });
         await selectLanguage(page, language);
         for (const id of pages) {
           if (['debug', 'dungeon', 'admin'].includes(id)) {
-            await page.goto(new URL('/' + id, base).href, { waitUntil: 'networkidle' });
+            await page.goto(new URL('/' + id, base).href, { waitUntil: 'load' });
             await selectLanguage(page, language);
           } else await clickMenu(page, `#${id}-nav`);
           await page.locator(`#${id}-section`).waitFor({ state: 'visible' });
@@ -766,7 +766,9 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
         assert.equal(await page.locator('#rows tr[data-enemy]').count(), game.monsters.length);
         results.combat.push({ language, width, targets: game.monsters.length, status: 'passed' });
       }
-    await verifyDungeonLifecycle(page, base);
+    const prices = files.find((f) => /^assets\/prices-[\w-]+\.js$/.test(f.path));
+    assert.ok(prices, 'Missing price service entry');
+    await verifyDungeonLifecycle(page, base, '/' + prices.path);
     results.dungeonLifecycle = 'passed';
     await verifyDungeonPartyImport(page, base);
     results.dungeonPartyImport = 'passed';
