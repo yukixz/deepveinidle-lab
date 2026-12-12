@@ -15,6 +15,11 @@ runs:
         echo "RELEASE_BROWSER=$(node --input-type=module -e 'import {chromium} from "playwright-core"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
         npm install --prefix "$RUNNER_TEMP/dvi-tools" --no-package-lock --no-audit --no-fund wrangler@4.162.0
         echo "$RUNNER_TEMP/dvi-tools/node_modules/.bin" >> "$GITHUB_PATH"
+    - name: Check code conventions
+      shell: bash
+      run: |
+        pnpm lint
+        pnpm format:check
     - name: Check candidate
       shell: bash
       run: pnpm release:check --out .test-artifacts/ci/check
