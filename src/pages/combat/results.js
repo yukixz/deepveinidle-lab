@@ -53,25 +53,8 @@ export function combatResults({
     ['foodHour', 'consumableCost'],
     ['actions'],
   ];
-  const simulationSortKeys = new Set([
-    'homeBank',
-    'kills',
-    'xp',
-    'coins',
-    'normal',
-    'rare',
-    'normalValue',
-    'rareValue',
-    'extraValue',
-    'totalIncome',
-    'profit',
-    'consumableCost',
-  ]);
-  function visibleEnemyColumns() {
-    return enemyColumns;
-  }
   function enemyHeaders() {
-    return visibleEnemyColumns()
+    return enemyColumns
       .map(
         ([label, key]) =>
           `<th ${key ? `data-column="${key}" aria-sort="${key === sort ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}"` : ''}>${key ? `<button class="sort-header" data-sort="${key}">${t(label)} <span class="sort-arrow" aria-hidden="true">${key === sort ? (sortDirection === 'asc' ? '↑' : '↓') : '↕'}</span></button>` : t(label)}</th>`,
@@ -121,15 +104,13 @@ export function combatResults({
       : '';
     const q = query.trim().toLocaleLowerCase();
     let rows = r.rows.filter((m) => !q || `${m.name} ${dict[m.name] || ''}`.toLocaleLowerCase().includes(q));
-    rows = sortEnemies(rows, sort, sortDirection, (m) =>
-      sort === 'movingRatio'
-        ? hourly.get(m.key)?.elapsedTicks
-          ? hourly.get(m.key).extraTicks / hourly.get(m.key).elapsedTicks
-          : null
-        : simulationSortKeys.has(sort)
-          ? valuedResult(hourly.get(m.key))?.[sort]
-          : m[sort],
-    );
+    rows = sortEnemies(rows, sort, sortDirection, (monster) => {
+      if (sort === 'level') return monster.level;
+      const result = hourly.get(monster.key);
+      if (sort === 'movingRatio')
+        return result?.elapsedTicks ? result.extraTicks / result.elapsedTicks : null;
+      return valuedResult(result)?.[sort];
+    });
     $('#rows').innerHTML = rows.length
       ? rows
           .map(
@@ -137,7 +118,7 @@ export function combatResults({
               `<tr data-enemy="${esc(m.key)}"><td class="column-highlight">${levelCell(m, openLevels.has(m.key))}</td>${combatResultCells(m)}</tr>`,
           )
           .join('')
-      : `<tr><td colspan="${visibleEnemyColumns().length}" class="empty-results">${t('emptyResults')}</td></tr>`;
+      : `<tr><td colspan="${enemyColumns.length}" class="empty-results">${t('emptyResults')}</td></tr>`;
   }
 
   const formatDailyDropQuantity = (n) =>
@@ -294,7 +275,7 @@ export function combatResults({
   function hourlyCells(monster, r = valuedResult(hourly.get(monster.key))) {
     if (!r) {
       const placeholder = simulationError ? '!' : '…';
-      return visibleEnemyColumns()
+      return enemyColumns
         .slice(1, -1)
         .map(([, key]) => {
           const highlighted = ['xp', 'totalIncome', 'profit'].includes(key) ? ' column-highlight' : '';

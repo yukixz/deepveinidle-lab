@@ -25,7 +25,6 @@ const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
 ast.body.push(...ast.body.find((n) => n.id?.name === 'combatResults').body.body);
 const names = [
   'enemyColumns',
-  'visibleEnemyColumns',
   'depotCell',
   'priceWarning',
   'hourlyCells',
@@ -205,7 +204,7 @@ test('global valuation is canonical and obsolete controls stay absent in both la
 test('headers and pending and failed rows follow the visible column count', () => {
   for (const enabled of [false, true]) {
     const c = view(enabled);
-    const columns = c.visibleEnemyColumns();
+    const columns = vm.runInContext('enemyColumns', c);
     assert.equal(columns.length, 12);
     assert.deepEqual(
       Array.from(columns, (x) => x[0]),
