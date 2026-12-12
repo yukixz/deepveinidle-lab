@@ -389,6 +389,7 @@ body:has(#sidebar-drawer[open]) {
 }
 
 .section-nav a[aria-current='page'],
+.sidebar-action[aria-current='page'],
 .character-import-action {
   color: var(--gold);
   border-color: var(--gold);

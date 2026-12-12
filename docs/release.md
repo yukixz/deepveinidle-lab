@@ -48,6 +48,8 @@ pnpm release:verify --evidence .test-artifacts/release/candidate-check --package
 
 首次启用管理页的使用统计查询前，在两套 D1 库执行[角色名索引迁移](../migrations/0002_usage_sessions_by_name.sql)，并在 Pages 各环境通过 **Settings → Variables and Secrets** 设置加密 Secret `USAGE_READ_TOKEN`。可用 `openssl rand -hex 32` 分别生成密钥。线上 `release:verify` 检查 `/api/usage-stats` 无密钥时返回空 `401`，浏览器验收使用合成数据。上线后可用相应环境的密钥打开 `/admin` 验证实际查询。 [Pages Secrets](https://developers.cloudflare.com/pages/functions/bindings/#secrets)
 
+首次发布[打赏页](pages/support.md)前，在预览和生产环境各自的 `USAGE_DB` 执行[打赏表迁移](../migrations/0003_support.sql)。现有 `USAGE_READ_TOKEN` 同时授权查询使用统计、管理打赏明细和写入打赏，请核对持有人权限。线上验收读取 `GET /api/support` 的公开字段，并检查 `/api/admin/support` 无密钥返回 401，不执行写操作。
+
 认证有效时无需每次登录；Wrangler 明确报告认证失效后，才用 `npx wrangler login --scopes account:read user:read pages:write` 重新授权。既有部署及历史证据保留，旧项目不自动删除或重定向，不同域名配置不自动迁移。
 
 升级与重新捕获要求、桥接、旧格式处理及捕获失败规则见[导入协议](modules/character-import.md#61-角色导入组件与-userscript-协议)，价格存储兼容范围见[全局物品价格](modules/item-prices.md#价格快照与更新)。
@@ -56,9 +58,9 @@ pnpm release:verify --evidence .test-artifacts/release/candidate-check --package
 
 | 阶段 | 检查范围与结果 |
 | --- | --- |
-| `release:check` | 静态检查与 Vite 生产构建，完整测试、独立原始计算对照、隔离重复提取与未知摘要拒绝、源码语法／文档引用／版本／路由定义，以及本机有效路由、跳转、404、全部公开资源和十页双语两视口的 40 组浏览器验收。保存 `check.json`、六项完整日志、HTTP／浏览器结果、截图与 `report.md`。 |
+| `release:check` | 静态检查与 Vite 生产构建，完整测试、独立原始计算对照、隔离重复提取与未知摘要拒绝、源码语法／文档引用／版本／路由定义，以及本机有效路由、跳转、404、全部公开资源和十一页双语两视口的 44 组浏览器验收。保存 `check.json`、六项完整日志、HTTP／浏览器结果、截图与 `report.md`。 |
 | `release:package` | 核对同轮通过证据与完整候选输入，复核检查目录内 `dist/` 的文件清单及 SHA-256，只复制已验收的字节到全新包目录，不重建。包清单保存在检查证据目录。 |
-| `release:verify` | 重新核对候选输入与包摘要，独立检查实际目标的有效路由、跳转、404、路径保留、全部生产资源与构建清单、逐文件一致性、HTML 入口与双语版本，以及 40 组布局、独立滚动／键盘／滚轮／页脚与普通战斗完成。保存带目标 URL 的 `verify.json`、截图与报告。 |
+| `release:verify` | 重新核对候选输入与包摘要，独立检查实际目标的有效路由、跳转、404、路径保留、全部生产资源与构建清单、逐文件一致性、HTML 入口与双语版本，以及 44 组布局、独立滚动／键盘／滚轮／页脚与普通战斗完成。保存带目标 URL 的 `verify.json`、截图与报告。 |
 
 独立计算验证须包含人工算例，不能再次调用同一函数生成预期值；完整对照已包含战斗子集，常规发布不叠加重跑。
 
@@ -92,7 +94,7 @@ HTML 一致性检查仅允许已知 analytics loader、Cloudflare Web／Pages An
 
 [`_headers`](../_headers) 仅对 `/assets/*` 设置 `public, max-age=31536000, immutable`。页面入口和角色安装脚本沿用 Pages 默认的 `public, max-age=0, must-revalidate`。HTTP 验收检查这两类响应的缓存指令。
 
-Wrangler 从仓库根目录运行，由 `functions/` 及 `_routes.json` 保持统计 API 路由。开发用的根目录 `dist/` 不作为发布证据。
+Wrangler 从仓库根目录运行，由 `functions/` 及 `_routes.json` 保持统计和打赏 API 路由。开发用的根目录 `dist/` 不作为发布证据。
 
 拒绝已存在的包目录、符号链接、隐藏文件、非白名单内容、缺失文件及过时证据。项目文档和验证证据不随生产或预览发布，页面不提供内部文档或报告链接。
 

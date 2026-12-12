@@ -1,4 +1,4 @@
-import { openPriceSettings } from '../helpers/simulation-settings.mjs';
+import { supportDatabase } from '../helpers/support-db.mjs';
 import { clickMenu, openMenu, selectLanguage } from '../helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -21,6 +21,7 @@ const server = spawn(process.execPath, ['scripts/serve.mjs'], {
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 const result = { cases: [], errors: [] };
+const { db, handle } = supportDatabase();
 let browser;
 try {
   await Promise.race([
@@ -39,53 +40,51 @@ try {
       JSON.stringify({ version: 8, prices: {}, quotes: {}, preferences: { autoImport: false } }),
     ),
   );
-  const copyURL = 'https://cdn.jsdelivr.net/gh/vikiboss/v50@main/static/v50.json';
-  let copyMode = 'success',
-    copyRequests = 0;
-  const sample = '第一行外部文案\n<img src=x onerror=alert(1)>';
-  await page.route(copyURL, async (route) => {
-    copyRequests++;
-    if (copyMode === 'network') {
-      await route.abort();
-      return;
+  let mode = 'mock',
+    requests = 0;
+  page.setDefaultTimeout(10000);
+  await page.route('**/api/**', async (route) => {
+    const req = route.request();
+    if (new URL(req.url()).pathname === '/api/support') {
+      requests++;
+      if (mode === 'error') return route.fulfill({ status: 503 });
+      if (mode === 'empty') return route.fulfill({ json: { rows: [] } });
+      if (mode === 'mock')
+        return route.fulfill({
+          json: {
+            rows: Array.from({ length: 12 }, (_, i) => ({
+              nickname: i === 3 ? '<img src=x onerror=alert(1)>' : 'Adventurer ' + (i + 1),
+              cents: (13 - i) * 100,
+            })),
+          },
+        });
     }
-    const mode = copyMode;
-    if (mode === 'slow') await new Promise((resolve) => setTimeout(resolve, 150));
-    const body =
-      mode === 'json'
-        ? 'invalid json'
-        : JSON.stringify(
-            mode === 'empty'
-              ? ['', null, 42]
-              : mode === 'object'
-                ? { text: 'unexpected' }
-                : mode === 'choices'
-                  ? ['第一条', '第二条']
-                  : [mode === 'slow' ? '旧请求' : sample],
-          );
+    const response = await handle(
+      new Request(req.url(), { method: req.method(), headers: req.headers(), body: req.postData() }),
+    );
     await route.fulfill({
-      status: mode === 'http' ? 503 : 200,
-      contentType: 'application/json',
-      headers: { 'access-control-allow-origin': '*' },
-      body,
+      status: response.status,
+      headers: Object.fromEntries(response.headers),
+      body: await response.text(),
     });
   });
   await page.goto(base + '/forecast');
+  assert.equal(requests, 0);
   const gameUrl = 'https://deepveinidle.com/?ref=Alice';
   await page.context().route(gameUrl, (route) => route.fulfill({ body: 'Game link fixture' }));
   const imageResponse = await page.request.get(base + '/src/assets/appreciation.jpg');
   assert.equal(imageResponse.headers()['content-type'], 'image/jpeg');
   assert.deepEqual(await imageResponse.body(), await fs.readFile('src/assets/appreciation.jpg'));
-  for (const width of [1920, 1441, 1280, 390])
+  for (const width of [1920, 1441, 1280, 390, 320])
     for (const language of ['zh', 'en']) {
       await page.setViewportSize({ width, height: 900 });
       await selectLanguage(page, language);
       await openMenu(page);
       const sidebar = page.locator('#app-sidebar');
-      const button = sidebar.locator('.sidebar-status > #appreciation-open');
+      const button = sidebar.locator('.sidebar-status > #support-nav');
       const gameLink = sidebar.locator('.sidebar-preferences').getByRole('link', { name: 'Deep Vein Idle' });
       assert.equal(await button.count(), 1);
-      const returnTo = width > 1000 ? 'appreciation-open' : 'sidebar-toggle';
+
       assert.equal(await button.locator('svg').count(), 1);
       assert.equal(await gameLink.getAttribute('href'), gameUrl);
       assert.equal(await gameLink.getAttribute('target'), '_blank');
@@ -117,151 +116,93 @@ try {
         await popup.close();
         assert.equal(await page.locator('#sidebar-drawer').isVisible(), false);
       }
-      await clickMenu(page, '#appreciation-open');
-      await page.locator('#appreciation-dialog[open]').waitFor();
-      await page.waitForFunction(
-        (expected) => document.querySelector('.appreciation-copy').textContent === expected,
-        sample,
-      );
-      assert.equal(await page.locator('.appreciation-copy img').count(), 0);
-      assert.equal(
-        await page.locator('.appreciation-prompt').innerText(),
-        language === 'zh'
-          ? '觉得好用？微信扫一扫打赏一下～'
-          : 'Finding it useful? Scan with WeChat to leave a tip.',
-      );
-      const image = page.locator('.appreciation-image');
-      await image.evaluate((el) => el.decode());
-      const bounds = await image.boundingBox();
-      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
-      assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 900);
-      const dimensions = await image.evaluate((el) => [el.naturalWidth, el.naturalHeight]);
-      assert.ok(Math.abs(bounds.width / bounds.height - dimensions[0] / dimensions[1]) < 0.01);
-      await page.locator('#language').evaluate((el) => el.focus());
-      assert.equal(await page.locator('#language').evaluate((el) => el === document.activeElement), false);
-      await page.screenshot({ path: path.join(directory, `${language}-${width}.png`) });
-      await page.locator('#appreciation-close').click();
-      await page.waitForFunction((id) => document.activeElement.id === id, returnTo);
-      await openMenu(page);
-      await button.press('Enter');
-      await page.keyboard.press('Escape');
-      await page.waitForFunction(
-        (id) => !document.querySelector('#appreciation-dialog').open && document.activeElement.id === id,
-        returnTo,
-      );
-      await clickMenu(page, '#appreciation-open');
-      await page.mouse.click(1, 1);
-      await page.waitForFunction(
-        (id) => !document.querySelector('#appreciation-dialog').open && document.activeElement.id === id,
-        returnTo,
-      );
-      assert.equal(new URL(page.url()).pathname, '/forecast');
-      await clickMenu(page, '#combat-nav');
-      await openPriceSettings(page, 'combat');
-      await page.locator('#combat-section [data-open-global-prices]').click();
-      await page.locator('#item-prices-dialog[open]').waitFor();
-      await page.keyboard.press('Escape');
-      await clickMenu(page, '#forecast-nav');
-      result.cases.push({ width, language, status: 'passed' });
+      await clickMenu(page, '#support-nav');
+      await page.locator('#support-more').waitFor();
+      assert.equal(new URL(page.url()).pathname, '/support');
+      assert.equal(await page.locator('.support-ranks li').count(), 10);
+      assert.equal(await page.locator('.support-ranks img').count(), 0);
+      assert.match(await page.locator('.support-hero').innerText(), language === 'zh' ? /奶茶/ : /milk tea/);
+      await page.locator('.support-code').evaluate((el) => el.decode());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.screenshot({ path: path.join(directory, language + '-' + width + '.png'), fullPage: true });
+      await page.locator('#support-more').press('Enter');
+      assert.equal(await page.locator('.support-ranks li').count(), 12);
+      if (width === 390 && language === 'zh') {
+        const [download] = await Promise.all([
+          page.waitForEvent('download'),
+          page.locator('.support-download').click(),
+        ]);
+        assert.deepEqual(
+          await fs.readFile(await download.path()),
+          await fs.readFile('src/assets/appreciation.jpg'),
+        );
+      }
+      await page.goBack();
+      await page.locator('#forecast-section').waitFor();
+      result.cases.push({ language, width });
     }
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.locator('#sidebar-collapse').click();
-  const collapsedGameLink = page
-    .locator('.sidebar-preferences')
-    .getByRole('link', { name: 'Deep Vein Idle' });
-  assert.equal(await collapsedGameLink.isVisible(), true);
-  assert.equal(await collapsedGameLink.getAttribute('href'), gameUrl);
-  assert.equal(await collapsedGameLink.locator('svg.sidebar-icon').isVisible(), true);
-  await page.locator('#sidebar-collapse').click();
-  await page.setViewportSize({ width: 390, height: 900 });
-  for (const section of ['combat', 'gather', 'craft', 'enhance', 'mastery', 'debug']) {
-    await page.goto(base + '/' + section);
-    await clickMenu(page, '#appreciation-open');
-    await page.locator('#appreciation-dialog[open]').waitFor();
-    await page.keyboard.press('Escape');
-  }
+  mode = 'error';
   await page.route('**/src/assets/appreciation.jpg', (route) => route.abort());
-  await page.reload();
-  await clickMenu(page, '#appreciation-open');
-  await page.locator('#appreciation-error:not([hidden])').waitFor();
+  await page.goto(base + '/support/');
+  await page.locator('#support-retry').waitFor();
+  await page.locator('#support-image-retry').waitFor();
   await page.unroute('**/src/assets/appreciation.jpg');
-  await page.keyboard.press('Escape');
-  await clickMenu(page, '#appreciation-open');
-  await page.locator('.appreciation-image').evaluate((el) => el.decode());
-  assert.equal(await page.locator('#appreciation-error').isVisible(), false);
-  await page.keyboard.press('Escape');
-  const open = async () => {
-    await clickMenu(page, '#appreciation-open');
-  };
-  const close = async () => {
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('#appreciation-dialog').open);
-  };
-  copyMode = 'choices';
-  await page.evaluate(() => {
-    window.savedRandom = Math.random;
-    Math.random = () => 0;
-  });
-  await open();
-  await page.waitForFunction(() => document.querySelector('.appreciation-copy').textContent === '第一条');
-  await close();
-  await page.evaluate(() => {
-    Math.random = () => 0.999;
-  });
-  await open();
-  await page.waitForFunction(() => document.querySelector('.appreciation-copy').textContent === '第二条');
-  await close();
-  await page.evaluate(() => {
-    Math.random = window.savedRandom;
-  });
-  for (const mode of ['network', 'http', 'json', 'empty', 'object']) {
-    copyMode = mode;
-    await open();
-    await page.waitForTimeout(100);
-    assert.equal(await page.locator('.appreciation-copy').isVisible(), false);
-    assert.equal(await page.locator('.appreciation-copy').textContent(), '');
-    await close();
+  await page.locator('#support-image-retry').click();
+  await page.locator('.support-code').evaluate((el) => el.decode());
+  mode = 'empty';
+  await page.locator('#support-retry').click();
+  await page.getByText(/No public contributions|暂无公开记录/).waitFor();
+  mode = 'live';
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(base + '/admin');
+  await page.locator('#usage-token').fill('test-admin');
+  await page.locator('#usage-login button').click();
+  await page.locator('#tips-tab').click();
+  const form = page.locator('#tip-editor');
+  const records = page.locator('.tip-row');
+  async function add(name, amount, count) {
+    await form.locator('[name=amount]').fill(amount);
+    if (name) {
+      await form.locator('[name=publish]').check();
+      await form.locator('[name=nickname]').fill(name);
+    }
+    await form.locator('button').first().click();
+    await records.nth(count - 1).waitFor();
   }
-  copyMode = 'slow';
-  await open();
-  await page.waitForTimeout(20);
-  await close();
-  copyMode = 'success';
-  await open();
-  await page.waitForTimeout(200);
-  assert.equal(await page.locator('.appreciation-copy').textContent(), sample);
-  await close();
-  copyMode = 'slow';
-  await open();
-  await page.locator('#language').evaluate((el) => {
-    el.value = 'zh';
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await page.waitForTimeout(200);
-  assert.equal(await page.locator('.appreciation-copy').isVisible(), false);
-  await close();
-  copyMode = 'slow';
-  await page.evaluate(() => {
-    const timer = window.setTimeout;
-    window.setTimeout = (fn, ms, ...args) => timer(fn, ms === 10000 ? 10 : ms, ...args);
-  });
-  await open();
-  await page.waitForTimeout(200);
-  assert.equal(await page.locator('.appreciation-copy').isVisible(), false);
-  await close();
-  result.externalCopy = {
-    status: 'passed',
-    requests: copyRequests,
-    cases: [
-      'every open reloads',
-      'random first/last',
-      'plain text and newlines',
-      'network/http/json/empty/object failure',
-      'close/reopen race',
-      'redraw race',
-      'timeout',
-    ],
-  };
+  await add('', '22.50', 1);
+  await add('Alice', '13.33', 2);
+  await add('Bob', '11.00', 3);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: path.join(directory, 'admin.png'), fullPage: true });
+  await records.first().locator('[data-edit]').click();
+  await form.locator('[name=amount]').fill('10.00');
+  await form.locator('button').first().click();
+  await records.first().getByText('¥10.00').waitFor();
+  await page.locator('.tips-groups summary').click();
+  const select = page.locator('.tips-groups select');
+  await select.first().selectOption({ index: 1 });
+  await select.last().selectOption({ index: 2 });
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.locator('.tips-groups button').click();
+  await page
+    .locator('#tips-body .usage-period:nth-child(2) strong')
+    .getByText('1', { exact: true })
+    .waitFor();
+  await records.last().locator('[data-remove]').click();
+  await page.waitForFunction(() => document.querySelectorAll('.tip-row').length === 2);
+  await page.locator('#usage-tab').click();
+  await page.locator('#usage-data').waitFor();
+  await page.locator('#tips-tab').click();
+  await records.first().waitFor();
+  await page.locator('#usage-lock').click();
+  assert.equal(await records.count(), 0);
+  await page.reload();
+  await page.locator('#usage-login').waitFor();
+  assert.equal(await page.locator('#tips-tab').isVisible(), false);
+  await page.goto(base + '/support');
+  await page.getByText('¥23.33', { exact: true }).waitFor();
+  assert.equal(await page.locator('.support-ranks li').count(), 1);
+  result.cases.push('download, retry, anonymous, create, edit, merge, delete, shared unlock and lock');
   assert.deepEqual(result.errors, []);
   result.status = 'passed';
   console.log(JSON.stringify({ status: result.status, cases: result.cases.length, directory }));
@@ -271,6 +212,7 @@ try {
   throw error;
 } finally {
   if (browser) await browser.close();
+  db.close();
   server.kill();
   await json(path.join(directory, 'browser.json'), result);
 }

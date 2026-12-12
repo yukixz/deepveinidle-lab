@@ -111,6 +111,16 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
   results.analytics = await configureAnalytics(context, analytics);
   await context.route(new URL('/api/usage', base).href, (route) => route.fulfill({ status: 204 }));
   await mockUsageStats(context, base);
+  await context.route(new URL('/api/support', base).href, (route) =>
+    route.fulfill({
+      json: {
+        rows: Array.from({ length: 11 }, (_, i) => ({
+          nickname: 'Player ' + (i + 1),
+          cents: 12000 - i * 1000,
+        })),
+      },
+    }),
+  );
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   page.on('pageerror', (e) => results.errors.push({ type: 'pageerror', message: e.message }));
@@ -467,6 +477,15 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
               .waitFor();
             if (language === 'zh')
               assert.doesNotMatch(await page.locator('#dungeon-outcome').innerText(), /[A-Za-z]/);
+          }
+          if (id === 'support') {
+            await page.locator('.support-code').evaluate((image) => image.decode());
+            await page.locator('#support-more').waitFor();
+            assert.equal(await page.locator('.support-ranks li').count(), 10);
+            assert.match(
+              await page.locator('.support-hero').innerText(),
+              language === 'zh' ? /奶茶/ : /milk tea/,
+            );
           }
           if (id === 'admin') {
             assert.equal(

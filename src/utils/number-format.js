@@ -66,3 +66,7 @@ export function compactNumber(value) {
   const [scale, suffix] = units[index];
   return (value / scale).toFixed(2) + suffix;
 }
+
+export function formatYuan(cents) {
+  return '¥' + (cents / 100).toFixed(2);
+}

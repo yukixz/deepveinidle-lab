@@ -1,3 +1,4 @@
+import { mountSupportAdmin } from './support-admin.js';
 import { pageHeading } from '../../components/page-heading.js';
 const storageKey = 'dvi-admin-access-key';
 const periods = ['today', 'week', 'month'];
@@ -114,6 +115,8 @@ export function mountUsageDashboard(host, language) {
     <button>${text.unlock}</button></div>
   </form>
   <p id="usage-message" role="status" class="muted" hidden></p>
+  <div class="admin-switch" hidden><button id="usage-tab" aria-pressed="true">${language === 'zh' ? '使用统计' : 'Usage'}</button><button id="tips-tab" aria-pressed="false">${language === 'zh' ? '打赏管理' : 'Manage tips'}</button></div>
+  <div id="tips-panel" hidden></div>
   <div id="usage-data" hidden>
    <p id="usage-date" class="muted"></p>
    <div class="usage-periods">${periods
@@ -150,10 +153,32 @@ export function mountUsageDashboard(host, language) {
     body = table.tBodies[0],
     more = find('#usage-more');
   const counts = host.querySelectorAll('[data-count]');
+  const tabs = find('.admin-switch'),
+    usageTab = find('#usage-tab'),
+    tipsTab = find('#tips-tab'),
+    tips = find('#tips-panel');
+  function selectTips(selected) {
+    data.hidden = !summary || selected;
+    tips.hidden = !selected;
+    usageTab.setAttribute('aria-pressed', String(!selected));
+    tipsTab.setAttribute('aria-pressed', String(selected));
+    if (!selected) tips.replaceChildren();
+    else
+      mountSupportAdmin(tips, language, token, () => {
+        clearData();
+        message = 'unauthorized';
+        paint();
+      });
+  }
+  usageTab.onclick = () => selectTips(false);
+  tipsTab.onclick = () => {
+    if (summary && tips.hidden) selectTips(true);
+  };
   input.value = name;
   paint = () => {
     login.hidden = Boolean(summary);
-    data.hidden = !summary;
+    tabs.hidden = !summary;
+    selectTips(false);
     lock.hidden = !token;
     note.hidden = !message;
     note.textContent = message ? text[message] : '';

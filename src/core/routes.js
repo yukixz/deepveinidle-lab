@@ -9,6 +9,7 @@ export const pages = [
   'debug',
   'dungeon',
   'admin',
+  'support',
 ];
 
 const labels = {
@@ -21,6 +22,7 @@ const labels = {
   'boss-feed': ['技能首领', 'Skilling Bosses'],
   forecast: ['预报', 'Forecast'],
   debug: ['调试', 'Debug'],
+  support: ['打赏一下', 'Support'],
   admin: ['管理', 'Admin'],
 };
 

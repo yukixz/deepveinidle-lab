@@ -1,0 +1,251 @@
+.support-page {
+  max-width: 1164px;
+  overflow-wrap: anywhere;
+}
+.support-hero {
+  text-align: center;
+  padding: 10px 0 30px;
+  background: radial-gradient(ellipse at top, #dbaa5610, transparent 70%);
+}
+.support-page svg {
+  width: 24px;
+  height: 24px;
+  color: var(--gold);
+  flex: none;
+}
+.support-tag,
+.support-card small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid #675438;
+  border-radius: 30px;
+  background: #302d25;
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 600;
+}
+.support-tag svg {
+  width: 17px;
+  height: 17px;
+}
+.support-hero h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(26px, 3vw, 44px);
+  line-height: 1.32;
+  letter-spacing: -0.025em;
+}
+.support-hero h1 span,
+.support-card strong,
+.tip-row strong,
+#tips-panel .usage-period strong {
+  color: var(--gold);
+}
+.support-page p {
+  margin: 6px 0 0;
+  color: #acbec2;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.support-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  align-items: start;
+}
+.support-card.panel {
+  padding: clamp(16px, 2vw, 28px);
+}
+.support-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 19px;
+}
+.support-card small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.support-code {
+  display: block;
+  width: min(100%, 268px);
+  height: auto;
+  background: white;
+  border-radius: 12px;
+  margin: 22px auto 12px;
+}
+.support-download {
+  color: var(--teal);
+  display: block;
+  text-align: center;
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+.support-note {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.support-note p {
+  font-size: 13px;
+}
+.support-ranks {
+  padding: 0;
+  margin: 18px 0 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.support-ranks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 14px;
+}
+.support-ranks li:nth-child(1) {
+  --medal: #efc77d;
+  background: #e4b36c0f;
+  border-color: #685639;
+}
+.support-ranks li:nth-child(2) {
+  --medal: #c6d6df;
+  background: #a1bac60c;
+}
+.support-ranks li:nth-child(3) {
+  --medal: #d99870;
+  background: #bd745a0c;
+}
+.support-ranks span {
+  display: grid;
+  place-items: center;
+  background: var(--medal, #25383e);
+  color: #b9cbd0;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  font-weight: 700;
+  flex: none;
+}
+.support-ranks li:nth-child(-n + 3) span {
+  color: #192328;
+}
+.support-ranks b {
+  font-weight: 500;
+}
+.support-ranks strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.support-card button {
+  display: block;
+  margin: 16px auto 0;
+}
+.support-page .support-thanks {
+  text-align: center;
+  margin: 24px auto;
+}
+.admin-switch {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.admin-switch [aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: #302d25;
+}
+#tips-refresh {
+  margin-bottom: 12px;
+}
+#tips-panel .usage-period strong {
+  font-size: 21px;
+}
+.tips-form {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+.tips-form.panel,
+.tips-groups,
+.tip-row {
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.tips-form h2,
+.tips-check,
+.tips-form > div {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.tips-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  min-width: 0;
+}
+.tips-form .tips-check {
+  display: flex;
+  align-items: center;
+}
+.tips-form input,
+.tips-form select {
+  min-width: 0;
+}
+.tips-form input[type='checkbox'] {
+  min-height: 16px;
+  accent-color: var(--teal);
+}
+.tips-groups summary {
+  cursor: pointer;
+  color: var(--teal);
+}
+.tips-groups form {
+  margin-top: 14px;
+}
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.tip-row small {
+  display: block;
+  color: #a7b8bd;
+  margin-top: 5px;
+}
+.tip-row strong {
+  margin-left: auto;
+}
+@media (max-width: 740px) {
+  .support-grid,
+  .tips-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .support-hero {
+    padding: 8px 0 20px;
+  }
+  .support-hero h1 {
+    font-size: clamp(20px, 5.9vw, 30px);
+  }
+  .support-ranks li {
+    padding: 9px 8px;
+    gap: 8px;
+  }
+  .support-card h2 {
+    font-size: 17px;
+  }
+  .support-card small {
+    padding: 4px 8px;
+  }
+  .support-card.panel {
+    padding: 15px;
+  }
+}

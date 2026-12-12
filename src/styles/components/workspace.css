@@ -194,43 +194,6 @@
   outline-offset: 2px;
 }
 
-.appreciation-dialog {
-  --dialog-width: 480px;
-}
-.appreciation-image {
-  display: block;
-  max-width: 100%;
-  max-height: calc(90dvh - 170px);
-  width: auto;
-  height: auto;
-  margin: 18px auto 0;
-  border-radius: 6px;
-}
-@media (max-width: 650px) {
-  .appreciation-image {
-    max-height: calc(100dvh - 170px);
-  }
-}
-
-.appreciation-prompt {
-  margin: 16px 0 0;
-  text-align: center;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.appreciation-prompt strong {
-  color: var(--gold);
-}
-
-.appreciation-copy {
-  margin: 16px 0 0;
-  font-size: 13px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 #enhance-price-settings h3 {
   font-size: 13px;
   font-weight: 600;

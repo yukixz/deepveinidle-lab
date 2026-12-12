@@ -12,7 +12,9 @@ node scripts/serve.mjs
 
 打开 [本机页面](http://127.0.0.1:4173/combat)。根地址跳转到 `/combat`，未知路径返回 404。服务仅监听本机，可通过 `PORT` 环境变量修改端口；支持 `/combat`、`/gather`、`/craft`、`/enhance`、`/mastery`、`/dungeon`、`/boss-feed`、`/forecast` 以及隐藏页面 `/debug`。调试页可导出角色配置 JSON。个人角色或地牢队伍导入会映射为可编辑的模拟参数。
 
-`/admin` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `USAGE_DB` 和测试用 `USAGE_READ_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询并返回合成数据。 [管理页](modules/usage-statistics.md#管理页)
+`/admin` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `USAGE_DB` 和测试用 `USAGE_READ_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询与公开打赏榜并返回合成数据。 [管理页](modules/usage-statistics.md#管理页)
+
+运行 `node tests/browser/appreciation-browser.mjs`，用内存 SQLite 和本机浏览器验证[打赏](pages/support.md)的公开页面、管理员操作及共用密钥。静态服务没有榜单接口，实际联调使用上述本地 Pages 环境。
 
 安装依赖后用 `pnpm build` 在仓库根目录生成 `dist/`，然后用 `pnpm preview` 按项目路由在本机预览生产静态资源并模拟[发布缓存策略](release.md)。源码开发服务保持 `no-store`。两种本地服务默认都使用 4173 端口，同时运行时可用 `PORT=4174 pnpm preview`。预览不运行 Pages Functions。构建只覆盖通过白名单检查的已有产物目录；遇到未知文件先核对其来源。源码专项仍使用 `pnpm start`。部署使用[发布三阶段](release.md#三阶段操作)。
 

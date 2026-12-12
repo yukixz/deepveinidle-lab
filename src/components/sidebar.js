@@ -58,7 +58,7 @@ export function mobileNavMarkup({ language, brandName, scriptButton }) {
 
 export function sidebarMarkup({ language, activeSection, gameInviteUrl, translate, scriptButton }) {
   const zh = language === 'zh';
-  const support = zh ? '打赏一下' : 'Support';
+  const support = sectionLabel('support', language);
   const close = zh ? '关闭菜单' : 'Close menu';
   return `<aside id="app-sidebar" class="app-sidebar">
   <div class="brand">
@@ -90,7 +90,7 @@ export function sidebarMarkup({ language, activeSection, gameInviteUrl, translat
   <div class="sidebar-status">
    ${scriptButton}
    ${itemPricesButton(language)}
-   <button id="appreciation-open" class="sidebar-action" type="button" title="${support}" aria-haspopup="dialog" aria-controls="appreciation-dialog">${sidebarIcon('support')}<span class="sidebar-label">${support}</span></button>
+   <a id="support-nav" class="sidebar-action" href="/support" data-section="support" aria-controls="support-section" ${activeSection === 'support' ? 'aria-current="page"' : ''} title="${support}">${sidebarIcon('support')}<span class="sidebar-label">${support}</span></a>
    <div class="sidebar-preferences">
     <a class="sidebar-action" href="${gameInviteUrl}" target="_blank" rel="noopener noreferrer" title="Deep Vein Idle">${sidebarIcon('game')}<span class="sidebar-label">Deep Vein Idle</span></a>
     <span class="language-switch" title="Language / 语言">${sidebarIcon('language')}<select id="language" aria-label="Language / 语言"><option value="zh" ${zh ? 'selected' : ''}>简体中文</option><option value="en" ${zh ? '' : 'selected'}>English</option></select></span>

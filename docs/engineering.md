@@ -31,7 +31,7 @@
 | `src/shared/enhancement/enhancement.js`、`src/pages/enhancement/enhancement-controls.js` | 强化专用校验、导入、解析期望与独立页面交互 |
 | `src/pages/enhancement/enhancement-distribution.js`、`src/pages/enhancement/enhancement-distribution-worker.js` | 成本 CDF 上下界递推、费用网格细化与后台求解；算法、误差及资源预算见[强化计算规则](pages/enhancement.md#成本分布递推) |
 | `src/shared/forecast/hot-forecast.js`、`src/shared/forecast/forecast-filters.js`、`src/pages/forecast/forecast-controls.js` | 热门日程计算、多选筛选规范化与独立本地存储、预报页面交互 |
-| `src/components/appreciation-controls.js`、`src/assets/appreciation.jpg` | 共用赞赏弹窗及原始赞赏图片；复用物品价格弹窗样式与交互约定 |
+| `src/pages/support/`、`src/pages/usage/support-admin.js`、`functions/api/support.js`、`functions/api/admin/support.js` | [打赏页与管理](pages/support.md)，统计与打赏共用 `functions/_lib/admin.js` 验证密钥。 |
 | `src/shared/combat/combat-hot.js` | 战斗热门加成时钟映射，采集和制造复用带技能参数的日程和窗口换算 |
 | `src/components/search-select.js` | 可搜索选择框与键盘交互 |
 | `src/core/i18n.js` | 上游翻译整合与缺失名称补充 |

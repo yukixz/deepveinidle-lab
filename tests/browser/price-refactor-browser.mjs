@@ -37,9 +37,6 @@ try {
     localStorage.setItem('dvi-item-prices-v1', JSON.stringify(prices));
     localStorage.setItem('dvi-gathering-v1', JSON.stringify({ simulationHours: 1, hotSetting: 'off' }));
   }, modalPrices);
-  await modalContext.route('https://cdn.jsdelivr.net/gh/vikiboss/v50@main/static/v50.json', (route) =>
-    route.fulfill({ json: [] }),
-  );
   await modalPage.goto(base + '/combat');
   await clickMenu(modalPage, '#gather-nav');
   const quoteDialog = modalPage.locator('#item-prices-dialog'),
@@ -96,7 +93,6 @@ try {
       () => modalPage.locator('#gather-results [data-work-upgrade]:enabled').first().click(),
     ],
     ['script-connection-dialog', 'button[autofocus]', () => modalPage.locator('#mobile-script').click()],
-    ['appreciation-dialog', '#appreciation-close', () => clickMenu(modalPage, '#appreciation-open')],
     ['item-prices-dialog', '#price-close', () => modalPage.locator('#mobile-prices').click()],
   ];
   const dimensions = (element) => {
