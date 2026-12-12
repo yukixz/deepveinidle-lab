@@ -1,0 +1,8 @@
+.usage-dashboard{max-width:980px}
+.usage-form.panel,.usage-period,.usage-history{padding:18px}
+.usage-form{display:grid;gap:8px;max-width:480px}.usage-form>div{display:flex;gap:8px}.usage-form input{flex:1;min-width:0}.usage-form button{flex:none}
+.usage-periods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.usage-period h2,.usage-history h2{margin-top:0}.usage-period dl{display:grid;gap:12px;margin-bottom:0}.usage-period dl div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.usage-period dt{color:var(--muted)}.usage-period dd{margin:0;font-size:20px;font-variant-numeric:tabular-nums}.usage-period dl div:first-child dd{color:var(--gold)}
+.usage-history table{min-width:0;width:100%;margin:12px 0}.usage-history caption{text-align:left;color:var(--gold);padding:8px 0}.usage-history th:last-child,.usage-history td:last-child{text-align:right}
+@media(max-width:560px){.usage-periods{grid-template-columns:1fr}}

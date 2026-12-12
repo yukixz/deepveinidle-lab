@@ -1,0 +1,76 @@
+/* Shared tool page layout. */
+:is(#combat-section,#gather-section,#craft-section,#boss-feed-section,#dungeon-section,#enhance-section,#mastery-section){
+ max-width:1600px;min-width:0;margin:0 auto;padding:16px 32px 28px
+}
+@media(max-width:1050px){
+ :is(#combat-section,#gather-section,#craft-section,#boss-feed-section,#dungeon-section,#enhance-section,#mastery-section){padding-inline:18px;padding-bottom:20px}
+}
+@media(max-width:740px){
+ :is(#combat-section,#gather-section,#craft-section,#boss-feed-section,#dungeon-section,#enhance-section,#mastery-section){padding-inline:12px;padding-bottom:17px}
+}
+
+/* Desktop page scroll containers. */
+[data-scroll-column$="-information"]>.project-footer{width:100%;padding:22px 0 0;margin-top:24px}
+@media(min-width:741px){
+ body:has(#app.single-scroll){overflow:hidden}
+ #app.single-scroll{height:100dvh;overflow:hidden}
+ #app.single-scroll>.app-workspace{display:flex;flex-direction:column;height:100%;overflow:hidden}
+ #app.single-scroll>.app-workspace>:is(#combat-section,#gather-section,#craft-section,#boss-feed-section,#dungeon-section,#enhance-section,#mastery-section){flex:1;min-height:0;width:100%;margin:0 auto;overflow:hidden}
+ #app.single-scroll :is(.page-stack,.page-stack>.results){height:100%;min-height:0}
+ #app.single-scroll .page-stack>.results{padding:2px 4px 4px}
+ #app.single-scroll [data-scroll-column]{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+}
+@media(max-width:740px){
+ [data-scroll-column$="-information"]>.project-footer{padding-bottom:24px}
+ .gear-row{--gear-control-height:32px;grid-template-columns:minmax(0,1fr);row-gap:4px;margin-bottom:12px}
+ .gear-name>span{margin-bottom:4px}
+ .gear-mods{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+ .gear-row :is(.gear-name select,.gear-mods select,.enhance input){
+  min-width:0;width:100%;height:var(--gear-control-height);min-height:var(--gear-control-height);padding-block:4px;font-size:13px
+ }
+ .gear-mods .enhance{position:relative;display:block;border:0;background:none}
+ .gear-mods .enhance span{
+  position:absolute;inset-block:0;inset-inline-start:10px;display:grid;place-items:center;padding:0;pointer-events:none
+ }
+ .gear-mods .enhance input{
+  display:block;border:1px solid #3a4c53;background:#18272d;padding:4px 9px;padding-inline-start:26px
+ }
+ .gear-mods .enhance:has(input:disabled) span{opacity:.4}
+}
+
+.enemies td:first-child .reward-detail>div{margin-left:0;margin-right:0;font-weight:400;color:var(--muted)}
+.enemies td:first-child .enemy-name{display:inline-flex;vertical-align:middle}
+
+.brand{flex-shrink:0}
+
+/* Keep the native language picker behind its icon-only entry. */
+.language-switch{position:relative;display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;border:1px solid #3a4c53;border-radius:6px;background:#18272d;color:#dde6e7}
+.language-switch svg{width:21px;height:21px;pointer-events:none}
+.language-switch select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.language-switch:hover{border-color:var(--gold);color:#fff}
+.language-switch:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+
+.appreciation-dialog{--dialog-width:480px}
+.appreciation-image{display:block;max-width:100%;max-height:calc(90dvh - 170px);width:auto;height:auto;margin:18px auto 0;border-radius:6px}
+@media(max-width:650px){.appreciation-image{max-height:calc(100dvh - 170px)}}
+
+.appreciation-prompt{margin:16px 0 0;text-align:center;font-size:14px;line-height:1.6}
+
+.appreciation-prompt strong{color:var(--gold)}
+
+.appreciation-copy{margin:16px 0 0;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+
+#enhance-price-settings h3{font-size:13px;font-weight:600;margin:0 0 10px}
+
+#price-import{color:var(--gold);font-weight:650}
+#price-import:disabled{opacity:.4;cursor:not-allowed}
+
+/* Crafting recipe details follow the shared table styles. */
+.craft-recipe-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 12px;min-width:0;flex:1}.craft-recipe-title h2{margin-bottom:0;flex-shrink:0}
+.craft-level-warning{margin-left:8px;color:#e3aa79;font-size:10px}
+.craft-table td{vertical-align:middle}
+#craft-results .craft-table td:first-child .reward-detail>div{max-width:min(230px,42vw);white-space:normal;overflow-wrap:anywhere}
+/* Keep editable detail prices at the standard control height. */
+#craft-results table input[type=number]{height:36px;min-height:36px;line-height:normal;margin:0;padding:7px 8px;vertical-align:top}
+
+.character-update-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 12px;min-width:0}.character-update-options .check>span{min-width:0;overflow-wrap:anywhere}.character-update-options input[type=checkbox]{flex:none;width:14px;height:14px;min-height:0;padding:0;margin:1px 0 0}

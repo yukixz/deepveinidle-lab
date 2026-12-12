@@ -1,0 +1,160 @@
+/* Character configuration between the overview and result table. */
+:is(#combat-section,#gather-content,#craft-content){row-gap:18px}
+:is(#combat-section,#gather-content,#craft-content,#dungeon-content)>.results{min-width:0}
+.character-build{container:character-build / inline-size;margin-bottom:18px;padding:12px 16px}
+.character-build-heading{
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 12px;margin-bottom:6px
+}
+.character-build-heading h2{margin:0;font-size:18px;color:inherit;letter-spacing:normal}
+.character-reset-actions{display:flex;gap:4px 12px;justify-content:flex-end;flex-wrap:wrap}
+.character-import-tools{display:flex;align-items:center;gap:12px}
+.character-build .character-import-action{font-size:12px;min-height:32px;padding-block:4px}
+.character-build .character-import-action:disabled{opacity:.65}
+.character-build .character-update-options .check{margin:0;font-size:12px;white-space:nowrap}
+.character-build>.import-status{margin:0 0 6px}
+.character-build-fields,.character-loadout{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.character-build-fields .config-detail{min-width:0;margin:0;padding:6px 0 0}
+.character-build-fields .config-detail summary{margin:0 0 6px}
+.character-build-fields .config-detail:not([open]) summary{margin-bottom:0}
+.character-build-fields .micro{margin:2px 0 0;line-height:1.25}
+.character-build-fields .save-note{margin:0}
+.character-build-fields .number-field{gap:2px}
+.character-build-fields :is(.number-field input,.potion select,.character-food-choice select,.food-threshold){min-height:28px;padding:3px 6px}
+.character-levels{border-top:1px solid var(--line);padding-top:8px}
+.character-build .character-skills{
+ --combat-skill-row-width:490px;
+ --character-skill-gap:7px;
+ --character-skill-pair-width:calc((var(--combat-skill-row-width) - 2 * var(--character-skill-gap))/3);
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(0,var(--character-skill-pair-width)));
+ width:100%;gap:var(--character-skill-gap)
+}
+.character-skill :is(button,.character-skill-label){height:41px;white-space:nowrap}
+.character-skill-label{
+ display:flex;align-items:center;justify-content:center;font-size:12px;
+ border:1px solid #3a4c53;border-radius:6px;background:#18272d;color:#dde6e7
+}
+.character-skills.gather-skills :is(button,.character-skill-label){padding-inline:3px;gap:3px}
+.character-skills.gather-skills svg{width:16px;height:16px}
+.character-skill{display:grid;grid-template-columns:minmax(0,1fr) 3.8em;align-items:center;gap:4px}
+.character-skill .number-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.character-skill .number-field input{min-height:36px}
+.character-skill:has(.selected) input{border-color:var(--teal);background:#223d38}
+.character-equipment{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:4px 12px}
+.character-outfit-effect{
+ margin:8px 0 0;padding:6px 8px;border-radius:6px;
+ font-size:11px;line-height:1.5;overflow-wrap:anywhere
+}
+.character-outfit-effect:empty{display:none}
+.character-build .gear-row{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
+ container:character-gear / inline-size;gap:2px 4px;min-width:0;margin:0
+}
+.character-build :is(.gear-name,.gear-relic-progress){display:contents}
+.character-build .gear-name>span{grid-column:1;grid-row:1;margin:0;overflow-wrap:anywhere}
+.character-build :is(.gear-name,.gear-relic-progress,.character-field-grid label){
+ font-size:12px;color:inherit
+}
+.character-build .gear-name select{grid-column:2/span 2;grid-row:1}
+.character-build .gear-mods{
+ grid-column:4/span 2;grid-row:1;grid-template-columns:subgrid;column-gap:inherit;align-self:center;margin:0
+}
+.character-build .gear-mods>select{grid-column:1;grid-row:1}
+.character-build .gear-mods>.enhance{grid-column:2;grid-row:1}
+.compact-food-select{container:character-food-control / inline-size;display:grid;grid-template-columns:minmax(0,1fr)}
+:is(.compact-food-select,.mastery-mode-select)>select{grid-area:1/1}
+.compact-select-label{
+ display:none;grid-area:1/1;align-items:center;justify-content:space-between;gap:2px;
+ padding-inline:5px;z-index:1;pointer-events:none;font-size:11px;color:#dde6e7;white-space:nowrap
+}
+.compact-select-label::after{
+ content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;
+ rotate:45deg;translate:0 -1px;flex:none
+}
+.character-build select:disabled+.compact-select-label{opacity:.4}
+.character-build :is(.gear-mods,.compact-food-select,.mastery-mode-select)>select option{color:#dde6e7}
+@container character-gear (width < 400px){
+ .gear-mods>select:has(+.compact-select-label){appearance:none;color:transparent}
+ .gear-mods>.compact-select-label{display:flex}
+}
+@container character-food-control (width < 90px){
+ .compact-food-select>select:has(+.compact-select-label){appearance:none;color:transparent}
+ .compact-food-select>.compact-select-label{display:flex}
+}
+.character-build :is(.gear-name select,.gear-mods select,.gear-relic-progress input){
+ min-width:0;min-height:27px;height:27px;padding:2px 5px
+}
+.character-build .gear-mods .enhance{display:flex;position:static;border:1px solid #3a4c53;background:#18272d;min-width:0}
+.character-build .gear-mods .enhance span{position:static;display:block;padding:0 0 0 4px}
+.character-build .gear-mods .enhance input{min-height:25px;height:25px;padding:2px 3px;border:0;background:transparent;appearance:textfield}
+.character-build :is(.gear-mods .enhance input,.gear-relic-progress input)::-webkit-inner-spin-button{appearance:none}
+.character-build .gear-stats{grid-column:1/-1;margin:0;min-width:0;font-size:11px;line-height:1.2}
+.character-build .gear-relic-progress span{grid-column:2/span 2;grid-row:2;overflow-wrap:anywhere}
+.character-build .gear-relic-progress input{grid-column:4;grid-row:2;width:100%;appearance:textfield}
+.character-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px 14px}
+.character-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;align-items:start}
+.character-field-grid>*{min-width:0}
+.character-groups.compact-character-groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.compact-character-groups .character-field-grid{grid-template-columns:minmax(0,1fr)}
+.character-build-fields .check{margin-block:6px}
+.character-field-grid :is(.potion,.number-field,.check){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ align-items:center;gap:4px;margin:0
+}
+.character-field-grid label>span{min-width:0;overflow-wrap:anywhere}
+.character-field-grid :is(select,input[type="number"]){width:100%;min-width:0;max-width:100%}
+.character-field-grid :is(select,.food-threshold){font-size:11px}
+.food-threshold:focus:invalid{border-color:var(--gold)}
+.character-field-grid .check{min-height:28px}
+.character-field-grid .check input{justify-self:end;margin:0}
+.mastery-budget{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;row-gap:6px}
+.mastery-budget .number-field{
+ grid-row:span 2;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;align-items:stretch;gap:inherit
+}
+.mastery-mode-select{display:grid;grid-template-columns:minmax(0,1fr)}
+.mastery-budget :is(select,input){min-height:36px;padding:3px 6px;font-size:12px}
+.mastery-mode-select>select{padding-inline:4px}
+.mastery-build-actions{grid-area:2/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mastery-build-actions .secondary{padding:4px 6px;line-height:1.3;overflow-wrap:anywhere}
+.mastery-action-short{display:none}
+@container character-build (width < 352px){
+ .mastery-mode-select>select:has(+.compact-select-label){appearance:none;color:transparent}
+ .mastery-mode-select>.compact-select-label{display:flex}
+ .mastery-build-actions .secondary{padding-inline:2px}
+ .mastery-build-actions .secondary>span:first-child{display:none}
+ .mastery-action-short{display:inline}
+}
+.character-food-fields{
+ grid-template-columns:repeat(4,minmax(0,1fr));column-gap:4px
+}
+.character-food-fields :is(.character-food-selection,.character-food-choice,.character-food-buff,.potion,.check){
+ display:grid;grid-template-columns:subgrid
+}
+.character-food-fields :is(.character-food-selection,.character-food-choice,.micro){grid-column:1/-1}
+:is(.character-food-selection,.character-food-buff){row-gap:0}
+.character-food-choice{align-items:center}
+.character-food-choice>select{grid-column:2/span 2}
+.dungeon-food-selection{grid-column:1/-1}
+#dungeon-member .character-field-grid>div:has([data-dungeon-field^="supply."]){grid-column:1/-1}
+.character-food-fields :is(.character-food-buff,.potion,.check){grid-column:span 2}
+.character-groups>details:has(>.character-potions){container:character-potion-group / inline-size}
+@container character-potion-group (width < 260px){
+ .character-potions{grid-template-columns:minmax(0,1fr)}
+}
+@container character-build (width <= 650px){
+ .character-build-heading{grid-template-columns:minmax(0,1fr) auto}
+ .character-import-tools{grid-column:1/-1;grid-row:2;justify-self:end}
+ .character-build-reset{grid-column:2;grid-row:1}
+ .character-build .character-skills{grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr))}
+}
+@media(max-width:650px){
+ .character-build{padding:10px}
+ .character-equipment,.character-groups{grid-template-columns:minmax(0,1fr)}
+ .character-build :is(.gear-name select,.gear-mods select,.gear-relic-progress input){height:32px;min-height:32px}
+ .character-build .gear-mods .enhance input{height:30px;min-height:30px}
+}
+@container character-build (min-width:1064px){
+ .character-loadout{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
+ .character-equipment,
+ .character-loadout .character-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .character-loadout .character-groups{align-items:start}
+}

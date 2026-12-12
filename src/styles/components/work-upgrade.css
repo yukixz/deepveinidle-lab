@@ -1,0 +1,21 @@
+.work-upgrade-button{width:auto;margin:0;white-space:nowrap}
+.work-upgrade-task{color:var(--gold);font-weight:700}
+.work-upgrade-fields,.work-upgrade-metrics{display:grid;gap:10px 14px;margin:12px 0}
+.work-upgrade-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.work-upgrade-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.work-upgrade-metrics > div:has(> [data-upgrade-value="count"]){grid-column:1/-1}
+.work-upgrade-fields label{display:grid;gap:5px;color:var(--muted);font-size:13px}
+.work-upgrade-fields input{box-sizing:border-box;width:100%;min-width:0}
+.work-upgrade-fields input[readonly]{color:var(--muted)}
+.work-upgrade-fields input[aria-invalid="true"]{border-color:var(--gold)}
+.work-upgrade-dialog h3{margin:18px 0 0;font-size:14px}
+.work-upgrade-metrics div{padding:7px 10px;border:1px solid var(--line);border-radius:6px}
+.work-upgrade-metrics dt{color:var(--muted);font-size:12px}
+.work-upgrade-metrics dd{margin:3px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.work-upgrade-status{color:var(--gold);font-size:13px}
+.work-upgrade-dialog h4{margin:16px 0 6px;font-size:13px}
+.work-upgrade-materials{font-size:13px}
+.work-upgrade-materials dl{margin:0}
+.work-upgrade-materials dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.work-upgrade-materials dt{overflow-wrap:anywhere}
+.work-upgrade-materials dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}

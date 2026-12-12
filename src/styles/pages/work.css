@@ -1,0 +1,23 @@
+.gather-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}
+.gather-stats .stat{overflow-wrap:anywhere}
+:is(#stats,.dungeon-stats) .stat strong{overflow-wrap:anywhere}
+@media(min-width:1400px){
+ #stats{grid-template-columns:repeat(9,minmax(0,1fr))}
+}
+@media(max-width:400px){
+ :is(#stats,.dungeon-stats) .stat{padding-inline:8px}
+ :is(#stats,.dungeon-stats) .stat strong{font-size:clamp(20px,6.5vw,26px)}
+}
+
+/* Crafting reuses gathering's panels, cards and table treatments. */
+.craft-toolbar{flex-wrap:wrap;align-items:center}#craft-results>section{margin-bottom:18px}#craft-notice:empty{display:none}[data-craft-field][aria-invalid=true]{border-color:#d47c69}
+
+.craft-search-filters{display:flex;flex:1 1 280px;min-width:0;gap:8px}.craft-search-filters .search-wrap{min-width:80px}.craft-search-filters select{max-width:50%;min-width:0}
+.craft-toolbar .search-wrap{flex:1 1 180px}.craft-toolbar select{max-width:min(180px,100%);min-width:0}.craft-toolbar .craft-rarity-filters{max-width:100%}
+.craft-rarity-filters{display:flex;flex-wrap:wrap;gap:0}.craft-rarity-filters button{padding:7px 9px;font-size:11px;white-space:nowrap}
+
+.simulation-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 12px}.simulation-heading>h2,.simulation-heading>div:first-child{min-width:0}.simulation-progress{flex:1 1 180px;min-width:0;margin:0 0 5px auto;padding:0;border:0;font-size:10px;line-height:1.7;color:var(--muted);text-align:right;white-space:normal;overflow-wrap:anywhere}.craft-progress.is-idle{visibility:hidden}
+
+.target-toolbar{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+.target-toolbar .micro{grid-column:1/-1;margin:0}
+.target-toolbar select{width:clamp(96px,24vw,180px);min-width:0}

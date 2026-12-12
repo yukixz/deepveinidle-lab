@@ -1,0 +1,27 @@
+.simulation-config h2{font-size:18px}
+.simulation-disclosure{padding:12px 16px;margin-bottom:18px}
+.simulation-disclosure>summary{cursor:pointer;font-size:16px;font-weight:650;line-height:1.5}
+.result-panel-heading .simulation-progress{flex-basis:110px}
+.result-settings-buttons,.settings-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px 8px;flex-wrap:wrap}
+.result-settings-buttons{margin-inline-start:auto;flex-wrap:nowrap;max-width:100%}
+.result-settings-buttons .secondary,.settings-actions .secondary{width:auto}
+.result-settings-buttons>.secondary{min-height:32px;font-size:12px}
+@media(max-width:400px){.result-settings-buttons>.secondary{padding-inline:7px}}
+.result-settings-buttons [aria-expanded="true"]{color:var(--gold);border-color:var(--gold);background:#302d25}
+.result-panel-heading{position:relative;z-index:3;padding-block-end:8px}
+.result-settings-panel{
+ position:absolute;z-index:1;inset-block-start:100%;inset-inline-end:8px;
+ width:min(380px,calc(100% - 16px));max-height:var(--settings-height,60vh);
+ overflow:auto;overscroll-behavior:contain;padding:10px 14px;background:#1a2a31;
+ border-color:#435a62;box-shadow:0 10px 26px #0007
+}
+.result-settings-panel .settings-actions{min-height:36px}
+.result-settings-panel.simulation-prices{margin-top:0}
+.result-settings-close{min-width:26px;font-size:20px;line-height:1}
+.configuration-heading{min-height:24px;margin-bottom:12px}
+.configuration-heading :is(h1,h2){font-size:18px;margin:0}
+.simulation-prices{margin-top:14px}
+.simulation-prices .panel-heading{gap:8px;flex-wrap:wrap}
+.simulation-prices h3{font-size:13px;margin:0}
+.simulation-prices .secondary{width:auto;margin:0}
+.simulation-prices .potion select{width:150px;max-width:55%;flex:none}

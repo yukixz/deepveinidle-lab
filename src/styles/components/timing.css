@@ -1,0 +1,4 @@
+.activity-timing{min-width:0;text-align:left;margin-bottom:8px;font-weight:400}
+.activity-timing .loot-line{gap:6px}
+.activity-timing-breakdown{border-left:1px solid var(--muted);margin:3px 0 0 3px;padding-left:7px;min-width:0}
+.activity-timing-breakdown .loot-line>span:first-child{color:var(--muted)}
