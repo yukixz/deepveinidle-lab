@@ -203,11 +203,9 @@ try {
   await selectLanguage(page, 'zh');
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.evaluate(() =>
-    window.optimizerWorkers
-      .at(-1)
-      .onmessage({
-        data: { progress: { phase: 'review', candidates: 4, maxCandidates: 60, simulations: 18 } },
-      }),
+    window.optimizerWorkers.at(-1).onmessage({
+      data: { progress: { phase: 'review', candidates: 4, maxCandidates: 60, simulations: 18 } },
+    }),
   );
   assert.equal(await page.locator('#optimizer-status').getAttribute('data-running'), 'true');
   assert.match(await page.locator('#optimizer-status').innerText(), /独立种子复核/);
@@ -367,19 +365,17 @@ try {
   await page.evaluate(() => (window.optimizerMode = 'wait'));
   await page.click('#optimizer-start');
   await page.evaluate(async (record) => {
-    await window.optimizerWorkers
-      .at(-1)
-      .onmessage({
-        data: {
-          result: {
-            objective: 'combatCollection',
-            allocationMode: 'reset',
-            totalPoints: 123,
-            baseline: record.baseline,
-            plans: [record.plan],
-          },
+    await window.optimizerWorkers.at(-1).onmessage({
+      data: {
+        result: {
+          objective: 'combatCollection',
+          allocationMode: 'reset',
+          totalPoints: 123,
+          baseline: record.baseline,
+          plans: [record.plan],
         },
-      });
+      },
+    });
   }, first);
   // Failed storage writes must not claim success or overwrite the existing persisted slot.
   const beforeFailure = JSON.stringify(await stored());

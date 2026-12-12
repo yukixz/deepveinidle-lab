@@ -419,11 +419,9 @@ try {
   assert.equal(await page.locator('#optimizer-start').textContent(), 'Cancel calculation');
   assert.ok(!(await page.evaluate(() => window.optimizerWorkers.at(-1).wasTerminated)));
   await page.evaluate(() =>
-    window.optimizerWorkers
-      .at(-1)
-      .onmessage({
-        data: { progress: { phase: 'search', candidates: 3, maxCandidates: 120, simulations: 6 } },
-      }),
+    window.optimizerWorkers.at(-1).onmessage({
+      data: { progress: { phase: 'search', candidates: 3, maxCandidates: 120, simulations: 6 } },
+    }),
   );
   assert.match(await page.locator('#optimizer-status').innerText(), /Searching/);
   await page.evaluate(

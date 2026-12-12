@@ -45,13 +45,11 @@ function workIntervals(windows, durationTicks) {
       ...windows.flatMap((w) => [w.fromTick, w.toTick + 1]).filter((tick) => tick > first && tick < end),
     ]),
   ].sort((a, b) => a - b);
-  return edges
-    .slice(0, -1)
-    .map((tick, index) => ({
-      tick,
-      until: edges[index + 1],
-      environment: { tick, worldRarityBonus: game.windowModifiers(windows, tick).rarityMult - 1 },
-    }));
+  return edges.slice(0, -1).map((tick, index) => ({
+    tick,
+    until: edges[index + 1],
+    environment: { tick, worldRarityBonus: game.windowModifiers(windows, tick).rarityMult - 1 },
+  }));
 }
 
 function batchAttempts(upper, seconds, estimate) {
