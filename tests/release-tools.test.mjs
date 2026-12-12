@@ -71,7 +71,7 @@ async function fixture(t) {
     await fs.writeFile(path.join(root, name), text);
   await json(path.join(root, '_routes.json'), {
     version: 1,
-    include: ['/api/usage', '/api/usage-stats'],
+    include: ['/api/usage', '/api/usage-stats', '/api/support', '/api/admin/support'],
     exclude: [],
   });
   await fs.writeFile(path.join(root, 'functions/api/usage.js'), '// server handler');

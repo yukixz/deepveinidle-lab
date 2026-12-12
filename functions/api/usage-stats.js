@@ -1,18 +1,6 @@
+import { adminError } from '../_lib/admin.js';
 const pageSize = 30;
 const headers = { 'Cache-Control': 'no-store' };
-const encoder = new TextEncoder();
-
-async function matchesToken(token, secret) {
-  const [actual, expected] = await Promise.all(
-    [token, secret].map(
-      async (value) => new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))),
-    ),
-  );
-  let difference = 0;
-  for (let i = 0; i < actual.length; i++) difference |= actual[i] ^ expected[i];
-  return difference === 0;
-}
-
 const utcDay = (now, offset = 0) => new Date(now + offset * 86400000).toISOString().slice(0, 10);
 
 async function overview(db, now) {
@@ -55,11 +43,8 @@ async function history(db, name, before) {
 export async function onRequest({ request, env }) {
   if (request.method !== 'GET')
     return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET' } });
-  const token = request.headers.get('Authorization')?.match(/^Bearer ([^\s]{1,256})$/i)?.[1];
-  if (!token) return new Response(null, { status: 401, headers });
-  if (!env.USAGE_READ_TOKEN || !env.USAGE_DB) return new Response(null, { status: 503, headers });
-  if (!(await matchesToken(token, env.USAGE_READ_TOKEN))) return new Response(null, { status: 401, headers });
-
+  const error = await adminError(request, env);
+  if (error) return error;
   const params = new URL(request.url).searchParams;
   const now = Date.now(),
     tomorrow = utcDay(now, 1);

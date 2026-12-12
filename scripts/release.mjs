@@ -202,11 +202,14 @@ export async function verify(root, evidence, packageDirectory, url, out, { analy
   try {
     const log = path.join(directory, 'verify.log');
     await fs.writeFile(log, `Target: ${url}\nHTTP verification started\n`);
-    const { verifyHttp, verifyUsageRoute, verifyUsageStatsRoute } = await import('./release-http.mjs'),
+    const { verifyHttp, verifyUsageRoute, verifyUsageStatsRoute, verifySupportRoutes } = await import(
+        './release-http.mjs'
+      ),
       { verifyBrowser } = await import('./release-browser.mjs');
     result.http = await verifyHttp(url, packageDirectory, manifest.files);
     result.http.usageRoute = await verifyUsageRoute(url);
     result.http.usageStatsRoute = await verifyUsageStatsRoute(url);
+    result.http.support = await verifySupportRoutes(url);
     await fs.appendFile(log, JSON.stringify(result.http) + '\nBrowser verification started\n');
     await json(path.join(directory, 'verify.json'), result);
     result.browser = await verifyBrowser(url, receipt.version, directory, {

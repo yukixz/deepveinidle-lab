@@ -34,8 +34,12 @@ await checkRedirects(root);
 const docs = await checkDocs(root);
 assert.deepEqual(
   await readJson('_routes.json'),
-  { version: 1, include: ['/api/usage', '/api/usage-stats'], exclude: [] },
-  'Only usage endpoints may invoke Pages Functions',
+  {
+    version: 1,
+    include: ['/api/usage', '/api/usage-stats', '/api/support', '/api/admin/support'],
+    exclude: [],
+  },
+  'Only usage and support endpoints may invoke Pages Functions',
 );
 const result = { syntaxFiles: count, ...docs, version, routes: routes.length };
 if (process.argv[2]) await json(process.argv[2], result);

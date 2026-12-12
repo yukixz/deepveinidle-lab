@@ -124,3 +124,26 @@ export async function verifyUsageStatsRoute(base) {
   assert.equal(response.headers.get('cache-control'), 'no-store');
   return response.status;
 }
+
+export async function verifySupportRoutes(base) {
+  const target = async (path) =>
+    fetch(new URL(path, base), { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+  const admin = await target('/api/admin/support');
+  assert.equal(admin.status, 401, 'Support management requires an admin key');
+  assert.equal(admin.headers.get('cache-control'), 'no-store');
+  const leaderboard = await target('/api/support');
+  assert.equal(leaderboard.status, 200, 'Support leaderboard unavailable');
+  const { rows } = await leaderboard.json();
+  assert.ok(
+    Array.isArray(rows) &&
+      rows.every(
+        (row) =>
+          Object.keys(row).length === 2 &&
+          typeof row.nickname === 'string' &&
+          Number.isSafeInteger(row.cents) &&
+          row.cents > 0,
+      ),
+    'Unexpected public leaderboard fields',
+  );
+  return { admin: admin.status, public: leaderboard.status };
+}
