@@ -2,7 +2,7 @@ export const copy = {
   zh: {
     title: "Alice's 实验室",
     browserTitle: "Alice's 实验室 · Deep Vein Idle",
-    beta: '1.22.12',
+    beta: '1.22.13',
     melee: '近战',
     ranged: '远程',
     magic: '魔法',
@@ -61,7 +61,7 @@ export const copy = {
   en: {
     title: 'Alice’s Lab',
     browserTitle: "Alice's Lab for Deep Vein Idle",
-    beta: '1.22.12',
+    beta: '1.22.13',
     melee: 'Melee',
     ranged: 'Ranged',
     magic: 'Magic',
