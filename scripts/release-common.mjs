@@ -104,7 +104,6 @@ export async function inputs(root) {
     'tests',
     'scripts',
     'docs',
-    'reports',
     '.github',
     'functions',
     'migrations',
@@ -245,7 +244,6 @@ export async function checkDocs(root) {
     'DESIGN.md',
     'AGENTS.md',
     ...(await filesIn(root, 'docs')),
-    ...(await filesIn(root, 'reports')),
   ].filter((p) => p.endsWith('.md'));
   let links = 0;
   const cache = new Map();

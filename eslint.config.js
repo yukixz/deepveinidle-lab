@@ -53,7 +53,6 @@ export default [
     ignores: [
       'vendor/**',
       'dist/**',
-      'reports/**',
       '.test-artifacts/**',
       'src/upstream.js',
       'src/dungeon-observed-worker.js',

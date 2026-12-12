@@ -39,7 +39,6 @@ async function fixture(t) {
     'tests',
     'scripts',
     'docs',
-    'reports',
     'functions/api',
     'migrations',
     '.github/workflows',

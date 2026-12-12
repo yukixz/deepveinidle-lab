@@ -1,5 +1,4 @@
 vendor/
-reports/
 .test-artifacts/
 src/upstream.js
 src/dungeon-observed-worker.js
