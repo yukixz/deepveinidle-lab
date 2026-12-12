@@ -38,8 +38,7 @@
 }
 .support-hero h1 span,
 .support-card strong,
-.tip-row strong,
-#tips-panel .usage-period strong {
+.tip-row strong {
   color: var(--gold);
 }
 .support-page p {
@@ -163,9 +162,6 @@
 #tips-refresh {
   margin-bottom: 12px;
 }
-#tips-panel .usage-period strong {
-  font-size: 21px;
-}
 .tips-form {
   display: grid;
   gap: 14px;
@@ -179,7 +175,6 @@
   margin-bottom: 12px;
 }
 .tips-form h2,
-.tips-check,
 .tips-form > div {
   grid-column: 1/-1;
   margin: 0;
@@ -190,17 +185,9 @@
   font-size: 14px;
   min-width: 0;
 }
-.tips-form .tips-check {
-  display: flex;
-  align-items: center;
-}
 .tips-form input,
 .tips-form select {
   min-width: 0;
-}
-.tips-form input[type='checkbox'] {
-  min-height: 16px;
-  accent-color: var(--teal);
 }
 .tips-groups summary {
   cursor: pointer;

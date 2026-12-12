@@ -67,37 +67,23 @@ export function mountSupportAdmin(host, language, token, unauthorized) {
     }
   }
   function render(rows) {
-    const groups = new Map(),
-      total = rows.reduce((sum, row) => {
-        if (row.supporterId) groups.set(row.supporterId, row.nickname);
-        return sum + row.cents;
-      }, 0);
+    const groups = new Map();
+    for (const row of rows) if (row.supporterId) groups.set(row.supporterId, row.nickname);
     const label = (id) => groups.get(id) + ' · ' + id.slice(0, 8);
     const options = [...groups.keys()]
       .map((id) => `<option value="${esc(id)}">${esc(label(id))}</option>`)
       .join('');
     const amount = t('金额（元）', 'Amount (CNY)'),
       time = t('打赏时间', 'Local time'),
-      nickname = t('游戏昵称', 'In-game name');
+      nickname = t('游戏昵称（留空匿名）', 'In-game name (blank for anonymous)');
     const edit = t('编辑', 'Edit'),
       remove = t('删除', 'Delete');
-    body.innerHTML = `<div class="usage-periods">${[
-      [t('累计打赏', 'Total'), formatYuan(total)],
-      [t('公开支持人数', 'Public supporters'), groups.size],
-      [t('打赏次数', 'Tips'), rows.length],
-    ]
-      .map(
-        ([name, value]) =>
-          `<section class="panel usage-period"><h2>${name}</h2><strong>${value}</strong></section>`,
-      )
-      .join('')}</div>
- <form class="panel tips-form" id="tip-editor">
+    body.innerHTML = `<form class="panel tips-form" id="tip-editor">
  <h2></h2>
  <label>${amount}<input name="amount" type="number" step="0.01" min="0.01" max="9999999.99" required></label>
  <label>${time}<input name="time" type="datetime-local" step="1" required></label>
- <label class="tips-check"><input name="publish" type="checkbox">${t('已获同意，公开昵称和金额', 'Consent to publish name and amount')}</label>
- <label hidden>${t('支持者', 'Supporter')}<select name="group"><option value="">${t('新增支持者', 'New supporter')}</option>${options}</select></label>
- <label hidden>${nickname}<input maxlength="48" name="nickname"></label>
+ <label>${t('支持者', 'Supporter')}<select name="group"><option value="">${t('新增支持者', 'New supporter')}</option>${options}</select></label>
+ <label>${nickname}<input maxlength="48" name="nickname"></label>
  <div><button>${save}</button> <button type="reset">${cancel}</button></div>
  </form>
  ${
@@ -111,12 +97,10 @@ export function mountSupportAdmin(host, language, token, unauthorized) {
  <h2>${t('打赏明细', 'Contributions')}</h2>
  <div class="tips-list">${rows.map((row) => `<div class="panel tip-row"><span>${row.supporterId ? esc(label(row.supporterId)) : anonymous}<small>${localTime(row.at).replace('T', ' ')}</small></span><strong>${formatYuan(row.cents)}</strong><div><button data-edit="${row.id}">${edit}</button> <button data-remove="${row.id}">${remove}</button></div></div>`).join('') || t('暂无记录', 'No records yet')}</div>`;
     const editor = body.querySelector('#tip-editor'),
-      { amount: price, time: date, publish, group, nickname: input } = editor.elements;
+      { amount: price, time: date, group, nickname: input } = editor.elements;
     let editing;
-    function fields() {
-      group.parentElement.hidden = !publish.checked;
-      input.required = publish.checked && !group.value;
-      input.parentElement.hidden = !input.required;
+    function showNickname() {
+      input.parentElement.hidden = Boolean(group.value);
     }
     function start(row) {
       editing = row;
@@ -125,13 +109,12 @@ export function mountSupportAdmin(host, language, token, unauthorized) {
         : t('新增打赏', 'Add a tip');
       price.value = row ? (row.cents / 100).toFixed(2) : '';
       date.value = localTime(row?.at ?? Date.now());
-      publish.checked = Boolean(row?.supporterId);
       group.value = row?.supporterId ?? '';
       input.value = '';
-      fields();
+      showNickname();
     }
     start();
-    publish.onchange = group.onchange = fields;
+    group.onchange = showNickname;
     editor.onreset = (e) => {
       e.preventDefault();
       start();
@@ -140,13 +123,15 @@ export function mountSupportAdmin(host, language, token, unauthorized) {
       e.preventDefault();
       const at =
         editing && date.value === localTime(editing.at) ? editing.at : new Date(date.value).getTime();
+      const supporterId = group.value || null;
+      const name = supporterId ? null : input.value.trim() || null;
       void run(editing ? 'PATCH' : 'POST', {
         id: editing?.id,
         cents: Math.round(price.valueAsNumber * 100),
         at,
-        isPublic: publish.checked,
-        supporterId: publish.checked ? group.value : null,
-        nickname: publish.checked && !group.value ? input.value.trim() : null,
+        isPublic: Boolean(supporterId || name),
+        supporterId,
+        nickname: name,
       });
     };
     body.querySelector('.tips-list').onclick = (e) => {

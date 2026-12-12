@@ -157,19 +157,35 @@ try {
   await page.goto(base + '/admin');
   await page.locator('#usage-token').fill('test-admin');
   await page.locator('#usage-login button').click();
-  await page.locator('#tips-tab').click();
+  for (const [width, language] of [
+    [1280, 'zh'],
+    [390, 'en'],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await selectLanguage(page, language);
+    await page.locator('#tips-tab').click();
+    await page.locator('#tip-editor [name=nickname]').waitFor();
+    assert.equal(
+      await page.locator('#tips-panel .usage-period, #tip-editor input[type=checkbox]').count(),
+      0,
+    );
+    assert.equal(await page.locator('#usage-data .usage-period').count(), 3);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.locator('#tip-editor [name=group]').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.name), 'nickname');
+    await page.screenshot({ path: path.join(directory, 'admin-' + language + '.png'), fullPage: true });
+  }
   const form = page.locator('#tip-editor');
   const records = page.locator('.tip-row');
   async function add(name, amount, count) {
     await form.locator('[name=amount]').fill(amount);
-    if (name) {
-      await form.locator('[name=publish]').check();
-      await form.locator('[name=nickname]').fill(name);
-    }
+    await form.locator('[name=nickname]').fill(name);
     await form.locator('button').first().click();
     await records.nth(count - 1).waitFor();
   }
-  await add('', '22.50', 1);
+  await add('   ', '22.50', 1);
+  assert.match(await records.first().innerText(), /Anonymous/);
   await add('Alice', '13.33', 2);
   await add('Bob', '11.00', 3);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -184,10 +200,8 @@ try {
   await select.last().selectOption({ index: 2 });
   page.on('dialog', (dialog) => dialog.accept());
   await page.locator('.tips-groups button').click();
-  await page
-    .locator('#tips-body .usage-period:nth-child(2) strong')
-    .getByText('1', { exact: true })
-    .waitFor();
+  await page.waitForFunction(() => document.querySelectorAll('#tip-editor [name=group] option').length === 2);
+  assert.equal(await records.filter({ hasText: 'Alice' }).count(), 2);
   await records.last().locator('[data-remove]').click();
   await page.waitForFunction(() => document.querySelectorAll('.tip-row').length === 2);
   await page.locator('#usage-tab').click();
