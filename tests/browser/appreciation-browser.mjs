@@ -7,7 +7,7 @@ import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { chromium } from 'playwright-core';
-import { browserPath, sourceFiles, json } from '../../scripts/release-common.mjs';
+import { browserPath, json } from '../../scripts/release-common.mjs';
 
 const directory = path.resolve(process.argv[2] ?? '.test-artifacts/appreciation');
 await fs.mkdir(directory, { recursive: true });
@@ -76,7 +76,6 @@ try {
   const imageResponse = await page.request.get(base + '/src/assets/appreciation.jpg');
   assert.equal(imageResponse.headers()['content-type'], 'image/jpeg');
   assert.deepEqual(await imageResponse.body(), await fs.readFile('src/assets/appreciation.jpg'));
-  assert.ok((await sourceFiles(process.cwd())).some((file) => file.path === 'src/assets/appreciation.jpg'));
   for (const width of [1920, 1441, 1280, 390])
     for (const language of ['zh', 'en']) {
       await page.setViewportSize({ width, height: 900 });

@@ -34,7 +34,6 @@ export async function verifyHttp(base, root, manifest) {
     'Target must not contain credentials/query/fragment',
   );
   const html = await fs.readFile(path.join(root, 'index.html'), 'utf8');
-  const built = manifest.some((file) => file.path.startsWith('assets/'));
   async function fetchPath(relative) {
     const response = await fetch(new URL(relative, url), {
       redirect: 'manual',
@@ -43,8 +42,7 @@ export async function verifyHttp(base, root, manifest) {
     });
     assert.equal(response.status, 200, `${relative}: HTTP ${response.status}`);
     assert.equal(new URL(response.url).pathname, relative, `${relative}: route path changed`);
-    if (built && !relative.startsWith('/vendor/'))
-      verifyCache(relative, response.headers.get('cache-control'));
+    if (!relative.startsWith('/vendor/')) verifyCache(relative, response.headers.get('cache-control'));
     return response;
   }
   async function batches(items, check) {

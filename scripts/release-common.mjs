@@ -50,18 +50,6 @@ async function digestFiles(root, names) {
   }
   return files;
 }
-export async function sourceFiles(root) {
-  const names = [...publicEntries, ...(await filesIn(root, 'src')), ...(await filesIn(root, 'vendor'))];
-  for (const name of names)
-    assert.ok(
-      !name.split('/').some((p) => p.startsWith('.')) &&
-        ([...publicEntries, 'src/assets/appreciation.jpg', 'src/assets/dviconomy.png'].includes(name) ||
-          /\.(js|css|svg|json)$/.test(name) ||
-          ['vendor/work-time/LICENSE.txt'].includes(name)),
-      `Not an application file: ${name}`,
-    );
-  return digestFiles(root, names);
-}
 export async function browserPath() {
   if (process.env.RELEASE_BROWSER) {
     await fs.access(process.env.RELEASE_BROWSER);

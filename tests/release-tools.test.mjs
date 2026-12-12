@@ -12,7 +12,6 @@ import {
   routes,
   json,
   inputs,
-  sourceFiles,
   distributionFiles,
   copiedFiles,
   filesIn,
@@ -91,7 +90,13 @@ async function fixture(t) {
   for (const file of [...copiedFiles, 'index.html', 'assets/app-12345678.js']) {
     const target = path.join(dist, file);
     await fs.mkdir(path.dirname(target), { recursive: true });
-    await fs.writeFile(target, file === 'assets/app-12345678.js' ? 'compiled' : file);
+    if (file === 'index.html')
+      await fs.writeFile(
+        target,
+        '<html><body><script type="module" src="/assets/app-12345678.js"></script></body></html>',
+      );
+    else if (file === '404.html') await fs.copyFile(path.join(root, file), target);
+    else await fs.writeFile(target, file === 'assets/app-12345678.js' ? 'compiled' : file);
   }
   receipt.steps[1].summary = { files: await distributionFiles(dist) };
   await json(path.join(evidence, 'check.json'), receipt);
@@ -212,8 +217,8 @@ test('extra package files cannot pass verification', async (t) => {
   );
 });
 test('linked application entries cannot be packaged', async (t) => {
-  const { root } = await fixture(t),
-    entry = path.join(root, 'src/linked.js');
+  const { root, evidence } = await fixture(t),
+    entry = path.join(evidence, 'dist/src/linked.js');
   try {
     await fs.symlink(path.join(root, 'README.md'), entry, 'file');
   } catch (error) {
@@ -227,10 +232,11 @@ test('linked application entries cannot be packaged', async (t) => {
       return entries;
     });
   }
-  await assert.rejects(sourceFiles(root), /Symbolic link/);
+  await assert.rejects(distributionFiles(path.join(evidence, 'dist')), /Symbolic link/);
 });
 test('HTTP checks verify all routes, content and asset hashes and reject route/version-page substitution', async (t) => {
-  const { root } = await fixture(t);
+  const { evidence } = await fixture(t);
+  const root = path.join(evidence, 'dist');
   let mode = 'valid';
   const server = http.createServer(async (req, res) => {
     if (req.url === '/api/usage') {
@@ -256,24 +262,28 @@ test('HTTP checks verify all routes, content and asset hashes and reject route/v
     }
     const file = routes.includes(req.url) ? 'index.html' : req.url.slice(1);
     let body = await fs.readFile(path.join(root, file));
-    if (mode === 'corrupt' && file === 'src/app.js') body = Buffer.from('wrong');
+    if (mode === 'corrupt' && file === 'assets/app-12345678.js') body = Buffer.from('wrong');
     if (mode === 'html' && file === 'index.html') body = Buffer.from('<html>wrong</html>');
-    res.writeHead(200, { 'Content-Type': file === 'index.html' ? 'text/html' : 'text/javascript' });
+    res.writeHead(200, {
+      'Cache-Control': file.startsWith('assets/') && mode !== 'wrong-cache' ? assetCache : entryCache,
+      'Content-Type': file === 'index.html' ? 'text/html' : 'text/javascript',
+    });
     res.end(body);
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`,
-    manifest = await sourceFiles(root);
+    manifest = await distributionFiles(root);
   const result = await verifyHttp(base, root, manifest);
   assert.equal(result.routes, routes.length);
-  assert.equal(result.assets, 2);
+  assert.equal(result.assets, 3);
   assert.equal(result.notFound, notFoundPaths.length);
   assert.equal(await verifyUsageRoute(base), 405);
   for (const [value, error] of [
     ['redirect', /HTTP 302/],
     ['unknown-fallback', /expected HTTP 404/],
+    ['wrong-cache', /unexpected Cache-Control/],
     ['corrupt', /byte length mismatch|SHA-256 mismatch/],
     ['html', /unexpected HTML content/],
   ]) {
@@ -376,13 +386,15 @@ test('verification refuses modified package bytes before contacting its target',
   );
 });
 
-test('hidden and unknown application files are refused', async (t) => {
-  const { root } = await fixture(t);
-  await fs.writeFile(path.join(root, 'src', '.env'), 'private');
-  await assert.rejects(sourceFiles(root), /Not an application file/);
-  await fs.unlink(path.join(root, 'src', '.env'));
-  await fs.writeFile(path.join(root, 'src', 'notes.md'), 'not an application');
-  await assert.rejects(sourceFiles(root), /Not an application file/);
+test('hidden and unknown production files are refused', async (t) => {
+  const { evidence } = await fixture(t);
+  const dist = path.join(evidence, 'dist');
+  for (const name of ['src/.env', 'src/notes.md']) {
+    const file = path.join(dist, name);
+    await fs.writeFile(file, 'private');
+    await assert.rejects(distributionFiles(dist), /Not a production file/);
+    await fs.unlink(file);
+  }
 });
 test('symbolic source directories are refused', async (t) => {
   const { root } = await fixture(t),
@@ -399,7 +411,7 @@ test('symbolic source directories are refused', async (t) => {
       file === source ? { isSymbolicLink: () => true } : lstat(file, options),
     );
   }
-  await assert.rejects(sourceFiles(root), /Symbolic directory/);
+  await assert.rejects(inputs(root), /Symbolic directory/);
 });
 
 test('local verification reports server startup failure without hanging or claiming success', async (t) => {
