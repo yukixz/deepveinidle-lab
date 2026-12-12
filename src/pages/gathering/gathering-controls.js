@@ -1,3 +1,4 @@
+import {startWorkerTask} from '../../core/worker-task.js';
 import {workGearRow,workEquipmentNote} from '../../components/work-gear.js';
 import {createDetailsState} from '../../components/details-state.js';
 import {escapeHtml as esc} from '../../utils/html.js';
@@ -127,12 +128,10 @@ function startSimulation(force=false){
  const run=current,token=next;
  timer=setTimeout(()=>{
   if(current!==run||signature!==token)return;
-  try{run.seed=randomSimulationSeed();worker=new Worker(new URL('./gathering-worker.js',import.meta.url),{type:'module'});
-   worker.onmessage=({data})=>{if(current!==run||signature!==token)return;if(data.progress){run.progress=data.progress;if(data.progress.site){const arr=run.sites.get(data.progress.jobId)??[];arr.push(data.progress.site);run.sites.set(data.progress.jobId,arr);}}
+  try{run.seed=randomSimulationSeed();worker=startWorkerTask(new URL('./gathering-worker.js',import.meta.url),{state:JSON.parse(token),now:run.now,seed:run.seed},data=>{if(current!==run||signature!==token)return;if(data.progress){run.progress=data.progress;if(data.progress.site){const arr=run.sites.get(data.progress.jobId)??[];arr.push(data.progress.site);run.sites.set(data.progress.jobId,arr);}}
     if(data.result)run.results.set(data.result.jobId,data.result);if(data.jobError)run.errors.set(data.jobError.jobId,data.jobError.message);if(data.error)run.error=data.error;
-    if(data.done||data.error){run.running=false;worker?.terminate();worker=null;}renderResults({tableOnly:true});};
-   worker.onerror=event=>{if(current!==run||signature!==token)return;run.error=event.message||text('采集模拟失败','Gathering simulation failed');run.running=false;worker?.terminate();worker=null;renderResults({tableOnly:true});};
-   worker.postMessage({state:JSON.parse(token),now:run.now,seed:run.seed});
+    if(data.done||data.error){run.running=false;worker=null;}renderResults({tableOnly:true});},
+event=>{if(current!==run||signature!==token)return;run.error=event.message||text('采集模拟失败','Gathering simulation failed');run.running=false;worker=null;renderResults({tableOnly:true});});
   }catch(error){run.error=String(error.message??error);run.running=false;renderResults({tableOnly:true});}
  },150);
  renderResults();

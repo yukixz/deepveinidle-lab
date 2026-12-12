@@ -1,3 +1,4 @@
+import {startWorkerTask} from './core/worker-task.js';
 import {escapeHtml as esc} from 'utils/html.js';
 import {startUsageReporting} from './core/usage-statistics.js';
 import {pageHeading} from './components/page-heading.js';
@@ -304,20 +305,17 @@ function scheduleSimulation(force=false){
    try{
     simulationSeed??=randomSimulationSeed();
     const simulationState=JSON.parse(signature);
-    const worker=new Worker(new URL('./pages/combat/simulation-worker.js',import.meta.url),{type:'module'});
-    simulationWorker=worker;
-    worker.onmessage=({data})=>{
-     if(worker!==simulationWorker)return;
+    simulationWorker=startWorkerTask(new URL('./pages/combat/simulation-worker.js',import.meta.url),{state:simulationState,enemySelection:simulationState.manual.enemySelection,now:simulationNow,seed:simulationSeed,completedEnemies:[...hourly.keys()]},data=>{
+
      if(data.error)simulationError=data.error;
      if(data.result)hourly.set(data.result.key,data.result);
      if(data.done||data.error)stopSimulation();
      renderResults();
-    };
-    worker.onerror=()=>{
-     if(worker!==simulationWorker)return;
+    },
+()=>{
+
      simulationError=true;stopSimulation();renderResults();
-    };
-    worker.postMessage({state:simulationState,enemySelection:simulationState.manual.enemySelection,now:simulationNow,seed:simulationSeed,completedEnemies:[...hourly.keys()]});
+    });
    }catch(error){simulationError=String(error?.message??error);stopSimulation();renderResults();}
   },180);
  }

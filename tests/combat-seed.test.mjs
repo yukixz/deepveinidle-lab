@@ -1,3 +1,4 @@
+import {startWorkerTask} from '../src/core/worker-task.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -53,7 +54,7 @@ const schedulingCode=appAst.body.filter(n=>schedulingFunctions.includes(n.id?.na
 function scheduler(activeSection='combat'){
  const workers=[],timers=new Map();let timerId=0,seed=100,now=123;
  const noop=()=>{};
- const context=vm.createContext({state:preset('ranged'),activeSection,pages,language:'zh',selectedEnemies,randomSimulationSeed:()=>++seed,Date:{now:()=>now},URL,$:()=>null,renderResults:noop,t:key=>key,
+ const context=vm.createContext({startWorkerTask:(...args)=>startWorkerTask(...args,context.Worker),state:preset('ranged'),activeSection,pages,language:'zh',selectedEnemies,randomSimulationSeed:()=>++seed,Date:{now:()=>now},URL,$:()=>null,renderResults:noop,t:key=>key,
   document:{getElementById:()=>({}),querySelectorAll:()=>[]},closeResultSettings:noop,rememberScrollLayout:noop,leaveMasteryOptimizer:noop,renderGathering:noop,renderCrafting:noop,setCharacterImportPage:noop,renderBossFeed:noop,
   setTimeout:fn=>{timers.set(++timerId,fn);return timerId;},clearTimeout:id=>timers.delete(id),Worker:class{
   constructor(){workers.push(this);}

@@ -1,3 +1,4 @@
+import {startWorkerTask} from '../../core/worker-task.js';
 import {workGearRow,workEquipmentNote} from '../../components/work-gear.js';
 import {createDetailsState} from '../../components/details-state.js';
 import {escapeHtml as esc} from '../../utils/html.js';
@@ -23,7 +24,7 @@ import {randomSimulationSeed} from '../../utils/simulation-seed.js';
 import {craftingDefaults,craftingTiers,normalizeCrafting,craftingSkills,craftingSlots,craftingSlotItems,craftingToolSlots,craftingJobs,craftingPotions,craftingRooms,craftingMasteries,craftingPerks,recipeKey,craftingMaterials,priceItems,craftingJobStats,craftingStats,importCrafting} from '../../shared/work/crafting-model.js';
 
 let state=craftingDefaults(),language='zh',query='',group='',sort='levelReq',direction='desc',notice='',importStatus=null,importBusy=false,saveOK=true,active=false;
-let worker=null,timer=null,renderTimer=null,generation=0,running=false,progress=null,workerError=null,clock=Date.now(),roundSeed=null;
+let worker=null,timer=null,renderTimer=null,running=false,progress=null,workerError=null,clock=Date.now(),roundSeed=null;
 let storageBlocked=false;
 const selectedTiers=new Set([0]);
 const rateCache=new Map();
@@ -153,7 +154,7 @@ function bindResults(){
  document.querySelectorAll('[data-craft-rarity]').forEach(el=>el.onclick=()=>{const tier=Number(el.dataset.craftRarity);if(selectedTiers.has(tier))selectedTiers.delete(tier);else selectedTiers.add(tier);refreshTaskSelection();});
  document.querySelectorAll('[data-craft-sort]').forEach(el=>el.onclick=()=>{const key=el.dataset.craftSort;direction=sort===key&&direction==='asc'?'desc':'asc';sort=key;renderResults();});
 }
-function stopWorker(){clearTimeout(renderTimer);renderTimer=null;generation++;worker?.terminate();worker=null;running=false;progress=null;}
+function stopWorker(){clearTimeout(renderTimer);renderTimer=null;worker?.terminate();worker=null;running=false;progress=null;}
 // Filtering keeps the run's time, seed and completed caches; only unfinished work is cancelled.
 function refreshTaskSelection(){
  stopWorker();clearTimeout(timer);
@@ -167,21 +168,19 @@ function schedule(){stopWorker();clearTimeout(timer);workerError=null;roundSeed=
 function startSimulation(){
  if(workerError)return;
  clearTimeout(timer);timer=null;const recipes=pendingRecipes();
- if(!recipes.length){renderResults({keepToolbar:true});return;}stopWorker();const token=generation,signatures=new Map(recipes.map(p=>[p.key,signature(p)]));running=true;workerError=null;
+ if(!recipes.length){renderResults({keepToolbar:true});return;}stopWorker();const signatures=new Map(recipes.map(p=>[p.key,signature(p)]));running=true;workerError=null;
  try{
   roundSeed??=randomSimulationSeed();
-  worker=new Worker(new URL('./crafting-worker.js',import.meta.url),{type:'module'});
-  worker.onmessage=({data})=>{if(token!==generation)return;
+  worker=startWorkerTask(new URL('./crafting-worker.js',import.meta.url),{state,now:clock,seed:roundSeed??0,recipes:recipes.map(p=>({jobId:p.job.id,key:p.key,tier:p.tier}))},data=>{
    if(data.result)rateCache.set(data.result.key,{signature:signatures.get(data.result.key),result:data.result});
    if(data.jobError)rateCache.set(data.jobError.key,{signature:signatures.get(data.jobError.key),error:data.jobError.message});
    if(data.progress)progress=data.progress;
    if(data.error)workerError=data.error;
-   if(data.done||data.error){running=false;worker?.terminate();worker=null;}
+   if(data.done||data.error){running=false;worker=null;}
    if(data.done||data.error){clearTimeout(renderTimer);renderTimer=null;renderResults({keepToolbar:true});if(data.done&&active)startSimulation();}
    else if(!renderTimer)renderTimer=setTimeout(()=>{renderTimer=null;renderResults({keepToolbar:true});},200);
-  };
-  worker.onerror=()=>{if(token!==generation)return;workerError='workerFailed';stopWorker();renderResults({keepToolbar:true});};
-  worker.postMessage({state,now:clock,seed:roundSeed??0,recipes:recipes.map(p=>({jobId:p.job.id,key:p.key,tier:p.tier}))});
+  },
+()=>{workerError='workerFailed';stopWorker();renderResults({keepToolbar:true});});
  }catch(error){workerError=String(error.message??error);stopWorker();console.error(error);}
  renderResults({keepToolbar:true});
 }
