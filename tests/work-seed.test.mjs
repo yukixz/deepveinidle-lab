@@ -1,3 +1,4 @@
+import { moduleBody } from './helpers/module-body.mjs';
 import { startWorkerTask } from '../src/core/worker-task.js';
 import { createDetailsState } from '../src/components/details-state.js';
 import { questlessOffline } from '../scripts/native-questless.mjs';
@@ -223,13 +224,7 @@ function craftScheduler() {
     subscribe: () => {},
     getSnapshot: () => ({}),
   });
-  vm.runInContext(
-    source
-      .replaceAll('import.meta.url', "'http://localhost/'")
-      .replace(/^import .*;\n/gm, '')
-      .replaceAll('export function', 'function'),
-    h.context,
-  );
+  vm.runInContext(moduleBody(source).replaceAll('import.meta.url', "'http://localhost/'"), h.context);
   vm.runInContext('renderResults=()=>{};active=true;', h.context);
   h.read = (expr) => vm.runInContext(expr, h.context);
   h.complete = (worker) => {
@@ -319,7 +314,7 @@ test('gathering and crafting workers forward their supplied seed to every work t
         return { key: crafting.recipeKey(j.id, t), seed: o.seed };
       },
     });
-    vm.runInContext(source.replace(/^import .*;\r?\n/gm, ''), ctx);
+    vm.runInContext(moduleBody(source), ctx);
     const state = gathering.gatheringDefaults();
     state.levels.mining = 100;
     ctx.self.onmessage({

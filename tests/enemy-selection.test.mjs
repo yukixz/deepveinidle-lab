@@ -1,3 +1,4 @@
+import { moduleBody } from './helpers/module-body.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,10 +24,9 @@ test('enemy scopes limit static rows and normalize old or invalid selections', (
 });
 
 test('worker simulates only selected and unfinished monsters, including snapshot requests', () => {
-  const source = readFileSync(
-    new URL('../src/pages/combat/simulation-worker.js', import.meta.url),
-    'utf8',
-  ).replace(/^import .*;\n/gm, '');
+  const source = moduleBody(
+    readFileSync(new URL('../src/pages/combat/simulation-worker.js', import.meta.url), 'utf8'),
+  );
   for (const selection of ['all', 'normal', monsterKey(game.monsters[2])]) {
     for (const snapshot of [false, true]) {
       const calls = [],

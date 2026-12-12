@@ -1,3 +1,4 @@
+import { moduleBody } from './helpers/module-body.mjs';
 import { escapeHtml as esc } from '../src/utils/html.js';
 import { bindDialogBackdrop } from '../src/components/dialog-backdrop.js';
 import { createPriceSnapshot } from '../src/shared/prices/price-protocol.js';
@@ -18,10 +19,9 @@ import {
   clearUnlockedPrices,
   validateMarketSnapshot,
 } from '../src/shared/prices/item-prices.js';
-const source = fs
-  .readFileSync(new URL('../src/shared/prices/item-price-controls.js', import.meta.url), 'utf8')
-  .replace(/^import .*;\n/gm, '')
-  .replace('export function mountItemPrices', 'function mountItemPrices');
+const source = moduleBody(
+  fs.readFileSync(new URL('../src/shared/prices/item-price-controls.js', import.meta.url), 'utf8'),
+);
 const refreshSource =
   'let marketRequest;' +
   fs

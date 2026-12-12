@@ -1,3 +1,4 @@
+import { moduleBody } from './helpers/module-body.mjs';
 import { timingDetails } from '../src/components/activity-timing.js';
 import test from 'node:test';
 import { workUpgradeCell } from '../src/components/work-upgrade.js';
@@ -18,10 +19,10 @@ import { manualControls } from '../src/pages/combat/manual-controls.js';
 import { rewardAmount } from '../src/shared/combat/combat-hot.js';
 const source = ['app', 'core/copy', 'pages/combat/results']
   .map((file) => fs.readFileSync(new URL('../src/' + file + '.js', import.meta.url), 'utf8'))
-  .map((code) => code.replace(/^import [^;]+;/gm, ''))
+  .map(moduleBody)
   .join('\n');
 const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
-ast.body.push(...ast.body.find((n) => n.declaration?.id?.name === 'combatResults').declaration.body.body);
+ast.body.push(...ast.body.find((n) => n.id?.name === 'combatResults').body.body);
 const names = [
   'enemyColumns',
   'visibleEnemyColumns',
@@ -155,10 +156,6 @@ test('drop quantities use adaptive precision after daily conversion without chan
       assert.ok(pet.includes('<span>1/33</span>'));
       assert.ok(!pet.includes('title=') && !pet.includes('⚠'));
     }
-  assert.ok(source.includes("lootDetails(r.normalItems,true)||'0'"));
-  assert.ok(source.includes("lootDetails(r.rareItems,true)||'0'"));
-  assert.ok(source.includes('lootDetails(r.foodItems??{})'));
-  assert.ok(source.includes('lootDetails(r.potionItems??{})'));
 });
 function view(enabled, result, error = false) {
   const c = vm.createContext({
@@ -279,7 +276,20 @@ test('quantities and globally valued amounts render separately with highlighted 
     restocks: 0,
   };
   for (const enabled of [false, true]) {
-    const html = view(enabled, result).hourlyCells({ key: 'm' });
+    const page = view(enabled, result);
+    const calls = [];
+    page.lootDetails = (items, drop = false) => {
+      calls.push({ items, drop });
+      return '<span>item quantity</span>';
+    };
+    const html = page.hourlyCells({ key: 'm' });
+    assert.equal(calls[0].items, result.normalItems);
+    assert.equal(calls[1].items, result.rareItems);
+    assert.deepEqual(
+      calls.map((call) => call.drop),
+      [true, true, true, false, false],
+    );
+
     assert.match(html, new RegExp(`<summary>${'40'}</summary>`));
     assert.match(html, /<summary>20<\/summary>.*<summary>30<\/summary>/);
     assert.equal(html.includes('<td class="column-highlight">93</td>'), true);

@@ -1,3 +1,4 @@
+import { moduleBody } from './helpers/module-body.mjs';
 import { createCharacterUpdater } from '../src/shared/character/character-auto-import.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -221,10 +222,9 @@ class DomEvent extends Event {
     this.detail = detail;
   }
 }
-const controls = fs
-  .readFileSync(new URL('../src/shared/character/import-controls.js', import.meta.url), 'utf8')
-  .replace(/^import .*;\n/gm, '')
-  .replaceAll('export function', 'function');
+const controls = moduleBody(
+  fs.readFileSync(new URL('../src/shared/character/import-controls.js', import.meta.url), 'utf8'),
+);
 function labWorld(document, timers = { setTimeout, clearTimeout, setInterval, clearInterval }) {
   document.querySelectorAll ??= () => [];
   const context = vm.createContext({

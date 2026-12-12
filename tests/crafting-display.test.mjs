@@ -1,3 +1,4 @@
+import { moduleBody } from './helpers/module-body.mjs';
 import { escapeHtml as esc } from '../src/utils/html.js';
 import { createDetailsState } from '../src/components/details-state.js';
 import { workUpgradeCell } from '../src/components/work-upgrade.js';
@@ -41,13 +42,8 @@ function page(language = 'zh') {
     getSnapshot: () => ({ getItem: () => ({ price: null, vendorPrice: 0 }) }),
     subscribe() {},
   });
-  vm.runInContext(
-    source
-      .replaceAll('import.meta.url', "'http://localhost/'")
-      .replace(/^import .*;\n/gm, '')
-      .replaceAll('export function', 'function'),
-    context,
-  );
+  vm.runInContext(moduleBody(source).replaceAll('import.meta.url', "'http://localhost/'"), context);
+  assert.deepEqual(Array.from(vm.runInContext('selectedTiers', context)), [0]);
   vm.runInContext(
     `language=${JSON.stringify(language)};state.levels.cooking=100;[1,2,3,4].forEach(t=>selectedTiers.add(t));`,
     context,
@@ -93,7 +89,6 @@ test('rarity filter defaults to normal and combines with search', () => {
   assert.equal((html.match(/aria-pressed="true"/g) || []).length, 2);
   vm.runInContext('selectedTiers.clear()', p);
   assert.equal(vm.runInContext('visibleJobs().length', p), 0);
-  assert.match(source, /const selectedTiers=new Set\(\[0\]\)/);
 });
 
 test('calculation status keeps its layout slot when idle, running and failed', () => {
