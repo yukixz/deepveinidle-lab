@@ -21,7 +21,7 @@ test('usage requests only count a session once, including concurrent and next-da
   const migration = readFileSync(new URL('../migrations/0001_usage_sessions.sql', import.meta.url), 'utf8');
   db.exec(migration);
   const env = {
-    USAGE_DB: {
+    DB: {
       prepare(sql) {
         const statement = db.prepare(sql);
         return {

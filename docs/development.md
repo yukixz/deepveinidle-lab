@@ -12,7 +12,7 @@ node scripts/serve.mjs
 
 打开 [本机页面](http://127.0.0.1:4173/combat)。根地址跳转到 `/combat`，未知路径返回 404。服务仅监听本机，可通过 `PORT` 环境变量修改端口；支持 `/combat`、`/gather`、`/craft`、`/enhance`、`/mastery`、`/dungeon`、`/boss-feed`、`/forecast` 以及隐藏页面 `/debug`。调试页可导出角色配置 JSON。个人角色或地牢队伍导入会映射为可编辑的模拟参数。
 
-`/admin` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `USAGE_DB` 和测试用 `USAGE_READ_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询与公开打赏榜并返回合成数据。 [管理页](modules/usage-statistics.md#管理页)
+`/admin` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `DB` 和测试用 `ADMIN_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询与公开打赏榜并返回合成数据。 [管理页](modules/usage-statistics.md#管理页)
 
 运行 `node tests/browser/appreciation-browser.mjs`，用内存 SQLite 和本机浏览器验证[打赏](pages/support.md)的公开页面、管理员操作及共用密钥。静态服务没有榜单接口，实际联调使用上述本地 Pages 环境。
 

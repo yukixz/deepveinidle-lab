@@ -76,7 +76,7 @@ export async function onRequest({ request, env }) {
 
   try {
     const date = new Date().toISOString().slice(0, 10);
-    const result = await env.USAGE_DB.prepare(
+    const result = await env.DB.prepare(
       `
    INSERT INTO usage_sessions (session_id, utc_date, id, name) VALUES (?, ?, ?, ?)
    ON CONFLICT (session_id) DO NOTHING

@@ -74,7 +74,7 @@ export async function onRequest({ request, env }) {
   const error = await adminError(request, env);
   if (error) return error;
   const { method } = request,
-    db = env.USAGE_DB;
+    db = env.DB;
   if (!['GET', 'POST', 'PATCH', 'DELETE'].includes(method))
     return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET, POST, PATCH, DELETE' } });
   try {

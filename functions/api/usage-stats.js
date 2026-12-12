@@ -60,7 +60,7 @@ export async function onRequest({ request, env }) {
     return new Response(null, { status: 400, headers });
   }
   try {
-    const data = name ? await history(env.USAGE_DB, name, before) : await overview(env.USAGE_DB, now);
+    const data = name ? await history(env.DB, name, before) : await overview(env.DB, now);
     return Response.json(data, { headers });
   } catch {
     console.error('Usage statistics could not read from D1');

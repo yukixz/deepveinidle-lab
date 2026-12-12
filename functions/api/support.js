@@ -3,7 +3,7 @@ export async function onRequest({ request, env }) {
   if (request.method !== 'GET')
     return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET' } });
   try {
-    const { results } = await env.USAGE_DB.prepare(
+    const { results } = await env.DB.prepare(
       `
  SELECT nickname, SUM(amount_cents) AS cents
  FROM donations WHERE supporter_id IS NOT NULL

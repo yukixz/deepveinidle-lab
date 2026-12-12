@@ -15,7 +15,7 @@ export async function adminError(request, env) {
   const headers = { 'Cache-Control': 'no-store' };
   const token = request.headers.get('Authorization')?.match(/^Bearer ([^\s]{1,256})$/i)?.[1];
   if (!token) return new Response(null, { status: 401, headers });
-  if (!env.USAGE_READ_TOKEN || !env.USAGE_DB) return new Response(null, { status: 503, headers });
-  if (!(await matchesToken(token, env.USAGE_READ_TOKEN))) return new Response(null, { status: 401, headers });
+  if (!env.ADMIN_TOKEN || !env.DB) return new Response(null, { status: 503, headers });
+  if (!(await matchesToken(token, env.ADMIN_TOKEN))) return new Response(null, { status: 401, headers });
   return null;
 }

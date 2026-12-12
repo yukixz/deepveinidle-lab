@@ -9,8 +9,8 @@ export function supportDatabase() {
   for (const migration of ['0001_usage_sessions', '0002_usage_sessions_by_name', '0003_support'])
     db.exec(readFileSync(new URL('../../migrations/' + migration + '.sql', import.meta.url), 'utf8'));
   const env = {
-    USAGE_READ_TOKEN: 'test-admin',
-    USAGE_DB: {
+    ADMIN_TOKEN: 'test-admin',
+    DB: {
       prepare(sql) {
         const statement = db.prepare(sql);
         const bind = (...values) => ({

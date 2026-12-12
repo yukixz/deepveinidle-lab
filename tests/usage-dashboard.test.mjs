@@ -16,7 +16,7 @@ function fixture(t) {
   );
   let session = 0;
   const insert = (date, id, name) => statement.run(String(++session), date, id, name);
-  const USAGE_DB = {
+  const DB = {
     prepare(sql) {
       const statement = db.prepare(sql);
       return {
@@ -29,7 +29,7 @@ function fixture(t) {
       };
     },
   };
-  return { db, insert, env: { USAGE_DB, USAGE_READ_TOKEN: token } };
+  return { db, insert, env: { DB, ADMIN_TOKEN: token } };
 }
 function request(params = {}, options = {}) {
   const url = new URL('https://dvi-lab.pages.dev/api/usage-stats');
@@ -103,12 +103,12 @@ test('history matches full names in ASCII and paginates by UTC day', async (t) =
 });
 
 test('queries require authorization and reject invalid parameters before opening D1', async () => {
-  const USAGE_DB = {
+  const DB = {
     prepare() {
       assert.fail('D1 must not be queried');
     },
   };
-  const env = { USAGE_DB, USAGE_READ_TOKEN: token };
+  const env = { DB, ADMIN_TOKEN: token };
   for (const headers of [{}, { Authorization: 'Bearer wrong' }]) {
     const result = await onRequest({ env, request: request({}, { headers }) });
     assert.equal(result.status, 401);
@@ -123,6 +123,6 @@ test('queries require authorization and reject invalid parameters before opening
   ]) {
     assert.equal((await onRequest({ env, request: request(params) })).status, 400);
   }
-  assert.equal((await onRequest({ env: { USAGE_DB }, request: request() })).status, 503);
+  assert.equal((await onRequest({ env: { DB }, request: request() })).status, 503);
   assert.equal((await onRequest({ env, request: request({}, { method: 'POST' }) })).status, 405);
 });
