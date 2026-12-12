@@ -10,7 +10,7 @@ for(const folder of ['src','scripts','tests','functions'])for(const file of awai
  const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});
  assert.equal(result.status,0,`${file}: ${result.error??result.stderr}`);count++;
 }
-const {version}=await readJson('package.json');const source=await fs.readFile('src/app.js','utf8');
+const {version}=await readJson('package.json');const source=await fs.readFile('src/core/copy.js','utf8');
 const versions=[...source.matchAll(/\bbeta:\s*['"]([^'"]+)['"]/g)].map(m=>m[1]);assert.deepEqual(versions,[version,version],'Chinese/English UI versions must match package.json');
 await checkRedirects(root);const docs=await checkDocs(root);
 assert.deepEqual(await readJson('_routes.json'),{version:1,include:['/api/usage','/api/usage-stats'],exclude:[]},'Only usage endpoints may invoke Pages Functions');

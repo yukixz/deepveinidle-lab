@@ -50,7 +50,11 @@
 | `tests/mastery-optimizer.test.mjs`、`tests/browser/mastery-optimizer-browser.mjs` | 独立穷举算例、真实模拟对照、预算／缺价／异常与种子隔离，以及真实 Worker、取消、结果保留和双语窄屏验证 |
 | `src/shared/prices/price-protocol.js`、`src/shared/prices/price-service.js` | 物品价格八项数据的只读快照、固定公开协议、统一设价命令及分类变更通知 |
 | `src/shared/prices/item-prices.js`、`src/shared/prices/item-price-store.js`、`src/shared/prices/market-import.js`、`src/shared/prices/item-price-controls.js`、`src/shared/prices/price-auto-import.js` | 价格模块内部规则、存储、官方价格及挂单总量解析、管理弹窗与自动导入通知 |
-| `src/app.js`、`src/style.css` | 双语交互、呈现、本地保存和响应式布局 |
+| `src/app.js`、`src/core/copy.js` | 导航、全局服务装配、战斗配置事件和双语文案 |
+| `src/pages/combat/` | 角色面板、模拟调度、战斗结果与升级入口 |
+| `src/pages/dungeon/member-panel.js`、`src/pages/dungeon/outcome.js` | 地牢成员字段、战斗结果与费用展示 |
+| `src/core/worker-task.js` | 战斗、采集、制造的任务终止与迟到消息隔离 |
+| `src/components/`、`src/utils/` | 通用展示组件和基础纯函数 |
 | `src/components/sidebar.js` | 共用品牌与导航、窄屏抽屉、侧栏弹窗关闭后的焦点回退 |
 | `scripts/release.mjs`、`scripts/release-*.mjs` | 发布三阶段编排、证据摘要、隔离提取、HTTP／浏览器验收与完整日志 |
 | `scripts/native-audit.mjs` | 全部页面独立原始计算对照，常规发布唯一完整对照入口 |

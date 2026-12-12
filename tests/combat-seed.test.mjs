@@ -49,8 +49,12 @@ test('specified seeds reproduce full combat results, agree with upstream, and va
 
 const appSource=fs.readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 const appAst=parse(appSource,{ecmaVersion:'latest',sourceType:'module'});
-const schedulingFunctions=['showSection','scheduleSimulation','stopSimulation'];
-const schedulingCode=appAst.body.filter(n=>schedulingFunctions.includes(n.id?.name)||n.declarations?.some(d=>d.id.name==='simulationSignature')).map(n=>appSource.slice(n.start,n.end)).join('\n').replace('import.meta.url',JSON.stringify('http://localhost/src/app.js'));
+const schedulingFunctions=['showSection'];
+const schedulerSource=fs.readFileSync(new URL('../src/pages/combat/scheduler.js',import.meta.url),'utf8');
+const factory=parse(schedulerSource,{ecmaVersion:'latest',sourceType:'module'}).body.find(n=>n.declaration?.id?.name==='createCombatSimulation').declaration;
+const showSection=appAst.body.find(n=>schedulingFunctions.includes(n.id?.name));
+const schedulingCode=appSource.slice(showSection.start,showSection.end)+'\n'+schedulerSource.slice(factory.start,factory.end).replace('import.meta.url',"'http://localhost/'")+
+ '\nconst simulation=createCombatSimulation(()=>({state,activeSection,language}),renderResults,t,$);var {scheduleSimulation,stopSimulation}=simulation;';
 function scheduler(activeSection='combat'){
  const workers=[],timers=new Map();let timerId=0,seed=100,now=123;
  const noop=()=>{};
@@ -62,7 +66,7 @@ function scheduler(activeSection='combat'){
   terminate(){this.terminated=true;}
  }});
  vm.runInContext(schedulingCode,context);
- return {context,workers,flush:()=>{for(const [id,fn]of timers){timers.delete(id);fn();}},advanceClock:()=>{now+=1000;},read:expr=>vm.runInContext(expr,context)};
+ return {context,workers,flush:()=>{for(const [id,fn]of timers){timers.delete(id);fn();}},advanceClock:()=>{now+=1000;},read:expr=>vm.runInContext('simulation.results().'+expr,context)};
 }
 
 test('combat starts only on activation and leaving cancels a pending start',()=>{

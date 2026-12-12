@@ -9,7 +9,7 @@ import {rewardAmount} from '../src/shared/combat/combat-hot.js';
 function formatters(file,names,context){
  const source=fs.readFileSync(new URL(file,import.meta.url),'utf8');
  const nodes=parse(source,{ecmaVersion:'latest',sourceType:'module'}).body;
- const code=nodes.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id.name))).map(n=>source.slice(n.start,n.end)).join('\n');
+ const code=(nodes.find(n=>n.declaration?.id?.name==='combatResults')?.declaration.body.body??nodes).filter(n=>names.includes(n.id?.name)||n.declarations?.some(d=>names.includes(d.id.name))).map(n=>source.slice(n.start,n.end)).join('\n');
  const c=vm.createContext({compactNumber,rewardAmount,...context});
  vm.runInContext(code,c);
  return expression=>vm.runInContext(expression,c);
@@ -64,7 +64,7 @@ test('read-only unit prices show integers below 1,000 and use compact formatting
 
 test('combat abbreviates daily XP and money while counts and quantities retain precision',()=>{
  for(const language of ['zh','en']){
-  const run=formatters('../src/app.js',['formatRate','formatDailyDropQuantity'],{formatDropQuantity,language,state:{manual:{simulationHours:6}}});
+  const run=formatters('../src/pages/combat/results.js',['formatRate','formatDailyDropQuantity'],{formatDropQuantity,language,state:{manual:{simulationHours:6}}});
   assert.equal(run("formatRate(3125,'xp')"),'12.50K');
   assert.equal(run("formatRate(-3125,'coins')"),'-12.50K');
   assert.equal(run("formatRate(3125,'attempts')"),'12,500');
