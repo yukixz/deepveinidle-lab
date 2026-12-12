@@ -117,8 +117,8 @@ test('bridge ignores malformed requests and reports asynchronous storage rejecti
  assert.match(page.scriptConnectionButton('en'),/data-connection-state="warning".*Read failed/);
 });
 test('a script starting after the first probe is detected on retry, with timers stopped after success',async()=>{
- const doc=new EventTarget();let retry,timeout,clearedRetry=0,clearedTimeout=0;
- const page=labWorld(doc,{setInterval:fn=>(retry=fn,1),setTimeout:fn=>(timeout=fn,2),clearInterval:()=>clearedRetry++,clearTimeout:()=>clearedTimeout++});
+ const doc=new EventTarget();let retry,clearedRetry=0,clearedTimeout=0;
+ const page=labWorld(doc,{setInterval:fn=>(retry=fn,1),setTimeout:()=>2,clearInterval:()=>clearedRetry++,clearTimeout:()=>clearedTimeout++});
  const response=page.requestCharacter('probe');userscriptWorld(doc,()=>null);retry();
  assert.equal((await response).ready,true);assert.equal(clearedRetry,1);assert.equal(clearedTimeout,1);
 });

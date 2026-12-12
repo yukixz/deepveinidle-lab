@@ -10,12 +10,18 @@
     "test": "node --test tests/*.test.mjs",
     "release:check": "node scripts/release.mjs check",
     "release:package": "node scripts/release.mjs package",
-    "release:verify": "node scripts/release.mjs verify"
+    "release:verify": "node scripts/release.mjs verify",
+    "format": "prettier \"src/**/*.{js,css}\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"functions/**/*.js\" eslint.config.js --write",
+    "format:check": "prettier \"src/**/*.{js,css}\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"functions/**/*.js\" eslint.config.js --check",
+    "lint": "eslint .",
+    "check": "pnpm lint && pnpm format:check && pnpm test"
   },
   "devDependencies": {
     "@dvi-lab/work-time": "https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.7.0.tar.gz",
     "acorn": "8.15.0",
+    "eslint": "9.39.1",
     "eslint-scope": "8.4.0",
-    "playwright-core": "1.62.1"
+    "playwright-core": "1.62.1",
+    "prettier": "3.6.2"
   }
 }

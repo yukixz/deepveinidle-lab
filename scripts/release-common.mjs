@@ -44,7 +44,7 @@ export async function browserPath(){
  throw Error('Chrome/Chromium not found. Install a browser or set RELEASE_BROWSER to its executable.');
 }
 export async function inputs(root){
- const names=[...publicEntries,'package.json','pnpm-lock.yaml','README.md','DESIGN.md','AGENTS.md','.gitignore','.gitattributes'];
+ const names=[...publicEntries,'package.json','pnpm-lock.yaml','README.md','DESIGN.md','AGENTS.md','.editorconfig','.prettierignore','.prettierrc.json','eslint.config.js','.gitignore','.gitattributes'];
  for(const directory of ['src','vendor','tests','scripts','docs','reports','.github','functions','migrations'])names.push(...await filesIn(root,directory));
  const files=await digestFiles(root,names);
  const environment={node:process.version,platform:process.platform,arch:process.arch,browserOverride:process.env.RELEASE_BROWSER??null,dependencies:{}};

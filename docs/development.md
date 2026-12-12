@@ -2,7 +2,7 @@
 
 [项目入口](../README.md) · [工程规范](engineering.md) · [发布流程](release.md)
 
-需要 Node.js 20+。本地运行网页无需安装开发依赖：
+开发检查使用 Node.js 20.9+（推荐与 CI 一致的 Node 24）。依赖安装后，`pnpm format` 格式化手写 JS 与 CSS，`pnpm lint` 检查常见错误，`pnpm check` 串行执行静态规则、格式检查和全部单测。生成代码、原始资源、独立角色脚本及按函数原文生成 Worker 的提取逻辑保留原格式。本地运行网页无需安装开发依赖：
 
 ```sh
 node scripts/serve.mjs

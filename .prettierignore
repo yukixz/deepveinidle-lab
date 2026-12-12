@@ -1,0 +1,8 @@
+vendor/
+reports/
+.test-artifacts/
+src/upstream.js
+src/dungeon-observed-worker.js
+src/character-import.user.js
+# Function.toString() is part of the generated dungeon worker.
+scripts/dungeon-observation.mjs
