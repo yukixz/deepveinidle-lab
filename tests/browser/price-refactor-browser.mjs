@@ -76,7 +76,8 @@ try {
     setPrice(1, 43);
   });
   await priceSearch.blur();
-  await quoteDialog.locator('[data-price-value="1"]').waitFor();
+  // The input already exists. Wait for the focusout refresh scheduled on the next frame.
+  await modalPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
   assert.equal(await quoteDialog.locator('[data-price-value="1"]').inputValue(), '43');
   await quoteDialog.locator('#price-close').click();
   await modalPage.waitForFunction(() =>
