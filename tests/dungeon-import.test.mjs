@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {createDungeonJob,normalizeDungeon} from '../src/dungeon-model.js';
-import {importDungeonParty} from '../src/dungeon-import.js';
+import {createDungeonJob,normalizeDungeon} from '../src/pages/dungeon/dungeon-model.js';
+import {importDungeonParty} from '../src/pages/dungeon/dungeon-import.js';
 import {captureHarness,flushCapture as flush} from './helpers/capture-harness.mjs';
 import {dungeonPartyFixture} from './helpers/dungeon-party.mjs';
 

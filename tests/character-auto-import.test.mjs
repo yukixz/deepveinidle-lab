@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCharacterUpdater,loadCharacterUpdates,validateCharacterUpdates,characterUpdateStorageKey} from '../src/character-auto-import.js';
+import {createCharacterUpdater,loadCharacterUpdates,validateCharacterUpdates,characterUpdateStorageKey} from '../src/shared/character/character-auto-import.js';
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const memory=()=>{const data=new Map();return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),data};};
 function setup(extra={}){

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {priceCategories,isMonsterValuable,itemCategory} from '../src/item-prices.js';
+import {priceCategories,isMonsterValuable,itemCategory} from '../src/shared/prices/item-prices.js';
 
 test('primary pricing categories come from the game market with gems only under resources',()=>{
  assert.deepEqual(priceCategories,game.marketCategories.filter(category=>category.key!=='gems'));

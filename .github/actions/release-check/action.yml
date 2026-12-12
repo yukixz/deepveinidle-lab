@@ -20,4 +20,4 @@ runs:
       run: pnpm release:check --out .test-artifacts/ci/check
     - name: Verify analytics isolation
       shell: bash
-      run: node tests/release-analytics-browser.mjs .test-artifacts/ci/analytics-isolation.json
+      run: node tests/browser/release-analytics-browser.mjs .test-artifacts/ci/analytics-isolation.json

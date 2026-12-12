@@ -1,11 +1,11 @@
 import {questlessTick} from '../scripts/native-questless.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preset,defaults,makePlayer} from '../src/model.js';
+import {preset,defaults,makePlayer} from '../src/shared/combat/model.js';
 import * as game from '../src/upstream.js';
-import {createScenario,simulateMonster,START_TICK} from '../src/simulation.js';
-import {rarityProbabilities,expectedGold,configuredCombatDropBonus,createCombatExpectation} from '../src/combat-expectation.js';
-import {valueCombatRewards} from '../src/item-prices.js';
+import {createScenario,simulateMonster,START_TICK} from '../src/shared/combat/simulation.js';
+import {rarityProbabilities,expectedGold,configuredCombatDropBonus,createCombatExpectation} from '../src/shared/combat/combat-expectation.js';
+import {valueCombatRewards} from '../src/shared/prices/item-prices.js';
 
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,`${actual} != ${expected}`);
 const result=()=>({coins:0,normalItems:{},rareItems:{},extraItems:{}});

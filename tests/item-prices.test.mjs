@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {priceDefaults,normalizePriceState,validItemId,itemFamily,setItemPrice,lockItemPrices,clearUnlockedPrices,valueItems,valueRewards,valuationPrice,valueCombatRewards} from '../src/item-prices.js';
-import {normalizeManual} from '../src/manual-settings.js';
-import {normalizeGathering} from '../src/gathering-model.js';
-import {enhancementDefaults,validateEnhancement,resolveEnhancementPrices,calculateEnhancement} from '../src/enhancement.js';
+import {priceDefaults,normalizePriceState,validItemId,itemFamily,setItemPrice,lockItemPrices,clearUnlockedPrices,valueItems,valueRewards,valuationPrice,valueCombatRewards} from '../src/shared/prices/item-prices.js';
+import {normalizeManual} from '../src/shared/combat/manual-settings.js';
+import {normalizeGathering} from '../src/shared/work/gathering-model.js';
+import {enhancementDefaults,validateEnhancement,resolveEnhancementPrices,calculateEnhancement} from '../src/shared/enhancement/enhancement.js';
 const at=Date.now()-1000;
 test('pets retain quantities but never contribute prices or missing-price warnings',()=>{
  const pet=game.combatPetItem(game.monsters[0].id),item=game.monsters[0].drop;

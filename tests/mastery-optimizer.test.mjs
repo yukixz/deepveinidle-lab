@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,preset,masteryValue,makePlayer} from '../src/model.js';
-import {gatheringDefaults,gatheringJobs} from '../src/gathering-model.js';
-import {simulateGatheringJob} from '../src/gathering-simulation.js';
-import {simulateMonster} from '../src/simulation.js';
-import {valueRewards} from '../src/item-prices.js';
-import {masteryDefaults} from '../src/mastery.js';
-import {affordableRank,optimizerInput,combatIncomeItems,checkOptimizerPrices,searchMasteryAllocations,optimizeMastery,screeningSeeds,reviewSeeds,sampleStats,optimizerEfforts,optimizerPolicy,combatIncomeGeneration,optimizerIncomeItems,collectionScore} from '../src/mastery-optimizer.js';
+import {game,preset,masteryValue,makePlayer} from '../src/shared/combat/model.js';
+import {gatheringDefaults,gatheringJobs} from '../src/shared/work/gathering-model.js';
+import {simulateGatheringJob} from '../src/shared/work/gathering-simulation.js';
+import {simulateMonster} from '../src/shared/combat/simulation.js';
+import {valueRewards} from '../src/shared/prices/item-prices.js';
+import {masteryDefaults} from '../src/shared/mastery/mastery.js';
+import {affordableRank,optimizerInput,combatIncomeItems,checkOptimizerPrices,searchMasteryAllocations,optimizeMastery,screeningSeeds,reviewSeeds,sampleStats,optimizerEfforts,optimizerPolicy,combatIncomeGeneration,optimizerIncomeItems,collectionScore} from '../src/pages/mastery/mastery-optimizer.js';
 const zero=()=>masteryDefaults().current;
 function input(points=123){
  const combat=preset('ranged');combat.manual.simulationHours=1;
@@ -314,8 +314,8 @@ test('XP goals search XP without prices and preserve budget floors in both modes
  }
 });
 
-import {craftingDefaults,craftingJobs,craftingTiers} from '../src/crafting-model.js';
-import {simulateCraftingWindow} from '../src/crafting-simulation.js';
+import {craftingDefaults,craftingJobs,craftingTiers} from '../src/shared/work/crafting-model.js';
+import {simulateCraftingWindow} from '../src/shared/work/crafting-simulation.js';
 function xpInput(objective,points=0){
  if(objective==='gatherXp')return {...gatheringInput(objective,points),prices:{}};
  if(objective==='combatXp')return {...input(points),objective,prices:{}};

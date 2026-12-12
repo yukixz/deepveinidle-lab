@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {enhancementStorageKey} from '../src/enhancement.js';
+import {enhancementStorageKey} from '../src/shared/enhancement/enhancement.js';
 
 test('userscript bridge imports enhancement independently, retains state on errors, and never stores inventory',async()=>{
  const original={document:globalThis.document,window:globalThis.window,localStorage:Object.getOwnPropertyDescriptor(globalThis,'localStorage'),CustomEvent:globalThis.CustomEvent,ResizeObserver:globalThis.ResizeObserver};
@@ -16,7 +16,7 @@ test('userscript bridge imports enhancement independently, retains state on erro
  let snapshot={guild:{name:"Miners",tag:"MINE"},version:2,capturedAt:Date.now(),player:{skills:{enhancing:game.levelXp(42)},house:{lectern:7},houseFurniture:{lectern:{cell:1,slot:0}},masteries:{enhance:9},equipment:{mount:game.encode(game.withRarity(328,3),7)},bank:{328:3},pack:[],overflow:{}}};
  document.addEventListener('dvi-character-request',event=>{const request=JSON.parse(event.detail);document.dispatchEvent(new CustomEvent('dvi-character-response',{detail:JSON.stringify({source:'dvi-character-script',id:request.id,version:'2.4',snapshot})}));});
  try{
-  const {renderEnhancement}=await import('../src/enhancement-controls.js');renderEnhancement('zh');const {setCharacterImportPage}=await import('../src/import-controls.js');setCharacterImportPage('enhance');
+  const {renderEnhancement}=await import('../src/pages/enhancement/enhancement-controls.js');renderEnhancement('zh');const {setCharacterImportPage}=await import('../src/shared/character/import-controls.js');setCharacterImportPage('enhance');
   assert.match(document.getElementById('enhance-content').innerHTML,/data-enhance-field="protectFrom"[^>]+value="2"/);
   assert.match(document.getElementById('enhance-content').innerHTML,/data-enhance-field="coreFrom"[^>]+value="20"/);
   await document.getElementById('enhance-import').onclick();

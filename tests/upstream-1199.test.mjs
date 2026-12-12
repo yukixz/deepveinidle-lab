@@ -3,7 +3,7 @@ import assert from'node:assert/strict';
 import fs from'node:fs';
 import {createHash} from'node:crypto';
 import * as game from'../src/upstream.js';
-import {enhancementDefaults,enhanceableItems,validateEnhancement,enhancementSteps,calculateEnhancement,importEnhancement} from'../src/enhancement.js';
+import {enhancementDefaults,enhanceableItems,validateEnhancement,enhancementSteps,calculateEnhancement,importEnhancement} from'../src/shared/enhancement/enhancement.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-12,`${a} != ${b}`);
 
 test('Current reviewed full snapshot retains lectern',()=>{

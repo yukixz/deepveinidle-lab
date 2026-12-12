@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {gatheringDefaults,gatheringJobs,gatheringPlayer,normalizeGathering,selectedGatheringSites} from '../src/gathering-model.js';
-import {simulateGatheringJob} from '../src/gathering-simulation.js';
-import {workQualities} from '../src/work-expectation.js';
-import {translatedName} from '../src/i18n.js';
+import {gatheringDefaults,gatheringJobs,gatheringPlayer,normalizeGathering,selectedGatheringSites} from '../src/shared/work/gathering-model.js';
+import {simulateGatheringJob} from '../src/shared/work/gathering-simulation.js';
+import {workQualities} from '../src/shared/work/work-expectation.js';
+import {translatedName} from '../src/core/i18n.js';
 const coal=gatheringJobs.find(j=>j.id===5),pure=gatheringJobs.find(j=>j.id===344);
 const config=()=>{const s=gatheringDefaults();s.levels.mining=99;s.simulationHours=1;s.hotSetting='off';s.worldRarity=100;s.masteries.rare=200;s.gear.pickaxe={id:game.tools.find(t=>t.slot==='pickaxe').itemId,tier:4,plus:20};return s;};
 

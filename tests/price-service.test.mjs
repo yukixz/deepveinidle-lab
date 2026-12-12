@@ -8,7 +8,7 @@ test('service commands, typed events, concurrent refresh and snapshot isolation 
  let at=Date.now()-1000,requests=0,release;
  let payload={game:'Deep Vein Idle',generatedAt:new Date(at).toISOString(),refreshSeconds:300,items:{1:{lowestSell:9,sellQty:100,highestBuy:4,buyQty:200}}};
  try{
-  const service=await import('../src/price-service.js');
+  const service=await import('../src/shared/prices/price-service.js');
   const events=[],unsubscribe=service.subscribe(change=>events.push(change));
   const empty=service.getSnapshot();service.setPrice(1,0);
   assert.equal(service.getItem(1).price,0);assert.equal(service.getItem(1).configured.locked,true);assert.equal(empty.getItem(1).price,null);

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright-core';
 import {browserPath} from './release-common.mjs';
-import {calculateEnhancement,enhancementDefaults,enhancementStorageKey} from '../src/enhancement.js';
+import {calculateEnhancement,enhancementDefaults,enhancementStorageKey} from '../src/shared/enhancement/enhancement.js';
 import * as game from '../src/upstream.js';
 const directory=path.resolve(process.argv[2]??'.test-artifacts/enhancement-distribution');
 const base=process.argv[3]??'http://127.0.0.1:4173';

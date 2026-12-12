@@ -1,6 +1,6 @@
 import {questlessOffline} from '../scripts/native-questless.mjs';
 import * as game from '../src/upstream.js';
-import {DAY_TICKS,START_TICK} from '../src/simulation.js';
+import {DAY_TICKS,START_TICK} from '../src/shared/combat/simulation.js';
 // Use upstream offline chunk reports independently of the adapter's event totals.
 export function nativeDay(player,context,start,durationTicks=DAY_TICKS){
  let p;game.predict(player,context,prepared=>{p=prepared;return false;});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {masteryStorageKey,masteryDefaults} from '../src/mastery.js';
+import {masteryStorageKey,masteryDefaults} from '../src/shared/mastery/mastery.js';
 
 test('mastery controls import and apply plans atomically, preserving valid settings on failure',async()=>{
  const original={document:globalThis.document,localStorage:Object.getOwnPropertyDescriptor(globalThis,'localStorage'),CustomEvent:globalThis.CustomEvent};
@@ -13,7 +13,7 @@ test('mastery controls import and apply plans atomically, preserving valid setti
  let snapshot={version:2,capturedAt:Date.now(),player:{masteries:{xp:7,enhance:3,offline:2},collections:{64:1},forgeLog:{29:1073741823},bank:{64:99}}};let reads=0;
  document.addEventListener('dvi-character-request',event=>{const request=JSON.parse(event.detail);if(request.action==='read')reads++;document.dispatchEvent(new CustomEvent('dvi-character-response',{detail:JSON.stringify({source:'dvi-character-script',id:request.id,version:'2.4',snapshot})}));});
  try{
-  const {renderMastery,applyMasteryRecommendation}=await import('../src/mastery-controls.js');renderMastery('zh');const {setCharacterImportPage}=await import('../src/import-controls.js');setCharacterImportPage('mastery');const host=document.getElementById('mastery-content'),get=selector=>host.querySelector(selector);
+  const {renderMastery,applyMasteryRecommendation}=await import('../src/pages/mastery/mastery-controls.js');renderMastery('zh');const {setCharacterImportPage}=await import('../src/shared/character/import-controls.js');setCharacterImportPage('mastery');const host=document.getElementById('mastery-content'),get=selector=>host.querySelector(selector);
   get('#mastery-optimizer').id='mastery-optimizer';get('#mastery-optimizer').open=true;
   const optimizer=document.getElementById('mastery-optimizer');
   assert.match(optimizer.innerHTML,/<summary id="mastery-optimizer-title">计算最优分配方案<\/summary>/);

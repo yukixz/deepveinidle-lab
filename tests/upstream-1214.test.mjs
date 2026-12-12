@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,defaults} from '../src/model.js';
-import {createScenario,START_TICK} from '../src/simulation.js';
-import {createCombatExpectation} from '../src/combat-expectation.js';
+import {game,defaults} from '../src/shared/combat/model.js';
+import {createScenario,START_TICK} from '../src/shared/combat/simulation.js';
+import {createCombatExpectation} from '../src/shared/combat/combat-expectation.js';
 const result=()=>({coins:0,normalItems:{},rareItems:{},extraItems:{}});
 
 test('1214 synthetic prediction retains empty boss rewards and mastery pages',()=>{

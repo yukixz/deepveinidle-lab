@@ -2,9 +2,9 @@
 
 ### 6.1 角色导入组件与 userscript 协议
 
-全站侧栏复用 `src/import-controls.js` 中的连接状态与脚本安装弹窗。启动探测和后续导入请求共用桥接。战斗、采集、制造、强化、精通和技能首领使用 `characterBuildPanel` 在角色配置标题区提供导入操作，共用状态渲染和 `src/character-import-copy.js` 的部分导入文案。空状态隐藏，长文本换行。界面规则见[导入游戏角色与自动更新](../shared.md#导入游戏角色与自动更新)。
+全站侧栏复用 `src/shared/character/import-controls.js` 中的连接状态与脚本安装弹窗。启动探测和后续导入请求共用桥接。战斗、采集、制造、强化、精通和技能首领使用 `characterBuildPanel` 在角色配置标题区提供导入操作，共用状态渲染和 `src/shared/character/character-import-copy.js` 的部分导入文案。空状态隐藏，长文本换行。界面规则见[导入游戏角色与自动更新](../shared.md#导入游戏角色与自动更新)。
 
-角色自动更新统一使用 `src/character-auto-import.js` 管理各页角色配置选项、进入／焦点调度、忙碌合并、响应代际与按页内存捕获时间去重；`src/import-controls.js` 负责共用开关、页面激活、输入保护及只读桥接。各页面提供角色配置应用适配器并返回保存结果，手动导入也复用同一调度。具体规则见[共用角色自动更新](../shared.md#导入游戏角色与自动更新)。个人角色导入按[精通选页规则](../shared.md#导入精通页)读取快照的 `masterySkills`、`masteryPage`、`masteries` 和 `masteryAway`。完整快照捕获、桥接、数据协议及存储键沿用原有约定。
+角色自动更新统一使用 `src/shared/character/character-auto-import.js` 管理各页角色配置选项、进入／焦点调度、忙碌合并、响应代际与按页内存捕获时间去重；`src/shared/character/import-controls.js` 负责共用开关、页面激活、输入保护及只读桥接。各页面提供角色配置应用适配器并返回保存结果，手动导入也复用同一调度。具体规则见[共用角色自动更新](../shared.md#导入游戏角色与自动更新)。个人角色导入按[精通选页规则](../shared.md#导入精通页)读取快照的 `masterySkills`、`masteryPage`、`masteries` 和 `masteryAway`。完整快照捕获、桥接、数据协议及存储键沿用原有约定。
 
 应用启动时发出一次共用 `probe` 请求。连接面板共用状态，新完成的请求更新提示，较旧的响应不会覆盖较新的连接状态。各页维护本次导入反馈，读取期间禁用对应按钮，失败保留原配置。个人角色配置导入及导出无需打开游戏战斗预测列表。
 
@@ -22,9 +22,9 @@
 
 #### 官方市场价格
 
-页面统一使用 `src/price-service.js` 的公开读写协议，纯数据快照由 `src/price-protocol.js` 定义；协议、八项数据及页面选价见[物品价格模块](../modules/item-prices.md)。内部存储与行情解析不作为页面访问协议。
+页面统一使用 `src/shared/prices/price-service.js` 的公开读写协议，纯数据快照由 `src/shared/prices/price-protocol.js` 定义；协议、八项数据及页面选价见[物品价格模块](../modules/item-prices.md)。内部存储与行情解析不作为页面访问协议。
 
-`src/market-import.js` 负责官方公开 API 适配与共用错误文案，`src/item-price-store.js` 负责校验、缓存、防倒退、锁定及持久化，`src/price-auto-import.js` 负责自动导入调度与通知；各入口共享网络请求，不发送凭据、不使用代理。接口字段、定价协议见[物品价格模块](../modules/item-prices.md)，行情更新及页面入口见[共用价格界面](../shared.md#24-页面估值与全局行情)。已移除的游戏侧市场桥接及 GM 缓存不再读写，历史数据不主动删除；更新角色脚本并刷新游戏后移除旧脚本的市场捕获。
+`src/shared/prices/market-import.js` 负责官方公开 API 适配与共用错误文案，`src/shared/prices/item-price-store.js` 负责校验、缓存、防倒退、锁定及持久化，`src/shared/prices/price-auto-import.js` 负责自动导入调度与通知；各入口共享网络请求，不发送凭据、不使用代理。接口字段、定价协议见[物品价格模块](../modules/item-prices.md)，行情更新及页面入口见[共用价格界面](../shared.md#24-页面估值与全局行情)。已移除的游戏侧市场桥接及 GM 缓存不再读写，历史数据不主动删除；更新角色脚本并刷新游戏后移除旧脚本的市场捕获。
 
 #### 角色捕获与保存
 

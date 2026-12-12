@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MAX_SIMULATION_MINUTES} from '../src/manual-settings.js';
-import {simulationTicks} from '../src/combat-hot.js';
-import {gatheringDefaults,normalizeGathering,importGathering,gatheringPlayer} from '../src/gathering-model.js';
-import {craftingDefaults,normalizeCrafting,importCrafting,craftingPlayer,craftingJobs} from '../src/crafting-model.js';
-import {createCraftingScenario,simulateCrafting,simulateCraftingWindow,MAX_CRAFT_TICKS} from '../src/crafting-simulation.js';
+import {MAX_SIMULATION_MINUTES} from '../src/shared/combat/manual-settings.js';
+import {simulationTicks} from '../src/shared/combat/combat-hot.js';
+import {gatheringDefaults,normalizeGathering,importGathering,gatheringPlayer} from '../src/shared/work/gathering-model.js';
+import {craftingDefaults,normalizeCrafting,importCrafting,craftingPlayer,craftingJobs} from '../src/shared/work/crafting-model.js';
+import {createCraftingScenario,simulateCrafting,simulateCraftingWindow,MAX_CRAFT_TICKS} from '../src/shared/work/crafting-simulation.js';
 
 for(const [name,defaults,normalize,importConfig,player] of [
  ['gather',gatheringDefaults,normalizeGathering,importGathering,gatheringPlayer],

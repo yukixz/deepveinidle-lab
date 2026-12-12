@@ -1,15 +1,15 @@
-import {workUpgradeCell} from '../src/work-upgrade.js';
-import {timingDetails} from '../src/activity-timing.js';
+import {workUpgradeCell} from '../src/components/work-upgrade.js';
+import {timingDetails} from '../src/components/activity-timing.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as game from '../src/upstream.js';
-import * as model from '../src/crafting-model.js';
-import * as store from '../src/crafting-store.js';
-import {valuationPrice} from '../src/item-prices.js';
-import {compactNumber,formatOneDecimal,formatUnitPrice} from '../src/number-format.js';
-const source=fs.readFileSync(new URL('../src/crafting-controls.js',import.meta.url),'utf8');
+import * as model from '../src/shared/work/crafting-model.js';
+import * as store from '../src/shared/work/crafting-store.js';
+import {valuationPrice} from '../src/shared/prices/item-prices.js';
+import {compactNumber,formatOneDecimal,formatUnitPrice} from '../src/utils/number-format.js';
+const source=fs.readFileSync(new URL('../src/pages/crafting/crafting-controls.js',import.meta.url),'utf8');
 function page(language='zh'){
  const context=vm.createContext({timingDetails,workUpgradeCell,compactNumber,formatOneDecimal,formatUnitPrice,registerCharacterUpdates:()=>({read(){}}),...model,...store,game,valuationPrice,pageValuation:(page,prices)=>id=>valuationPrice(id,prices),localStorage:{getItem(){return null;},removeItem(){}},translatedName:n=>n,translatedItemName:id=>String(id),getSnapshot:()=>({getItem:()=>({price:null,vendorPrice:0})}),subscribe(){}});
  vm.runInContext(source.replaceAll('import.meta.url',"'http://localhost/'").replace(/^import .*;\n/gm,'').replaceAll('export function','function'),context);

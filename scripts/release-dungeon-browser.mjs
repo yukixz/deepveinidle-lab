@@ -487,13 +487,13 @@ export async function verifyDungeonLifecycle(page,base){
  await pricePanel.getByRole('button',{name:'Reset settings'}).click();
  assert.equal(await food.first().textContent(),'× 14.40 = —');
  await page.evaluate(async()=>{
-  const {setPrice}=await import('/src/price-service.js');
+  const {setPrice}=await import('/src/shared/prices/price-service.js');
   setPrice(64,10.4);
  });
  assert.equal(await itemPrice(foodCell).textContent(),'10');
  assert.equal(await food.first().textContent(),'× 14.40 = 150');
  await page.evaluate(async()=>{
-  const {setPrice}=await import('/src/price-service.js');
+  const {setPrice}=await import('/src/shared/prices/price-service.js');
   setPrice(64,1250);
  });
  assert.equal(await itemPrice(foodCell).textContent(),'1.25K');
@@ -501,7 +501,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await characterDaily(0,1).textContent(),'⚠ 1.82M');
  assert.equal(await costRows.first().locator('td').nth(2).textContent(),'1.80M');
  await page.evaluate(async()=>{
-  const {setPrice}=await import('/src/price-service.js');
+  const {setPrice}=await import('/src/shared/prices/price-service.js');
   setPrice(64,0);
  });
  assert.equal(await food.first().textContent(),'× 14.40 = 0');
@@ -513,7 +513,7 @@ export async function verifyDungeonLifecycle(page,base){
  if(await collapsedCampFood.count())await collapsedCampFood.click();
  await itemAmount(campFood).waitFor({state:'visible'});
  await page.evaluate(async id=>{
-  const {setPrice}=await import('/src/price-service.js');
+  const {setPrice}=await import('/src/shared/prices/price-service.js');
   setPrice(id,300);
  },withRarity(67,4));
  assert.equal(await campFood.locator('summary').textContent(),'15.12K');
@@ -576,7 +576,7 @@ export async function verifyDungeonLifecycle(page,base){
  await coats.locator('summary').press('Enter');
  assert.match(await coats.innerText(),/Packmaster's coat/);
  await page.evaluate(async()=>{
-  const {setPrice}=await import('/src/price-service.js');
+  const {setPrice}=await import('/src/shared/prices/price-service.js');
   setPrice(4909,200);
   setPrice(850,50);
  });
@@ -589,7 +589,7 @@ export async function verifyDungeonLifecycle(page,base){
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dvi-dungeon-v1')).keyTier),4);
  assert.equal(await page.locator('#dungeon-profit input[type=checkbox]').count(),0);
  await page.evaluate(async()=>{
-  const {setPrice}=await import('/src/price-service.js');
+  const {setPrice}=await import('/src/shared/prices/price-service.js');
   setPrice(1980,1000000);
   setPrice(1989,10000);
  });
@@ -599,7 +599,7 @@ export async function verifyDungeonLifecycle(page,base){
  const pity=chestProfit.locator('.dungeon-income-details > .loot-line').filter({hasText:'Guaranteed quarter heart'});
  const randomLoot=chestProfit.locator('.activity-timing-breakdown').filter({hasText:'Chest coins'});
  await page.evaluate(async()=>{
-  const {setPrice}=await import('/src/price-service.js');
+  const {setPrice}=await import('/src/shared/prices/price-service.js');
   setPrice(915,100000);
  });
  assert.equal(await pity.locator(':scope > span:last-child').textContent(),'167');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {enhanceableItems} from '../src/enhancement.js';
-import {filterSearchOptions,bindSearchSelect} from '../src/search-select.js';
+import {enhanceableItems} from '../src/shared/enhancement/enhancement.js';
+import {filterSearchOptions,bindSearchSelect} from '../src/components/search-select.js';
 test('all enhanceable items are searchable and bilingual search ignores case',()=>{
  assert.equal(enhanceableItems.length,312);
  const catalog=enhanceableItems.map(x=>({value:x.id,label:x.name}));assert.equal(filterSearchOptions(catalog,'').length,312);

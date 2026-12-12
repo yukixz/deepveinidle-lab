@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {parse} from 'acorn';
-import {bonusPercent,compactNumber,formatCardNumber,formatDropQuantity,formatPercent,formatUnitPrice} from '../src/number-format.js';
-import {rewardAmount} from '../src/combat-hot.js';
+import {bonusPercent,compactNumber,formatCardNumber,formatDropQuantity,formatPercent,formatUnitPrice} from '../src/utils/number-format.js';
+import {rewardAmount} from '../src/shared/combat/combat-hot.js';
 
 function formatters(file,names,context){
  const source=fs.readFileSync(new URL(file,import.meta.url),'utf8');
@@ -76,7 +76,7 @@ test('combat abbreviates daily XP and money while counts and quantities retain p
 
 test('gathering abbreviates daily XP and money regardless of legacy period while quantities stay complete',()=>{
  for(const language of ['zh','en'])for(const period of ['hour','day']){
-  const run=formatters('../src/gathering-controls.js',['text','format','amount','expectedQuantity'],{language,period,state:{simulationHours:6}});
+  const run=formatters('../src/pages/gathering/gathering-controls.js',['text','format','amount','expectedQuantity'],{language,period,state:{simulationHours:6}});
   // 3125 per six hours is 12500 per day; a legacy hourly selection is ignored.
   assert.equal(run("amount(3125,'xp')"),'12.50K');
   assert.equal(run("amount(3125000,'coins')"),'12.50M');

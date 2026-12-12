@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {importCharacter} from '../src/character-import.js';
-import {craftingDefaults,importCrafting,normalizeCrafting} from '../src/crafting-model.js';
-import {gatheringDefaults,importGathering,normalizeGathering} from '../src/gathering-model.js';
-import {enhancementDefaults,importEnhancement} from '../src/enhancement.js';
-import {masteryDefaults,importMastery} from '../src/mastery.js';
-import {game,normalize,preset,selectStyle} from '../src/model.js';
+import {importCharacter} from '../src/shared/character/character-import.js';
+import {craftingDefaults,importCrafting,normalizeCrafting} from '../src/shared/work/crafting-model.js';
+import {gatheringDefaults,importGathering,normalizeGathering} from '../src/shared/work/gathering-model.js';
+import {enhancementDefaults,importEnhancement} from '../src/shared/enhancement/enhancement.js';
+import {masteryDefaults,importMastery} from '../src/shared/mastery/mastery.js';
+import {game,normalize,preset,selectStyle} from '../src/shared/combat/model.js';
 
 const snapshot=()=>({version:2,capturedAt:Date.now(),player:{
  lastTick:0,equipment:{weapon:null},skills:{enhancing:0},house:{},houseFurniture:{},

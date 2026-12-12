@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,defaults,normalize,slots,preset} from '../src/model.js';
-import {importCharacter,importWarningText} from '../src/character-import.js';
-import {createScenario,simulateMonster,START_TICK} from '../src/simulation.js';
+import {game,defaults,normalize,slots,preset} from '../src/shared/combat/model.js';
+import {importCharacter,importWarningText} from '../src/shared/character/character-import.js';
+import {createScenario,simulateMonster,START_TICK} from '../src/shared/combat/simulation.js';
 import {captureHarness,flushCapture} from './helpers/capture-harness.mjs';
 
 const player=()=>({lastTick:100,skills:Object.fromEntries(game.allSkills.map(k=>[k,0])),equipment:Object.fromEntries(slots.map(k=>[k,null])),brews:{},house:{},houseFurniture:{},masteries:{},perks:{},guildBonus:0,homeBank:null,ironman:false});

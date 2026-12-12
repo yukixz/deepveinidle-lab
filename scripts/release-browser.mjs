@@ -4,8 +4,8 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 import {pages,json,browserPath} from './release-common.mjs';
-import {game,preset} from '../src/model.js';
-import {priceDefaults} from '../src/item-prices.js';
+import {game,preset} from '../src/shared/combat/model.js';
+import {priceDefaults} from '../src/shared/prices/item-prices.js';
 import {verifyDungeonChinese,verifyDungeonEmptyResults,verifyDungeonLifecycle,verifyDungeonPartyImport,verifyDungeonProfitVisibility} from './release-dungeon-browser.mjs';
 import {analyticsMode,configureAnalytics} from './release-analytics.mjs';
 

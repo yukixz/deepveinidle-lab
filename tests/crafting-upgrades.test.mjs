@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game} from '../src/model.js';
-import {craftingJobs,craftingDefaults,craftingMaterials} from '../src/crafting-model.js';
-import {simulateCrafting,simulateCraftingWindow} from '../src/crafting-simulation.js';
+import {game} from '../src/shared/combat/model.js';
+import {craftingJobs,craftingDefaults,craftingMaterials} from '../src/shared/work/crafting-model.js';
+import {simulateCrafting,simulateCraftingWindow} from '../src/shared/work/crafting-simulation.js';
 
 const upgrades=craftingJobs.filter(j=>j.upgrade);
 test('27 upgrade recipes share the recipe catalogue without retired tasks or ID collisions',()=>{

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {craftingDefaults,craftingStorageKey,normalizeCrafting} from '../src/crafting-model.js';
-import {loadCraftingConfig,saveCraftingConfig,resetCraftingConfig} from '../src/crafting-store.js';
+import {craftingDefaults,craftingStorageKey,normalizeCrafting} from '../src/shared/work/crafting-model.js';
+import {loadCraftingConfig,saveCraftingConfig,resetCraftingConfig} from '../src/shared/work/crafting-store.js';
 const memory=entries=>{const data=new Map(entries);return {data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};};
 test('loads the configuration format written by the published version',()=>{
  const build={...craftingDefaults(),skill:'smithing',simulationHours:6,weeklyXp:35.25};

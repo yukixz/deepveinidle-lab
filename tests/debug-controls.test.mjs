@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preset} from '../src/model.js';
-import {createScenario} from '../src/simulation.js';
+import {preset} from '../src/shared/combat/model.js';
+import {createScenario} from '../src/shared/combat/simulation.js';
 
 test('debug configuration download preserves captured fields and reports errors',async()=>{
  const original={document:globalThis.document,CustomEvent:globalThis.CustomEvent};
@@ -16,7 +16,7 @@ test('debug configuration download preserves captured fields and reports errors'
  let source={version:2,capturedAt,player,worldBuffsVersion:1,worldTick:100,worldBuffs:[{fromTick:0,toTick:200,xpMult:1.3525,rarityMult:1.7075}]};
  document.addEventListener('dvi-character-request',event=>{const request=JSON.parse(event.detail);document.dispatchEvent(new CustomEvent('dvi-character-response',{detail:JSON.stringify({source:'dvi-character-script',id:request.id,version:'2.4',snapshot:source})}));});
  try{
-  const {renderDebug}=await import('../src/debug-controls.js');
+  const {renderDebug}=await import('../src/pages/debug/debug-controls.js');
   let language='zh';
   const callbacks={refresh:()=>renderDebug(language,callbacks)};
   callbacks.refresh();assert.doesNotMatch(host.innerHTML,/character-import\.user\.js|type="file"|data-debug-import/);

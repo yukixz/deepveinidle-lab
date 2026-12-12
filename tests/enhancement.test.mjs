@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {enhancementDefaults,enhanceableItems,validateEnhancement,enhancementSteps,calculateEnhancement,enhancementFee,importEnhancement,decodeEnhancementItem,resolveEnhancementPrices} from '../src/enhancement.js';
+import {enhancementDefaults,enhanceableItems,validateEnhancement,enhancementSteps,calculateEnhancement,enhancementFee,importEnhancement,decodeEnhancementItem,resolveEnhancementPrices} from '../src/shared/enhancement/enhancement.js';
 const config=patch=>({...enhancementDefaults(),itemId:110,tier:0,target:5,protect:false,...patch});
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<=1e-9*Math.max(1,Math.abs(expected)),`${actual} != ${expected}`);
 

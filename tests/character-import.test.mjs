@@ -1,12 +1,12 @@
-import {createCharacterUpdater} from '../src/character-auto-import.js';
+import {createCharacterUpdater} from '../src/shared/character/character-auto-import.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {captureHarness} from './helpers/capture-harness.mjs';
-import {importCharacter,importWarningText} from '../src/character-import.js';
-import {workCharacterImportWarnings} from '../src/character-import-copy.js';
-import {game,defaults,preset,slots,normalize} from '../src/model.js';
+import {importCharacter,importWarningText} from '../src/shared/character/character-import.js';
+import {workCharacterImportWarnings} from '../src/shared/character/character-import-copy.js';
+import {game,defaults,preset,slots,normalize} from '../src/shared/combat/model.js';
 const fixture=()=>({version:2,worldBuffsVersion:1,capturedAt:Date.now(),player:{bankLocked:[],lastTick:100,skills:{melee:game.levelXp(37)+20,ranged:game.levelXp(82),magic:0,defence:game.levelXp(42),hitpoints:game.levelXp(51)},equipment:Object.fromEntries(slots.map(k=>[k,null])),foodItemId:game.withRarity(64,2),eatAt:.75,foodMaxTier:3,foodPerTrip:-2,brews:{warrior:200,haste:100,fed:200,rooted:99,blessing:200},brewTier:{warrior:2},house:{post:49,storeroom:4,target:50},houseFurniture:{post:{placed:true}},masteries:{xp:9,move:7},perks:{pockets:3,meals:4,rest:2},guildBonus:.12,homeBank:null,ironman:true}});
 test('nine categories import into existing manual rules, including sparse maps and inactive buffs',()=>{
  const old=preset('ranged');old.manual.weeklyXp=17;old.manual.simulationHours=6;old.manual.customSimulation=true;old.manual.hotSetting='off';old.manual.enemySelection=`monster-${game.monsters[0].id}`;old.manual.vendorValues=true;old.manual.valuationMode='vendor';
@@ -83,7 +83,7 @@ test('new connections and characters replace snapshots rather than merging previ
  frame(second,{lastTick:101,skills:{melee:0},equipment:{weapon:null}},'welcome');await new Promise(resolve=>setImmediate(resolve));assert.equal(stored.length,2);assert.equal(stored[1].player.masteries,undefined);
 });
 class DomEvent extends Event{constructor(type,{detail}){super(type);this.detail=detail;}}
-const controls=fs.readFileSync(new URL('../src/import-controls.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('export function','function');
+const controls=fs.readFileSync(new URL('../src/shared/character/import-controls.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('export function','function');
 function labWorld(document,timers={setTimeout,clearTimeout,setInterval,clearInterval}){
  document.querySelectorAll??=()=>[];
  const context=vm.createContext({document,window:{world:'page'},CustomEvent:DomEvent,sidebarIcon:()=>'',Date,console,...timers});

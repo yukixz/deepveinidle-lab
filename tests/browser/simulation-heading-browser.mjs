@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import net from 'node:net';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {chromium} from 'playwright-core';
+import {browserPath} from '../../scripts/release-common.mjs';
+import {priceDefaults} from '../../src/shared/prices/item-prices.js';
+import {selectLanguage} from '../helpers/sidebar.mjs';
+
+const directory=path.resolve(process.argv[2]??'.test-artifacts/heading-status');await fs.mkdir(directory,{recursive:true});
+const target=process.argv[3]?.replace(/\/$/,'')??null;let server,port;
+if(!target){
+const socket=net.createServer();socket.listen(0,'127.0.0.1');await once(socket,'listening');port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
+server=spawn(process.execPath,['scripts/serve.mjs'],{env:{...process.env,PORT:String(port)},stdio:['ignore','pipe','pipe']});
+}
+const base=target??`http://127.0.0.1:${port}`;
+const results={target:target??'local',cases:[],errors:[]};let browser;
+import {defaults} from '../../src/shared/combat/model.js';
+try{
+ if(server)await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('Server stopped');})]);
+ browser=await chromium.launch({headless:true,executablePath:await browserPath()});
+ for(const section of ['combat','gather','craft'])for(const language of ['zh','en'])for(const width of section==='combat'?[1440,390]:[1440,390,320]){
+  const context=await browser.newContext({viewport:{width,height:1000}}),page=await context.newPage();page.setDefaultTimeout(20000);
+  page.on('pageerror',e=>results.errors.push(e.message));
+  const state=defaults();state.manual.enemySelection='monster-1';state.manual.simulationHours=1;state.manual.worldRarity=12.5;
+  const prices=priceDefaults();prices.preferences.autoImport=false;
+  await context.addInitScript(({state,language,prices})=>{
+   localStorage.setItem('dvi-simulator-v1',JSON.stringify({state,language}));localStorage.setItem('dvi-item-prices-v1',JSON.stringify(prices));
+   window.holdSimulation=true;window.testWorkers=[];const OriginalWorker=Worker;
+   window.Worker=class extends OriginalWorker{
+    constructor(url,options){super(url,options);this.testUrl=String(url);window.testWorkers.push(this);}
+    postMessage(data,...rest){if(window.holdSimulation)return;return super.postMessage(data,...rest);}
+   };
+  },{state,language,prices});
+  await page.goto(`${base}/${section}`);
+  if(section!=='combat'){
+   const stats=await page.locator('.gather-stats:visible').evaluate(grid=>({
+    labels:[...grid.children].map(card=>card.querySelector('span').textContent),
+    values:[...grid.children].map(card=>card.querySelector('strong').textContent),
+    rows:new Set([...grid.children].map(card=>card.offsetTop)).size,
+    fits:grid.scrollWidth===grid.clientWidth&&[...grid.children].every(card=>card.scrollWidth===card.clientWidth)
+   }));
+   const labels=language==='zh'
+    ?['经验加成',...(section==='gather'?['采集速度加成','幸运加成']:['制造速度加成']),'移动速度']
+    :['XP bonus',...(section==='gather'?['Gather speed bonus','Luck bonus']:['Craft speed bonus']),'Movement speed'];
+   assert.deepEqual(stats,{labels,values:[...labels.slice(1).map(()=> '0%'),'100%'],rows:width===1440?1:2,fits:true});
+  }
+  if(section==='combat'){
+   const cards=page.locator('#stats .stat');
+   assert.ok(await cards.evaluateAll(cards=>cards.every(card=>card.scrollWidth===card.clientWidth)));
+   assert.equal(await cards.evaluateAll(cards=>new Set(cards.map(card=>card.offsetTop)).size),width===1440?1:3);
+   assert.deepEqual(await cards.locator('span').allTextContents(),language==='zh'
+    ?['最大伤害','最小伤害','命中','闪避','生命上限','力量','攻击间隔','掉落加成','移动速度']
+    :['Max hit','Min hit','Accuracy','Evasion','Max HP','Strength','Attack interval','Drop bonus','Movement speed']);
+   const values=await cards.locator('strong').allTextContents();
+   for(const index of [0,1,2,3,4,5])assert.match(values[index],/^\d[\d,]*$/);
+   assert.match(values[6],/^\d[\d,]*\.\d{2}(?: |$)/);
+   assert.deepEqual(values.slice(7),['+13%','100%']);
+   await page.locator('[data-path="gear.mount.id"]').selectOption('328');
+   await page.locator('[data-path="brews.swift"]').selectOption('0');
+   assert.equal(await cards.nth(8).locator('strong').textContent(),'134%');
+   const details=page.locator('#rows .level-detail');
+   const labels={
+    zh:['生命','我方最大伤害','我方命中率','敌方最大伤害','敌方命中率'],
+    en:['Health','Player max hit','Player hit chance','Enemy max hit','Enemy hit chance']
+   };
+   await details.locator('summary').click();
+   assert.equal(await details.getAttribute('open'),'');
+   assert.deepEqual(await details.locator('.loot-line span:first-child').allTextContents(),labels[language]);
+   const otherLanguage=language==='zh'?'en':'zh';
+   await selectLanguage(page,otherLanguage);
+   assert.equal(await details.getAttribute('open'),'');
+   assert.deepEqual(await details.locator('.loot-line span:first-child').allTextContents(),labels[otherLanguage]);
+   await selectLanguage(page,language);
+  }
+  const root=section==='combat'?'#combat-section':section==='gather'?'#gather-results':'#craft-recipes-panel';
+  if(section==='craft')assert.equal(await page.locator(root+' h2').textContent(),language==='zh'?'制造任务':'Crafting tasks');
+  const status=page.locator(root+' .simulation-progress');await status.waitFor({state:'visible'});
+  await page.waitForFunction(section=>window.testWorkers.some(w=>w.testUrl.includes(section==='combat'?'simulation-worker':section==='gather'?'gathering-worker':'crafting-worker')),section);
+  const rerun=page.locator(section==='combat'?'#rerun-combat':section==='gather'?'#gather-rerun':'#craft-rerun');
+  assert.ok(await rerun.evaluate(button=>{
+   const next=button.nextElementSibling;
+   const a=button.getBoundingClientRect(),b=next.getBoundingClientRect();
+   return next.id.endsWith('-simulation-title')&&a.right<=b.left&&a.bottom>b.top&&b.bottom>a.top;
+  }));
+  if(section!=='craft'){
+   assert.ok(await page.locator(root+' .target-toolbar').evaluate((toolbar,label)=>{
+    const select=toolbar.querySelector('select'),search=toolbar.querySelector('input[type="search"]');
+    const a=select.getBoundingClientRect(),b=search.getBoundingClientRect();
+    return toolbar.firstElementChild===select&&!toolbar.querySelector('label')&&select.getAttribute('aria-label')===label
+     &&a.right<=b.left&&a.bottom>b.top&&b.bottom>a.top
+     &&!toolbar.closest('.enemies').querySelector('.result-settings-panel select[data-path="manual.enemySelection"],.result-settings-panel select[data-gather-field="jobSelection"]');
+   },section==='combat'?(language==='zh'?'敌人':'Enemies'):(language==='zh'?'任务':'Task')));
+  }
+  const check=async()=>{
+   assert.ok(await status.evaluate(el=>{
+    const heading=el.parentElement,box=el.getBoundingClientRect(),parent=heading.getBoundingClientRect();
+    const buttons=heading.querySelector('.result-settings-buttons'),actions=buttons.getBoundingClientRect();
+    return heading.classList.contains('simulation-heading')&&heading.lastElementChild===buttons&&getComputedStyle(el).textAlign==='right'&&(box.right<=actions.left+1||box.bottom<=actions.top+1)&&Math.abs(actions.right-(parent.right-parseFloat(getComputedStyle(heading).paddingRight)))<2;
+   }));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  };
+  await check();
+  if(section!=='combat'){
+   const priceToggle=page.locator(`#${section}-prices-title`);
+   await priceToggle.press('Enter');
+   const priceSource=page.locator(`#${section}-prices-panel select`).first();
+   await priceSource.focus();
+   await page.evaluate(section=>window.testWorkers.find(w=>w.testUrl.includes(section==='gather'?'gathering-worker':'crafting-worker')).onmessage({data:{progress:{completed:1,total:8}}}),section);
+   await page.waitForFunction(selector=>document.querySelector(selector).textContent.includes('1/8'),root+' .simulation-progress');await check();
+   assert.ok(await priceSource.evaluate(el=>el===document.activeElement));
+   assert.equal(await priceToggle.getAttribute('aria-expanded'),'true');
+   await priceToggle.press('Space');
+  }
+  await status.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${section}-${language}-${width}-running.png`)});
+  await page.evaluate(section=>window.testWorkers.find(w=>w.testUrl.includes(section==='combat'?'simulation-worker':section==='gather'?'gathering-worker':'crafting-worker')).onmessage({data:{error:'invalidRoute',done:true}}),section);
+  await page.waitForFunction(selector=>document.querySelector(selector).textContent.includes('invalidRoute')||document.querySelector(selector).textContent.includes('路线')||document.querySelector(selector).textContent.includes('route'),root+' .simulation-progress');await check();
+  await status.scrollIntoViewIfNeeded();await page.screenshot({path:path.join(directory,`${section}-${language}-${width}-failed.png`)});
+  await page.evaluate(()=>window.holdSimulation=false);
+  await page.locator(`#${section}-prices-title`).click();
+  await rerun.click();
+  assert.ok(await page.locator(`#${section}-prices-panel`).isHidden());
+  await status.waitFor({state:'hidden'});results.cases.push(`${section} ${language} ${width}: header controls, filters, progress, failure and rerun`);await context.close();
+ }
+ assert.deepEqual(results.errors,[]);
+}catch(error){results.errors.push(error.stack??String(error));process.exitCode=1;}
+finally{if(browser)await browser.close();server?.kill();await fs.writeFile(path.join(directory,'results.json'),JSON.stringify(results,null,2)+'\n');}
+console.log(JSON.stringify(results,null,2));

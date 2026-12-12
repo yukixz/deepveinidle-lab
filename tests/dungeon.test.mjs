@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as game from '../src/upstream.js';
 import {createDungeonObservation} from '../scripts/dungeon-observation.mjs';
-import {dungeonDustNote} from '../src/dungeon-config-effects.js';
-import {dungeonChestExpectation,dungeonChestValuation,dungeonCostCategory,dungeonCostEstimate,dungeonDailyEstimate} from '../src/dungeon-economics.js';
-import {dungeonObservationMarkup} from '../src/dungeon-results.js';
-import {gearForStyle,selectStyle,slots} from '../src/model.js';
-import {campSkillTypes,campSlots,createDungeonJob,dungeonEquipmentIssues,dungeonWorkerUrl,normalizeDungeon,resetDungeonMember} from '../src/dungeon-model.js';
+import {dungeonDustNote} from '../src/pages/dungeon/dungeon-config-effects.js';
+import {dungeonChestExpectation,dungeonChestValuation,dungeonCostCategory,dungeonCostEstimate,dungeonDailyEstimate} from '../src/pages/dungeon/dungeon-economics.js';
+import {dungeonObservationMarkup} from '../src/pages/dungeon/dungeon-results.js';
+import {gearForStyle,selectStyle,slots} from '../src/shared/combat/model.js';
+import {campSkillTypes,campSlots,createDungeonJob,dungeonEquipmentIssues,dungeonWorkerUrl,normalizeDungeon,resetDungeonMember} from '../src/pages/dungeon/dungeon-model.js';
 
 const manifest=JSON.parse(fs.readFileSync(new URL('../vendor/manifest.json',import.meta.url),'utf8'));
 const original=fs.readFileSync(new URL('../'+manifest.dungeonWorker.path,import.meta.url),'utf8');

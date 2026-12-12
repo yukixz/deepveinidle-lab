@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {gatheringDefaults,gatheringPlayer,gatheringJobs,gatheringSkills,normalizeGathering,selectedGatheringSites,importGathering} from '../src/gathering-model.js';
-import {createGatheringScenario,simulateGatheringSite} from '../src/gathering-simulation.js';
-import {craftingDefaults,importCrafting} from '../src/crafting-model.js';
-import {importCharacter} from '../src/character-import.js';
-import {defaults} from '../src/model.js';
-import {worldBuffWarningText} from '../src/world-buffs.js';
+import {gatheringDefaults,gatheringPlayer,gatheringJobs,gatheringSkills,normalizeGathering,selectedGatheringSites,importGathering} from '../src/shared/work/gathering-model.js';
+import {createGatheringScenario,simulateGatheringSite} from '../src/shared/work/gathering-simulation.js';
+import {craftingDefaults,importCrafting} from '../src/shared/work/crafting-model.js';
+import {importCharacter} from '../src/shared/character/character-import.js';
+import {defaults} from '../src/shared/combat/model.js';
+import {worldBuffWarningText} from '../src/shared/character/world-buffs.js';
 import {questlessOffline} from '../scripts/native-questless.mjs';
-import {workQualities} from '../src/work-expectation.js';
-import {START_TICK} from '../src/simulation.js';
+import {workQualities} from '../src/shared/work/work-expectation.js';
+import {START_TICK} from '../src/shared/combat/simulation.js';
 
 const window=(xpMult=1,rarityMult=1,fromTick=0,toTick=200)=>({xpMult,rarityMult,fromTick,toTick,label:'Same event'});
 const snapshot=windows=>({version:2,worldBuffsVersion:1,capturedAt:Date.now(),player:gatheringPlayer(gatheringDefaults()).player,worldTick:100,worldBuffs:windows});

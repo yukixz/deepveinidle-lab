@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preset,normalize,defaults} from '../src/model.js';
+import {preset,normalize,defaults} from '../src/shared/combat/model.js';
 import * as game from '../src/upstream.js';
-import {DAY_TICKS,simulationHotMarkup,combatHot,combatHotWindows,rewardAmount} from '../src/combat-hot.js';
-import {epoch,tickTime} from '../src/hot-forecast.js';
-import {manualWindows} from '../src/manual-settings.js';
-import {START_TICK,simulateMonster,createScenario} from '../src/simulation.js';
+import {DAY_TICKS,simulationHotMarkup,combatHot,combatHotWindows,rewardAmount} from '../src/shared/combat/combat-hot.js';
+import {epoch,tickTime} from '../src/shared/forecast/hot-forecast.js';
+import {manualWindows} from '../src/shared/combat/manual-settings.js';
+import {START_TICK,simulateMonster,createScenario} from '../src/shared/combat/simulation.js';
 import {nativeDay} from './native-day.mjs';
 const now=Date.UTC(2026,9,6,3,17);
 test('hot modes default to current time, preserve choices and migrate legacy booleans',()=>{

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {craftingDefaults,craftingJobs,craftingTiers,craftingMaterials} from '../src/crafting-model.js';
-import {createCraftingScenario,simulateCrafting} from '../src/crafting-simulation.js';
-import {validItemId,itemFamily,priceDefaults,setItemPrice,valuationPrice} from '../src/item-prices.js';
-import {translatedName} from '../src/i18n.js';
-import {createScenario,simulationTick} from '../src/simulation.js';
+import {craftingDefaults,craftingJobs,craftingTiers,craftingMaterials} from '../src/shared/work/crafting-model.js';
+import {createCraftingScenario,simulateCrafting} from '../src/shared/work/crafting-simulation.js';
+import {validItemId,itemFamily,priceDefaults,setItemPrice,valuationPrice} from '../src/shared/prices/item-prices.js';
+import {translatedName} from '../src/core/i18n.js';
+import {createScenario,simulationTick} from '../src/shared/combat/simulation.js';
 
 const fireworks=craftingJobs.filter(j=>Number(j.id)>=420&&Number(j.id)<=424);
 test('Reviewed item and recipe catalogues retain the Moon box and filter ordinary crafting',()=>{

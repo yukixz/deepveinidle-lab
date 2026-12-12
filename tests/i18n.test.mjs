@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game} from '../src/model.js';
-import {dictionary,fallbackTranslations,translatedName,translatedItemName} from '../src/i18n.js';
+import {game} from '../src/shared/combat/model.js';
+import {dictionary,fallbackTranslations,translatedName,translatedItemName} from '../src/core/i18n.js';
 
 test('all four upstream dictionaries retain precedence over missing-term supplements',()=>{
  const upstream={...game.uiTranslations,...game.worldTranslations,...game.translations,...game.homeTranslations};

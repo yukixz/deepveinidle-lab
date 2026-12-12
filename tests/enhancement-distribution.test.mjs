@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {exactCostDistribution,enhancementDistribution,enhancementPercentiles} from '../src/enhancement-distribution.js';
-import {calculateEnhancement,enhancementDefaults} from '../src/enhancement.js';
+import {exactCostDistribution,enhancementDistribution,enhancementPercentiles} from '../src/pages/enhancement/enhancement-distribution.js';
+import {calculateEnhancement,enhancementDefaults} from '../src/shared/enhancement/enhancement.js';
 const solve=(steps,start=0,options)=>exactCostDistribution(steps,start,options);
 
 test('high-step quantiles include changing pity chances and all per-attempt materials',()=>{

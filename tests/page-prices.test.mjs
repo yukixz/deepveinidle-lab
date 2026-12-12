@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPriceSnapshot} from '../src/price-protocol.js';
-import {lockItemPrices,setItemPrice,priceDefaults,valueCombatRewards} from '../src/item-prices.js';
-import {bindPagePrices,pageIncomeUnitPrice,pagePriceSettings,pageValuation,selectedUnitPrice} from '../src/page-prices.js';
+import {createPriceSnapshot} from '../src/shared/prices/price-protocol.js';
+import {lockItemPrices,setItemPrice,priceDefaults,valueCombatRewards} from '../src/shared/prices/item-prices.js';
+import {bindPagePrices,pageIncomeUnitPrice,pagePriceSettings,pageValuation,selectedUnitPrice} from '../src/shared/prices/page-prices.js';
 import {vendorPrice} from '../src/upstream.js';
 
 test('page settings select quotes by use and distinguish missing prices from deliberate zeros', t=>{

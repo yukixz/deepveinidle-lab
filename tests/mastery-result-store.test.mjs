@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preset} from '../src/model.js';
-import {masteryPlanMetrics,masteryPlanHistoryNote} from '../src/mastery-plan-view.js';
-import {masteryDefaults} from '../src/mastery.js';
-import {craftingDefaults,craftingJobs} from '../src/crafting-model.js';
-import {gatheringDefaults,gatheringJobs} from '../src/gathering-model.js';
-import {optimizerInput,optimizerIncomeItems} from '../src/mastery-optimizer.js';
-import {masteryResultStorageKey,masteryResultEngine,emptyMasteryResults,createMasteryResult,validateComputedMasteryResult,readMasteryResults,writeMasteryResults,optimizerTaskKey,validateSavedMasteryPlan,masteryResultHistory} from '../src/mastery-result-store.js';
+import {preset} from '../src/shared/combat/model.js';
+import {masteryPlanMetrics,masteryPlanHistoryNote} from '../src/pages/mastery/mastery-plan-view.js';
+import {masteryDefaults} from '../src/shared/mastery/mastery.js';
+import {craftingDefaults,craftingJobs} from '../src/shared/work/crafting-model.js';
+import {gatheringDefaults,gatheringJobs} from '../src/shared/work/gathering-model.js';
+import {optimizerInput,optimizerIncomeItems} from '../src/pages/mastery/mastery-optimizer.js';
+import {masteryResultStorageKey,masteryResultEngine,emptyMasteryResults,createMasteryResult,validateComputedMasteryResult,readMasteryResults,writeMasteryResults,optimizerTaskKey,validateSavedMasteryPlan,masteryResultHistory} from '../src/pages/mastery/mastery-result-store.js';
 
 function fixture(){
  const current=masteryDefaults().current;

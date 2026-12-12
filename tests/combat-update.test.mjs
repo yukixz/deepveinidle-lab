@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,defaults,preset,calculate,normalize,gearForStyle,masteryValue,masteryRank} from '../src/model.js';
-import {createScenario,simulateMonster} from '../src/simulation.js';
-import {importCharacter} from '../src/character-import.js';
-import {validItemId,itemFamily,valueCombatRewards} from '../src/item-prices.js';
-import {translatedItemName} from '../src/i18n.js';
-import {enhanceableItems} from '../src/enhancement.js';
+import {game,defaults,preset,calculate,normalize,gearForStyle,masteryValue,masteryRank} from '../src/shared/combat/model.js';
+import {createScenario,simulateMonster} from '../src/shared/combat/simulation.js';
+import {importCharacter} from '../src/shared/character/character-import.js';
+import {validItemId,itemFamily,valueCombatRewards} from '../src/shared/prices/item-prices.js';
+import {translatedItemName} from '../src/core/i18n.js';
+import {enhanceableItems} from '../src/shared/enhancement/enhancement.js';
 
 const newGear=[
  [629,'ranged','weapon',95,59,53,0], [630,'ranged','weapon',95,69,65,0],

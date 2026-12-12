@@ -5,12 +5,12 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {parse} from 'acorn';
 import * as game from '../src/upstream.js';
-import * as gathering from '../src/gathering-model.js';
-import * as crafting from '../src/crafting-model.js';
-import * as store from '../src/crafting-store.js';
-import {createGatheringScenario,simulateGatheringSite,simulateGatheringJob} from '../src/gathering-simulation.js';
-import {createCraftingScenario,simulateCrafting,simulateCraftingWindow} from '../src/crafting-simulation.js';
-import {START_TICK} from '../src/simulation.js';
+import * as gathering from '../src/shared/work/gathering-model.js';
+import * as crafting from '../src/shared/work/crafting-model.js';
+import * as store from '../src/shared/work/crafting-store.js';
+import {createGatheringScenario,simulateGatheringSite,simulateGatheringJob} from '../src/shared/work/gathering-simulation.js';
+import {createCraftingScenario,simulateCrafting,simulateCraftingWindow} from '../src/shared/work/crafting-simulation.js';
+import {START_TICK} from '../src/shared/combat/simulation.js';
 import {nativeDay} from './native-day.mjs';
 
 test('gathering seeded results reproduce and match original offline reports in all four skills',()=>{
@@ -68,7 +68,7 @@ function harness(){
  return {ctx,workers,flush:()=>{for(const [id,fn]of timers){timers.delete(id);fn();}}};
 }
 function gatherScheduler(){
- const h=harness(),source=fs.readFileSync(new URL('../src/gathering-controls.js',import.meta.url),'utf8'),ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
+ const h=harness(),source=fs.readFileSync(new URL('../src/pages/gathering/gathering-controls.js',import.meta.url),'utf8'),ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
  const code=ast.body.filter(n=>n.id?.name==='startSimulation'||n.declarations?.some(d=>d.id.name==='worker')).map(n=>source.slice(n.start,n.end)).join('\n').replaceAll('import.meta.url',"'http://localhost/'");
  h.context=vm.createContext({...h.ctx,state:gathering.gatheringDefaults(),renderResults:()=>{},text:(zh,en)=>en});vm.runInContext(code,h.context);
  h.read=expr=>vm.runInContext(expr,h.context);return h;
@@ -87,7 +87,7 @@ test('gathering random-source failure is explicit and does not start a fallback 
 });
 
 function craftScheduler(){
- const h=harness(),source=fs.readFileSync(new URL('../src/crafting-controls.js',import.meta.url),'utf8');
+ const h=harness(),source=fs.readFileSync(new URL('../src/pages/crafting/crafting-controls.js',import.meta.url),'utf8');
  h.context=vm.createContext({...h.ctx,...crafting,...store,game,registerCharacterUpdates:()=>({read(){}}),localStorage:{getItem:()=>null,removeItem:()=>{}},subscribe:()=>{},getSnapshot:()=>({})});
  vm.runInContext(source.replaceAll('import.meta.url',"'http://localhost/'").replace(/^import .*;\n/gm,'').replaceAll('export function','function'),h.context);
  vm.runInContext("renderResults=()=>{};active=true;",h.context);h.read=expr=>vm.runInContext(expr,h.context);
@@ -115,7 +115,7 @@ test('crafting random-source failure is explicit and prevents redraw retry loops
 
 test('gathering and crafting workers forward their supplied seed to every work task',()=>{
  for(const type of ['gathering','crafting']){
-  const source=fs.readFileSync(new URL(`../src/${type}-worker.js`,import.meta.url),'utf8'),seen=[],results=[];
+  const source=fs.readFileSync(new URL(`../src/pages/${type}/${type}-worker.js`,import.meta.url),'utf8'),seen=[],results=[];
   const ctx=vm.createContext({...gathering,...crafting,self:{postMessage:m=>results.push(m)},performance:{now:()=>0},simulateGatheringJob:(state,job,o)=>{seen.push(o.seed);return {jobId:job.id,seed:o.seed};},simulateCraftingWindow:(s,j,t,o)=>{seen.push(o.seed);return {key:crafting.recipeKey(j.id,t),seed:o.seed};}});
   vm.runInContext(source.replace(/^import .*;\r?\n/gm,''),ctx);
   const state=gathering.gatheringDefaults();state.levels.mining=100;

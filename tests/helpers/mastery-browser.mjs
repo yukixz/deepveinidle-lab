@@ -3,10 +3,10 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import {browserPath} from '../../scripts/release-common.mjs';
-import {preset} from '../../src/model.js';
-import {priceDefaults} from '../../src/item-prices.js';
-import {gatheringDefaults} from '../../src/gathering-model.js';
-import {masteryDefaults} from '../../src/mastery.js';
+import {preset} from '../../src/shared/combat/model.js';
+import {priceDefaults} from '../../src/shared/prices/item-prices.js';
+import {gatheringDefaults} from '../../src/shared/work/gathering-model.js';
+import {masteryDefaults} from '../../src/shared/mastery/mastery.js';
 
 export function masteryBrowserBuild(){
  const combat=preset('ranged');combat.manual.simulationHours=1;combat.manual.enemySelection='monster-7';combat.manual.hotSetting='off';

@@ -1,4 +1,4 @@
-import {translatedName} from '../../src/i18n.js';
+import {translatedName} from '../../src/core/i18n.js';
 
 export async function selectSearchOption(page,id,item){
  const language=await page.locator('#language').inputValue();

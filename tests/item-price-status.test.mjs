@@ -1,14 +1,14 @@
-import {bindDialogBackdrop} from '../src/dialog-backdrop.js';
-import {createPriceSnapshot} from '../src/price-protocol.js';
+import {bindDialogBackdrop} from '../src/components/dialog-backdrop.js';
+import {createPriceSnapshot} from '../src/shared/prices/price-protocol.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as game from '../src/upstream.js';
-import {marketErrors} from '../src/market-import.js';
-import {priceDefaults,priceCategories,itemCategory,validItemId,itemFamily,setItemPrice,lockItemPrices,clearUnlockedPrices,validateMarketSnapshot} from '../src/item-prices.js';
-const source=fs.readFileSync(new URL('../src/item-price-controls.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export function mountItemPrices','function mountItemPrices');
-const refreshSource='let marketRequest;'+fs.readFileSync(new URL('../src/item-price-store.js',import.meta.url),'utf8').split('let marketRequest;')[1].replace(/export /g,'');
+import {marketErrors} from '../src/shared/prices/market-import.js';
+import {priceDefaults,priceCategories,itemCategory,validItemId,itemFamily,setItemPrice,lockItemPrices,clearUnlockedPrices,validateMarketSnapshot} from '../src/shared/prices/item-prices.js';
+const source=fs.readFileSync(new URL('../src/shared/prices/item-price-controls.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export function mountItemPrices','function mountItemPrices');
+const refreshSource='let marketRequest;'+fs.readFileSync(new URL('../src/shared/prices/item-price-store.js',import.meta.url),'utf8').split('let marketRequest;')[1].replace(/export /g,'');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function harness(requestMarket,priceInputs=[]){
  const state=priceDefaults();state.quotes={1:{bid:{value:36,capturedAt:Date.now()-1000}}};

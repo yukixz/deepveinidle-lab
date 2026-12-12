@@ -1,12 +1,12 @@
 import {startFight as startCombat} from '../src/upstream.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,defaults,preset} from '../src/model.js';
-import {createScenario,simulationTick,simulateMonster} from '../src/simulation.js';
+import {game,defaults,preset} from '../src/shared/combat/model.js';
+import {createScenario,simulationTick,simulateMonster} from '../src/shared/combat/simulation.js';
 import {nativeDay} from './native-day.mjs';
-import {craftingJobs,craftingMaterials} from '../src/crafting-model.js';
-import {gatheringDefaults,gatheringJobs,selectedGatheringSites} from '../src/gathering-model.js';
-import {createGatheringScenario,simulateGatheringSite} from '../src/gathering-simulation.js';
+import {craftingJobs,craftingMaterials} from '../src/shared/work/crafting-model.js';
+import {gatheringDefaults,gatheringJobs,selectedGatheringSites} from '../src/shared/work/gathering-model.js';
+import {createGatheringScenario,simulateGatheringSite} from '../src/shared/work/gathering-simulation.js';
 import {questlessOffline} from '../scripts/native-questless.mjs';
 
 test('1190 hunting grounds, new fountains and Ice wight XP use the reviewed map',()=>{

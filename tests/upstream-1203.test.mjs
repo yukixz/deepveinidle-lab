@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {priceDefaults,setItemPrice,valuationPrice,valueItems} from '../src/item-prices.js';
-import {createPriceSnapshot} from '../src/price-protocol.js';
-import {dropValue} from '../src/simulation.js';
+import {priceDefaults,setItemPrice,valuationPrice,valueItems} from '../src/shared/prices/item-prices.js';
+import {createPriceSnapshot} from '../src/shared/prices/price-protocol.js';
+import {dropValue} from '../src/shared/combat/simulation.js';
 
 test('1203 abyssal eye discount reaches vendor estimates and explicit prices keep priority',()=>{
  assert.equal(game.item(207).name,'Abyssal eye');assert.equal(game.item(207).value,900000);

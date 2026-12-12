@@ -2,9 +2,9 @@ import {startFight as startCombat} from '../src/upstream.js';
 import {nativeDay} from './native-day.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,defaults as defaultBuild,preset as presetBuild,normalize,makePlayer,calculate,selectStyle,foodThresholds} from '../src/model.js';
-import {createScenario,simulateMonster,START_TICK} from '../src/simulation.js';
-import {manualWindows} from '../src/manual-settings.js';
+import {game,defaults as defaultBuild,preset as presetBuild,normalize,makePlayer,calculate,selectStyle,foodThresholds} from '../src/shared/combat/model.js';
+import {createScenario,simulateMonster,START_TICK} from '../src/shared/combat/simulation.js';
+import {manualWindows} from '../src/shared/combat/manual-settings.js';
 // Keep non-forecast regression scenarios deterministic and independent of wall time.
 const preset=style=>{const s=presetBuild(style);s.manual.hotSetting='off';s.manual.simulationHours=24;return s;};
 const defaults=()=>{const s=defaultBuild();s.manual.hotSetting='off';s.manual.simulationHours=24;return s;};

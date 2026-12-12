@@ -2,11 +2,11 @@ import {questlessOffline,questlessTick} from '../scripts/native-questless.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {START_TICK} from '../src/simulation.js';
-import {craftingDefaults,craftingTiers,normalizeCrafting,craftingJobs,craftingSkills,craftingMaterials,priceItems,craftingPlayer,craftingJobStats,craftingStats,importCrafting} from '../src/crafting-model.js';
-import {createCraftingScenario,simulateCrafting,MAX_CRAFT_TICKS} from '../src/crafting-simulation.js';
-import {combatHot,combatHotWindows} from '../src/combat-hot.js';
-import {setItemPrice,priceDefaults} from '../src/item-prices.js';
+import {START_TICK} from '../src/shared/combat/simulation.js';
+import {craftingDefaults,craftingTiers,normalizeCrafting,craftingJobs,craftingSkills,craftingMaterials,priceItems,craftingPlayer,craftingJobStats,craftingStats,importCrafting} from '../src/shared/work/crafting-model.js';
+import {createCraftingScenario,simulateCrafting,MAX_CRAFT_TICKS} from '../src/shared/work/crafting-simulation.js';
+import {combatHot,combatHotWindows} from '../src/shared/combat/combat-hot.js';
+import {setItemPrice,priceDefaults} from '../src/shared/prices/item-prices.js';
 
 const first=skill=>craftingJobs.find(j=>j.skill===skill);
 function nativeResult(s,job,tier,count){
@@ -86,7 +86,7 @@ test('character import uses shared protocol and retains failures and independent
 });
 
 test('24-hour rates include native XP, products and consumption over the selected time window',async()=>{
- const {simulateCraftingWindow}=await import('../src/crafting-simulation.js');
+ const {simulateCraftingWindow}=await import('../src/shared/work/crafting-simulation.js');
  const s=craftingDefaults();s.hotSetting='off';const job=first('cooking'),ticks=24*3600000/game.tickMs;
  const result=simulateCraftingWindow(s,job,0);
  const {player,context}=createCraftingScenario(s,job,0,ticks,{maxTicks:ticks});

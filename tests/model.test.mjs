@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import {createScenario} from '../src/simulation.js';
-import {combatOutfitEffectsNote} from '../src/work-config-effects.js';
-import {game,slots,defaults,normalize,calculate,preset,chooseLanguage,sortEnemies} from '../src/model.js';
+import {createScenario} from '../src/shared/combat/simulation.js';
+import {combatOutfitEffectsNote} from '../src/shared/work/work-config-effects.js';
+import {game,slots,defaults,normalize,calculate,preset,chooseLanguage,sortEnemies} from '../src/shared/combat/model.js';
 test('empty character: hand-calculated baseline',()=>{const r=calculate(defaults());assert.deepEqual(r.stats,{hit:1,minHit:1,accuracy:11,evasion:11,style:'melee',strength:0,armour:0,hp:10,seconds:3,moveSpeed:1});assert.equal(r.rows.length,20);assert.equal(r.rows.find(x=>x.id===1).chance,.5);});
 test('rarity rounds first, enhancement rounds second',()=>{const s=defaults();s.levels.melee=30;s.gear.weapon={id:110,tier:2,plus:5};const r=calculate(s);assert.equal(r.stats.accuracy,53);assert.equal(r.stats.strength,10);assert.equal(r.stats.hit,6);assert.equal(r.stats.seconds,2.4);});
 test('class weapon divisors: shortbow 8, longbow 5, staff 4.5, greatsword 6',()=>{for(const [predicate,divisor]of [[g=>g.ranged&&g.speed===3,8],[g=>g.ranged&&g.speed===5,5],[g=>g.magic,4.5],[g=>g.twoHanded,6]]){const g=game.equipment.find(x=>x.slot==='weapon'&&x.levelReq===1&&predicate(x));assert.ok(g);const s=defaults();s.levels={melee:40,ranged:40,magic:40,defence:40,hitpoints:40};s.gear.weapon={id:g.itemId,tier:0,plus:0};assert.equal(calculate(s).stats.hit,1+Math.floor((40+g.strength)/divisor));}});
@@ -92,7 +92,7 @@ test('combat random samples include the upstream integer mixing step',()=>{
 });
 
 
-test('style change keeps shared stats and removes incompatible gear',async()=>{const {selectStyle,gearForStyle}=await import('../src/model.js');const s=selectStyle(preset('ranged'),'magic');assert.equal(s.style,'magic');assert.equal(s.levels.ranged,85);assert.ok(game.gear(s.gear.weapon.id).magic);for(const slot of slots)assert.ok(!s.gear[slot].id||gearForStyle(slot,'magic').some(g=>g.itemId===s.gear[slot].id));});
+test('style change keeps shared stats and removes incompatible gear',async()=>{const {selectStyle,gearForStyle}=await import('../src/shared/combat/model.js');const s=selectStyle(preset('ranged'),'magic');assert.equal(s.style,'magic');assert.equal(s.levels.ranged,85);assert.ok(game.gear(s.gear.weapon.id).magic);for(const slot of slots)assert.ok(!s.gear[slot].id||gearForStyle(slot,'magic').some(g=>g.itemId===s.gear[slot].id));});
 test('all ordinary battle potions survive normalization',()=>{const s=defaults();for(const p of game.potions)if(p.kind!=='bosskeeper')s.brews[p.kind]=4;assert.deepEqual(normalize(s).brews,s.brews);assert.ok(!Object.hasOwn(s.brews,'bosskeeper'));});
 
 test('supported home and mastery configuration round trips',()=>{
@@ -113,7 +113,7 @@ test('non-combat options do not invent combat effects',()=>{
  for(const m of game.masteries)if(!['hp','accuracy','maxhit','move'].includes(m.id))s.masteries[m.id]=100;
  assert.deepEqual(calculate(s).stats,base);
 });
-test('all potion home and mastery labels have Chinese translations',async()=>{const {translatedName}=await import('../src/i18n.js');for(const label of [...game.potions.map(p=>game.item(p.itemId).name),...game.rooms.map(r=>r.name),...game.masteries.flatMap(m=>[m.name,m.blurb])]){assert.notEqual(translatedName(label,'zh'),label);assert.equal(translatedName(label,'en'),label);}});
+test('all potion home and mastery labels have Chinese translations',async()=>{const {translatedName}=await import('../src/core/i18n.js');for(const label of [...game.potions.map(p=>game.item(p.itemId).name),...game.rooms.map(r=>r.name),...game.masteries.flatMap(m=>[m.name,m.blurb])]){assert.notEqual(translatedName(label,'zh'),label);assert.equal(translatedName(label,'en'),label);}});
 
 test('mount upgrades affect only movement speed among the combat stats',()=>{
  const base=calculate(defaults());
@@ -125,7 +125,7 @@ test('mount upgrades affect only movement speed among the combat stats',()=>{
  s.gear.mount={id:328,tier:4,plus:100};assert.equal(game.mountSpeed(calculate(s).player),3400);
 });
 test('mount survives storage and style changes, old configurations stay unmounted',async()=>{
- const {selectStyle}=await import('../src/model.js');const s=defaults();s.gear.mount={id:328,tier:3,plus:7};
+ const {selectStyle}=await import('../src/shared/combat/model.js');const s=defaults();s.gear.mount={id:328,tier:3,plus:7};
  assert.deepEqual(normalize(JSON.parse(JSON.stringify(s))).gear.mount,s.gear.mount);
  for(const style of ['melee','magic','ranged'])assert.deepEqual(selectStyle(s,style).gear.mount,s.gear.mount);
  delete s.gear.mount;assert.deepEqual(normalize(s).gear.mount,{id:0,tier:0,plus:0});

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {game,defaults,normalize} from '../src/model.js';
-import {gatheringDefaults,normalizeGathering,importGathering} from '../src/gathering-model.js';
-import {craftingDefaults,normalizeCrafting,importCrafting} from '../src/crafting-model.js';
-import {enhancementDefaults,validateEnhancement,importEnhancement} from '../src/enhancement.js';
-import {masteryDefaults,validateMastery,highestAffordableMastery,importMastery} from '../src/mastery.js';
-import {importCharacter} from '../src/character-import.js';
+import {game,defaults,normalize} from '../src/shared/combat/model.js';
+import {gatheringDefaults,normalizeGathering,importGathering} from '../src/shared/work/gathering-model.js';
+import {craftingDefaults,normalizeCrafting,importCrafting} from '../src/shared/work/crafting-model.js';
+import {enhancementDefaults,validateEnhancement,importEnhancement} from '../src/shared/enhancement/enhancement.js';
+import {masteryDefaults,validateMastery,highestAffordableMastery,importMastery} from '../src/shared/mastery/mastery.js';
+import {importCharacter} from '../src/shared/character/character-import.js';
 import {captureHarness,flushCapture} from './helpers/capture-harness.mjs';
 
 test('1208 exports live mastery and station caps rather than the legacy rank constant',()=>{

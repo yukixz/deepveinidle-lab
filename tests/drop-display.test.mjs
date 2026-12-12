@@ -1,16 +1,16 @@
-import {timingDetails} from '../src/activity-timing.js';
+import {timingDetails} from '../src/components/activity-timing.js';
 import test from 'node:test';
-import {workUpgradeCell} from '../src/work-upgrade.js';
-import {compactNumber,formatDropQuantity,formatOneDecimal,formatUnitPrice} from '../src/number-format.js';
+import {workUpgradeCell} from '../src/components/work-upgrade.js';
+import {compactNumber,formatDropQuantity,formatOneDecimal,formatUnitPrice} from '../src/utils/number-format.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {parse} from 'acorn';
 import {world as combatWorld} from '../src/upstream.js';
-import {defaults,normalize} from '../src/model.js';
-import {importCharacter} from '../src/character-import.js';
-import {manualControls} from '../src/manual-controls.js';
-import {rewardAmount} from '../src/combat-hot.js';
+import {defaults,normalize} from '../src/shared/combat/model.js';
+import {importCharacter} from '../src/shared/character/character-import.js';
+import {manualControls} from '../src/pages/combat/manual-controls.js';
+import {rewardAmount} from '../src/shared/combat/combat-hot.js';
 const source=fs.readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 const ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
 const names=['enemyColumns','visibleEnemyColumns','depotCell','priceWarning','hourlyCells','canCalculateCombatUpgrade','combatResultCells'];
@@ -18,7 +18,7 @@ const code=ast.body.filter(n=>names.includes(n.id?.name)||n.declarations?.some(d
 const quantityNames=['formatRate','formatDailyDropQuantity','lootDetails'];
 const quantityCode=ast.body.filter(n=>quantityNames.includes(n.id?.name)||n.declarations?.some(d=>quantityNames.includes(d.id.name))).map(n=>source.slice(n.start,n.end)).join('\n');
 test('gathering pet price notes stay empty without looking up prices',()=>{
- const gathering=fs.readFileSync(new URL('../src/gathering-controls.js',import.meta.url),'utf8');
+ const gathering=fs.readFileSync(new URL('../src/pages/gathering/gathering-controls.js',import.meta.url),'utf8');
  const node=parse(gathering,{ecmaVersion:'latest',sourceType:'module'}).body.find(n=>n.id?.name==='priceNote');
  for(const language of ['zh','en']){
   const c=vm.createContext({timingDetails,compactNumber,game:{isPet:()=>true},text:(zh,en)=>language==='zh'?zh:en});

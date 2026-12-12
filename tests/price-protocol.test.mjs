@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {createPriceSnapshot} from '../src/price-protocol.js';
-import {priceDefaults,setItemPrice,normalizePriceState,valuationPrice,valueCombatRewards} from '../src/item-prices.js';
-import {parseMarketPrices} from '../src/market-import.js';
-import {enhancementDefaults,resolveEnhancementPrices} from '../src/enhancement.js';
+import {createPriceSnapshot} from '../src/shared/prices/price-protocol.js';
+import {priceDefaults,setItemPrice,normalizePriceState,valuationPrice,valueCombatRewards} from '../src/shared/prices/item-prices.js';
+import {parseMarketPrices} from '../src/shared/prices/market-import.js';
+import {enhancementDefaults,resolveEnhancementPrices} from '../src/shared/enhancement/enhancement.js';
 const at=Date.now()-1000;
 const market=items=>parseMarketPrices({game:'Deep Vein Idle',generatedAt:new Date(at).toISOString(),refreshSeconds:300,items});
 

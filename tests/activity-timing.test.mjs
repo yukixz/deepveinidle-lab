@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {recordActivityTime,timingDetails} from '../src/activity-timing.js';
+import {recordActivityTime,timingDetails} from '../src/components/activity-timing.js';
 test('every tick belongs to exactly one category and pauses are not work',()=>{
  const r={elapsedTicks:7};
  for(const p of [{activity:'working'},{activity:'walking'},{activity:'banking'},{activity:'drinking'},{activity:'working',stunUntil:10},{activity:'idle',route:{}},{activity:'idle'}])recordActivityTime(r,p,1);

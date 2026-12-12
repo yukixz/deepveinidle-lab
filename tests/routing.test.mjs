@@ -5,7 +5,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {combatAliases,combatRedirectStatus,routes,checkRedirects} from '../scripts/release-common.mjs';
-import {sectionForPath} from '../src/routes.js';
+import {sectionForPath} from '../src/core/routes.js';
 
 const root=new URL('../',import.meta.url);
 

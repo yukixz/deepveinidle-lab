@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {craftingDefaults,normalizeCrafting,craftingPlayer,craftingJobs,craftingSkills,craftingStats,importCrafting} from '../src/crafting-model.js';
-import {createCraftingScenario,simulateCrafting} from '../src/crafting-simulation.js';
-import {START_TICK} from '../src/simulation.js';
+import {craftingDefaults,normalizeCrafting,craftingPlayer,craftingJobs,craftingSkills,craftingStats,importCrafting} from '../src/shared/work/crafting-model.js';
+import {createCraftingScenario,simulateCrafting} from '../src/shared/work/crafting-simulation.js';
+import {START_TICK} from '../src/shared/combat/simulation.js';
 import {questlessOffline} from '../scripts/native-questless.mjs';
-import {worldBuffWarningText} from '../src/world-buffs.js';
+import {worldBuffWarningText} from '../src/shared/character/world-buffs.js';
 
 const snapshot=worldBuffs=>({version:2,worldBuffsVersion:1,capturedAt:Date.now(),player:craftingPlayer(craftingDefaults()).player,worldTick:100,worldBuffs});
 const window=(xpMult=1,rarityMult=1,fromTick=0,toTick=200)=>({label:'Any event',xpMult,rarityMult,fromTick,toTick});

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {game,defaults,normalize,calculate} from '../src/model.js';
-import {selectedEnemies,monsterKey} from '../src/enemy-selection.js';
-import {manualControls} from '../src/manual-controls.js';
-import {importCharacter} from '../src/character-import.js';
+import {game,defaults,normalize,calculate} from '../src/shared/combat/model.js';
+import {selectedEnemies,monsterKey} from '../src/shared/combat/enemy-selection.js';
+import {manualControls} from '../src/pages/combat/manual-controls.js';
+import {importCharacter} from '../src/shared/character/character-import.js';
 
 test('enemy scopes limit static rows and normalize old or invalid selections',()=>{
  assert.equal(defaults().manual.enemySelection,'all');
@@ -18,7 +18,7 @@ test('enemy scopes limit static rows and normalize old or invalid selections',()
 });
 
 test('worker simulates only selected and unfinished monsters, including snapshot requests',()=>{
- const source=readFileSync(new URL('../src/simulation-worker.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
+ const source=readFileSync(new URL('../src/pages/combat/simulation-worker.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
  for(const selection of ['all','normal',monsterKey(game.monsters[2])]){
   for(const snapshot of [false,true]){
    const calls=[],messages=[],self={postMessage:value=>messages.push(value)};

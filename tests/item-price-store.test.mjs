@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {priceDefaults,priceStorageKey,setItemPrice} from '../src/item-prices.js';
+import {priceDefaults,priceStorageKey,setItemPrice} from '../src/shared/prices/item-prices.js';
 
 let sequence=0;
 async function withStore(storage,run){
  const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:storage});
- try{await run(await import(`../src/item-price-store.js?test=${++sequence}`));}
+ try{await run(await import(`../src/shared/prices/item-price-store.js?test=${++sequence}`));}
  finally{if(old)Object.defineProperty(globalThis,'localStorage',old);else delete globalThis.localStorage;}
 }
 test('price store restores the baseline format, including a locked zero and the auto-update choice',async()=>{

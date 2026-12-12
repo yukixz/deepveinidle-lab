@@ -8,14 +8,14 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
 import {analyze} from 'eslint-scope';
-import {game,preset} from '../src/model.js';
-import {createScenario,simulateMonster,START_TICK} from '../src/simulation.js';
-import {gatheringDefaults,gatheringJobs,gatheringPlayer,selectedGatheringSites} from '../src/gathering-model.js';
-import {createGatheringScenario,simulateGatheringSite} from '../src/gathering-simulation.js';
-import {craftingDefaults,craftingTiers,craftingJobs,craftingMaterials} from '../src/crafting-model.js';
-import {createCraftingScenario,simulateCrafting} from '../src/crafting-simulation.js';
-import {enhancementDefaults,enhanceableItems,enhancementSteps} from '../src/enhancement.js';
-import {forecast} from '../src/hot-forecast.js';
+import {game,preset} from '../src/shared/combat/model.js';
+import {createScenario,simulateMonster,START_TICK} from '../src/shared/combat/simulation.js';
+import {gatheringDefaults,gatheringJobs,gatheringPlayer,selectedGatheringSites} from '../src/shared/work/gathering-model.js';
+import {createGatheringScenario,simulateGatheringSite} from '../src/shared/work/gathering-simulation.js';
+import {craftingDefaults,craftingTiers,craftingJobs,craftingMaterials} from '../src/shared/work/crafting-model.js';
+import {createCraftingScenario,simulateCrafting} from '../src/shared/work/crafting-simulation.js';
+import {enhancementDefaults,enhanceableItems,enhancementSteps} from '../src/shared/enhancement/enhancement.js';
+import {forecast} from '../src/shared/forecast/hot-forecast.js';
 
 async function loadNative(directory,output,manifestPath,snapshotPath,exports){
 const manifest=JSON.parse(fs.readFileSync(manifestPath));

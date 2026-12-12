@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {captureScript} from './helpers/capture-harness.mjs';
-import {parseMarketPrices,requestMarket,marketPricesUrl} from '../src/market-import.js';
+import {parseMarketPrices,requestMarket,marketPricesUrl} from '../src/shared/prices/market-import.js';
 const generatedAt=new Date(Date.now()-1000).toISOString();
 const payload=(items={1:{lowestSell:84,highestBuy:null},1110:{lowestSell:900,highestBuy:700}})=>({game:'Deep Vein Idle',generatedAt,refreshSeconds:300,items});
 

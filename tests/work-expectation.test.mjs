@@ -5,12 +5,12 @@ import vm from 'node:vm';
 import {parse} from 'acorn';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {gatheringDefaults,gatheringPlayer,gatheringJobs,selectedGatheringSites} from '../src/gathering-model.js';
-import {createGatheringScenario,simulateGatheringSite} from '../src/gathering-simulation.js';
-import {craftingDefaults,craftingJobs,priceItems,craftingMaterials,importCrafting} from '../src/crafting-model.js';
-import {createCraftingScenario,simulateCrafting} from '../src/crafting-simulation.js';
-import {beforeWork,workQualities,expectedWorkRewards,addExpected} from '../src/work-expectation.js';
-import {HOUR_TICKS,START_TICK} from '../src/simulation.js';
+import {gatheringDefaults,gatheringPlayer,gatheringJobs,selectedGatheringSites} from '../src/shared/work/gathering-model.js';
+import {createGatheringScenario,simulateGatheringSite} from '../src/shared/work/gathering-simulation.js';
+import {craftingDefaults,craftingJobs,priceItems,craftingMaterials,importCrafting} from '../src/shared/work/crafting-model.js';
+import {createCraftingScenario,simulateCrafting} from '../src/shared/work/crafting-simulation.js';
+import {beforeWork,workQualities,expectedWorkRewards,addExpected} from '../src/shared/work/work-expectation.js';
+import {HOUR_TICKS,START_TICK} from '../src/shared/combat/simulation.js';
 import {createWorkTimeEngine} from '../vendor/work-time/index.js';
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b)),`${a} != ${b}`);
@@ -155,7 +155,7 @@ test('expected pricing and aggregation accept fractions without relaxing materia
 
 test('both pages describe the hybrid model and gathering retains small expected quantities',()=>{
  for(const page of ['gathering','crafting']){
-  const source=fs.readFileSync(new URL('../src/'+page+'-controls.js',import.meta.url),'utf8');
+  const source=fs.readFileSync(new URL('../src/pages/'+page+'/'+page+'-controls.js',import.meta.url),'utf8');
   const names=page==='gathering'?['expectedQuantity','methodNote']:['methodNote'];
   const functions=parse(source,{ecmaVersion:'latest',sourceType:'module'}).body.filter(node=>node.type==='FunctionDeclaration'&&names.includes(node.id.name)).map(node=>source.slice(node.start,node.end)).join('\n');
   for(const language of ['zh','en']){

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {defaults,normalize,masteryValue} from '../src/model.js';
-import {importCharacter} from '../src/character-import.js';
-import {craftingJobs} from '../src/crafting-model.js';
-import {enhancementDefaults,validateEnhancement,calculateEnhancement,decodeEnhancementItem,importEnhancement} from '../src/enhancement.js';
-import {masteryDefaults,importMastery} from '../src/mastery.js';
+import {defaults,normalize,masteryValue} from '../src/shared/combat/model.js';
+import {importCharacter} from '../src/shared/character/character-import.js';
+import {craftingJobs} from '../src/shared/work/crafting-model.js';
+import {enhancementDefaults,validateEnhancement,calculateEnhancement,decodeEnhancementItem,importEnhancement} from '../src/shared/enhancement/enhancement.js';
+import {masteryDefaults,importMastery} from '../src/shared/mastery/mastery.js';
 
 test('Enhancement separates per-item task caps from existing +100 item encoding',()=>{
  assert.equal(game.enhancementTargetLimit,40);assert.equal(game.maxEnhancement,100);

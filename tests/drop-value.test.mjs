@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,preset} from '../src/model.js';
-import {dropValue,simulateMonster} from '../src/simulation.js';
+import {game,preset} from '../src/shared/combat/model.js';
+import {dropValue,simulateMonster} from '../src/shared/combat/simulation.js';
 
 test('vendor valuation ignores rarity and enhancement and retains unsellable quantities',()=>{
  const id=game.equipment.find(i=>game.canSell(i.itemId)).itemId;

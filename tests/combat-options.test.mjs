@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,preset as presetBuild,calculate} from '../src/model.js';
-import {simulateMonster} from '../src/simulation.js';
-import {combatPotions,combatRooms,combatMasteries,combatPerks} from '../src/combat-options.js';
-import {manualControls} from '../src/manual-controls.js';
+import {game,preset as presetBuild,calculate} from '../src/shared/combat/model.js';
+import {simulateMonster} from '../src/shared/combat/simulation.js';
+import {combatPotions,combatRooms,combatMasteries,combatPerks} from '../src/shared/combat/combat-options.js';
+import {manualControls} from '../src/pages/combat/manual-controls.js';
 // Keep non-forecast regression scenarios deterministic and independent of wall time.
 const preset=style=>{const s=presetBuild(style);s.manual.hotSetting='off';s.manual.simulationHours=1;return s;};
 

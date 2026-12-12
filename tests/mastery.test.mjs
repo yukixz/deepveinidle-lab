@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {masteryDefaults,validateMastery,calculateMastery,highestAffordableMastery,masteryLimit,masteryStorageKey,readMasterySettings,writeMasterySettings} from '../src/mastery.js';
-import {masteryValue} from '../src/model.js';
+import {masteryDefaults,validateMastery,calculateMastery,highestAffordableMastery,masteryLimit,masteryStorageKey,readMasterySettings,writeMasterySettings} from '../src/shared/mastery/mastery.js';
+import {masteryValue} from '../src/shared/combat/model.js';
 
 test('mastery upgrade costs agree with independently summed rank costs, including limits',()=>{
  const s=masteryDefaults();assert.equal(calculateMastery(s).spent,0);
@@ -65,7 +65,7 @@ test('independent storage round trips and rejects corruption and unavailable sto
 });
 
 test('mastery import updates current ranks and points while preserving planned targets and mode',async()=>{
- const {importMastery}=await import('../src/mastery.js');
+ const {importMastery}=await import('../src/shared/mastery/mastery.js');
  const s=masteryDefaults();s.mode='unlimited';s.budget=1234;s.target.xp=99;
  const ranks=Object.fromEntries(game.masteries.map((m,i)=>[m.id,i]));
  const snapshot={version:2,capturedAt:Date.now(),player:{masteries:ranks,collections:{64:1},forgeLog:{29:1073741823},bank:{64:99}}};
@@ -74,7 +74,7 @@ test('mastery import updates current ranks and points while preserving planned t
  snapshot.player.masteries={enhance:1,offline:2};const sparse=importMastery(s,snapshot).state;assert.equal(sparse.current.xp,0);assert.equal(sparse.current.enhance,1);assert.equal(sparse.current.offline,2);
 });
 test('bad mastery imports fail atomically instead of silently mapping invalid ranks to zero',async()=>{
- const {importMastery}=await import('../src/mastery.js');const s=masteryDefaults();s.target.xp=7;const before=structuredClone(s);
+ const {importMastery}=await import('../src/shared/mastery/mastery.js');const s=masteryDefaults();s.target.xp=7;const before=structuredClone(s);
  const base={version:2,capturedAt:Date.now(),player:{masteries:{xp:2},collections:{64:1},forgeLog:{29:1073741823}}};
  for(const value of [null,'2',undefined,-1,1.5,Infinity,masteryLimit+1]){const bad=structuredClone(base);bad.player.masteries.xp=value;assert.throws(()=>importMastery(s,bad),/invalidSnapshot/);assert.deepEqual(s,before);}
  for(const masteries of [null,[],undefined]){assert.throws(()=>importMastery(s,{...base,player:{masteries}}),/incompleteSnapshot/);}
@@ -84,7 +84,7 @@ test('bad mastery imports fail atomically instead of silently mapping invalid ra
 
 
 test('earned mastery points include collection and forge sources and deduct existing allocation',async()=>{
- const {importMastery}=await import('../src/mastery.js');const s=masteryDefaults();
+ const {importMastery}=await import('../src/shared/mastery/mastery.js');const s=masteryDefaults();
  const snapshot={version:2,capturedAt:Date.now(),player:{masteries:{},collections:{64:1},forgeLog:{0:1}}};
  let result=importMastery(s,snapshot).state;assert.equal(result.totalPoints,6);assert.equal(result.budget,6);
  snapshot.player.collections={};snapshot.player.forgeLog={};result=importMastery(s,snapshot).state;assert.equal(result.totalPoints,0);assert.equal(result.budget,0);
@@ -103,13 +103,13 @@ test('earned mastery points include collection and forge sources and deduct exis
 
 
 test('dungeon supply collection points use rare craft counts from the captured character',async()=>{
- const {importMastery}=await import('../src/mastery.js');
+ const {importMastery}=await import('../src/shared/mastery/mastery.js');
  const snapshot={version:2,capturedAt:Date.now(),player:{masteries:{},collections:{2962:2},forgeLog:{}}};
  assert.equal(importMastery(masteryDefaults(),snapshot).state.totalPoints,10);
 });
 
 test('available points derive from total points and current ranks, including legacy migration',async()=>{
- const {changeMasteryTotal}=await import('../src/mastery.js');let s=masteryDefaults();
+ const {changeMasteryTotal}=await import('../src/shared/mastery/mastery.js');let s=masteryDefaults();
  s=changeMasteryTotal(s,'100');assert.equal(s.totalPoints,100);assert.equal(s.budget,100);
  s.current.xp=1;s.target.xp=1;s=changeMasteryTotal(s,250);assert.equal(s.budget,210);
  s.target.xp=2;assert.equal(calculateMastery(s).budget,210);assert.equal(calculateMastery(s).remaining,168);
@@ -128,7 +128,7 @@ test('reset targets preserve current ranks, signed costs and budget through stor
 });
 
 test('unplanned imports initialize targets; explicit zero, undo and previous-version plans survive later imports',async()=>{
- const {importMastery}=await import('../src/mastery.js');
+ const {importMastery}=await import('../src/shared/mastery/mastery.js');
  const snapshot={version:2,capturedAt:Date.now(),player:{masteries:{xp:2},collections:{},forgeLog:{29:1073741823}}};
  const first=importMastery(masteryDefaults(),snapshot).state;
  assert.deepEqual(first.target,first.current);assert.equal(first.planned,false);

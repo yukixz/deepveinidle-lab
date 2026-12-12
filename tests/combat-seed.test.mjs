@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {parse} from 'acorn';
-import {preset} from '../src/model.js';
+import {preset} from '../src/shared/combat/model.js';
 import * as game from '../src/upstream.js';
-import {monsterKey,selectedEnemies} from '../src/enemy-selection.js';
-import {createScenario,simulateMonster} from '../src/simulation.js';
-import {randomSimulationSeed} from '../src/simulation-seed.js';
-import {pages} from '../src/routes.js';
+import {monsterKey,selectedEnemies} from '../src/shared/combat/enemy-selection.js';
+import {createScenario,simulateMonster} from '../src/shared/combat/simulation.js';
+import {randomSimulationSeed} from '../src/utils/simulation-seed.js';
+import {pages} from '../src/core/routes.js';
 import {nativeDay} from './native-day.mjs';
 
 test('runtime seeds reach the original context without changing hot defaults or saved configuration',()=>{
@@ -115,7 +115,7 @@ test('seed generation failure is shown without starting a fallback worker',()=>{
 });
 
 test('worker forwards the same round seed to every monster',()=>{
- const source=fs.readFileSync(new URL('../src/simulation-worker.js',import.meta.url),'utf8');
+ const source=fs.readFileSync(new URL('../src/pages/combat/simulation-worker.js',import.meta.url),'utf8');
  const ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
  const code=ast.body.filter(n=>n.type!=='ImportDeclaration').map(n=>source.slice(n.start,n.end)).join('\n');
  const seen=[],messages=[],context=vm.createContext({self:{postMessage:message=>messages.push(message)},selectedEnemies,monsterKey,simulateMonster:(state,monster,options)=>{seen.push(options);return {seed:options.seed,key:monster.id};}});

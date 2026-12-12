@@ -1,11 +1,11 @@
-import {createCraftingScenario} from '../src/crafting-simulation.js';
-import {simulationTick} from '../src/simulation.js';
+import {createCraftingScenario} from '../src/shared/work/crafting-simulation.js';
+import {simulationTick} from '../src/shared/combat/simulation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {game,defaults,normalize,makePlayer,calculate,slots} from '../src/model.js';
-import {importCharacter} from '../src/character-import.js';
-import {craftingDefaults,craftingJobs,craftingMaterials} from '../src/crafting-model.js';
-import {createScenario} from '../src/simulation.js';
+import {game,defaults,normalize,makePlayer,calculate,slots} from '../src/shared/combat/model.js';
+import {importCharacter} from '../src/shared/character/character-import.js';
+import {craftingDefaults,craftingJobs,craftingMaterials} from '../src/shared/work/crafting-model.js';
+import {createScenario} from '../src/shared/combat/simulation.js';
 
 test('1205 amulet retains every quality and enhancement without total level warnings',()=>{
  assert.equal(game.equipment.find(g=>g.itemId===357).totalLevel,750);

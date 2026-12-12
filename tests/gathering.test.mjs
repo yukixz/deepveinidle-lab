@@ -2,13 +2,13 @@ import {questlessOffline} from '../scripts/native-questless.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/upstream.js';
-import {gatheringDefaults,gatheringPotions,gatheringJobs,gatheringSkills,normalizeGathering,gatheringPlayer,selectedGatheringSites,gatheringStats,importGathering} from '../src/gathering-model.js';
-import {createGatheringScenario,simulateGatheringSite,simulateGatheringJob} from '../src/gathering-simulation.js';
-import {combatHot,combatHotWindows} from '../src/combat-hot.js';
-import {manualWindows} from '../src/manual-settings.js';
+import {gatheringDefaults,gatheringPotions,gatheringJobs,gatheringSkills,normalizeGathering,gatheringPlayer,selectedGatheringSites,gatheringStats,importGathering} from '../src/shared/work/gathering-model.js';
+import {createGatheringScenario,simulateGatheringSite,simulateGatheringJob} from '../src/shared/work/gathering-simulation.js';
+import {combatHot,combatHotWindows} from '../src/shared/combat/combat-hot.js';
+import {manualWindows} from '../src/shared/combat/manual-settings.js';
 import {nativeDay} from './native-day.mjs';
 import {questlessTick} from '../scripts/native-questless.mjs';
-import {valueCombatRewards} from '../src/item-prices.js';
+import {valueCombatRewards} from '../src/shared/prices/item-prices.js';
 const jobFor=skill=>gatheringJobs.find(j=>j.skill===skill);
 
 const fragmentIds=[0,1,2,3,4].map(tier=>game.withRarity(game.dungeonKeyFragmentId,tier));
@@ -212,7 +212,7 @@ test('depot selection keeps the default depot and uses the game task list rule',
 });
 
 test('gathering output names translate base items independently of all quality prefixes',async()=>{
- const {translatedItemName}=await import('../src/i18n.js');
+ const {translatedItemName}=await import('../src/core/i18n.js');
  assert.equal(translatedItemName(game.withRarity(1,2),'zh'),'铜矿');
  assert.equal(translatedItemName(game.withRarity(1,2),'en'),'Copper');
  for(const job of gatheringJobs){if(job.output.itemId===game.coinItemId)continue;for(let tier=0;tier<5;tier++){

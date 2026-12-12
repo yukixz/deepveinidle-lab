@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {pages} from '../src/routes.js';
+import {pages} from '../src/core/routes.js';
 
 export {pages};
 export const routes=['/combat',...pages.filter(page=>page!=='combat').flatMap(page=>['/'+page,'/'+page+'/'])];

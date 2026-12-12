@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {maxLevel,tickMs} from '../src/upstream.js';
-import {defaultUpgradeLevel,estimateWorkUpgrade} from '../src/work-upgrade.js';
+import {defaultUpgradeLevel,estimateWorkUpgrade} from '../src/components/work-upgrade.js';
 
 const run={completed:3,xp:10,elapsedTicks:30,cost:15,profit:-6};
 

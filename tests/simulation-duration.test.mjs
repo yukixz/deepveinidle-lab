@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaults,preset,normalize} from '../src/model.js';
+import {defaults,preset,normalize} from '../src/shared/combat/model.js';
 import * as game from '../src/upstream.js';
-import {simulateMonster,createScenario,START_TICK,HOUR_TICKS} from '../src/simulation.js';
-import {combatHot,combatHotWindows,rewardAmount,simulationTicks} from '../src/combat-hot.js';
-import {tickTime} from '../src/hot-forecast.js';
+import {simulateMonster,createScenario,START_TICK,HOUR_TICKS} from '../src/shared/combat/simulation.js';
+import {combatHot,combatHotWindows,rewardAmount,simulationTicks} from '../src/shared/combat/combat-hot.js';
+import {tickTime} from '../src/shared/forecast/hot-forecast.js';
 import {nativeDay} from './native-day.mjs';
-import {normalizeGathering} from '../src/gathering-model.js';
-import {MAX_SIMULATION_MINUTES} from '../src/manual-settings.js';
+import {normalizeGathering} from '../src/shared/work/gathering-model.js';
+import {MAX_SIMULATION_MINUTES} from '../src/shared/combat/manual-settings.js';
 const now=Date.UTC(2026,9,6,14,44);
 test('duration defaults to 24 hours and saved durations normalize predictably',()=>{
  assert.equal(defaults().manual.simulationHours,24);

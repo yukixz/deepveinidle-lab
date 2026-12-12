@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {forecast,epoch,tickTime,hotSkills} from '../src/hot-forecast.js';
-import {hotKinds,normalizeSelection,toggleSelection,parseForecastFilters} from '../src/forecast-filters.js';
+import {forecast,epoch,tickTime,hotSkills} from '../src/shared/forecast/hot-forecast.js';
+import {hotKinds,normalizeSelection,toggleSelection,parseForecastFilters} from '../src/shared/forecast/forecast-filters.js';
 const at=time=>Date.parse(`2026-10-06T${time}:00+08:00`);
 test('shared schedule includes thieving rare finds and the filter returns future slots',()=>{
  const now=Date.parse('2026-11-27T11:00:00+08:00'),result=forecast(now,'thieving','rarity');

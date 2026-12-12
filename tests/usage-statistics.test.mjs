@@ -71,12 +71,12 @@ test('the page reporter shares one session across retries and starts a new one o
  let settle;
  const requests=t.mock.method(globalThis,'fetch',()=>new Promise(resolve=>{settle=resolve;}));
  const player={id:123456,name:'Alice'};
- const preview=await import('../src/usage-statistics.js?preview');
+ const preview=await import('../src/core/usage-statistics.js?preview');
  await preview.reportUsage(player);
  assert.equal(requests.mock.callCount(),0);
 
  Object.defineProperty(globalThis,'location',{configurable:true,value:{origin:'https://dvi-lab.pages.dev'}});
- const page=await import('../src/usage-statistics.js?page');
+ const page=await import('../src/core/usage-statistics.js?page');
  await page.reportUsage({id:player.id});
  const first=page.reportUsage(player);
  await page.reportUsage(player);
@@ -86,7 +86,7 @@ test('the page reporter shares one session across retries and starts a new one o
  settle({status:204});await retry;
  await page.reportUsage({id:123457,name:'Another'});
  assert.equal(requests.mock.callCount(),2);
- const reload=await import('../src/usage-statistics.js?reload');
+ const reload=await import('../src/core/usage-statistics.js?reload');
  const next=reload.reportUsage(player);
  settle({status:204});await next;
  const [initial,repeat,fresh]=requests.mock.calls.map(call=>call.arguments);
@@ -113,7 +113,7 @@ test('focus reads the bridge without importing, retries unavailable snapshots, a
  const snapshot={version:2,player:{id:123456,name:'Alice'}};
  const read=t.mock.fn(async()=>({snapshot}));
  read.mock.mockImplementationOnce(async()=>({snapshot:null}));
- const {startUsageReporting}=await import('../src/usage-statistics.js?focus');
+ const {startUsageReporting}=await import('../src/core/usage-statistics.js?focus');
  startUsageReporting(read);
  assert.equal(read.mock.callCount(),0);
  await focus();

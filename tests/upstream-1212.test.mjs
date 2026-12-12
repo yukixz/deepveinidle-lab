@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as game from '../src/upstream.js';
-import {gatheringDefaults,normalizeGathering,gatheringPlayer,gatheringStats,importGathering} from '../src/gathering-model.js';
-import {craftingDefaults,normalizeCrafting,craftingPlayer,craftingStats,importCrafting,craftingJobs,craftingMaterials} from '../src/crafting-model.js';
-import {createScenario} from '../src/simulation.js';
-import {simulateCrafting} from '../src/crafting-simulation.js';
-import {enhanceableItems} from '../src/enhancement.js';
+import {gatheringDefaults,normalizeGathering,gatheringPlayer,gatheringStats,importGathering} from '../src/shared/work/gathering-model.js';
+import {craftingDefaults,normalizeCrafting,craftingPlayer,craftingStats,importCrafting,craftingJobs,craftingMaterials} from '../src/shared/work/crafting-model.js';
+import {createScenario} from '../src/shared/combat/simulation.js';
+import {simulateCrafting} from '../src/shared/work/crafting-simulation.js';
+import {enhanceableItems} from '../src/shared/enhancement/enhancement.js';
 import {captureHarness,flushCapture} from './helpers/capture-harness.mjs';
 
 const tools=[[698,84],[699,369],[572,89],[573,364],[575,94],[576,374],[711,389],[712,384],[718,327],[719,379]];

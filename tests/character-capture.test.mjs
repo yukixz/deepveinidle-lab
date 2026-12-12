@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {captureHarness,flushCapture as flush} from './helpers/capture-harness.mjs';
 import * as game from '../src/upstream.js';
-import {defaults} from '../src/model.js';
-import {importCharacter} from '../src/character-import.js';
-import {enhancementDefaults,importEnhancement} from '../src/enhancement.js';
-import {masteryDefaults,importMastery} from '../src/mastery.js';
-import {gatheringDefaults,importGathering} from '../src/gathering-model.js';
-import {craftingDefaults,importCrafting} from '../src/crafting-model.js';
+import {defaults} from '../src/shared/combat/model.js';
+import {importCharacter} from '../src/shared/character/character-import.js';
+import {enhancementDefaults,importEnhancement} from '../src/shared/enhancement/enhancement.js';
+import {masteryDefaults,importMastery} from '../src/shared/mastery/mastery.js';
+import {gatheringDefaults,importGathering} from '../src/shared/work/gathering-model.js';
+import {craftingDefaults,importCrafting} from '../src/shared/work/crafting-model.js';
 const key='dvi-character-snapshot-v2',marketKey='dvi-market-quotes-v1';
 const player=()=>({lastTick:100,skills:Object.fromEntries(['melee','ranged','magic','defence','hitpoints','enhancing','mining','fishing','woodcutting','thieving','cooking','smithing','fletching','herblore','crafting'].map(k=>[k,game.levelXp(30)])),equipment:{weapon:null,mount:null},foodItemId:null,eatAt:.75,foodMaxTier:0,foodPerTrip:-1,brews:{},brewTier:{},brewBuckets:{},house:{lectern:2},houseFurniture:{lectern:{cell:1}},masteries:{},perks:{},guildBonus:0,homeBank:null,ironman:false,bank:{64:100,110:1},bankLocked:[64],pack:[{itemId:80,qty:1}],overflow:{81:1},collections:{64:25},forgeLog:{0:1},name:'not needed',history:Array(100).fill('not needed'),token:'secret'});
 
