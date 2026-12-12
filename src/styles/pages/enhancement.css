@@ -1,64 +1,286 @@
 /* Enhancement shares the combat layout but keeps its form and storage separate. */
-#enhance-section[hidden]{display:none}
-
-.enhance-select{display:grid;gap:8px;margin:18px 0;font-size:13px}
-.enhance-select select{width:100%;min-width:0;max-width:100%}
-.enhance-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-.enhance-fees{grid-template-columns:repeat(4,minmax(0,1fr))}
-.enhance-fees .stat small{display:block;color:var(--muted);font-size:12px;margin-top:8px}
-.enhance-stats strong{font-size:24px;overflow-wrap:anywhere}
-.enhance-stats.enhance-inputs{grid-template-columns:repeat(8,minmax(0,1fr))}
-.enhance-inputs .stat{padding:16px 12px}
-.enhance-inputs .stat:first-child{grid-column:span 2}
-.enhance-inputs strong{font-size:22px}
-@media(max-width:1199px){.enhance-stats.enhance-inputs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:740px){.enhance-stats.enhance-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.enhance-table td:first-child,.enhance-table th:first-child{text-align:left}
-.enhance-table td,.enhance-table th{text-align:right;white-space:nowrap}
-.enhance-rebuild td{color:var(--muted)}
-.enhance-table small{font-size:11px}
-@media(max-width:1050px){.enhance-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:740px){.enhance-stats strong{font-size:22px}}
-.enhance-workspace{container:enhance-workspace / inline-size}
-.enhance-config-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:18px;margin-bottom:18px}
-.enhance-config-layout > .character-build{margin-bottom:0}
-@container enhance-workspace (min-width:800px){
- .enhance-config-layout{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+#enhance-section[hidden] {
+  display: none;
 }
-.enhance-equipment{padding:18px}
-.enhance-equipment .result-panel-heading{gap:8px;flex-wrap:wrap}
-.enhance-equipment .result-panel-heading h2{margin:0}
-.enhance-heading-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
-.enhance-equipment .number-field{min-width:0;margin:0 0 10px}
-.enhance-equipment #enhance-price-settings{margin-top:6px;padding-top:12px}
-#enhance-results .enemies>h3{margin:20px 20px 12px}
-#enhance-results .enemies>.micro{margin:8px 20px 16px}
 
-.enhance-item-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.enhance-item-row .enhance-select{min-width:0}
-.enhance-item-row>.number-field{align-self:end}
-@media(max-width:740px){.enhance-item-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.enhance-select {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  font-size: 13px;
+}
+.enhance-select select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.enhance-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.enhance-fees {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.enhance-fees .stat small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 8px;
+}
+.enhance-stats strong {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.enhance-stats.enhance-inputs {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.enhance-inputs .stat {
+  padding: 16px 12px;
+}
+.enhance-inputs .stat:first-child {
+  grid-column: span 2;
+}
+.enhance-inputs strong {
+  font-size: 22px;
+}
+@media (max-width: 1199px) {
+  .enhance-stats.enhance-inputs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .enhance-stats.enhance-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.enhance-table td:first-child,
+.enhance-table th:first-child {
+  text-align: left;
+}
+.enhance-table td,
+.enhance-table th {
+  text-align: right;
+  white-space: nowrap;
+}
+.enhance-rebuild td {
+  color: var(--muted);
+}
+.enhance-table small {
+  font-size: 11px;
+}
+@media (max-width: 1050px) {
+  .enhance-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .enhance-stats strong {
+    font-size: 22px;
+  }
+}
+.enhance-workspace {
+  container: enhance-workspace / inline-size;
+}
+.enhance-config-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.enhance-config-layout > .character-build {
+  margin-bottom: 0;
+}
+@container enhance-workspace (min-width:800px) {
+  .enhance-config-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+.enhance-equipment {
+  padding: 18px;
+}
+.enhance-equipment .result-panel-heading {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.enhance-equipment .result-panel-heading h2 {
+  margin: 0;
+}
+.enhance-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.enhance-equipment .number-field {
+  min-width: 0;
+  margin: 0 0 10px;
+}
+.enhance-equipment #enhance-price-settings {
+  margin-top: 6px;
+  padding-top: 12px;
+}
+#enhance-results .enemies > h3 {
+  margin: 20px 20px 12px;
+}
+#enhance-results .enemies > .micro {
+  margin: 8px 20px 16px;
+}
 
-@media(min-width:1200px){.enhance-level-row{grid-template-columns:repeat(4,minmax(0,1fr))}.enhance-price-row{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.enhance-item-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.enhance-item-row .enhance-select {
+  min-width: 0;
+}
+.enhance-item-row > .number-field {
+  align-self: end;
+}
+@media (max-width: 740px) {
+  .enhance-item-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
 
-.search-select{position:relative;min-width:0;margin-bottom:12px;font-size:12px}
-.search-select>label{display:block;margin-bottom:6px;color:#a5b6bb}
-.search-select>input{width:100%}
-.search-select-list{position:absolute;top:62px;left:0;right:0;z-index:10;max-height:260px;overflow-y:auto;background:#18272d;border:1px solid #526970;border-radius:6px;box-shadow:0 6px 18px #0006}
-.search-select-option{padding:9px 10px;cursor:pointer;overflow-wrap:anywhere}
-.search-select-option:hover,.search-select-option.active{background:#2b454c;color:#fff}
-.search-select> [role=status]{display:block;overflow-wrap:anywhere}
-.search-select> [role=status]:empty{display:none}
-.enhance-item-row>.enhance-select,.enhance-item-row>.search-select{margin:8px 0 12px;font-size:13px;align-self:start}
-.enhance-item-row>.search-select>label{margin-bottom:8px;color:inherit}
+@media (min-width: 1200px) {
+  .enhance-level-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .enhance-price-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
 
-#enhance-results>.enemies{margin-bottom:24px}
+.search-select {
+  position: relative;
+  min-width: 0;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.search-select > label {
+  display: block;
+  margin-bottom: 6px;
+  color: #a5b6bb;
+}
+.search-select > input {
+  width: 100%;
+}
+.search-select-list {
+  position: absolute;
+  top: 62px;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 260px;
+  overflow-y: auto;
+  background: #18272d;
+  border: 1px solid #526970;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px #0006;
+}
+.search-select-option {
+  padding: 9px 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.search-select-option:hover,
+.search-select-option.active {
+  background: #2b454c;
+  color: #fff;
+}
+.search-select > [role='status'] {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.search-select > [role='status']:empty {
+  display: none;
+}
+.enhance-item-row > .enhance-select,
+.enhance-item-row > .search-select {
+  margin: 8px 0 12px;
+  font-size: 13px;
+  align-self: start;
+}
+.enhance-item-row > .search-select > label {
+  margin-bottom: 8px;
+  color: inherit;
+}
 
-#debug-content{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;min-width:0}
-#debug-content>*{min-width:0}
-#debug-content input[type=file]{width:100%;min-width:0;box-sizing:border-box}
-#debug-content>h1{margin-bottom:0}
+#enhance-results > .enemies {
+  margin-bottom: 24px;
+}
 
-.simulation-caveat{color:var(--gold);font-weight:650}
+#debug-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+}
+#debug-content > * {
+  min-width: 0;
+}
+#debug-content input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#debug-content > h1 {
+  margin-bottom: 0;
+}
 
-#gather-section[hidden],#craft-section[hidden]{display:none}.gather-config,.gather-config .skill-grid>*{min-width:0}.gather-skills{grid-template-columns:repeat(2,minmax(0,1fr))}.gather-skills svg{display:block;width:20px;height:20px}.gather-skills .selected{border-color:var(--gold);color:var(--gold)}.gather-config .number-field{margin:10px 0}.gather-config .potion select{width:150px}.gather-table th:not(:first-child),.gather-table td:not(:first-child){text-align:right}.gather-table .reward-detail>div{max-width:280px}#gather-results .gather-table .reward-detail>div,#craft-results .craft-table .reward-detail>div{max-width:230px}.gather-item{display:flex;justify-content:space-between;gap:12px}.gather-item span:first-child{text-align:left}.gather-config .import-status{white-space:pre-line;overflow-wrap:anywhere}
+.simulation-caveat {
+  color: var(--gold);
+  font-weight: 650;
+}
+
+#gather-section[hidden],
+#craft-section[hidden] {
+  display: none;
+}
+.gather-config,
+.gather-config .skill-grid > * {
+  min-width: 0;
+}
+.gather-skills {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gather-skills svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.gather-skills .selected {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.gather-config .number-field {
+  margin: 10px 0;
+}
+.gather-config .potion select {
+  width: 150px;
+}
+.gather-table th:not(:first-child),
+.gather-table td:not(:first-child) {
+  text-align: right;
+}
+.gather-table .reward-detail > div {
+  max-width: 280px;
+}
+#gather-results .gather-table .reward-detail > div,
+#craft-results .craft-table .reward-detail > div {
+  max-width: 230px;
+}
+.gather-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gather-item span:first-child {
+  text-align: left;
+}
+.gather-config .import-status {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

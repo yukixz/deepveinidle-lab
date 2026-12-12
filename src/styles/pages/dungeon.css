@@ -1,81 +1,280 @@
-.dungeon-roles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.dungeon-roles button{width:auto;min-width:0;padding-inline:4px;white-space:normal;overflow-wrap:anywhere}
-#dungeon-member{--dungeon-review-red:#ef9188}
-.dungeon-import-review{color:var(--dungeon-review-red);margin:0}
-#dungeon-member [data-dungeon-unread]{border-color:var(--dungeon-review-red)}
-#dungeon-member input[type=checkbox][data-dungeon-unread]{outline:1px solid var(--dungeon-review-red);outline-offset:2px}
-.dungeon-review-marker{display:none}
-.dungeon-roles [data-dungeon-review-pending] .dungeon-review-marker{display:inline}
+.dungeon-roles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.dungeon-roles button {
+  width: auto;
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#dungeon-member {
+  --dungeon-review-red: #ef9188;
+}
+.dungeon-import-review {
+  color: var(--dungeon-review-red);
+  margin: 0;
+}
+#dungeon-member [data-dungeon-unread] {
+  border-color: var(--dungeon-review-red);
+}
+#dungeon-member input[type='checkbox'][data-dungeon-unread] {
+  outline: 1px solid var(--dungeon-review-red);
+  outline-offset: 2px;
+}
+.dungeon-review-marker {
+  display: none;
+}
+.dungeon-roles [data-dungeon-review-pending] .dungeon-review-marker {
+  display: inline;
+}
 .dungeon-roles [data-dungeon-review-pending] .dungeon-review-marker::after,
-#dungeon-member details:has([data-dungeon-unread])>summary::after{
- content:"!";color:var(--dungeon-review-red);font-size:12px;font-weight:700
+#dungeon-member details:has([data-dungeon-unread]) > summary::after {
+  content: '!';
+  color: var(--dungeon-review-red);
+  font-size: 12px;
+  font-weight: 700;
 }
-#dungeon-member details:has([data-dungeon-unread])>summary::after{margin-inline-start:6px}
-.dungeon-import-field{min-width:0}
-.dungeon-confirm-default{display:block;color:var(--dungeon-review-red);margin-inline-start:auto;font-size:11px}
-.dungeon-confirm-default:hover{color:var(--dungeon-review-red);text-decoration:underline}
-#dungeon-member .gear-row>.dungeon-confirm-default{grid-column:1/-1}
-@container character-build (width <= 420px){
- .dungeon-roles{grid-template-columns:repeat(6,minmax(0,1fr))}
- .dungeon-roles button{grid-column:span 2}
- .dungeon-roles button:nth-child(n+4){grid-column:span 3}
+#dungeon-member details:has([data-dungeon-unread]) > summary::after {
+  margin-inline-start: 6px;
 }
-#dungeon-member .character-build-fields>:is(.potion,.dungeon-import-field) select{width:auto;max-width:70%}
-#dungeon-settings,#dungeon-settings + .panel{margin-bottom:18px}
-#dungeon-settings .import-actions{margin-top:12px}
-.dungeon-simulation-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
-.dungeon-simulation-fields .potion{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0}
-.dungeon-simulation-fields input{width:100%;min-width:0;font-size:11px}
-.dungeon-simulation-fields .micro{margin:4px 0 0;overflow-wrap:anywhere}
-#dungeon-progress{width:100%;margin-top:8px}
-#dungeon-progress-text{margin:8px 0 0}
-#dungeon-progress-text:empty{display:none}
-#dungeon-outcome:not(:empty){padding:0 16px 16px;container-type:inline-size}
-.dungeon-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
-.dungeon-stats .stat.primary{grid-column:span 2}
-.dungeon-stats .stat small{white-space:nowrap;color:var(--muted);font-size:12px;font-weight:normal}
-@container(min-width:360px){.dungeon-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@container(min-width:720px){.dungeon-stats{grid-template-columns:repeat(8,minmax(0,1fr))}}
-@container(360px <= width < 520px) or (720px <= width < 1130px){
- .dungeon-stats{gap:8px}
- .dungeon-stats .stat{padding-inline:8px}
- .dungeon-stats .stat strong{font-size:clamp(20px,2.5cqw,22px)}
+.dungeon-import-field {
+  min-width: 0;
 }
-#dungeon-outcome .table-note{padding-inline:0}
+.dungeon-confirm-default {
+  display: block;
+  color: var(--dungeon-review-red);
+  margin-inline-start: auto;
+  font-size: 11px;
+}
+.dungeon-confirm-default:hover {
+  color: var(--dungeon-review-red);
+  text-decoration: underline;
+}
+#dungeon-member .gear-row > .dungeon-confirm-default {
+  grid-column: 1/-1;
+}
+@container character-build (width <= 420px) {
+  .dungeon-roles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .dungeon-roles button {
+    grid-column: span 2;
+  }
+  .dungeon-roles button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+#dungeon-member .character-build-fields > :is(.potion, .dungeon-import-field) select {
+  width: auto;
+  max-width: 70%;
+}
+#dungeon-settings,
+#dungeon-settings + .panel {
+  margin-bottom: 18px;
+}
+#dungeon-settings .import-actions {
+  margin-top: 12px;
+}
+.dungeon-simulation-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.dungeon-simulation-fields .potion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+.dungeon-simulation-fields input {
+  width: 100%;
+  min-width: 0;
+  font-size: 11px;
+}
+.dungeon-simulation-fields .micro {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+#dungeon-progress {
+  width: 100%;
+  margin-top: 8px;
+}
+#dungeon-progress-text {
+  margin: 8px 0 0;
+}
+#dungeon-progress-text:empty {
+  display: none;
+}
+#dungeon-outcome:not(:empty) {
+  padding: 0 16px 16px;
+  container-type: inline-size;
+}
+.dungeon-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.dungeon-stats .stat.primary {
+  grid-column: span 2;
+}
+.dungeon-stats .stat small {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: normal;
+}
+@container (min-width:360px) {
+  .dungeon-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (min-width:720px) {
+  .dungeon-stats {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@container (360px <= width < 520px) or (720px <= width < 1130px) {
+  .dungeon-stats {
+    gap: 8px;
+  }
+  .dungeon-stats .stat {
+    padding-inline: 8px;
+  }
+  .dungeon-stats .stat strong {
+    font-size: clamp(20px, 2.5cqw, 22px);
+  }
+}
+#dungeon-outcome .table-note {
+  padding-inline: 0;
+}
 
-#dungeon-costs{padding:0 16px 16px}
-#dungeon-costs .table-note{padding-inline:0}
-.dungeon-profit-options{display:flex;padding:0 16px 8px}
-.dungeon-profit-options .potion{display:inline-flex;gap:8px;align-items:center;margin:0}
-:is(.dungeon-profit-table,.dungeon-cost-table){min-width:0}
-:is(.dungeon-profit-table,.dungeon-cost-table) :is(th,td){padding:7px 10px;vertical-align:top;white-space:nowrap}
-.dungeon-profit-table :is(th,td){text-align:right}
-.dungeon-profit-table th:first-child{position:static;box-shadow:none;text-align:left}
-.dungeon-profit-table tbody th{background:transparent}
-.dungeon-profit-table .reward-detail>div{font-weight:normal;color:var(--muted)}
-.dungeon-income-details{margin-bottom:0}
-.dungeon-income-details>.loot-line:not(:first-child){margin-top:5px}
-.dungeon-income-details .reward-detail summary>.loot-line{display:inline-grid;width:calc(100% - 16px);vertical-align:top}
-.dungeon-income-details .reward-detail>div{width:auto;min-width:0;margin:0}
-.dungeon-cost-table :is(th,td){text-align:left}
-#dungeon-costs .reward-detail>div{max-width:none}
-#dungeon-costs .dungeon-daily-amount{text-align:right;color:var(--gold);font-weight:650}
-.dungeon-cost-table tbody th{position:static;background:transparent}
-.dungeon-cost-table .reward-detail>div{margin-inline:0}
-.dungeon-cost-item>span:first-child{white-space:nowrap}
-.dungeon-cost-item + .dungeon-cost-item{margin-top:3px}
+#dungeon-costs {
+  padding: 0 16px 16px;
+}
+#dungeon-costs .table-note {
+  padding-inline: 0;
+}
+.dungeon-profit-options {
+  display: flex;
+  padding: 0 16px 8px;
+}
+.dungeon-profit-options .potion {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+:is(.dungeon-profit-table, .dungeon-cost-table) {
+  min-width: 0;
+}
+:is(.dungeon-profit-table, .dungeon-cost-table) :is(th, td) {
+  padding: 7px 10px;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.dungeon-profit-table :is(th, td) {
+  text-align: right;
+}
+.dungeon-profit-table th:first-child {
+  position: static;
+  box-shadow: none;
+  text-align: left;
+}
+.dungeon-profit-table tbody th {
+  background: transparent;
+}
+.dungeon-profit-table .reward-detail > div {
+  font-weight: normal;
+  color: var(--muted);
+}
+.dungeon-income-details {
+  margin-bottom: 0;
+}
+.dungeon-income-details > .loot-line:not(:first-child) {
+  margin-top: 5px;
+}
+.dungeon-income-details .reward-detail summary > .loot-line {
+  display: inline-grid;
+  width: calc(100% - 16px);
+  vertical-align: top;
+}
+.dungeon-income-details .reward-detail > div {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+.dungeon-cost-table :is(th, td) {
+  text-align: left;
+}
+#dungeon-costs .reward-detail > div {
+  max-width: none;
+}
+#dungeon-costs .dungeon-daily-amount {
+  text-align: right;
+  color: var(--gold);
+  font-weight: 650;
+}
+.dungeon-cost-table tbody th {
+  position: static;
+  background: transparent;
+}
+.dungeon-cost-table .reward-detail > div {
+  margin-inline: 0;
+}
+.dungeon-cost-item > span:first-child {
+  white-space: nowrap;
+}
+.dungeon-cost-item + .dungeon-cost-item {
+  margin-top: 3px;
+}
 
-.dungeon-observation h3,#dungeon-cost-table-title{font-size:14px;margin:16px 0 8px}
-#dungeon-profit-table-title{font-size:14px;margin:0 0 8px}
-.dungeon-observation .table-scroll{max-width:100%}
-.dungeon-observation-table{min-width:max-content}
-.dungeon-observation-table :is(th,td){padding:7px 10px;text-align:left}
-.dungeon-observation-table tbody th{position:static;background:transparent}
-:is(.dungeon-observation-table,.dungeon-cost-table,.dungeon-profit-table) .empty-results{padding-block:14px;text-align:center;color:var(--muted)}
-@media(max-width:740px){
- #dungeon-zone-picker{grid-template-columns:repeat(3,minmax(0,1fr))}
- #dungeon-zone-picker button{padding-inline:4px;gap:4px}
- #dungeon-zone-picker svg{width:16px;height:16px}
- :is(.dungeon-cost-table,.dungeon-profit-table) .empty-results{text-align:left}
- :is(.dungeon-profit-table,.dungeon-cost-table) :is(th,td){padding-inline:5px}
+.dungeon-observation h3,
+#dungeon-cost-table-title {
+  font-size: 14px;
+  margin: 16px 0 8px;
+}
+#dungeon-profit-table-title {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.dungeon-observation .table-scroll {
+  max-width: 100%;
+}
+.dungeon-observation-table {
+  min-width: max-content;
+}
+.dungeon-observation-table :is(th, td) {
+  padding: 7px 10px;
+  text-align: left;
+}
+.dungeon-observation-table tbody th {
+  position: static;
+  background: transparent;
+}
+:is(.dungeon-observation-table, .dungeon-cost-table, .dungeon-profit-table) .empty-results {
+  padding-block: 14px;
+  text-align: center;
+  color: var(--muted);
+}
+@media (max-width: 740px) {
+  #dungeon-zone-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #dungeon-zone-picker button {
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  #dungeon-zone-picker svg {
+    width: 16px;
+    height: 16px;
+  }
+  :is(.dungeon-cost-table, .dungeon-profit-table) .empty-results {
+    text-align: left;
+  }
+  :is(.dungeon-profit-table, .dungeon-cost-table) :is(th, td) {
+    padding-inline: 5px;
+  }
 }

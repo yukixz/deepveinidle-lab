@@ -1,26 +1,206 @@
-.forecast-panel>.table-scroll{border-radius:0 0 9px 9px}
-.forecast-panel>.forecast-storage{padding-top:18px;margin-bottom:0;border-bottom:1px solid var(--line)}
-.forecast-schedule tbody tr{background:var(--forecast-row-bg,#17252b)}
-.forecast-schedule tbody tr:hover{background:linear-gradient(#ffffff0a,#ffffff0a),var(--forecast-row-bg,#17252b)}
-.forecast-schedule tbody td:first-child{background:inherit}
-.forecast-schedule [data-skill="mining"]{--forecast-row-bg:#303039}
-.forecast-schedule [data-skill="fishing"]{--forecast-row-bg:#193344}
-.forecast-schedule [data-skill="woodcutting"]{--forecast-row-bg:#20392f}
-.forecast-schedule [data-skill="farming"]{--forecast-row-bg:#363722}
-.forecast-schedule [data-skill="thieving"]{--forecast-row-bg:#302b40}
-.forecast-schedule [data-skill="cooking"]{--forecast-row-bg:#3c2b23}
-.forecast-schedule [data-skill="smithing"]{--forecast-row-bg:#32343a}
-.forecast-schedule [data-skill="fletching"]{--forecast-row-bg:#303321}
-.forecast-schedule [data-skill="herblore"]{--forecast-row-bg:#243932}
-.forecast-schedule [data-skill="crafting"]{--forecast-row-bg:#352a33}
-.forecast-schedule [data-skill="enhancing"]{--forecast-row-bg:#2b2b46}
-.forecast-schedule [data-skill="combat"]{--forecast-row-bg:#3c252c}
-.hot-current{padding:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line)}.hot-current h2{margin:12px 0}.hot-current p{margin:0}.hot-current h2 span{margin-left:12px;font-size:15px}.hot-countdown{display:flex;flex-direction:column;gap:8px;color:var(--muted);font-size:12px}.hot-countdown strong{color:var(--gold);font-size:30px;font-variant-numeric:tabular-nums}
-.forecast-heading-details{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 12px;max-width:100%}
-.forecast-notification{color:var(--muted);font-size:12px}.forecast-notification button{font-size:inherit}
-@media(max-width:740px){.forecast-heading-details{flex-basis:100%;justify-content:flex-start}}
-.forecast-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:24px;padding:22px}.forecast-filters fieldset{border:0;padding:0;margin:0;min-width:0}.forecast-filters fieldset:last-child{text-align:right}.forecast-filters fieldset:last-child legend{margin-left:auto}.forecast-filters fieldset:last-child .forecast-options{justify-content:flex-end}.forecast-filters legend{padding:0;margin-bottom:10px;color:var(--muted);font-size:12px}.forecast-options{display:flex;flex-wrap:wrap;gap:8px}.forecast-options button{font-size:12px;padding:7px 14px}.forecast-options button[aria-pressed="true"]{color:var(--teal);border-color:var(--teal);background:var(--forecast-row-bg,#223d38)}.forecast-empty{padding:0 22px 22px;color:var(--gold);line-height:1.8}.forecast-schedule td:first-child{white-space:normal}.forecast-schedule table{min-width:0}
-.forecast-options button[data-skill]{background:var(--forecast-row-bg)}
-.forecast-options button[data-skill]:hover{background:linear-gradient(#ffffff0a,#ffffff0a),var(--forecast-row-bg)}
-.forecast-options button[data-skill][aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--teal)}
-@media(max-width:740px){.hot-current{align-items:flex-start;padding:18px;flex-direction:column;gap:14px}.hot-countdown{flex-direction:row;align-items:center;gap:14px}.forecast-filters{grid-template-columns:minmax(0,1fr);gap:18px;padding:18px}.forecast-filters fieldset:last-child{text-align:left}.forecast-filters fieldset:last-child legend{margin-left:0}.forecast-filters fieldset:last-child .forecast-options{justify-content:flex-start}.forecast-schedule td,.forecast-schedule th{padding:12px 10px;font-size:11px}.forecast-schedule td:first-child,.forecast-schedule th:first-child{padding-left:18px}.hot-current h2 span{display:block;margin:8px 0 0}}
+.forecast-panel > .table-scroll {
+  border-radius: 0 0 9px 9px;
+}
+.forecast-panel > .forecast-storage {
+  padding-top: 18px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--line);
+}
+.forecast-schedule tbody tr {
+  background: var(--forecast-row-bg, #17252b);
+}
+.forecast-schedule tbody tr:hover {
+  background: linear-gradient(#ffffff0a, #ffffff0a), var(--forecast-row-bg, #17252b);
+}
+.forecast-schedule tbody td:first-child {
+  background: inherit;
+}
+.forecast-schedule [data-skill='mining'] {
+  --forecast-row-bg: #303039;
+}
+.forecast-schedule [data-skill='fishing'] {
+  --forecast-row-bg: #193344;
+}
+.forecast-schedule [data-skill='woodcutting'] {
+  --forecast-row-bg: #20392f;
+}
+.forecast-schedule [data-skill='farming'] {
+  --forecast-row-bg: #363722;
+}
+.forecast-schedule [data-skill='thieving'] {
+  --forecast-row-bg: #302b40;
+}
+.forecast-schedule [data-skill='cooking'] {
+  --forecast-row-bg: #3c2b23;
+}
+.forecast-schedule [data-skill='smithing'] {
+  --forecast-row-bg: #32343a;
+}
+.forecast-schedule [data-skill='fletching'] {
+  --forecast-row-bg: #303321;
+}
+.forecast-schedule [data-skill='herblore'] {
+  --forecast-row-bg: #243932;
+}
+.forecast-schedule [data-skill='crafting'] {
+  --forecast-row-bg: #352a33;
+}
+.forecast-schedule [data-skill='enhancing'] {
+  --forecast-row-bg: #2b2b46;
+}
+.forecast-schedule [data-skill='combat'] {
+  --forecast-row-bg: #3c252c;
+}
+.hot-current {
+  padding: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.hot-current h2 {
+  margin: 12px 0;
+}
+.hot-current p {
+  margin: 0;
+}
+.hot-current h2 span {
+  margin-left: 12px;
+  font-size: 15px;
+}
+.hot-countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.hot-countdown strong {
+  color: var(--gold);
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.forecast-heading-details {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  max-width: 100%;
+}
+.forecast-notification {
+  color: var(--muted);
+  font-size: 12px;
+}
+.forecast-notification button {
+  font-size: inherit;
+}
+@media (max-width: 740px) {
+  .forecast-heading-details {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+.forecast-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 24px;
+  padding: 22px;
+}
+.forecast-filters fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.forecast-filters fieldset:last-child {
+  text-align: right;
+}
+.forecast-filters fieldset:last-child legend {
+  margin-left: auto;
+}
+.forecast-filters fieldset:last-child .forecast-options {
+  justify-content: flex-end;
+}
+.forecast-filters legend {
+  padding: 0;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.forecast-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.forecast-options button {
+  font-size: 12px;
+  padding: 7px 14px;
+}
+.forecast-options button[aria-pressed='true'] {
+  color: var(--teal);
+  border-color: var(--teal);
+  background: var(--forecast-row-bg, #223d38);
+}
+.forecast-empty {
+  padding: 0 22px 22px;
+  color: var(--gold);
+  line-height: 1.8;
+}
+.forecast-schedule td:first-child {
+  white-space: normal;
+}
+.forecast-schedule table {
+  min-width: 0;
+}
+.forecast-options button[data-skill] {
+  background: var(--forecast-row-bg);
+}
+.forecast-options button[data-skill]:hover {
+  background: linear-gradient(#ffffff0a, #ffffff0a), var(--forecast-row-bg);
+}
+.forecast-options button[data-skill][aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+@media (max-width: 740px) {
+  .hot-current {
+    align-items: flex-start;
+    padding: 18px;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hot-countdown {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .forecast-filters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 18px;
+  }
+  .forecast-filters fieldset:last-child {
+    text-align: left;
+  }
+  .forecast-filters fieldset:last-child legend {
+    margin-left: 0;
+  }
+  .forecast-filters fieldset:last-child .forecast-options {
+    justify-content: flex-start;
+  }
+  .forecast-schedule td,
+  .forecast-schedule th {
+    padding: 12px 10px;
+    font-size: 11px;
+  }
+  .forecast-schedule td:first-child,
+  .forecast-schedule th:first-child {
+    padding-left: 18px;
+  }
+  .hot-current h2 span {
+    display: block;
+    margin: 8px 0 0;
+  }
+}

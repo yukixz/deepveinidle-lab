@@ -1,18 +1,18 @@
 /** Own one module worker. A closed task ignores even already queued events. */
 export function startWorkerTask(url, input, onMessage, onError, WorkerClass = Worker) {
-  const worker = new WorkerClass(url, {type:'module'});
+  const worker = new WorkerClass(url, { type: 'module' });
   let closed = false;
   function terminate() {
     if (closed) return;
     closed = true;
     worker.terminate();
   }
-  worker.onmessage = ({data}) => {
+  worker.onmessage = ({ data }) => {
     if (closed) return;
     if (data.done || data.error) terminate();
     onMessage(data);
   };
-  worker.onerror = event => {
+  worker.onerror = (event) => {
     if (closed) return;
     terminate();
     onError(event);
@@ -23,5 +23,5 @@ export function startWorkerTask(url, input, onMessage, onError, WorkerClass = Wo
     terminate();
     throw error;
   }
-  return {terminate};
+  return { terminate };
 }

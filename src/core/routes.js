@@ -1,25 +1,36 @@
-export const pages=['combat','gather','craft','boss-feed','enhance','mastery','forecast','debug','dungeon','admin'];
+export const pages = [
+  'combat',
+  'gather',
+  'craft',
+  'boss-feed',
+  'enhance',
+  'mastery',
+  'forecast',
+  'debug',
+  'dungeon',
+  'admin',
+];
 
 const labels = {
- combat: ['战斗', 'Combat'],
- gather: ['采集', 'Gather'],
- craft: ['制造', 'Crafting'],
- enhance: ['强化', 'Enhance'],
- mastery: ['精通', 'Mastery'],
- dungeon: ['地牢', 'Dungeon'],
- 'boss-feed': ['技能首领', 'Skilling Bosses'],
- forecast: ['预报', 'Forecast'],
- debug: ['调试', 'Debug'],
- admin: ['管理', 'Admin'],
+  combat: ['战斗', 'Combat'],
+  gather: ['采集', 'Gather'],
+  craft: ['制造', 'Crafting'],
+  enhance: ['强化', 'Enhance'],
+  mastery: ['精通', 'Mastery'],
+  dungeon: ['地牢', 'Dungeon'],
+  'boss-feed': ['技能首领', 'Skilling Bosses'],
+  forecast: ['预报', 'Forecast'],
+  debug: ['调试', 'Debug'],
+  admin: ['管理', 'Admin'],
 };
 
 export function sectionLabel(page, language) {
- const [zh, en] = labels[page];
- return language === 'zh' ? zh : en;
+  const [zh, en] = labels[page];
+  return language === 'zh' ? zh : en;
 }
 
-export function sectionForPath(pathname){
- const section=pathname.slice(1).replace(/\/$/,'');
- if(section==='combat'&&pathname!=='/combat')return null;
- return pages.includes(section)?section:null;
+export function sectionForPath(pathname) {
+  const section = pathname.slice(1).replace(/\/$/, '');
+  if (section === 'combat' && pathname !== '/combat') return null;
+  return pages.includes(section) ? section : null;
 }

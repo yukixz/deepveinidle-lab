@@ -1,52 +1,221 @@
 /* Skill bosses use the common configuration and results workspace. */
-.boss-picker{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));margin-bottom:12px}
-.boss-picker button{min-width:0}
-.boss-group-note{grid-column:1/-1}
-#boss-feed-section .import-status{white-space:pre-line;overflow-wrap:anywhere}
-#boss-feed-boss-badge{white-space:nowrap}
-.boss-attribute-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;margin:0 0 18px}
-.boss-attribute-grid .stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:8px;margin:0}
-.boss-attribute-grid .stat{min-width:0;padding:10px 12px;gap:5px}
-.boss-attribute-grid .stat span{font-size:12px;line-height:1.35}
-.boss-attribute-grid .stat strong{font-size:clamp(22px,2.1vw,29px);line-height:1.18;overflow-wrap:anywhere}
-.boss-row-detail h3{font-size:13px;margin:0 0 8px}
-.boss-row-detail dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
-.boss-row-detail dt{color:var(--muted);font-size:11px}
-.boss-row-detail dd{margin:2px 0 0;font-size:12px;white-space:normal;font-variant-numeric:tabular-nums}
-.boss-comparison-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
-.boss-comparison-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
-#boss-feed-box-basis{color:var(--teal);font-size:11px;white-space:nowrap}
-.boss-filters{display:grid;gap:10px;padding-top:5px}
-.boss-filter-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-width:0}
-.boss-filter-row .check{margin:0}
-.boss-inline-field{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;color:var(--muted);font-size:12px}
-.boss-inline-field input{width:8rem}
-#boss-feed-daily-profit{width:5.5rem}
-.boss-feed-table{min-width:660px}
-.boss-fuel-ranking{margin-top:18px;overflow:hidden}
-.boss-fuel-ranking .enemies-heading{padding-bottom:12px}
-.boss-fuel-ranking table{min-width:0}
-.boss-fuel-ranking th[scope=row]{background:transparent;color:#dbe4e5;font-size:12px}
-.boss-fuel-ranking :is(td,th):not(:first-child){text-align:right}
-.boss-pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;color:var(--muted);font-size:12px}
-.boss-pagination .secondary{width:auto;max-width:80px;flex:none;padding:6px 10px;white-space:nowrap}
-.boss-pagination [role=status]{white-space:nowrap}
-.boss-pagination button:disabled{opacity:.5;cursor:default}
-@media(max-width:740px){
- .boss-pagination{gap:6px;padding:10px 6px}
+.boss-picker {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  margin-bottom: 12px;
 }
-.boss-feed-table>tbody>tr>th[scope=row]{color:#dbe4e5;letter-spacing:normal}
-.boss-feed-table>tbody>tr>td:nth-child(n+4),.boss-feed-table>thead th:nth-child(n+4){text-align:right}
-.boss-expand{display:inline-flex;align-items:baseline;gap:6px;text-align:left;color:inherit}
-.boss-expand .death-note{margin:3px 0 0}
-.boss-rarity{font-size:10px;color:#a5b8bc;margin-left:3px}
-.boss-rarity[data-rarity="1"]{color:#81c59b}
-.boss-rarity[data-rarity="2"]{color:#88bcf0}
-.boss-rarity[data-rarity="3"]{color:#c6a3e3}
-.boss-rarity[data-rarity="4"]{color:var(--gold)}
-.boss-feed-table .boss-detail-row>td{position:static;background:#132329;white-space:normal}
-.boss-row-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px 18px;text-align:left}
-.boss-row-detail p{margin:5px 0}
-.boss-detail-notes{grid-column:1/-1}
-.boss-row-detail .boss-materials{min-width:0}
-.boss-row-detail .boss-materials :is(th,td){padding:5px;position:static;white-space:normal}
+.boss-picker button {
+  min-width: 0;
+}
+.boss-group-note {
+  grid-column: 1/-1;
+}
+#boss-feed-section .import-status {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#boss-feed-boss-badge {
+  white-space: nowrap;
+}
+.boss-attribute-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 18px;
+}
+.boss-attribute-grid .stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.boss-attribute-grid .stat {
+  min-width: 0;
+  padding: 10px 12px;
+  gap: 5px;
+}
+.boss-attribute-grid .stat span {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.boss-attribute-grid .stat strong {
+  font-size: clamp(22px, 2.1vw, 29px);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.boss-row-detail h3 {
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.boss-row-detail dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.boss-row-detail dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.boss-row-detail dd {
+  margin: 2px 0 0;
+  font-size: 12px;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+.boss-comparison-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.boss-comparison-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+#boss-feed-box-basis {
+  color: var(--teal);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.boss-filters {
+  display: grid;
+  gap: 10px;
+  padding-top: 5px;
+}
+.boss-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.boss-filter-row .check {
+  margin: 0;
+}
+.boss-inline-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.boss-inline-field input {
+  width: 8rem;
+}
+#boss-feed-daily-profit {
+  width: 5.5rem;
+}
+.boss-feed-table {
+  min-width: 660px;
+}
+.boss-fuel-ranking {
+  margin-top: 18px;
+  overflow: hidden;
+}
+.boss-fuel-ranking .enemies-heading {
+  padding-bottom: 12px;
+}
+.boss-fuel-ranking table {
+  min-width: 0;
+}
+.boss-fuel-ranking th[scope='row'] {
+  background: transparent;
+  color: #dbe4e5;
+  font-size: 12px;
+}
+.boss-fuel-ranking :is(td, th):not(:first-child) {
+  text-align: right;
+}
+.boss-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.boss-pagination .secondary {
+  width: auto;
+  max-width: 80px;
+  flex: none;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.boss-pagination [role='status'] {
+  white-space: nowrap;
+}
+.boss-pagination button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 740px) {
+  .boss-pagination {
+    gap: 6px;
+    padding: 10px 6px;
+  }
+}
+.boss-feed-table > tbody > tr > th[scope='row'] {
+  color: #dbe4e5;
+  letter-spacing: normal;
+}
+.boss-feed-table > tbody > tr > td:nth-child(n + 4),
+.boss-feed-table > thead th:nth-child(n + 4) {
+  text-align: right;
+}
+.boss-expand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  text-align: left;
+  color: inherit;
+}
+.boss-expand .death-note {
+  margin: 3px 0 0;
+}
+.boss-rarity {
+  font-size: 10px;
+  color: #a5b8bc;
+  margin-left: 3px;
+}
+.boss-rarity[data-rarity='1'] {
+  color: #81c59b;
+}
+.boss-rarity[data-rarity='2'] {
+  color: #88bcf0;
+}
+.boss-rarity[data-rarity='3'] {
+  color: #c6a3e3;
+}
+.boss-rarity[data-rarity='4'] {
+  color: var(--gold);
+}
+.boss-feed-table .boss-detail-row > td {
+  position: static;
+  background: #132329;
+  white-space: normal;
+}
+.boss-row-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 14px 18px;
+  text-align: left;
+}
+.boss-row-detail p {
+  margin: 5px 0;
+}
+.boss-detail-notes {
+  grid-column: 1/-1;
+}
+.boss-row-detail .boss-materials {
+  min-width: 0;
+}
+.boss-row-detail .boss-materials :is(th, td) {
+  padding: 5px;
+  position: static;
+  white-space: normal;
+}
