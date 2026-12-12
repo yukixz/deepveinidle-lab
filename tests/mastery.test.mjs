@@ -287,26 +287,24 @@ test('dungeon supply collection points use rare craft counts from the captured c
   assert.equal(importMastery(masteryDefaults(), snapshot).state.totalPoints, 10);
 });
 
-test('available points derive from total points and current ranks, including legacy migration', async () => {
-  const { changeMasteryTotal } = await import('../src/shared/mastery/mastery.js');
-  let s = masteryDefaults();
-  s = changeMasteryTotal(s, '100');
+test('available points derive from total points and current ranks, including legacy migration', () => {
+  let s = validateMastery({ ...masteryDefaults(), totalPoints: '100' });
   assert.equal(s.totalPoints, 100);
   assert.equal(s.budget, 100);
   s.current.xp = 1;
   s.target.xp = 1;
-  s = changeMasteryTotal(s, 250);
+  s = validateMastery({ ...s, totalPoints: 250 });
   assert.equal(s.budget, 210);
   s.target.xp = 2;
   assert.equal(calculateMastery(s).budget, 210);
   assert.equal(calculateMastery(s).remaining, 168);
   s.budget = 'ignored';
   assert.equal(validateMastery(s).budget, 210);
-  s = changeMasteryTotal(s, 20);
+  s = validateMastery({ ...s, totalPoints: 20 });
   assert.equal(s.budget, -20);
   assert.equal(calculateMastery(s).remaining, -62);
   for (const value of ['', -1, 0.5, Infinity])
-    assert.throws(() => changeMasteryTotal(s, value), /invalidInteger/);
+    assert.throws(() => validateMastery({ ...s, totalPoints: value }), /invalidInteger/);
   const legacy = masteryDefaults();
   legacy.current.xp = 1;
   legacy.target.xp = 1;

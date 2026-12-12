@@ -163,7 +163,3 @@ export function importMastery(current, snapshot) {
   });
   return { state, capturedAt: snapshot.capturedAt, masteryPage: p.masteryPage };
 }
-
-export function changeMasteryTotal(raw, value) {
-  return validateMastery({ ...raw, totalPoints: integer(value, Number.MAX_SAFE_INTEGER) });
-}
