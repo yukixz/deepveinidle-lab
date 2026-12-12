@@ -477,7 +477,8 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
     window.dungeonJobs = [];
     window.Worker = class {
       constructor(url, ...args) {
-        if (!String(url).includes('/src/dungeon-observed-worker.js')) return new Native(url, ...args);
+        if (!/^\/assets\/dungeon-observed-worker-[\w-]+\.js$/.test(new URL(url, location.href).pathname))
+          return new Native(url, ...args);
         window.dungeonJobs.push(this);
       }
       postMessage(input) {

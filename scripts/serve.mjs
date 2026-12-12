@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { combatAliases, combatRedirectStatus, routes } from './release-common.mjs';
+import { assetCache, entryCache } from './cache-policy.mjs';
 
 const root = path.resolve(process.argv[2] ?? process.cwd()),
   port = Number(process.env.PORT || 4173);
@@ -19,10 +20,10 @@ const mime = {
 };
 const notFound = fs.readFileSync(path.join(root, '404.html'));
 
-function send(res, status, type, body) {
+function send(res, status, type, body, cache = 'no-store') {
   res.writeHead(status, {
     'Content-Type': type,
-    'Cache-Control': 'no-store',
+    'Cache-Control': cache,
     'X-Content-Type-Options': 'nosniff',
   });
   res.end(body);
@@ -63,7 +64,9 @@ const server = http
         return;
       }
       const content = fs.readFileSync(file);
-      send(res, 200, mime[path.extname(file)] || 'application/octet-stream', content);
+      const cache =
+        root === process.cwd() ? 'no-store' : relative.startsWith('assets/') ? assetCache : entryCache;
+      send(res, 200, mime[path.extname(file)] || 'application/octet-stream', content, cache);
     } catch (error) {
       if (['ENOENT', 'ENOTDIR', 'EISDIR'].includes(error.code)) send(res, 404, mime['.html'], notFound);
       else if (error instanceof URIError) send(res, 400, 'text/plain; charset=utf-8', 'Bad request');

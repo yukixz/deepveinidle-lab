@@ -88,7 +88,9 @@ HTML 一致性检查仅允许已知 analytics loader、Cloudflare Web／Pages An
 
 ### 发布包白名单
 
-生产包只包含生成的 `index.html`、`assets/` 下带内容哈希的 JS、CSS、SVG 和 [固定文件白名单](../scripts/release-common.mjs) 中的资源。原样复制 `404.html`、`_redirects`、`_routes.json`、角色安装脚本、地牢观测 Worker、指定静态图片和 Work Time 许可证。页面与模块 Worker 共享构建依赖。保留价格服务的哈希入口用于浏览器验收。禁止上传完整游戏快照、开发模块目录和 Source Map。检查 `/src/app.js`、`/vendor/game-original.js` 返回 404。
+生产包只包含生成的 `index.html`、`assets/` 下带内容哈希的 JS、CSS、SVG、PNG、JPG 和 [固定文件白名单](../scripts/release-common.mjs) 中的资源。原样复制 `404.html`、`_redirects`、`_routes.json`、`_headers`、角色安装脚本和 Work Time 许可证。地牢观测 Worker 仅文件名带哈希，构建时校验其内容与上游快照一致。页面与模块 Worker 共享构建依赖。保留价格服务的哈希入口用于浏览器验收。禁止上传完整游戏快照、开发模块目录和 Source Map。检查 `/src/app.js`、`/vendor/game-original.js` 返回 404。
+
+[`_headers`](../_headers) 仅对 `/assets/*` 设置 `public, max-age=31536000, immutable`。页面入口和角色安装脚本沿用 Pages 默认的 `public, max-age=0, must-revalidate`。HTTP 验收检查这两类响应的缓存指令。
 
 Wrangler 从仓库根目录运行，由 `functions/` 及 `_routes.json` 保持统计 API 路由。开发用的根目录 `dist/` 不作为发布证据。
 

@@ -1,3 +1,4 @@
+import { searchImage } from '../../core/images.js';
 import { startWorkerTask } from '../../core/worker-task.js';
 import { workGearRow, workEquipmentNote } from '../../components/work-gear.js';
 import { createDetailsState } from '../../components/details-state.js';
@@ -581,7 +582,7 @@ export function renderGathering(nextLanguage, { isActive = active } = {}) {
     '<div id="gather-hot-schedule"></div>';
   host.innerHTML = `<div class="results"><div id="gather-overview"></div>${characterPanel()}<div id="gather-results"><section class="panel enemies">
   <div class="enemies-heading simulation-heading result-panel-heading"><h2>${text('采集任务', 'Gathering tasks')}</h2><p class="simulation-progress gather-progress" role="status" hidden></p>${resultSettings('gather', language, `<div id="gather-simulation">${simulation}</div>`, 'gather-rerun')}</div>
-  <div class="toolbar target-toolbar">${task}<div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="gather-search" type="search" value="${esc(query)}" placeholder="${text('搜索任务名称（中 / 英）', 'Search tasks in English or Chinese')}" aria-label="${text('搜索采集任务', 'Search gathering tasks')}"></div><p class="micro">${text('按游戏客户端规则优先选择最靠近首选仓库的采集点。', 'Follows the game client by preferring sites closest to the preferred depot.')}</p></div>
+  <div class="toolbar target-toolbar">${task}<div class="search-wrap"><img class="search-icon" src="${searchImage}" alt="" width="14" height="14"><input id="gather-search" type="search" value="${esc(query)}" placeholder="${text('搜索任务名称（中 / 英）', 'Search tasks in English or Chinese')}" aria-label="${text('搜索采集任务', 'Search gathering tasks')}"></div><p class="micro">${text('按游戏客户端规则优先选择最靠近首选仓库的采集点。', 'Follows the game client by preferring sites closest to the preferred depot.')}</p></div>
   <div id="gather-result-body"></div>
  </section></div></div>`;
   document.getElementById('gather-search').oninput = (event) => {

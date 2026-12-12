@@ -12,7 +12,7 @@ export const routes = [
 ];
 export const combatAliases = ['/', '/combat/', '/index.html'];
 export const combatRedirectStatus = 308;
-const publicEntries = ['index.html', '404.html', '_redirects', '_routes.json'];
+const publicEntries = ['index.html', '404.html', '_redirects', '_routes.json', '_headers'];
 export const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
 export async function json(file, value) {
   await fs.writeFile(file, JSON.stringify(value, null, 2) + '\n');
@@ -330,25 +330,33 @@ export function failureExcerpt(log) {
 export const copiedFiles = [
   '404.html',
   '_routes.json',
+  '_headers',
   '_redirects',
   'src/character-import.user.js',
+  'vendor/work-time/LICENSE.txt',
+];
+const previousCopies = [
   'src/dungeon-observed-worker.js',
   'src/assets/lab.svg',
   'src/assets/search.svg',
   'src/assets/appreciation.jpg',
   'src/assets/dviconomy.png',
-  'vendor/work-time/LICENSE.txt',
 ];
-export async function distributionFiles(root) {
+export async function distributionFiles(root, { beforeRebuild = false } = {}) {
   const names = await filesIn(root);
+  const previous =
+    beforeRebuild && !names.includes('_headers') && previousCopies.every((file) => names.includes(file));
+  const copies = previous
+    ? [...copiedFiles.filter((file) => file !== '_headers'), ...previousCopies]
+    : copiedFiles;
   for (const name of names)
     assert.ok(
       name === 'index.html' ||
-        copiedFiles.includes(name) ||
-        /^assets\/[\w-]+-[\w-]{8,}\.(js|css|svg)$/.test(name),
+        copies.includes(name) ||
+        /^assets\/[\w-]+-[\w-]{8,}\.(js|css|svg|jpg|png)$/.test(name),
       'Not a production file: ' + name,
     );
-  for (const name of ['index.html', ...copiedFiles])
+  for (const name of ['index.html', ...copies])
     assert.ok(names.includes(name), 'Missing production file: ' + name);
   return digestFiles(root, names);
 }

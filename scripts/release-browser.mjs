@@ -168,7 +168,10 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
       const pricesShortcut = mobileNav.locator('#mobile-prices');
       assert.equal(await routingPage.locator('.workspace-header').count(), 0);
       assert.equal(await mobileTitle.textContent(), "Alice's 实验室");
-      assert.equal(await mobileBrandIcon.getAttribute('src'), '/src/assets/lab.svg');
+      assert.equal(
+        await mobileBrandIcon.getAttribute('src'),
+        '/' + files.find((f) => /^assets\/lab-[\w-]+\.svg$/.test(f.path)).path,
+      );
       assert.equal(await mobileBrandIcon.getAttribute('alt'), '');
       await mobileBrandIcon.evaluate((image) => image.decode());
       await mobileNav.getByRole('button', { name: '导入脚本 已连接' }).waitFor();

@@ -1,3 +1,4 @@
+import { searchImage } from '../../core/images.js';
 import { startWorkerTask } from '../../core/worker-task.js';
 import { workGearRow, workEquipmentNote } from '../../components/work-gear.js';
 import { createDetailsState } from '../../components/details-state.js';
@@ -472,7 +473,7 @@ function renderResults({ keepToolbar = false } = {}) {
       .join('')}</div>`;
   replaceResults(
     host,
-    `<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类', 'Recipe group')}">${options([['', text('全部分类', 'All groups')], ...groups.map((g) => [g, name(g)])], group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="/src/assets/search.svg" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）', 'Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方', 'Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length ? jobs.map(recipeRow).join('') : `<tr><td colspan="8" class="empty-results">${text('没有匹配的配方', 'No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,
+    `<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类', 'Recipe group')}">${options([['', text('全部分类', 'All groups')], ...groups.map((g) => [g, name(g)])], group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="${searchImage}" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）', 'Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方', 'Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length ? jobs.map(recipeRow).join('') : `<tr><td colspan="8" class="empty-results">${text('没有匹配的配方', 'No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,
     keepToolbar,
   );
   host.onclick = (event) => {

@@ -1,11 +1,10 @@
+import { labImage, dviconomyImage } from '../core/images.js';
 import { bindDialogBackdrop } from './dialog-backdrop.js';
 import { sectionLabel } from '../core/routes.js';
 
 const compactSidebar = '(max-width: 1000px)';
 const sections = ['combat', 'gather', 'craft', 'enhance', 'mastery', 'dungeon', 'boss-feed', 'forecast'];
-const friendLinks = [
-  { name: 'DVIconomy', url: 'https://dviconomy.pages.dev/', icon: '/src/assets/dviconomy.png' },
-];
+const friendLinks = [{ name: 'DVIconomy', url: 'https://dviconomy.pages.dev/', icon: dviconomyImage }];
 const icons = {
   combat:
     'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M13.5 9.5 20 3h1v3l-6.5 6.5M5 14l5 5m-2.5-2.5L4 20m-1-1 2 2',
@@ -49,7 +48,7 @@ export function mobileNavMarkup({ language, brandName, scriptButton }) {
   return `<header class="mobile-nav">
   <button id="sidebar-toggle" class="mobile-nav-button" type="button" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-controls="sidebar-drawer" aria-expanded="false">${sidebarIcon('menu')}</button>
   <span class="mobile-brand">
-   <img class="mobile-brand-icon" src="/src/assets/lab.svg" alt="" width="24" height="24">
+   <img class="mobile-brand-icon" src="${labImage}" alt="" width="24" height="24">
    <span id="mobile-section-title">${brandName}</span>
   </span>
   ${scriptButton}
@@ -63,7 +62,7 @@ export function sidebarMarkup({ language, activeSection, gameInviteUrl, translat
   const close = zh ? '关闭菜单' : 'Close menu';
   return `<aside id="app-sidebar" class="app-sidebar">
   <div class="brand">
-   <a class="brand-home" href="/combat" title="${translate('title')}"><img class="brand-icon" src="/src/assets/lab.svg" alt="" width="40" height="40"><span class="sidebar-label">${translate('title')}</span></a>
+   <a class="brand-home" href="/combat" title="${translate('title')}"><img class="brand-icon" src="${labImage}" alt="" width="40" height="40"><span class="sidebar-label">${translate('title')}</span></a>
    <a class="brand-game" href="${gameInviteUrl}" target="_blank" rel="noopener noreferrer">Deep Vein Idle</a>
    <span class="beta">${translate('beta')}</span>
    <button id="sidebar-close" class="sidebar-close mobile-nav-button" type="button" aria-label="${close}" title="${close}" autofocus>${sidebarIcon('close')}</button>

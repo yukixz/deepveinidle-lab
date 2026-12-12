@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { verifyCache, assetCache, entryCache } from '../scripts/cache-policy.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -60,6 +61,7 @@ async function fixture(t) {
     '.gitattributes': 'vendor/game-original.js whitespace=-blank-at-eol',
     '.gitignore': '.test-artifacts/',
     'README.md': '# Readme\n\n[Docs](docs/topic.md#内容)',
+    _headers: '/assets/*\n  Cache-Control: public, max-age=31536000, immutable',
     'DESIGN.md': '# Design',
     'AGENTS.md': '# Agents',
     '.prettierignore': '',
@@ -177,6 +179,7 @@ test('package evidence is invalidated by app/test/docs/lock changes and rejects 
     'pnpm-lock.yaml',
     '.gitattributes',
     '.github/workflows/ci.yml',
+    '_headers',
     '_routes.json',
     'functions/api/usage.js',
     'migrations/0001_usage_sessions.sql',
@@ -409,4 +412,15 @@ test('local verification reports server startup failure without hanging or claim
   assert.notEqual(result.exitCode, 0);
   assert.match(await fs.readFile(log, 'utf8'), /Local server exited/);
   assert.match(await fs.readFile(path.join(evidence, 'server.log'), 'utf8'), /Cannot find module/);
+});
+
+test('only hashed assets use immutable caching', () => {
+  const worker = '/assets/dungeon-observed-worker-12345678.js';
+  verifyCache(worker, 'immutable, public, max-age=31536000');
+  for (const route of ['/combat', '/src/character-import.user.js']) {
+    verifyCache(route, entryCache);
+    assert.throws(() => verifyCache(route, assetCache), /unexpected Cache-Control/);
+  }
+  for (const header of [null, entryCache, assetCache + ', no-store'])
+    assert.throws(() => verifyCache(worker, header), /unexpected Cache-Control/);
 });

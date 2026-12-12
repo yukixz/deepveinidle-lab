@@ -14,7 +14,7 @@ node scripts/serve.mjs
 
 `/admin` 可用静态服务检查页面入口和锁定界面。验证实际查询时用 `wrangler pages dev`、本机 `USAGE_DB` 和测试用 `USAGE_READ_TOKEN`，在本地数据库执行 `migrations/` 内的迁移。发布前浏览器检查会拦截统计查询并返回合成数据。 [管理页](modules/usage-statistics.md#管理页)
 
-安装依赖后用 `pnpm build` 在仓库根目录生成 `dist/`，然后用 `pnpm preview` 按项目路由在本机预览生产静态资源。两种本地服务默认都使用 4173 端口，同时运行时可用 `PORT=4174 pnpm preview`。预览不运行 Pages Functions。构建只覆盖通过白名单检查的已有产物目录；遇到未知文件先核对其来源。源码专项仍使用 `pnpm start`。部署使用[发布三阶段](release.md#三阶段操作)。
+安装依赖后用 `pnpm build` 在仓库根目录生成 `dist/`，然后用 `pnpm preview` 按项目路由在本机预览生产静态资源并模拟[发布缓存策略](release.md)。源码开发服务保持 `no-store`。两种本地服务默认都使用 4173 端口，同时运行时可用 `PORT=4174 pnpm preview`。预览不运行 Pages Functions。构建只覆盖通过白名单检查的已有产物目录；遇到未知文件先核对其来源。源码专项仍使用 `pnpm start`。部署使用[发布三阶段](release.md#三阶段操作)。
 
 功能修改默认运行相关测试；涉及共用逻辑、影响范围难以界定或专项检查发现问题时扩大范围，发布前按[发布流程](release.md)执行完整检查。专项示例：
 

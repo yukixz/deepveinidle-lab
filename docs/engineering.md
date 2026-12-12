@@ -56,6 +56,7 @@
 | `src/core/worker-task.js` | 战斗、采集、制造的任务终止与迟到消息隔离 |
 | `src/components/`、`src/utils/` | 通用展示组件和基础纯函数 |
 | `src/components/sidebar.js` | 共用品牌与导航、窄屏抽屉、侧栏弹窗关闭后的焦点回退 |
+| `src/core/images.js` | 界面图片通过静态 `new URL(相对路径, import.meta.url)` 引用，生产构建生成哈希地址。 |
 | `scripts/build.mjs` | Vite 生产构建、模块 Worker 共用依赖图、固定文件复制。模块 Worker 入口使用同文件中的静态 `new URL(相对路径, import.meta.url)`，文件名以 `-worker.js` 结尾。 |
 | `scripts/release.mjs`、`scripts/release-*.mjs` | 发布三阶段编排、证据摘要、隔离提取、HTTP／浏览器验收与完整日志 |
 | `scripts/native-audit.mjs` | 全部页面独立原始计算对照，常规发布唯一完整对照入口 |

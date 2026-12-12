@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { verifyCache } from './cache-policy.mjs';
 import { combatAliases, combatRedirectStatus, routes, sha256 } from './release-common.mjs';
 
 export const notFoundPaths = [
@@ -35,6 +36,7 @@ export async function verifyHttp(base, root, manifest) {
     'Target must not contain credentials/query/fragment',
   );
   const html = await fs.readFile(path.join(root, 'index.html'), 'utf8');
+  const built = manifest.some((file) => file.path.startsWith('assets/'));
   async function fetchPath(relative) {
     const response = await fetch(new URL(relative, url), {
       redirect: 'manual',
@@ -43,6 +45,8 @@ export async function verifyHttp(base, root, manifest) {
     });
     assert.equal(response.status, 200, `${relative}: HTTP ${response.status}`);
     assert.equal(new URL(response.url).pathname, relative, `${relative}: route path changed`);
+    if (built && !relative.startsWith('/vendor/'))
+      verifyCache(relative, response.headers.get('cache-control'));
     return response;
   }
   async function batches(items, check) {
@@ -75,8 +79,14 @@ export async function verifyHttp(base, root, manifest) {
     await response.arrayBuffer();
   });
   const notFoundHtml = normalizeHostedHtml(await fs.readFile(path.join(root, '404.html'), 'utf8'));
-  const missing = manifest.some((file) => file.path.startsWith('assets/'))
-    ? [...notFoundPaths, '/src/app.js', '/vendor/game-original.js']
+  const missing = built
+    ? [
+        ...notFoundPaths,
+        '/src/app.js',
+        '/src/dungeon-observed-worker.js',
+        '/src/assets/lab.svg',
+        '/vendor/game-original.js',
+      ]
     : notFoundPaths;
   await batches(missing, async (route) => {
     const response = await fetch(new URL(route, url), {
@@ -89,7 +99,7 @@ export async function verifyHttp(base, root, manifest) {
     assert.equal(normalizeHostedHtml(await response.text()), notFoundHtml, `${route}: unexpected 404 page`);
   });
   const assets = manifest.filter(
-    (f) => !['index.html', '404.html', '_redirects', '_routes.json'].includes(f.path),
+    (f) => !['index.html', '404.html', '_redirects', '_routes.json', '_headers'].includes(f.path),
   );
   // Limited batches avoid flooding the production origin; all resources are verified.
   await batches(assets, async (file) => {

@@ -1,3 +1,4 @@
+import { appreciationImage } from '../core/images.js';
 import { bindDialogBackdrop } from './dialog-backdrop.js';
 import { focusSidebarTool } from './sidebar.js';
 let dialog, copyRequest;
@@ -59,7 +60,7 @@ export function mountAppreciation(language) {
     });
     bindDialogBackdrop(dialog);
   }
-  dialog.innerHTML = `<div class="price-heading"><h2 id="appreciation-title">${text('打赏一下', 'Support')}</h2><button id="appreciation-close" type="button" class="secondary" autofocus>${text('关闭', 'Close')}</button></div><p class="appreciation-prompt">${text('觉得好用？<strong>微信扫一扫</strong>打赏一下～', 'Finding it useful? <strong>Scan with WeChat</strong> to leave a tip.')}</p><img class="appreciation-image" src="/src/assets/appreciation.jpg" alt="${text('微信赞赏码', 'WeChat support code')}"><p class="appreciation-copy" aria-live="polite" hidden></p><p id="appreciation-error" class="muted" role="alert" hidden>${text('赞赏图片加载失败，请关闭后重试。', 'Could not load the support image. Close and try again.')}</p>`;
+  dialog.innerHTML = `<div class="price-heading"><h2 id="appreciation-title">${text('打赏一下', 'Support')}</h2><button id="appreciation-close" type="button" class="secondary" autofocus>${text('关闭', 'Close')}</button></div><p class="appreciation-prompt">${text('觉得好用？<strong>微信扫一扫</strong>打赏一下～', 'Finding it useful? <strong>Scan with WeChat</strong> to leave a tip.')}</p><img class="appreciation-image" src="${appreciationImage}" alt="${text('微信赞赏码', 'WeChat support code')}"><p class="appreciation-copy" aria-live="polite" hidden></p><p id="appreciation-error" class="muted" role="alert" hidden>${text('赞赏图片加载失败，请关闭后重试。', 'Could not load the support image. Close and try again.')}</p>`;
   dialog.querySelector('#appreciation-close').onclick = () => dialog.close();
   dialog.querySelector('img').onerror = (event) => {
     event.target.hidden = true;
@@ -70,7 +71,7 @@ export function mountAppreciation(language) {
     if (image.hidden) {
       image.hidden = false;
       dialog.querySelector('#appreciation-error').hidden = true;
-      image.src = '/src/assets/appreciation.jpg';
+      image.src = appreciationImage;
     }
     dialog.showModal();
     void loadCopy();
