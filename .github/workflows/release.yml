@@ -33,14 +33,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci-deploy.mjs production
-      - name: Verify exact deployment
+      - name: Verify deployment and channel
         if: steps.deploy.outputs.deployed == 'true'
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
-        run: pnpm release:verify --evidence .test-artifacts/ci/check --package .test-artifacts/ci/package --url "$DEPLOYMENT_URL" --out .test-artifacts/ci/verify-exact --analytics exclude
-      - name: Verify channel
-        if: steps.deploy.outputs.deployed == 'true'
-        run: pnpm release:verify --evidence .test-artifacts/ci/check --package .test-artifacts/ci/package --url https://dvi-lab.pages.dev --out .test-artifacts/ci/verify-channel --analytics exclude
+        run: node scripts/ci-verify.mjs production
       - name: Summarize result
         if: always()
         env:
