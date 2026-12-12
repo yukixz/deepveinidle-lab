@@ -1,8 +1,10 @@
+import {escapeHtml as escapeCharacterText} from '../utils/html.js';
+export {escapeCharacterText};
 import {compactRarity} from './character-bonus-fields.js';
 import {foodThresholds} from '../shared/combat/model.js';
 import {translatedName} from '../core/i18n.js';
 
-export const escapeCharacterText=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 export const characterRarities=language=>language==='zh'?['普通','罕见','稀有','史诗','传说']:['Normal','Uncommon','Rare','Epic','Legendary'];
 
 const workSkillIcons={

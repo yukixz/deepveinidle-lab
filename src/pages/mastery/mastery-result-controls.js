@@ -1,3 +1,4 @@
+import {escapeHtml as esc} from '../../utils/html.js';
 import {game} from '../../shared/combat/model.js';
 import {translatedName} from '../../core/i18n.js';
 import {craftingJobs} from '../../shared/work/crafting-model.js';
@@ -7,7 +8,7 @@ import {masteryPlanMetrics,masteryPlanHistoryNote} from './mastery-plan-view.js'
 
 let slots=emptyMasteryResults(),loaded=false,blocked=false,blockedRaw,notice=null,language='zh',totalPoints=0,onApply=null,targetRanks=null,onStatus=()=>{},queue=Promise.resolve();
 const text=(zh,en)=>language==='zh'?zh:en;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 const name=s=>translatedName(s,language);
 const format=n=>n.toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:2});
 const time=n=>{const date=new Date(n),pad=v=>String(v).padStart(2,'0');return `${date.getFullYear()===new Date().getFullYear()?'':date.getFullYear()+'-'}${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;};

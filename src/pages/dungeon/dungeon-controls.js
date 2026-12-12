@@ -1,3 +1,4 @@
+import {createDetailsState} from '../../components/details-state.js';
 import {pageHeading} from '../../components/page-heading.js';
 import {bonusPercent,formatCardNumber,formatPercent,formatUnitPrice} from '../../utils/number-format.js';
 import {randomSimulationSeed} from '../../utils/simulation-seed.js';
@@ -36,7 +37,7 @@ const zoneIcons={
  2:'<path d="M5 21h14M7 21V8a5 5 0 0 1 10 0v13M12 7v7m-2-4h4"/>',
  3:'<path d="M12 3v18M4.2 7.5l15.6 9m0-9-15.6 9M9 5l3 3 3-3m-6 14 3-3 3 3"/>'
 };
-const details=new Map();
+
 let state,language='zh',activeMember=0,storageStatus='',worker=null,job=0,outcome=null;
 let importBusy=false,importResult=null,importGeneration=0;
 let seedDraft='',runsDraft=null;
@@ -220,10 +221,7 @@ function memberFields(member){
  return roleControls(member)+characterLoadout(levels,equipment,groups);
 }
 
-function rememberDetails(host){
- for(const element of host.querySelectorAll('details[id]'))details.set(element.id,element.open);
-}
-
+const {rememberDetails,restoreDetails}=createDetailsState();
 function partyBuffs(){
  return characterGroup('dungeon-party-buffs',text('全队增益','Party buffs'),`
   ${grid(`<label class="number-field"><span>${text('世界增益稀有发现 (%)','World buff rare finds (%)')}</span>
@@ -388,10 +386,7 @@ function renderMember(){
   ${memberFields(member)}
   ${partyBuffs()}
   <p id="dungeon-save" class="save-note" role="status">${storageText()}</p>`});
- for(const element of host.querySelectorAll('details[id]')){
-  if(details.has(element.id))element.open=details.get(element.id);
-  element.ontoggle=()=>{if(element.isConnected)details.set(element.id,element.open);};
- }
+ restoreDetails(host);
  showReviewFields(host,member);
  renderPartyImport();
 }

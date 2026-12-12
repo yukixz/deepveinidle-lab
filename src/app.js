@@ -1,3 +1,4 @@
+import {escapeHtml as esc} from 'utils/html.js';
 import {startUsageReporting} from './core/usage-statistics.js';
 import {pageHeading} from './components/page-heading.js';
 import {configuredCombatDropBonus} from './shared/combat/combat-expectation.js';
@@ -55,7 +56,7 @@ Object.assign(copy.en,{health:'Health',damage:'Player max hit',chance:'Player hi
 copy.zh.sections='主要板块';
 copy.en.sections='Main sections';
 const t=k=>copy[language][k]??k;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 const dict=dictionary;
 const name=s=>translatedName(s,language);
 const options=(arr,value)=>arr.map(([v,label])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(label)}</option>`).join('');

@@ -1,3 +1,5 @@
+import {escapeHtml as esc} from '../src/utils/html.js';
+import {createDetailsState} from '../src/components/details-state.js';
 import {workUpgradeCell} from '../src/components/work-upgrade.js';
 import {timingDetails} from '../src/components/activity-timing.js';
 import test from 'node:test';
@@ -11,7 +13,7 @@ import {valuationPrice} from '../src/shared/prices/item-prices.js';
 import {compactNumber,formatOneDecimal,formatUnitPrice} from '../src/utils/number-format.js';
 const source=fs.readFileSync(new URL('../src/pages/crafting/crafting-controls.js',import.meta.url),'utf8');
 function page(language='zh'){
- const context=vm.createContext({timingDetails,workUpgradeCell,compactNumber,formatOneDecimal,formatUnitPrice,registerCharacterUpdates:()=>({read(){}}),...model,...store,game,valuationPrice,pageValuation:(page,prices)=>id=>valuationPrice(id,prices),localStorage:{getItem(){return null;},removeItem(){}},translatedName:n=>n,translatedItemName:id=>String(id),getSnapshot:()=>({getItem:()=>({price:null,vendorPrice:0})}),subscribe(){}});
+ const context=vm.createContext({esc,createDetailsState,timingDetails,workUpgradeCell,compactNumber,formatOneDecimal,formatUnitPrice,registerCharacterUpdates:()=>({read(){}}),...model,...store,game,valuationPrice,pageValuation:(page,prices)=>id=>valuationPrice(id,prices),localStorage:{getItem(){return null;},removeItem(){}},translatedName:n=>n,translatedItemName:id=>String(id),getSnapshot:()=>({getItem:()=>({price:null,vendorPrice:0})}),subscribe(){}});
  vm.runInContext(source.replaceAll('import.meta.url',"'http://localhost/'").replace(/^import .*;\n/gm,'').replaceAll('export function','function'),context);
  vm.runInContext(`language=${JSON.stringify(language)};state.levels.cooking=100;[1,2,3,4].forEach(t=>selectedTiers.add(t));`,context);return context;
 }

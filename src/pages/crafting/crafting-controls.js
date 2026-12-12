@@ -1,9 +1,12 @@
+import {workGearRow,workEquipmentNote} from '../../components/work-gear.js';
+import {createDetailsState} from '../../components/details-state.js';
+import {escapeHtml as esc} from '../../utils/html.js';
 import {pageHeading} from '../../components/page-heading.js';
-import {characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterSkills,workGearLabel,workSkillIcon} from '../../components/character-build.js';
+import {characterGroup,characterOutfitBlock,characterLoadout,characterSkills,workSkillIcon} from '../../components/character-build.js';
 import {bindResultSettings,pageValuation,resultSettings} from '../../shared/prices/page-prices.js';
 import {timingDetails} from '../../components/activity-timing.js';
 import {openWorkUpgrade,workUpgradeCell} from '../../components/work-upgrade.js';
-import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,veinBlessingNote,workOutfitNote,outfitEffectsNote,workOutfitXpEffect} from '../../shared/work/work-config-effects.js';
+import {configuredWorkEquipment,veinBlessingNote,outfitEffectsNote,workOutfitXpEffect} from '../../shared/work/work-config-effects.js';
 import {potionEffectNote} from '../../shared/character/potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from '../../components/character-bonus-fields.js';
 import {bindSimulationHours,simulationHoursField} from '../../components/simulation-hours-control.js';
@@ -11,7 +14,7 @@ import {simulationHotMarkup} from '../../shared/combat/combat-hot.js';
 import {loadCraftingConfig,saveCraftingConfig,resetCraftingConfig} from '../../shared/work/crafting-store.js';
 import * as game from '../../upstream.js';
 import {translatedName,translatedItemName} from '../../core/i18n.js';
-import {gatheringGear,workEnhancementLimit} from '../../shared/work/gathering-model.js';
+import {gatheringGear} from '../../shared/work/gathering-model.js';
 import {getSnapshot,subscribe} from '../../shared/prices/price-service.js';
 import {bonusPercent,compactNumber,formatPercent,formatOneDecimal,formatUnitPrice} from '../../utils/number-format.js';
 import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus,setImportProblem} from '../../shared/character/import-controls.js';
@@ -23,9 +26,9 @@ let state=craftingDefaults(),language='zh',query='',group='',sort='levelReq',dir
 let worker=null,timer=null,renderTimer=null,generation=0,running=false,progress=null,workerError=null,clock=Date.now(),roundSeed=null;
 let storageBlocked=false;
 const selectedTiers=new Set([0]);
-const rateCache=new Map(),details=new Map();
+const rateCache=new Map();
 try{state=loadCraftingConfig(localStorage);}catch{notice='savedInvalid';storageBlocked=true;saveOK=false;}
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 const text=(zh,en)=>language==='zh'?zh:en;
 const name=s=>translatedName(s,language);
 const skillNames={cooking:'Cooking',smithing:'Smithing',fletching:'Fletching',herblore:'Herblore',crafting:'Crafting'};
@@ -45,8 +48,7 @@ function renderNotice(){
  setImportProblem(saveEl,storageBlocked||!saveOK);
  saveEl.textContent=storageBlocked?text('制造存档无法读取，请重置后恢复保存。','Crafting storage could not be read; reset it to restore saving.'):saveOK?text('● 制造配置独立保存在此浏览器','● Crafting settings saved separately in this browser'):characterStorageFailureText(language);
 }
-function rememberDetails(root){root?.querySelectorAll('details[id]').forEach(el=>details.set(el.id,el.open));}
-function restoreDetails(root){root.querySelectorAll('details[id]').forEach(el=>{if(details.has(el.id))el.open=details.get(el.id);el.ontoggle=()=>{if(el.isConnected)details.set(el.id,el.open);};});}
+const {rememberDetails,restoreDetails}=createDetailsState();
 function replaceSiblings(anchor,nextAnchor){
  const siblings=[...nextAnchor.parentNode.children],index=siblings.indexOf(nextAnchor);
  for(const child of [...anchor.parentElement.children])if(child!==anchor)child.remove();
@@ -186,26 +188,16 @@ function startSimulation(){
 const field=(path,label,value,min=0,max=Number.MAX_SAFE_INTEGER,step=1)=>`<label class="number-field"><span>${esc(label)}</span><input type="number" data-craft-field="${path}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(label)}"></label>`;
 const select=(path,label,values,value)=>`<label class="potion"><span>${esc(label)}</span><select data-craft-field="${path}" aria-label="${esc(label)}">${options(values,value)}</select></label>`;
 const section=(id,label,html,open=false)=>characterGroup(`craft-${id}`,label,html,open);
-function workEquipmentNote(slot){
- const equipment=configuredWorkEquipment(state.gear);
- if(slot==='body'&&state.gear.body.id===game.packmasterCoatId)return packmasterEffectsNote(equipment,language);
- if(slot==='earring')return workEarringNote(equipment,language);
- return slot==='shield'?text('当前技能速度','Current skill speed')+' '+bonusPercent(game.skillOffhandBonus(equipment,state.skill),language)
-  :workOutfitNote(equipment,state.skill,language,slot);
-}
 function gearRow(slot){
- const value=state.gear[slot],{id,tier,plus}=value,label=workGearLabel(slot,language);
+ const value=state.gear[slot],{id,tier,plus}=value;
  const g=id?gatheringGear(slot,game.encode(game.withRarity(id,tier),plus)):null;
  const savingSkill=game.bossFeedRules.materialSavingSkill(id||null);
  const toolNote=g&&[
   text(slot==='mount'?'移动速度':'工具速度',slot==='mount'?'Movement speed':'Tool speed')+' '+bonusPercent(g.bonus,language),
   savingSkill&&`${skillName(savingSkill)} · ${text('配方材料免耗概率','Recipe material saving chance')} ${formatPercent(game.materialSaveChance,language)}`
  ].filter(Boolean).join(' · ');
- return characterGearRow({language,attribute:'data-craft-field',slot,label,value,
-  choices:[[0,text('无','None')],...craftingSlotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
-  selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
-  canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
-  note:g?(['shield','helmet','body','legs','earring'].includes(slot)?workEquipmentNote(slot):toolNote):'—'});
+ return workGearRow({language,attribute:'data-craft-field',slot,value,items:craftingSlotItems(slot),
+  note:g?(['shield','helmet','body','legs','earring'].includes(slot)?workEquipmentNote(slot,state,language):toolNote):'—'});
 }
 function renderImport(){
  const el=document.getElementById('craft-import-status');if(!el)return;

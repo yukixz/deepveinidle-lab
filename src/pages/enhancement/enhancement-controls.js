@@ -1,3 +1,4 @@
+import {escapeHtml as esc} from '../../utils/html.js';
 import {pageHeading} from '../../components/page-heading.js';
 import {characterGroup} from '../../components/character-build.js';
 import {formatCardNumber,formatPercent} from '../../utils/number-format.js';
@@ -13,7 +14,7 @@ import {enhancementStorageKey,enhancementDefaults,enhanceableItems,validateEnhan
 let distributionWorker=null,distributionTimer=null,distributionRevision=0;
 let state=enhancementDefaults(),language='zh',busy=false,status=null,saveOK=true;
 try{const saved=localStorage.getItem(enhancementStorageKey);if(saved)state=validateEnhancement(JSON.parse(saved),{allowUnsupportedTarget:true});}catch{status={error:'savedInvalid'};}
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 const text=(zh,en)=>language==='zh'?zh:en;
 const name=s=>translatedName(s,language);
 const itemLimit=()=>game.itemEnhancementLimit(game.withRarity(state.itemId,state.tier));

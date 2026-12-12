@@ -1,3 +1,4 @@
+import {escapeHtml as esc} from '../../utils/html.js';
 import {bindDialogBackdrop} from '../../components/dialog-backdrop.js';
 import {focusSidebarTool} from '../../components/sidebar.js';
 import {getItem,setAutoUpdate} from './price-service.js';
@@ -10,7 +11,7 @@ import {marketErrors} from './market-import.js';
 let editing=false,refreshPending=false,opener;
 let language='zh',dialog,selected=new Set(),busy=false,status=null,marketError=null,query='',categoryFilter='all',tier='all',plus=0,filter='all';
 const text=(zh,en)=>language==='zh'?zh:en;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 const rarity=()=>text(['普通','罕见','稀有','史诗','传说'],['Normal','Uncommon','Rare','Epic','Legendary']);
 const opts=(arr,value)=>arr.map(([v,label])=>`<option value="${v}" ${String(v)===String(value)?'selected':''}>${esc(label)}</option>`).join('');
 const number=v=>v.toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:6});

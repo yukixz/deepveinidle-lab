@@ -1,3 +1,4 @@
+import {escapeHtml as esc} from '../../utils/html.js';
 import {pageHeading} from '../../components/page-heading.js';
 import {formatCardNumber,formatPercent} from '../../utils/number-format.js';
 import {compactSelectLabel} from '../../components/character-bonus-fields.js';
@@ -10,7 +11,7 @@ let state=masteryDefaults(),language='zh',saveOK=true,loadFailed=false,invalidDr
 try{state=readMasterySettings(localStorage);}catch{loadFailed=true;}
 const text=(zh,en)=>language==='zh'?zh:en;
 const compactModeLabel=()=>state.mode==='limited'?text('限定点数','Limited'):text('不限点数','Unlimited');
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 const name=s=>translatedName(s,language);
 const format=n=>n.toLocaleString(language==='zh'?'zh-CN':'en',{maximumFractionDigits:2});
 const bonus=(m,rank)=>{

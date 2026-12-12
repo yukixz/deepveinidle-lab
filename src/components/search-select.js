@@ -1,4 +1,5 @@
-const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {escapeHtml} from '../utils/html.js';
+
 export function filterSearchOptions(options,query){const term=query.trim().toLocaleLowerCase();return options.filter(option=>(option.search??option.label).toLocaleLowerCase().includes(term));}
 export function searchSelectMarkup(id,label){return `<div class="search-select"><label for="${id}">${escapeHtml(label)}</label><input id="${id}" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-list"><div id="${id}-list" class="search-select-list" role="listbox" aria-label="${escapeHtml(label)}" hidden></div><span id="${id}-status" class="micro" role="status"></span></div>`;}
 export function bindSearchSelect({id,options,value,onSelect,emptyText,countText,selectedLabel:labelForValue}){

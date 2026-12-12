@@ -1,3 +1,4 @@
+import {createDetailsState} from '../src/components/details-state.js';
 import {questlessOffline} from '../scripts/native-questless.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,7 +71,7 @@ function harness(){
 function gatherScheduler(){
  const h=harness(),source=fs.readFileSync(new URL('../src/pages/gathering/gathering-controls.js',import.meta.url),'utf8'),ast=parse(source,{ecmaVersion:'latest',sourceType:'module'});
  const code=ast.body.filter(n=>n.id?.name==='startSimulation'||n.declarations?.some(d=>d.id.name==='worker')).map(n=>source.slice(n.start,n.end)).join('\n').replaceAll('import.meta.url',"'http://localhost/'");
- h.context=vm.createContext({...h.ctx,state:gathering.gatheringDefaults(),renderResults:()=>{},text:(zh,en)=>en});vm.runInContext(code,h.context);
+ h.context=vm.createContext({createDetailsState,...h.ctx,state:gathering.gatheringDefaults(),renderResults:()=>{},text:(zh,en)=>en});vm.runInContext(code,h.context);
  h.read=expr=>vm.runInContext(expr,h.context);return h;
 }
 test('gathering reruns share one seed, ignore stale messages and retain seed across redraws',()=>{
@@ -88,7 +89,7 @@ test('gathering random-source failure is explicit and does not start a fallback 
 
 function craftScheduler(){
  const h=harness(),source=fs.readFileSync(new URL('../src/pages/crafting/crafting-controls.js',import.meta.url),'utf8');
- h.context=vm.createContext({...h.ctx,...crafting,...store,game,registerCharacterUpdates:()=>({read(){}}),localStorage:{getItem:()=>null,removeItem:()=>{}},subscribe:()=>{},getSnapshot:()=>({})});
+ h.context=vm.createContext({createDetailsState,...h.ctx,...crafting,...store,game,registerCharacterUpdates:()=>({read(){}}),localStorage:{getItem:()=>null,removeItem:()=>{}},subscribe:()=>{},getSnapshot:()=>({})});
  vm.runInContext(source.replaceAll('import.meta.url',"'http://localhost/'").replace(/^import .*;\n/gm,'').replaceAll('export function','function'),h.context);
  vm.runInContext("renderResults=()=>{};active=true;",h.context);h.read=expr=>vm.runInContext(expr,h.context);
  h.complete=worker=>{for(const p of worker.data.recipes)worker.onmessage({data:{result:{key:p.key,seed:worker.data.seed}}});worker.onmessage({data:{done:true}});};return h;
@@ -116,7 +117,7 @@ test('crafting random-source failure is explicit and prevents redraw retry loops
 test('gathering and crafting workers forward their supplied seed to every work task',()=>{
  for(const type of ['gathering','crafting']){
   const source=fs.readFileSync(new URL(`../src/pages/${type}/${type}-worker.js`,import.meta.url),'utf8'),seen=[],results=[];
-  const ctx=vm.createContext({...gathering,...crafting,self:{postMessage:m=>results.push(m)},performance:{now:()=>0},simulateGatheringJob:(state,job,o)=>{seen.push(o.seed);return {jobId:job.id,seed:o.seed};},simulateCraftingWindow:(s,j,t,o)=>{seen.push(o.seed);return {key:crafting.recipeKey(j.id,t),seed:o.seed};}});
+  const ctx=vm.createContext({createDetailsState,...gathering,...crafting,self:{postMessage:m=>results.push(m)},performance:{now:()=>0},simulateGatheringJob:(state,job,o)=>{seen.push(o.seed);return {jobId:job.id,seed:o.seed};},simulateCraftingWindow:(s,j,t,o)=>{seen.push(o.seed);return {key:crafting.recipeKey(j.id,t),seed:o.seed};}});
   vm.runInContext(source.replace(/^import .*;\r?\n/gm,''),ctx);
   const state=gathering.gatheringDefaults();state.levels.mining=100;
   ctx.self.onmessage({data:{state,seed:0xffffffff,recipes:[{jobId:61,tier:0,key:'61:0'},{jobId:61,tier:1,key:'61:1'}]}});

@@ -1,9 +1,12 @@
+import {workGearRow,workEquipmentNote} from '../../components/work-gear.js';
+import {createDetailsState} from '../../components/details-state.js';
+import {escapeHtml as esc} from '../../utils/html.js';
 import {pageHeading} from '../../components/page-heading.js';
-import {characterGearRow,characterGroup,characterOutfitBlock,characterLoadout,characterSkills,workGearLabel,workSkillIcon} from '../../components/character-build.js';
+import {characterGroup,characterOutfitBlock,characterLoadout,characterSkills,workSkillIcon} from '../../components/character-build.js';
 import {bindResultSettings,pageValuation,resultSettings} from '../../shared/prices/page-prices.js';
 import {timingDetails} from '../../components/activity-timing.js';
 import {openWorkUpgrade,workUpgradeCell} from '../../components/work-upgrade.js';
-import {workEarringNote,configuredWorkEquipment,packmasterEffectsNote,veinBlessingNote,workOutfitNote,outfitEffectsNote,workOutfitXpEffect} from '../../shared/work/work-config-effects.js';
+import {configuredWorkEquipment,veinBlessingNote,outfitEffectsNote,workOutfitXpEffect} from '../../shared/work/work-config-effects.js';
 import {potionEffectNote} from '../../shared/character/potion-effects.js';
 import {characterBonusField,characterFieldWithNote,updateCharacterBonusNote} from '../../components/character-bonus-fields.js';
 import {bonusPercent,compactNumber,formatOneDecimal,formatPercent,formatUnitPrice} from '../../utils/number-format.js';
@@ -17,14 +20,14 @@ import {simulationHotMarkup,rewardAmount} from '../../shared/combat/combat-hot.j
 import {randomSimulationSeed} from '../../utils/simulation-seed.js';
 import {workCharacterImportWarnings} from '../../shared/character/character-import-copy.js';
 import {registerCharacterUpdates,characterBuildPanel,characterStorageFailureText,renderCharacterImportStatus} from '../../shared/character/import-controls.js';
-import {workEnhancementLimit,workEquipmentSlots,gatheringStorageKey,gatheringDefaults,normalizeGathering,gatheringSkills,gatheringSlots,slotItems,gatheringGear,gatheringPotions,gatheringRooms,gatheringMasteries,gatheringPerks,selectedGatheringJobs,gatheringStats,gatheringJobStats,importGathering} from '../../shared/work/gathering-model.js';
+import {workEquipmentSlots,gatheringStorageKey,gatheringDefaults,normalizeGathering,gatheringSkills,gatheringSlots,slotItems,gatheringGear,gatheringPotions,gatheringRooms,gatheringMasteries,gatheringPerks,selectedGatheringJobs,gatheringStats,gatheringJobStats,importGathering} from '../../shared/work/gathering-model.js';
 
 let state=gatheringDefaults(),language='zh',query='',sort='levelReq',direction='desc',saveOK=true,status=null,busy=false,active=false;
 let worker=null,timer=null,signature='',current=null;
 export const getGatheringConfig=()=>structuredClone(state);
-const detailState=new Map();
+
 try{const saved=localStorage.getItem(gatheringStorageKey);if(saved)state=normalizeGathering(JSON.parse(saved));}catch{status={error:'savedInvalid'};}
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 const text=(zh,en)=>language==='zh'?zh:en;
 const name=s=>translatedName(s,language);
 const skillName=k=>name({mining:'Mining',fishing:'Fishing',woodcutting:'Woodcutting',thieving:'Thieving'}[k]);
@@ -43,22 +46,9 @@ const format=(value,digits=1)=>value.toLocaleString(language==='zh'?'zh-CN':'en'
 const amount=(value,metric='count')=>{if(value===null)return text('未完整定价','Incomplete pricing');const scaled=rewardAmount(value,'day',state.simulationHours);const compact=['xp','coins','value'].includes(metric)?compactNumber(scaled):null;return compact??format(scaled,['xp','coins','value'].includes(metric)?0:1);};
 const errorText=code=>({invalidTime:text('设备时间无效','Invalid device time'),invalidDuration:text('模拟时长无效','Invalid duration'),noSites:text('没有有效采集点','No valid gathering sites'),invalidSite:text('采集点无效','Invalid gathering site'),invalidRoute:text('无法建立采集路线','Could not start a gathering route'),levelTooLow:text('等级不足','Level too low'),unreachable:text('无法到达采集点或仓库','Unreachable site or depot'),'routeStopped:unreachable':text('路线不可达，未生成结果','Route unreachable; no result was published'),'routeStopped:storageFull':text('仓库已满，路线停止','Storage full; route stopped')}[code]??code);
 function save(){try{localStorage.setItem(gatheringStorageKey,JSON.stringify(state));saveOK=true;}catch{saveOK=false;}}
-function rememberDetails(root='#gather-section'){document.querySelectorAll(root+' details[id]').forEach(el=>detailState.set(el.id,el.open));}
-function restoreDetails(root='#gather-section'){
- document.querySelectorAll(root+' details[id]').forEach(el=>{
-  if(detailState.has(el.id))el.open=detailState.get(el.id);
-  el.ontoggle=()=>{if(el.isConnected)detailState.set(el.id,el.open);};
- });
-}
-function workEquipmentNote(slot){
- const equipment=configuredWorkEquipment(state.gear);
- if(slot==='body'&&state.gear.body.id===game.packmasterCoatId)return packmasterEffectsNote(equipment,language);
- if(slot==='earring')return workEarringNote(equipment,language);
- return slot==='shield'?text('当前技能速度','Current skill speed')+' '+bonusPercent(game.skillOffhandBonus(equipment,state.skill),language)
-  :workOutfitNote(equipment,state.skill,language,slot);
-}
+const {rememberDetails,restoreDetails}=createDetailsState('#gather-section');
 function gearRow(slot){
- const value=state.gear[slot],{id,tier,plus}=value,label=workGearLabel(slot,language);
+ const value=state.gear[slot],{id,tier,plus}=value;
  const encoded=id?game.encode(game.withRarity(id,tier),plus):null;
  const g=encoded?gatheringGear(slot,encoded):null;
  const movement=slot==='mount';
@@ -66,11 +56,8 @@ function gearRow(slot){
   `${movement?text('移动速度','Movement speed'):text('工具速度','Tool speed')} ${bonusPercent(g.bonus??0,language)}`,
   !movement&&`${text('幸运','Luck')} ${bonusPercent(game.toolLuck(encoded),language)}`
  ].filter(Boolean).join(' · ');
- return characterGearRow({language,attribute:'data-gather-field',slot,label,value,
-  choices:[[0,text('无','None')],...slotItems(slot).map(x=>[x.itemId,name(game.item(x.itemId).name)])],
-  selectionTitle:id?name(game.item(id).name):text('无','None'),maxPlus:workEnhancementLimit(id),
-  canEnhance:game.canEnhance(id),hasRarity:game.itemSupportsRarity(id),
-  note:g?(workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot):slot==='amulet'?`${text('幸运','Luck')} ${bonusPercent(g.luck??0,language)}`:toolNote:'—'});
+ return workGearRow({language,attribute:'data-gather-field',slot,value,items:slotItems(slot),
+  note:g?(workEquipmentSlots.includes(slot)||slot==='earring')?workEquipmentNote(slot,state,language):slot==='amulet'?`${text('幸运','Luck')} ${bonusPercent(g.luck??0,language)}`:toolNote:'—'});
 }
 const detailLine=(label,value)=>`<div class="loot-line"><span>${label}</span><span>${value}</span></div>`;
 function detail(id,summary,html){return `<details class="reward-detail" id="gather-${id}"><summary>${summary}</summary><div>${html}</div></details>`;}
