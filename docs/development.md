@@ -2,7 +2,9 @@
 
 [项目入口](../README.md) · [工程规范](engineering.md) · [发布流程](release.md)
 
-开发检查使用 Node.js 20.9+（推荐与 CI 一致的 Node 24）。依赖安装后，`pnpm format` 格式化手写 JS 与 CSS，`pnpm lint` 检查常见错误，`pnpm check` 串行执行静态规则、格式检查和全部单测。生成代码、原始资源、独立角色脚本及按函数原文生成 Worker 的提取逻辑保留原格式。本地运行网页无需安装开发依赖：
+开发检查推荐使用与 CI 一致的 Node.js 24 和 pnpm 10.11.0。依赖安装后，`pnpm format` 格式化手写 JS 与 CSS，`pnpm lint` 检查常见错误，`pnpm check` 串行执行静态规则、格式检查和全部单测。生成代码、原始资源、独立角色脚本及按函数原文生成 Worker 的提取逻辑保留原格式。
+
+本地运行网页无需安装开发依赖：
 
 ```sh
 node scripts/serve.mjs
@@ -23,7 +25,6 @@ node --test tests/enhancement.test.mjs tests/enhancement-controls.test.mjs
 ```sh
 node --test tests/*.test.mjs
 ```
-
 
 重新提取原始计算代码时，安装开发依赖后执行：
 
@@ -51,7 +52,6 @@ node scripts/extract.mjs
 运行 `node --test tests/enhancement-distribution.test.mjs tests/enhancement.test.mjs tests/enhancement-controls.test.mjs tests/enhancement-items.test.mjs tests/item-prices.test.mjs`，覆盖原始消耗与解析均值、精确 CDF 参考向量、完整路径分位数上下界及 0.1% 容差、均值量级网格与细化、微调／小数价格、共享运算预算、必成步骤消元、独立路径概率对照、资源限制、价格与利润率、存档迁移及角色导入。
 
 先启动本机服务，再执行 `node scripts/check-enhancement-distribution-browser.mjs [输出目录] [目标网址]`；默认目标为 `http://127.0.0.1:4173`，输出到 `.test-artifacts/enhancement-distribution/`。脚本使用独立无头 Chrome 和人工测试价格，正常路径运行真实 Worker，异常路径注入受控 Worker；验证中英文桌面／390px 的卡片布局、面板顺序、三档成本／收费、利润与整数取整、保存和重置、缺价、超限原因及旧结果隔离。日志、summary.json 和截图需结合审阅，不使用用户已有会话或游戏账号，不代替完整发布验收。
-
 
 ## 精通最优分配专项
 
@@ -108,7 +108,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 模拟配置专项：`node --test tests/work-simulation-settings.test.mjs` 验证时长规范化、旧存档、角色导入保留时长及制造实际窗口。`node tests/browser/work-simulation-settings-browser.mjs [输出目录] [目标网址]` 验证双语桌面／390px 的整数小时输入、固定每天展示、热门日程、导入、刷新、重置及旧 Worker 隔离；默认输出 `.test-artifacts/work-settings/settings/`，提供目标网址时不启动本机服务。使用合成角色消息与真实工作 Worker，截图需审阅，不代替完整发布验收。
 
-`node --test tests/crafting-display.test.mjs` 验证配方列序、品质、固定每天折算、额外耗时与排序、制造次数取整、经验明细与异常行。浏览器专项使用 `node tests/browser/gathering-table-browser.mjs [输出目录] [目标网址]`、`node tests/browser/crafting-table-browser.mjs [输出目录] [目标网址]`，需要本机监听和 Chrome；默认分别输出至 `.test-artifacts/gathering-table/`、`.test-artifacts/crafting-table/`，复验时指定独立目录以保留历史证据。覆盖双语桌面／390px、排序、经验展开、采集／制造次数展开的起始耗时与完成概率（升级为固定耗时）、制造名称与品质不折行、固定每天展示及周期选择器移除、等待／失败、配方只读单价和全局价格联动；正常计算使用真实 Worker，异常场景使用受控消息，不替代完整发布验收。
+`node --test tests/crafting-display.test.mjs` 验证配方列序、品质、固定每天折算、额外耗时与排序、制造次数取整、经验明细与异常行。浏览器专项使用 `node tests/browser/gathering-table-browser.mjs [输出目录] [目标网址]`、`node tests/browser/crafting-table-browser.mjs [输出目录] [目标网址]`，需要本机监听和 Chrome；默认分别输出至 `.test-artifacts/gathering-table/`、`.test-artifacts/crafting-table/`，复验时指定独立目录以隔离不同运行结果。覆盖双语桌面／390px、排序、经验展开、采集／制造次数展开的起始耗时与完成概率（升级为固定耗时）、制造名称与品质不折行、固定每天展示及周期选择器移除、等待／失败、配方只读单价和全局价格联动；正常计算使用真实 Worker，异常场景使用受控消息，不替代完整发布验收。
 
 上述表格专项及下述标题栏／按需任务专项传入目标网址时不启动本机服务，直接检查指定目标；本机通过不能代替生产验证。
 
@@ -132,7 +132,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 ## CI 发布开发
 
-工作流位于 `.github/workflows/`，共用安装及检查位于 `.github/actions/release-check/`；发布约定与远端凭证配置见[发布流程](release.md#github-actions-双通道发布)。`node --test tests/ci-release.test.mjs tests/release-tools.test.mjs` 验证正式标签、版本防倒退及候选证据失效；完整候选使用 `pnpm release:check`。本地不能证明 GitHub 事件、Environment、Linux runner 或 Cloudflare 上传成功，须分别实跑并保留证据。
+工作流位于 `.github/workflows/`，共用安装及检查位于 `.github/actions/release-check/`，候选检查前执行 `pnpm lint` 与 `pnpm format:check`；发布约定与远端凭证配置见[发布流程](release.md#github-actions-双通道发布)。`node --test tests/ci-release.test.mjs tests/release-tools.test.mjs` 验证正式标签、版本防倒退及候选证据失效；完整候选使用 `pnpm release:check`。本地不能证明 GitHub 事件、Environment、Linux runner 或 Cloudflare 上传成功，须分别实跑并保留证据。
 
 统计隔离专项：`node tests/browser/release-analytics-browser.mjs .test-artifacts/analytics-isolation/result.json`，使用隔离 Chromium 和受控脚本响应，不访问真实统计服务；覆盖排除／真实模式、精确脚本匹配、版本与查询参数、其他脚本执行及错误保留，结果独立落盘。CI 在完整检查后执行该专项；线上验收边界见[发布流程](release.md#github-actions-双通道发布)。
 
@@ -143,15 +143,15 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 - 地牢沿用同一快照的地牢目录、后勤路线、入场选项与结果汇总，并原样保留该客户端引用的 [地牢模拟 Worker](https://deepveinidle.com/assets/depthssim.worker-BU4j9UC3.js)。提取器校验 Worker 的 SHA-256 和客户端资源引用，来源记录于 `vendor/manifest.json` 的 `dungeonWorker`。提取器基于已校验资源生成 `src/dungeon-observed-worker.js`，其摘要记录于同一清单。生成时在已核验的状态和事件出口加入角色贡献、逐角色消耗及结束原因记录，保留原版模拟过程和整队汇总。地牢批次种子通过原版整数混合函数派生每场挑战的种子，种子 0 使用原版样本序列。浏览器运行本站静态资源，合成入场资料无需请求游戏队伍接口。
 - 全局行情筛选的一级分类复用原始 `marketCategories`，剔除宝石快捷分类后将宝石纳入资源；上游同步时核对该导出、细分类归属与价格存档迁移。
 - 保存完整公开资源；`.gitattributes` 仅对 `vendor/game-original.js` 关闭行尾空格检查，保留上游模板字符串中的原始空格及完整摘要，其余空白检查保持。原样提取计算函数及数据依赖，不加载整个游戏应用，也不依赖游戏账号。函数体及数据字面量保持原样，每个提取声明可追溯并校验摘要；原始计算模块不依赖 DOM、网络或账号。压缩符号只是当前快照定位信息，不是稳定接口。
-- 1.0.1190 引入的物品 397 为满月礼盒（Moon box），定义价值 25，原始商人售价函数返回 10，归贵重物品分类；仅补齐物品定义、翻译、分类与价格导入，不增加现实活动利润模拟。新版活动 `box` 事件已携带实际 `itemId`，统计优先读取该字段，不把其他活动礼盒计成旧礼盒。
-- 新版制造任务按初始仓库重选最近制造点；采集任务无输入材料时保留指定点。制造适配的默认起点与选仓规则见[制造页面](pages/crafting.md)。
-- 新版制造／强化订单、增强契约、后备任务及农场杂务进入原始依赖闭包，但不新增手动配置功能；手动玩家保持这些状态为空。当前不提供完整角色快照输入。
+- 物品 397 为满月礼盒（Moon box），定义价值 25，原始商人售价函数返回 10，归贵重物品分类；仅补齐物品定义、翻译、分类与价格导入，不增加现实活动利润模拟。活动 `box` 事件已携带实际 `itemId`，统计优先读取该字段，不把其他活动礼盒计成旧礼盒。
+- 制造任务按初始仓库重选最近制造点；采集任务无输入材料时保留指定点。制造适配的默认起点与选仓规则见[制造页面](pages/crafting.md)。
+- 制造／强化订单、增强契约、后备任务及农场杂务进入原始依赖闭包，但不新增手动配置功能；手动玩家保持这些状态为空。当前不提供完整角色快照输入。
 
 ### 预测与手动角色适配
 
 使用原始有效物品／配方导出 `items`／`recipes`，不导出未开放烹饪总表；烟花品质与产物分别复用 `recipeRarity`／`recipeOutput`；精通收藏计点继续复用原始收藏目录及排除规则。收藏页移除后，不再公开仅该页使用的 `collectionThresholds` 和 `potionDurationTicks` 语义导出；原始计算闭包需要的内部声明继续由提取器保留。具体行为与验收见[制造](pages/crafting.md)和[精通](pages/mastery.md)。
 
-新版预测负责清背包、平移药剂剩余时间并初始化空日／周任务。合成角色每刻同步日／周编号并保持空任务；订单、农场为空。hypothetical 上下文禁用内置热门，实验室用正向窗口表达[三个热门模式](pages/combat.md#336-模拟配置)，工作品质期望传递相同标志，防止重复计入。
+预测负责清背包、平移药剂剩余时间并初始化空日／周任务。合成角色每刻同步日／周编号并保持空任务；订单、农场为空。hypothetical 上下文禁用内置热门，实验室用正向窗口表达[三个热门模式](pages/combat.md#336-模拟配置)，工作品质期望传递相同标志，防止重复计入。
 
 模拟使用当前客户端的角色构造函数生成空白地牢状态、套装和路线字段，再填入实验室配置。精通战斗优化复用战斗页的角色属性，旧精通结果仍可应用分配，指标显示历史。
 
@@ -175,7 +175,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 2. 复核并更新提取器的来源、日期、版本、SHA-256、导出映射、数据和函数签名；快照摘要不匹配、未知依赖或签名不匹配时在生成前停止提取，不能猜测替代公式。
 3. 重新生成原始代码子集与摘要清单，审阅差异。仅同步已核验的局部行为时，可保留基础快照并保存补充版本完整资源，按声明原样提取、显式绑定已审阅的原依赖；manifest 分别记录两份来源、摘要、声明范围和绑定关系，不把混合提取标记为全量升级。
 4. 同步 [设计索引](../DESIGN.md) 所指向的受影响规则、清单和边界，再调整适配层。
-5. 核验角色消息格式、全部导入消费者与角色捕获逻辑，保持桥接和数据协议兼容；协议变化时明确迁移或拒绝规则。通过源码一致性、计算回归、数据完整性和浏览器检查后，更新来源、版本与验证状态。角色脚本只旁听同源 WebSocket，不维护已移除的预测字段钩子或资源源码位置表。
+5. 核验角色消息格式、全部导入消费者与角色捕获逻辑，保持桥接和数据协议兼容；协议变化时明确迁移或拒绝规则。通过源码一致性、计算回归、数据完整性和浏览器检查后，更新来源与版本。角色脚本只旁听同源 WebSocket，不维护已移除的预测字段钩子或资源源码位置表。
 
 ### 构建功能开关与合成角色边界
 
