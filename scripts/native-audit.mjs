@@ -93,7 +93,7 @@ async function loadNative(directory, output, manifestPath, snapshotPath, exports
     }).globalScope.through.map((r) => r.identifier.name);
     for (const dep of new Set(refs))
       if (declarations.has(dep)) collect(dep);
-      else if (!allowed.has(dep) && !(name === 'vre' && dep === 'globalThis'))
+      else if (!allowed.has(dep) && !(name === 'Dhe' && dep === 'globalThis'))
         throw Error('Unexpected native dependency ' + dep);
   }
   Object.values(exports).forEach(collect);
@@ -115,32 +115,32 @@ async function loadNative(directory, output, manifestPath, snapshotPath, exports
 
 const exports = {
   world: 'J',
-  monsters: 'Ll',
-  gear: 'ys',
-  predict: 'ZI',
-  offline: 'VR',
-  startFight: 'Ex',
-  startWork: 'rh',
-  depotGatheringSite: 'ZR',
-  tick: 'jBo',
-  killMonster: 'ule',
-  seededFloat: 'On',
-  bonusSalt: 'Xre',
-  hotSkill: 'r4',
-  upgradeResult: 'zw',
-  upgradeRecipes: 'If',
-  startUpgrade: 'Nqo',
-  itemSupportsRarity: 'Pw',
-  itemEnhancementLimit: 'ui',
-  enhanceCost: 'ed',
-  enhanceChance: 'KY',
-  enhanceXp: 'xce',
-  enhanceTicks: 'Od',
-  skillPetChance: 'P8',
-  enhanceProtectedFailTo: 'Zg',
-  enhancePityChance: 'gce',
-  enhancePityActive: 'Cx',
-  enhanceRules: 'en',
+  monsters: 'Kl',
+  gear: 'ls',
+  predict: 'WP',
+  offline: 'A5',
+  startFight: 'rS',
+  startWork: 'uh',
+  depotGatheringSite: 'F5',
+  tick: 'gqo',
+  killMonster: 'xce',
+  seededFloat: '_n',
+  bonusSalt: 'nce',
+  hotSkill: 'L4',
+  upgradeResult: 'ny',
+  upgradeRecipes: 'zf',
+  startUpgrade: 'bWo',
+  itemSupportsRarity: 'Jw',
+  itemEnhancementLimit: 'fi',
+  enhanceCost: 'cd',
+  enhanceChance: 'f$',
+  enhanceXp: 'Tue',
+  enhanceTicks: 'Jd',
+  skillPetChance: 'v8',
+  enhanceProtectedFailTo: 'ib',
+  enhancePityChance: 'Yue',
+  enhancePityActive: 'aS',
+  enhanceRules: 'sn',
 };
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dvi-native-audit-'));
 try {
