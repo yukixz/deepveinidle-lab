@@ -332,3 +332,8 @@ export function createDungeonJob(raw, { job = 1, tick = game.predictionStartTick
     windows,
   };
 }
+
+export function dungeonSupplyPlayer(member) {
+  const weapon = member.build.gear.weapon;
+  return { depths: { gearSet: null }, equipment: { weapon: weapon.id ? equippedItemId(weapon) : null } };
+}

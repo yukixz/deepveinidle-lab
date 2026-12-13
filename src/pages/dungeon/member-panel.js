@@ -53,6 +53,7 @@ import {
   dungeonMasteries,
   dungeonPaths,
   dungeonRooms,
+  dungeonSupplyPlayer,
   fighterPerks,
 } from './dungeon-model.js';
 
@@ -248,11 +249,6 @@ export function memberPanel({
         'character-potions',
       ),
     );
-  }
-
-  function dungeonSupplyPlayer(member) {
-    const weapon = member.build.gear.weapon;
-    return { depths: { gearSet: null }, equipment: { weapon: weapon.id ? equippedItemId(weapon) : null } };
   }
 
   function suppliesGroup(member) {

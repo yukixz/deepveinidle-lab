@@ -278,3 +278,28 @@
     padding-inline: 5px;
   }
 }
+
+#check-results:not(:empty) {
+  margin-top: 16px;
+}
+#dungeon-check table {
+  min-width: 0;
+  table-layout: fixed;
+}
+#dungeon-check :is(th, td) {
+  padding: 8px 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#check-fields .character-field-grid > div:has([data-rule$='.supply']) {
+  grid-column: 1/-1;
+}
+@container character-build (min-width: 1064px) {
+  #check-fields .character-groups {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: start;
+  }
+  #check-fields .character-field-grid:not(.character-food-fields) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

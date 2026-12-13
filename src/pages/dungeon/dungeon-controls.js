@@ -1,3 +1,4 @@
+import { mountPartyCheck } from './dungeon-check-panel.js';
 import { outcomeView } from './outcome.js';
 import { memberPanel } from './member-panel.js';
 import { createDetailsState } from '../../components/details-state.js';
@@ -99,6 +100,7 @@ const zoneIcons = {
   3: '<path d="M12 3v18M4.2 7.5l15.6 9m0-9-15.6 9M9 5l3 3 3-3m-6 14 3-3 3 3"/>',
 };
 
+let refreshCheck;
 let state,
   language = 'zh',
   activeMember = 0,
@@ -492,6 +494,7 @@ function commit(host, edit, { refresh = true, persist = true } = {}) {
   edit();
   state = normalizeDungeon(state);
   if (persist) save();
+  refreshCheck();
   invalidateOutcome();
   if (refresh) {
     const focused = document.activeElement;
@@ -673,6 +676,7 @@ export function renderDungeon(nextLanguage) {
      .join('')}
   </div>
   <div id="dungeon-member"></div>
+  <details id="dungeon-check" class="panel config simulation-disclosure character-build"></details>
   <section id="dungeon-settings" class="panel config simulation-config" aria-labelledby="dungeon-title"></section>
   <section class="panel enemies" aria-labelledby="dungeon-result-title">
    <div class="enemies-heading"><h2 id="dungeon-result-title">${text('模拟结果', 'Simulation results')}</h2></div>
@@ -686,6 +690,9 @@ export function renderDungeon(nextLanguage) {
    <div id="dungeon-costs"></div>
   </section>
  </div>`;
+  const panel = host.querySelector('#dungeon-check');
+  refreshCheck = mountPartyCheck(panel, () => state, { text, name, itemName, rarityOptions, memberLabel });
+
   bindResultSettings('dungeon', null, renderCosts);
   renderSettings();
   renderMember();
@@ -719,6 +726,7 @@ export function renderDungeon(nextLanguage) {
       if (confirmField(path)) {
         state = normalizeDungeon(state);
         save();
+        refreshCheck();
         renderMember();
         const fields = host.querySelectorAll(
           '#dungeon-member [data-dungeon-field], #dungeon-member [data-dungeon-gear]',

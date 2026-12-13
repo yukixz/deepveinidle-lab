@@ -43,6 +43,8 @@ node scripts/extract.mjs
 
 ## 地牢专项
 
+运行 `node --test tests/dungeon-check.test.mjs` 验证一键检查规则。启动本机服务后运行 `node tests/browser/dungeon-check-browser.mjs`，验证双语分栏、输入、规则保存与旧设置兼容。
+
 运行 `node --test tests/dungeon.test.mjs tests/dungeon-import.test.mjs tests/routing.test.mjs`，覆盖逐轮原版 Worker 对照、角色贡献、三类失败、五槽适配、原始队伍报文保存、整队验证、路线并集和路由。完整浏览器矩阵包含菜单入口、桌面和窄屏双语界面、配置交互、真实 Worker 和受控取消／错误场景，规则见[地牢页面](pages/dungeon.md)。
 
 ## 技能首领专项
