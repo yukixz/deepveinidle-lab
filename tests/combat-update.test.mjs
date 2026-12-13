@@ -164,7 +164,7 @@ test('dungeon equipment applies tier caps, set damage and relic progress across 
   assert.ok(stats.armour > withoutRelics.stats.armour);
   // Helmet has no strength. Replacing it with an empty slot isolates the tier-three set bonus.
   const withoutSet = calculate({ ...saved, gear: { ...saved.gear, helmet: { id: 0, tier: 0, plus: 0 } } });
-  assert.equal(stats.hit, Math.ceil(withoutSet.stats.hit * 1.095));
+  assert.equal(stats.hit, Math.ceil(withoutSet.stats.hit * 1.12));
   const scenario = createScenario(saved, combat.monsters[0]);
   assert.deepEqual(scenario.player.equipment, player.equipment);
   const imported = importCharacter(defaults(), {

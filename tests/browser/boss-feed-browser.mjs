@@ -1038,7 +1038,7 @@ try {
   }
   assert.equal(await combatOutfit.textContent(), 'Outfit effects · Max hit +5.5% · Attack speed +3.0%');
   await combatEquipment.locator('[data-path="gear.legs.id"]').selectOption('869');
-  assert.equal(await combatOutfit.textContent(), 'Outfit effects · Max hit +5.5%');
+  assert.equal(await combatOutfit.textContent(), 'Outfit effects · Max hit +5.5% · Attack speed +3.0%');
   await page.locator('#potion-settings').evaluate((node) => {
     node.open = true;
   });
@@ -1149,7 +1149,7 @@ try {
     '每份基础恢复 18 点 · 按当前配置恢复 22 点',
   );
   await dungeonField('dust').selectOption('drowse');
-  assert.match(await fieldNote(dungeonField('dust')), /攻击间隔 \+3\.5%/);
+  assert.match(await fieldNote(dungeonField('dust')), /攻击间隔 \+5(?:\.0)?%/);
   await dungeonField('zonePotion.1').selectOption('1');
   assert.match(await fieldNote(dungeonField('zonePotion.1')), /恢复 10% 最大生命值/);
   assert.match(await fieldNote(dungeonField('zonePotion.2')), /命中倍率 ×1\.1/);

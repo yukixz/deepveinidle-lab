@@ -931,7 +931,7 @@ test('fast gathering counts the two fishing rarity windows once', () => {
 
 test('fast mining XP reflects the extra pack pressure from Keyfinder when banking', () => {
   const raw = gatheringInput('gatherXp', 0);
-  const job = gatheringJobs.find((job) => job.id === 3);
+  const job = gatheringJobs.find((job) => job.id === 5);
   const gathering = { ...raw.gathering, levels: { ...raw.gathering.levels, mining: 99 }, simulationHours: 6 };
   const keyfinder = { earring: { id: game.earringIds.keyfinder, tier: 4, plus: 25 } };
   const score = (gear, discardGathered) =>

@@ -15,11 +15,11 @@ const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} != ${b}`);
 
 test('Current reviewed full snapshot retains lectern', () => {
   const m = JSON.parse(fs.readFileSync(new URL('../vendor/manifest.json', import.meta.url)));
-  assert.equal(m.changelogVersion, '1.0.1236');
+  assert.equal(m.changelogVersion, '1.0.1237');
   const digest = createHash('sha256')
     .update(fs.readFileSync(new URL('../vendor/game-original.js', import.meta.url)))
     .digest('hex');
-  assert.equal(digest, 'b7dab45ef9fc0292caaf1fe1964efaf5602287b2abbaaa39d6d696b6b7a57a26');
+  assert.equal(digest, '5fe8e7619f4eeab5eca9f68aadf58f03068ec77399b7ded3820f77f45304059d');
   assert.equal(m.sha256, digest);
   assert.deepEqual(m.overrides, []);
   assert.notEqual(game.rooms.find((r) => r.id === 'lectern').retired, true);

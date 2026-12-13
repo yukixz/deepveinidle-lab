@@ -42,7 +42,7 @@ test('gathering retains all five fragment qualities and applies the Keyfinder mu
   const ring = simulateGatheringJob({ ...state, gear: { earring: { id: 986, tier: 4, plus: 25 } } }, job, {
     seed: 0,
   });
-  assert.ok(Math.abs(fragmentsPerAction(base) - (13 * 0.05) / 6000) < 1e-10);
+  assert.ok(Math.abs(fragmentsPerAction(base) - (13 * 0.07) / 6000) < 1e-10);
   for (const id of fragmentIds) {
     const ordinary = base.rareItems[id] / base.completed,
       equipped = ring.rareItems[id] / ring.completed;
