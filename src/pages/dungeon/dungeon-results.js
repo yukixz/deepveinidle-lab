@@ -41,11 +41,12 @@ export function dungeonObservationMarkup(observation, members, language, zone, t
 
   const fighterRows = members.flatMap(({ label, role }, index) => {
     if (role === 'camp' || !stats[index + 1]) return [];
-    const { dealt, taken, meals, foodUsed, supplyTriggers, supplyUsed } = stats[index + 1];
+    const { attempts, hits, dealt, taken, meals, foodUsed, supplyTriggers, supplyUsed } = stats[index + 1];
     return [
       [
         esc(label),
         role === 'front' ? text('前排', 'Front') : text('后排', 'Back'),
+        attempts ? `${formatCardNumber((hits / attempts) * 100, language)}%` : '—',
         ratio(dealt, fightSeconds),
         ratio(taken, fightSeconds),
         consumption(foodUsed, meals),
@@ -107,6 +108,7 @@ export function dungeonObservationMarkup(observation, members, language, zone, t
     [
       text('角色', 'Character'),
       text('站位', 'Position'),
+      text('命中率', 'Hit rate'),
       text('每秒伤害', 'DPS'),
       text('每秒承伤', 'Damage taken/s'),
       text('食物消耗', 'Food used'),

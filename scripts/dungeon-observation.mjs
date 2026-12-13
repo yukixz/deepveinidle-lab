@@ -1,7 +1,7 @@
 // This function is embedded in the generated Worker. Keep dependencies local.
 export function createDungeonObservation(entries){
  const members=Object.fromEntries(entries.map(({p})=>[p.id,{
-  dealt:0,taken:0,meals:0,foodUsed:0,supplyTriggers:0,supplyUsed:0,foodGiven:0,rolls:0,effective:0,activeTicks:0,entryFee:0,consumables:{},brewTicks:{},elapsedTicks:0
+  attempts:0,hits:0,dealt:0,taken:0,meals:0,foodUsed:0,supplyTriggers:0,supplyUsed:0,foodGiven:0,rolls:0,effective:0,activeTicks:0,entryFee:0,consumables:{},brewTicks:{},elapsedTicks:0
  }]));
  const campByPath=Object.fromEntries(entries.filter(({p})=>p.depths.campPath)
   .map(({p})=>[p.depths.campPath,members[p.id]]));
@@ -12,6 +12,11 @@ export function createDungeonObservation(entries){
  }
  let fightTicks=0,elapsedTicks=0,relics=0,sample;
  return {
+  swing(id,damage){
+   const member=members[id];
+   member.attempts++;
+   if(damage>0)member.hits++;
+  },
   begin(){
    sample={failure:null,firstDownByLevel:new Map(),costs:[],brews:[]};
   },
@@ -111,6 +116,9 @@ export function instrumentDungeonWorker(source){
  // Source digest is checked by extract.mjs. Each insertion must match one exact site.
  const hooks=[
   ['"use strict";','"use strict";let observe;'],
+  // Native swung fires once per attack, including misses (zero damage).
+  ['swung:(f,m,h)=>i?.swung?.(f,m,h)',
+   'swung:(f,m,h)=>{observe.swing(f,m);return i?.swung?.(f,m,h)}'],
   ['if(!e.members.some(an)){rl(e,n,o,!1);return}',
    'if(!e.members.some(an)){observe.fail("allFightersDown",a.level);rl(e,n,o,!1);return}'],
   ['if(++a.fightTicks>ja){rl(e,n,o,!1);return}',

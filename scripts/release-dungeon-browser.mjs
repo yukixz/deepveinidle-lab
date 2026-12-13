@@ -271,8 +271,8 @@ export async function verifyDungeonEmptyResults(page, language) {
   assert.deepEqual(
     await tables.nth(0).locator('thead th').allTextContents(),
     language === 'zh'
-      ? ['角色', '站位', '每秒伤害', '每秒承伤', '食物消耗', '补给消耗']
-      : ['Character', 'Position', 'DPS', 'Damage taken/s', 'Food used', 'Supplies used'],
+      ? ['角色', '站位', '命中率', '每秒伤害', '每秒承伤', '食物消耗', '补给消耗']
+      : ['Character', 'Position', 'Hit rate', 'DPS', 'Damage taken/s', 'Food used', 'Supplies used'],
   );
   assert.deepEqual(
     await tables.nth(1).locator('thead th').allTextContents(),
@@ -572,6 +572,8 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
           fightTicks,
           members: {
             1: {
+              attempts: 4,
+              hits: 3,
               dealt: 100,
               taken: 20,
               foodUsed: 8,
@@ -633,6 +635,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   ]);
   const fighters = page.getByRole('table', { name: 'Fighter contributions' });
   const skillers = page.getByRole('table', { name: 'Skiller contributions' });
+  assert.deepEqual(await fighters.locator('tbody td:nth-child(3)').allTextContents(), ['75.00%', '—', '—']);
   assert.deepEqual((await fighters.locator('tbody tr').first().locator('td').allTextContents()).slice(-2), [
     '8 (-2)',
     '0 (-3)',

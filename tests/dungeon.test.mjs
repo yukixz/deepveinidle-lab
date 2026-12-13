@@ -174,6 +174,7 @@ test('native Worker receives five valid seats and reports deterministic wipes an
   );
   assert.ok(Object.values(observation.members).some((member) => member.taken > 0));
   assert.ok(observation.elapsedTicks >= observation.fightTicks);
+  assert.ok(Object.values(observation.members).some(({ attempts, hits }) => attempts > hits && hits > 0));
   assert.ok(
     Object.values(observation.members).every(
       (member) => member.entryFee === game.dungeonZones[0].fee * initial.runs,
@@ -254,6 +255,10 @@ test('native Worker receives five valid seats and reports deterministic wipes an
   assert.equal(completed.observation.consumables[game.dungeonZones[0].potion], 30);
   assert.equal(completed.observation.consumables[game.dungeonDust.sunder], 100);
   const fighters = full.members.slice(0, 3);
+  for (const { p } of fighters) {
+    const { attempts, hits } = completed.observation.members[p.id];
+    assert.ok(attempts >= hits && hits > 0);
+  }
   assert.ok(fighters.some(({ p }) => completed.observation.members[p.id].supplyTriggers > 0));
   for (const { p } of fighters) {
     const { supplyTriggers, supplyUsed } = completed.observation.members[p.id];
@@ -482,7 +487,7 @@ test('a dungeon seed reproduces a batch and changing it changes the simulated ev
   assert.throws(() => createDungeonJob(state, { seed: 4294967296 }), /Invalid simulation seed/);
 });
 
-test('dungeon result columns show actual consumption and nonzero differences in parentheses', () => {
+test('dungeon results show cumulative hit rates, damage per second and consumption differences', () => {
   const members = [
     { label: 'A', role: 'front' },
     { label: 'B', role: 'back' },
@@ -499,14 +504,26 @@ test('dungeon result columns show actual consumption and nonzero differences in 
   );
   report.signatureSupply(1, 100, 0);
   report.food(2, [{ kind: 'ate', itemId: 64 }], 0);
-  const observation = report.result();
   assert.ok(
-    dungeonObservationMarkup(observation, members, 'zh').includes('<td>后排</td><td>—</td><td>—</td>'),
+    dungeonObservationMarkup(report.result(), members, 'zh').includes(
+      '<td>后排</td><td>—</td><td>—</td><td>—</td>',
+    ),
   );
-  observation.fightTicks = 2000 / game.tickMs;
-  Object.assign(observation.members[1], { dealt: 100, taken: 25 });
+  report.swing(1, 0);
+  report.swing(2, 0);
+  report.finish({}, 0, 0);
+  report.begin();
+  report.swing(1, 50);
+  report.swing(1, 50);
+  report.finish(
+    { tally: { dealt: { 1: 100 }, taken: { 1: 25 }, fought: 2000 / game.tickMs } },
+    2000 / game.tickMs,
+    0,
+  );
+  const observation = report.result();
   const markup = dungeonObservationMarkup(observation, members, 'zh');
-  assert.ok(markup.includes('<td>前排</td><td>50</td><td>12.5</td>'));
+  assert.ok(markup.includes('<td>前排</td><td>66.67%</td><td>50</td><td>12.5</td>'));
+  assert.ok(markup.includes('<td>后排</td><td>0.00%</td>'));
   assert.match(markup, /<th scope="col">食物消耗<\/th><th scope="col">补给消耗<\/th>/);
   assert.match(markup, /<td>1 \(-1\)<\/td><td>0 \(-1\)<\/td><\/tr>/);
   assert.match(markup, /<td>1<\/td><td>0<\/td><\/tr>/);
