@@ -1,8 +1,17 @@
 import { dungeonFoeNames, tickMs } from '../../upstream.js';
 import { escapeCharacterText as esc } from '../../components/character-build.js';
-import { formatPercent } from '../../utils/number-format.js';
+import { formatCardNumber, formatPercent } from '../../utils/number-format.js';
 
-export function dungeonObservationMarkup(observation, members, language) {
+export function formatDungeonTime(ticks, language) {
+  const duration = (ticks * tickMs) / 1000;
+  if (duration < 60) return `${formatCardNumber(duration, language)} ${language === 'zh' ? '秒' : 's'}`;
+  const seconds = Math.round(duration);
+  const minutes = Math.floor(seconds / 60),
+    remainder = seconds % 60;
+  return language === 'zh' ? `${minutes}分${remainder}秒` : `${minutes} min ${remainder} s`;
+}
+
+export function dungeonObservationMarkup(observation, members, language, zone, tally) {
   const zh = language === 'zh',
     text = (cn, en) => (zh ? cn : en);
   const integer = (value) => value.toLocaleString(zh ? 'zh-CN' : 'en');
@@ -78,6 +87,22 @@ export function dungeonObservationMarkup(observation, members, language) {
   const fighterTitle = text('战斗贡献', 'Fighter contributions');
   const campTitle = text('后勤贡献', 'Skiller contributions');
   const failureTitle = text('失败原因', 'Failure reasons');
+  const timeTitle = text('分层耗时', 'Time by floor');
+  const levels = zone ? Array.from({ length: zone.last - zone.first + 1 }, (_, i) => zone.first + i) : [];
+  const ticks = observation?.levelTicks;
+  const timeRows =
+    tally?.cleared && ticks?.length
+      ? [
+          [
+            text('平均通关时间', 'Average clear time'),
+            ...ticks.map((value) => formatDungeonTime(value / tally.cleared, language)),
+          ],
+          [
+            text('耗时占比', 'Share of time'),
+            ...ticks.map((value) => formatPercent(value / tally.clearTicks, language)),
+          ],
+        ]
+      : [];
   return `<div class="dungeon-observation">
   <h3>${fighterTitle}</h3>
   ${table(
@@ -119,5 +144,7 @@ export function dungeonObservationMarkup(observation, members, language) {
     failedRows,
     observation ? text('暂无失败记录', 'No failures recorded') : empty,
   )}
+  <h3>${timeTitle}</h3>
+  ${table(timeTitle, [text('层数', 'Floor'), ...levels], timeRows, tally?.runs && !tally.cleared ? text('未通关', 'No clears') : empty)}
  </div>`;
 }

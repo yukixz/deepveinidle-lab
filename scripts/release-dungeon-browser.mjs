@@ -267,7 +267,7 @@ export async function verifyDungeonEmptyResults(page, language) {
   });
   assert.equal(priceAligned, true, 'Item prices should share the heading row and align to its right edge');
   const tables = results.locator('.dungeon-observation-table');
-  assert.equal(await tables.count(), 3);
+  assert.equal(await tables.count(), 4);
   assert.deepEqual(
     await tables.nth(0).locator('thead th').allTextContents(),
     language === 'zh'
@@ -281,8 +281,14 @@ export async function verifyDungeonEmptyResults(page, language) {
       : ['Character', 'Camp path', 'Rolls', 'Effective', 'Buff uptime', 'Food given'],
   );
   assert.equal(await tables.nth(2).locator('thead th').count(), 5);
+  assert.equal(await tables.nth(3).locator('thead th').count(), 11);
+  assert.equal(
+    await tables.nth(3).getAttribute('aria-label'),
+    language === 'zh' ? '分层耗时' : 'Time by floor',
+  );
   const message = language === 'zh' ? '暂无模拟结果' : 'No simulation results yet';
   assert.deepEqual(await tables.locator('tbody td.empty-results').allTextContents(), [
+    message,
     message,
     message,
     message,

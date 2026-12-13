@@ -6,7 +6,7 @@ function createDungeonObservation(entries){
  const campByPath=Object.fromEntries(entries.filter(({p})=>p.depths.campPath)
   .map(({p})=>[p.depths.campPath,members[p.id]]));
  const alchemist=entries.find(({p})=>p.depths.campPath==='alchemist')?.p.id;
- const failures=new Map(),consumables={};
+ const failures=new Map(),consumables={},levelTicks=[];
  function consume(memberId,itemId,qty=1){
   if(qty)sample.costs.push([memberId,itemId,qty]);
  }
@@ -65,6 +65,13 @@ function createDungeonObservation(entries){
    sample.failure={reason,level,foe};
   },
   finish(run,ticks,earnedRelics){
+   if(run.over?.cleared){
+    let start=run.run.start;
+    for(const [index,end] of [...(run.run.lvAt??[]),run.over.tick].entries()){
+     levelTicks[index]=(levelTicks[index]??0)+(end-start);
+     start=end;
+    }
+   }
    relics+=earnedRelics;
    for(const [id,itemId,qty] of sample.costs){
     const member=members[id];
@@ -95,7 +102,7 @@ function createDungeonObservation(entries){
    failures.set(key,failure);
   },
   result(){
-   return {members,fightTicks,elapsedTicks,relics,consumables,failures:[...failures.values()]};
+   return {members,levelTicks,fightTicks,elapsedTicks,relics,consumables,failures:[...failures.values()]};
   }
  };
 }

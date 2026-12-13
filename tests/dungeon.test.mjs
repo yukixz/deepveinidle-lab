@@ -287,6 +287,26 @@ test('native Worker receives five valid seats and reports deterministic wipes an
   );
   assert.deepEqual(partial.tally.wipes, { 2: 1 });
   assert.equal(partial.observation.relics, 5);
+  assert.deepEqual(partial.observation.levelTicks, []);
+  const { levelTicks } = completed.observation;
+  assert.equal(levelTicks.length, 10);
+  assert.ok(levelTicks.every((value) => value > 0));
+  assert.equal(
+    levelTicks.reduce((a, b) => a + b),
+    completed.tally.clearTicks,
+  );
+  const markup = dungeonObservationMarkup(
+    completed.observation,
+    [],
+    'zh',
+    game.dungeonZones[0],
+    completed.tally,
+  );
+  assert.match(markup, /分层耗时.*平均通关时间.*耗时占比.*%/s);
+  assert.match(
+    dungeonObservationMarkup(partial.observation, [], 'en', game.dungeonZones[0], partial.tally),
+    /No clears/,
+  );
   assert.ok(Object.values(completed.observation.members).some((member) => member.dealt > 0));
   const culling = normalizeDungeon(JSON.parse(JSON.stringify(state)));
   culling.runs = 1;

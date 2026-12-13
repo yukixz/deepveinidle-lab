@@ -456,7 +456,7 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
                 ]) {
               assert.equal(await cards.filter({ hasText: label }).locator('strong').textContent(), value);
             }
-            assert.equal(await page.locator('.dungeon-observation-table').count(), 3);
+            assert.equal(await page.locator('.dungeon-observation-table').count(), 4);
             assert.equal(
               await page
                 .getByRole('table', { name: language === 'zh' ? '战斗贡献' : 'Fighter contributions' })

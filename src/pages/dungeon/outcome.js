@@ -13,7 +13,7 @@ import { dungeonItemLine, dungeonProfitMarkup } from './dungeon-profit-results.j
 import { pageValuation } from '../../shared/prices/page-prices.js';
 import { getSnapshot } from '../../shared/prices/price-service.js';
 
-import { dungeonObservationMarkup } from './dungeon-results.js';
+import { dungeonObservationMarkup, formatDungeonTime } from './dungeon-results.js';
 
 import { translatedItemName } from '../../core/i18n.js';
 
@@ -35,15 +35,6 @@ export function outcomeView({
 }) {
   function stat(label, value, primary = false) {
     return `<div class="stat${primary ? ' primary' : ''}"><span>${label}</span><strong>${value}</strong></div>`;
-  }
-
-  function formatDungeonTime(ticks) {
-    const duration = (ticks * game.tickMs) / 1000;
-    if (duration < 60) return `${formatCardNumber(duration, language)} ${text('秒', 's')}`;
-    const seconds = Math.round(duration);
-    const minutes = Math.floor(seconds / 60),
-      remainder = seconds % 60;
-    return text(`${minutes}分${remainder}秒`, `${minutes} min ${remainder} s`);
   }
 
   function renderOutcome() {
@@ -105,14 +96,14 @@ export function outcomeView({
   ${session?.stale ? `<p class="table-note">${text('结果来自修改前的配置。', 'These results use the previous configuration.')}</p>` : ''}
   <div class="stats dungeon-stats">
    ${stat(text('通关率', 'Clear chance'), clearChance, true)}
-   ${stat(text('平均通关时间', 'Average clear time'), summary ? (summary.clearTicks === null ? text('未通关', 'No clears') : formatDungeonTime(summary.clearTicks)) : '—')}
+   ${stat(text('平均通关时间', 'Average clear time'), summary ? (summary.clearTicks === null ? text('未通关', 'No clears') : formatDungeonTime(summary.clearTicks, language)) : '—')}
    ${stat(text('每小时通关次数', 'Clears per hour'), summary && cycleHours > 0 ? formatCardNumber(tally.cleared / cycleHours, language, 1) : '—')}
    ${stat(text('每人每小时宝箱', 'Chests per player per hour'), summary ? formatCardNumber(summary.chestsPerHour, language, 1) : '—')}
    ${stat(text('每人每小时遗物', 'Relics per player per hour'), relicsPer === null || !(cycleHours > 0) ? '—' : formatCardNumber((relicsPer * tally.runs) / cycleHours, language, 1))}
    ${stat(text('每人每次宝箱', 'Chests per player per run'), summary ? formatCardNumber(summary.chestsPer, language, 2) : '—')}
    ${stat(text('每人每次遗物', 'Relics per player per run'), relicsPer === null ? '—' : formatCardNumber(relicsPer, language, 2))}
   </div>
-  ${dungeonObservationMarkup(session?.observation, members, language)}`;
+  ${dungeonObservationMarkup(session?.observation, members, language, session?.zone ?? getZone(), tally)}`;
     renderCosts();
   }
 
