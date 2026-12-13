@@ -536,6 +536,7 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
               id === 'dungeon'
                 ? [
                     build,
+                    section.querySelector('#dungeon-check'),
                     section.querySelector('#dungeon-settings'),
                     section.querySelector('#dungeon-outcome').closest('section'),
                     section.querySelector('#dungeon-costs').closest('section'),
@@ -631,7 +632,7 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
             assert.equal(
               layout.dungeonStack,
               true,
-              'Dungeon panels should share one column in character, settings, results, cost order',
+              'Dungeon panels should share one column in character, party check, settings, results, cost order',
             );
             assert.equal(
               layout.dungeonFieldsAligned,

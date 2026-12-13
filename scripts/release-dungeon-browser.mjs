@@ -125,7 +125,7 @@ export async function verifyDungeonEmptyResults(page, language) {
     );
   }
   assert.equal(await page.locator('#dungeon-settings select').count(), 0);
-  assert.equal(await page.locator('#dungeon-member + #dungeon-settings').count(), 1);
+  assert.equal(await page.locator('#dungeon-member + #dungeon-check + #dungeon-settings').count(), 1);
   await page.locator('section:has(#dungeon-outcome) + #dungeon-profit').waitFor();
   const results = page.locator('#dungeon-outcome');
   assert.deepEqual(
