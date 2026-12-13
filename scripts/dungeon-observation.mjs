@@ -61,8 +61,8 @@ export function createDungeonObservation(entries){
   down(level,id){
    if(!sample.firstDownByLevel.has(level))sample.firstDownByLevel.set(level,id);
   },
-  fail(reason,level,foe=null){
-   sample.failure={reason,level,foe};
+  fail(reason,level){
+   sample.failure={reason,level};
   },
   finish(run,ticks,earnedRelics){
    if(run.over?.cleared){
@@ -93,10 +93,10 @@ export function createDungeonObservation(entries){
     member.taken+=run.tally?.taken[id]??0;
    }
    if(!sample.failure)return;
-   const {reason,level,foe}=sample.failure;
+   const {reason,level}=sample.failure;
    const firstDown=sample.firstDownByLevel.get(level);
-   const key=JSON.stringify([reason,level,foe]);
-   const failure=failures.get(key)??{reason,level,foe,count:0,firstDownCounts:{}};
+   const key=JSON.stringify([reason,level]);
+   const failure=failures.get(key)??{reason,level,count:0,firstDownCounts:{}};
    failure.count++;
    if(firstDown!==undefined)failure.firstDownCounts[firstDown]=(failure.firstDownCounts[firstDown]??0)+1;
    failures.set(key,failure);
@@ -114,7 +114,7 @@ export function instrumentDungeonWorker(source){
   ['if(!e.members.some(an)){rl(e,n,o,!1);return}',
    'if(!e.members.some(an)){observe.fail("allFightersDown",a.level);rl(e,n,o,!1);return}'],
   ['if(++a.fightTicks>ja){rl(e,n,o,!1);return}',
-   'if(++a.fightTicks>ja){observe.fail("fightTimeout",a.level,I.fight.name);rl(e,n,o,!1);return}'],
+   'if(++a.fightTicks>ja){observe.fail("fightTimeout",a.level);rl(e,n,o,!1);return}'],
   [',e.camp&&(z4()?!d.held:d.fought)&&pL(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;(a||u!==null&&e.over===null&&jt(u))&&r.fought++',
    `;
 // The native timer replaces the running list on expiry. Capture the list before it advances.
@@ -124,7 +124,7 @@ if(a||u!==null&&e.over===null&&jt(u)){r.fought++;if(running?.length)observe.cove
   ['A.p.hp<=0&&(A.down=!0,o.push({kind:"partyMemberDown",id:A.id}))',
    'A.p.hp<=0&&(A.down=!0,observe.down(a.level,A.id),o.push({kind:"partyMemberDown",id:A.id}))'],
   ['e.members.some(an)||rl(e,n,o,!1)}function WD',
-   'e.members.some(an)||(observe.fail("allFightersDown",a.level,I.fight.name),rl(e,n,o,!1))}function WD'],
+   'e.members.some(an)||(observe.fail("allFightersDown",a.level),rl(e,n,o,!1))}function WD'],
   ['vr(e.p,t,n===null?1:n.heal,s,o);let a=!1',
    'vr(e.p,t,n===null?1:n.heal,s,o);observe.food(e.id,t,r,n===null?null:e.got);let a=!1'],
   // Passive eating can top up food through an event list local to the native tick.
@@ -150,9 +150,7 @@ for(;l.over===null&&u<o+2e6;u++){
  if(c.length)observe.events(c);
 }
 if(l.over===null){
- const run=l.run,step=run.open?.[0]?.step;
- const foe=step===undefined?null:Ws(run.level,run.seed)[step];
- observe.fail("simulationLimit",run.level,foe?ti(run.level,foe,run.foeMult).fight.name:null);
+ observe.fail("simulationLimit",l.run.level);
  // The native cycle tally requires an end tick even at the simulation limit.
  l.over={cleared:false,tick:u-1};
 }

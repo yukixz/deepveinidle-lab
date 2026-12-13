@@ -165,9 +165,8 @@ test('native Worker receives five valid seats and reports deterministic wipes an
     observation.failures.reduce((count, row) => count + row.count, 0),
     10,
   );
-  assert.ok(
-    observation.failures.every((row) => row.reason === 'allFightersDown' && row.level === 1 && row.foe),
-  );
+  assert.equal(observation.failures.length, 1);
+  assert.ok(observation.failures.every((row) => row.reason === 'allFightersDown' && row.level === 1));
   assert.ok(
     observation.failures.every(
       ({ firstDownCounts, count }) => Object.values(firstDownCounts).reduce((sum, n) => sum + n, 0) === count,
@@ -500,7 +499,14 @@ test('dungeon result columns show actual consumption and nonzero differences in 
   );
   report.signatureSupply(1, 100, 0);
   report.food(2, [{ kind: 'ate', itemId: 64 }], 0);
-  const markup = dungeonObservationMarkup(report.result(), members, 'zh');
+  const observation = report.result();
+  assert.ok(
+    dungeonObservationMarkup(observation, members, 'zh').includes('<td>后排</td><td>—</td><td>—</td>'),
+  );
+  observation.fightTicks = 2000 / game.tickMs;
+  Object.assign(observation.members[1], { dealt: 100, taken: 25 });
+  const markup = dungeonObservationMarkup(observation, members, 'zh');
+  assert.ok(markup.includes('<td>前排</td><td>50</td><td>12.5</td>'));
   assert.match(markup, /<th scope="col">食物消耗<\/th><th scope="col">补给消耗<\/th>/);
   assert.match(markup, /<td>1 \(-1\)<\/td><td>0 \(-1\)<\/td><\/tr>/);
   assert.match(markup, /<td>1<\/td><td>0<\/td><\/tr>/);
@@ -523,10 +529,10 @@ test('dungeon camp results show effective share and temporary combat coverage', 
   const markup = dungeonObservationMarkup(observation, members, 'zh');
   assert.match(
     markup,
-    /<th scope="col">有效次数<\/th><th scope="col">加成生效时间<\/th><th scope="col">转交食物<\/th>/,
+    /<th scope="col">有效次数<\/th><th scope="col">加成覆盖率<\/th><th scope="col">转交食物<\/th>/,
   );
   assert.doesNotMatch(markup, /常驻加成|有效次数\/分钟|有效比例/);
-  assert.ok(markup.includes(`<td>3 (75%)</td><td>${game.tickMs / 100} 秒 (50%)</td>`));
+  assert.ok(markup.includes(`<td>3 (75%)</td><td>50%</td>`));
   assert.ok(markup.includes('<td>0</td><td>0</td><td>—</td>'));
   assert.ok(
     dungeonObservationMarkup({ ...observation, fightTicks: 0 }, members, 'zh').includes(
@@ -559,7 +565,7 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
   report.down(1, 3);
   report.down(2, 2);
   report.down(2, 1);
-  report.fail('allFightersDown', 2, 'Foe');
+  report.fail('allFightersDown', 2);
   report.finish({ tally: { dealt: { 1: 90 }, taken: { 1: 10 }, fought: 40 } }, 75, 5);
   const first = structuredClone(report.result());
   assert.equal(first.members[1].meals, 3);
@@ -578,7 +584,7 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
   report.begin();
   report.coverage([{ path: 'smith', left: 10 }]);
   report.down(2, 3);
-  report.fail('allFightersDown', 2, 'Foe');
+  report.fail('allFightersDown', 2);
   report.finish({ tally: { dealt: { 1: 10 }, taken: { 1: 12 }, fought: 20 } }, 40, 5);
   const final = report.result();
   assert.equal(final.members[1].dealt, 100);
@@ -588,22 +594,22 @@ test('dungeon observations count actual consumption, accepted boosts and each fi
   assert.equal(final.elapsedTicks, 115);
   assert.equal(final.relics, 10);
   assert.deepEqual(final.failures, [
-    { reason: 'allFightersDown', level: 2, foe: 'Foe', count: 2, firstDownCounts: { 2: 1, 3: 1 } },
+    { reason: 'allFightersDown', level: 2, count: 2, firstDownCounts: { 2: 1, 3: 1 } },
   ]);
   report.begin();
   report.down(2, 2);
-  report.fail('allFightersDown', 2, 'Foe');
+  report.fail('allFightersDown', 2);
   report.finish({}, 0, 0);
   report.begin();
   report.down(1, 1);
-  report.fail('fightTimeout', 2, 'Foe');
+  report.fail('fightTimeout', 2);
   report.finish({}, 0, 0);
   report.begin();
   report.down(2, 1);
   report.finish({}, 0, 0);
   assert.deepEqual(report.result().failures, [
-    { reason: 'allFightersDown', level: 2, foe: 'Foe', count: 3, firstDownCounts: { 2: 2, 3: 1 } },
-    { reason: 'fightTimeout', level: 2, foe: 'Foe', count: 1, firstDownCounts: {} },
+    { reason: 'allFightersDown', level: 2, count: 3, firstDownCounts: { 2: 2, 3: 1 } },
+    { reason: 'fightTimeout', level: 2, count: 1, firstDownCounts: {} },
   ]);
 });
 
@@ -652,7 +658,6 @@ test('the original single-fight and total simulation limits report distinct fail
     );
     assert.ok(end.observation.failures.every((row) => row.reason === reason));
     assert.ok(end.observation.failures.every((row) => Object.keys(row.firstDownCounts).length === 0));
-    if (reason === 'fightTimeout') assert.ok(end.observation.failures.every((row) => row.foe));
   }
 });
 

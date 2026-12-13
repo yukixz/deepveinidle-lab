@@ -271,16 +271,21 @@ export async function verifyDungeonEmptyResults(page, language) {
   assert.deepEqual(
     await tables.nth(0).locator('thead th').allTextContents(),
     language === 'zh'
-      ? ['角色', '秒伤', '总伤害', '承受伤害', '食物消耗', '补给消耗']
-      : ['Character', 'DPS', 'Damage dealt', 'Damage taken', 'Food used', 'Supplies used'],
+      ? ['角色', '站位', '每秒伤害', '每秒承伤', '食物消耗', '补给消耗']
+      : ['Character', 'Position', 'DPS', 'Damage taken/s', 'Food used', 'Supplies used'],
   );
   assert.deepEqual(
     await tables.nth(1).locator('thead th').allTextContents(),
     language === 'zh'
-      ? ['角色', '后勤路线', '产出次数', '有效次数', '加成生效时间', '转交食物']
+      ? ['角色', '后勤路线', '产出次数', '有效次数', '加成覆盖率', '转交食物']
       : ['Character', 'Camp path', 'Rolls', 'Effective', 'Buff uptime', 'Food given'],
   );
-  assert.equal(await tables.nth(2).locator('thead th').count(), 5);
+  assert.deepEqual(
+    await tables.nth(2).locator('thead th').allTextContents(),
+    language === 'zh'
+      ? ['原因', '层数', '次数', '最先倒下次数']
+      : ['Reason', 'Level', 'Runs', 'First down count'],
+  );
   assert.equal(await tables.nth(3).locator('thead th').count(), 11);
   assert.equal(
     await tables.nth(3).getAttribute('aria-label'),
@@ -607,9 +612,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
             },
             5: { rolls: 0, effective: 0, activeTicks: 0, foodGiven: 0, entryFee: 250000, consumables: {} },
           },
-          failures: [
-            { reason: 'allFightersDown', level: 1, foe: null, count: 8, firstDownCounts: { 1: 5, 3: 3 } },
-          ],
+          failures: [{ reason: 'allFightersDown', level: 1, count: 8, firstDownCounts: { 1: 5, 3: 3 } }],
         },
       }),
     {
@@ -636,7 +639,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   ]);
   assert.deepEqual((await skillers.locator('tbody tr').first().locator('td').allTextContents()).slice(-3), [
     '3 (75%)',
-    '10 s (50%)',
+    '50%',
     '7',
   ]);
   assert.deepEqual(await skillers.locator('tbody tr > td:last-child').allTextContents(), ['7', '0']);

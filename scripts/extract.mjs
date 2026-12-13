@@ -175,7 +175,6 @@ const current = {
     rollPlayerDamage: 'Xhe',
     createPlayer: 'ylo',
     dungeonZones: 'Jo',
-    dungeonFoeNames: 'HSe',
     dungeonPaths: 'iy',
     enabledDungeonPaths: 'ci',
     dungeonDust: 'lc',

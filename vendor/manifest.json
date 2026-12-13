@@ -166,7 +166,6 @@
     "rollPlayerDamage": "Xhe",
     "createPlayer": "ylo",
     "dungeonZones": "Jo",
-    "dungeonFoeNames": "HSe",
     "dungeonPaths": "iy",
     "enabledDungeonPaths": "ci",
     "dungeonDust": "lc",
@@ -14423,12 +14422,6 @@
       "sha256": "174c14079f317162598f336cf474f177d8168076ef276b36049c37cb906dfabb"
     },
     {
-      "name": "HSe",
-      "start": 1187789,
-      "end": 1188879,
-      "sha256": "d9f6d0c0d6ca45eaa350717f901803b10a966efb8e1ad40b9f6a9dd7c79aa86e"
-    },
-    {
       "name": "LSe",
       "start": 1255419,
       "end": 1446025,
@@ -14502,7 +14495,7 @@
     "sha256": "6586a187fdcf6bfc0a868e6eb5c2473640f2382b33941e0d5431492eb89229c8",
     "observed": {
       "path": "src/dungeon-observed-worker.js",
-      "sha256": "409e53a18a00c60b3e6f2781d723c41fecf08ce1f3170a23e30dd7e61bd40808"
+      "sha256": "75c0d41753d57ce99b63781c3659c7b5477d1ea5a849c45066f8deba1f28bf0e"
     }
   }
 }

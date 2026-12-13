@@ -1,4 +1,4 @@
-import { dungeonFoeNames, tickMs } from '../../upstream.js';
+import { tickMs } from '../../upstream.js';
 import { escapeCharacterText as esc } from '../../components/character-build.js';
 import { formatCardNumber, formatPercent } from '../../utils/number-format.js';
 
@@ -45,9 +45,9 @@ export function dungeonObservationMarkup(observation, members, language, zone, t
     return [
       [
         esc(label),
+        role === 'front' ? text('前排', 'Front') : text('后排', 'Back'),
         ratio(dealt, fightSeconds),
-        integer(dealt),
-        integer(taken),
+        ratio(taken, fightSeconds),
         consumption(foodUsed, meals),
         consumption(supplyUsed, supplyTriggers),
       ],
@@ -60,9 +60,7 @@ export function dungeonObservationMarkup(observation, members, language, zone, t
       ? `${integer(effective)} (${formatPercent(effective / rolls, language)})`
       : integer(effective);
     const coverage =
-      path === 'alchemist' || !fightTicks
-        ? '—'
-        : `${decimal((activeTicks * tickMs) / 1000)} ${text('秒', 's')} (${formatPercent(activeTicks / fightTicks, language)})`;
+      path === 'alchemist' || !fightTicks ? '—' : formatPercent(activeTicks / fightTicks, language);
     return [[esc(label), esc(route), integer(rolls), effectiveCount, coverage, integer(foodGiven)]];
   });
   const reasons = {
@@ -76,12 +74,11 @@ export function dungeonObservationMarkup(observation, members, language, zone, t
   const failedRows = [...(observation?.failures ?? [])]
     .sort((a, b) => b.count - a.count || a.level - b.level)
     .map((failure) => {
-      const { reason, level, foe, count, firstDownCounts } = failure;
+      const { reason, level, count, firstDownCounts } = failure;
       const firstDown = fighters
         .map(({ label, id }) => `${esc(label)}${text('：', ': ')}${integer(firstDownCounts[id] ?? 0)}`)
         .join('<br>');
-      const foeName = foe ? (zh ? (dungeonFoeNames[foe] ?? foe) : foe) : '—';
-      return [reasons[reason], integer(count), integer(level), esc(foeName), firstDown];
+      return [reasons[reason], integer(level), integer(count), firstDown];
     });
 
   const fighterTitle = text('战斗贡献', 'Fighter contributions');
@@ -109,9 +106,9 @@ export function dungeonObservationMarkup(observation, members, language, zone, t
     fighterTitle,
     [
       text('角色', 'Character'),
-      text('秒伤', 'DPS'),
-      text('总伤害', 'Damage dealt'),
-      text('承受伤害', 'Damage taken'),
+      text('站位', 'Position'),
+      text('每秒伤害', 'DPS'),
+      text('每秒承伤', 'Damage taken/s'),
       text('食物消耗', 'Food used'),
       text('补给消耗', 'Supplies used'),
     ],
@@ -125,7 +122,7 @@ export function dungeonObservationMarkup(observation, members, language, zone, t
       text('后勤路线', 'Camp path'),
       text('产出次数', 'Rolls'),
       text('有效次数', 'Effective'),
-      text('加成生效时间', 'Buff uptime'),
+      text('加成覆盖率', 'Buff uptime'),
       text('转交食物', 'Food given'),
     ],
     campRows,
@@ -136,9 +133,8 @@ export function dungeonObservationMarkup(observation, members, language, zone, t
     failureTitle,
     [
       text('原因', 'Reason'),
-      text('次数', 'Runs'),
       text('层数', 'Level'),
-      text('交战怪物', 'Foe'),
+      text('次数', 'Runs'),
       text('最先倒下次数', 'First down count'),
     ],
     failedRows,
