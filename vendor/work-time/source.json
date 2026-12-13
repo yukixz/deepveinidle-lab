@@ -1,17 +1,17 @@
 {
   "name": "@dvi-lab/work-time",
-  "version": "0.7.0",
+  "version": "0.7.2",
   "license": "MIT",
-  "url": "https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.7.0.tar.gz",
+  "url": "https://github.com/MaryCLY/deepveinidle-work-time/archive/refs/tags/v0.7.2.tar.gz",
   "files": {
     "index.js": "e1baff1127d18c1857cbab7b539abd39015a88b77317b193f4223ddeeda781a5",
-    "effective-engine.js": "1c09130653d1fe792ca6b38e66c8613d1c90441666864ad2a92c782141860471",
-    "adapter.js": "a10b9a5718c06648ccf93b5d9960c5534501718f1ff368df34a7508c44502aaa",
+    "effective-engine.js": "c9564dee9db21ae4c4dcdda7ac3d39dc04ec44e52ec5ca27d9e9796797c7506c",
+    "adapter.js": "433330bce623ebe7fe2cf4b7b896eee8795b244e4e31b0149afa76ca84676aaf",
     "domain.js": "0609fc988c6ccadb3c0037bfffa236faf85c56a9ad342eec3643dc4e90933b32",
-    "batch-time.js": "7997d65f9801ae87aeaf1f68934dd721aab82cfa1fd9bd4609b220c01e29b0d2",
+    "batch-time.js": "7bb8c77dd955303d151ae711d3b6cac6974f7fb14001f42acd1cdf8f43fe3791",
     "boss-feed.js": "0052992fa411746bab1e86d79d67422f9a87b76b9e683eae4ef1be380af4d156",
     "gathering-pack.js": "71b7fc0a3700329dc8df4137ced785035229ac551659d1aa8930a3eadcec79c9",
-    "alchemy.js": "5e49f38671f1b8fa62f07f95e563f2b939d11796b2da0dc662116031ce4fd52d",
+    "alchemy.js": "cd2bf61d5da1496daaa884e60ee1f6314cf6573cf4029931f79565f8278f0b83",
     "LICENSE.txt": "4ee2c5ef6efe115861f82852aa959dc1976cc2e65294d8653fe180480922d072"
   }
 }
