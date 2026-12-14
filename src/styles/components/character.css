@@ -295,6 +295,9 @@
   position: static;
   display: block;
   padding: 0 0 0 4px;
+  font-size: 12px;
+  line-height: normal;
+  translate: 0 -1px;
 }
 .character-build .gear-mods .enhance input {
   min-height: 25px;
