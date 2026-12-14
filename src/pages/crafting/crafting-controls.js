@@ -1,3 +1,4 @@
+import { bonusPercentageField } from '../../components/percentage-field.js';
 import { searchImage } from '../../core/images.js';
 import { startWorkerTask } from '../../core/worker-task.js';
 import { workGearRow, workEquipmentNote } from '../../components/work-gear.js';
@@ -734,8 +735,8 @@ function characterPanel() {
     'other',
     text('其它', 'Other'),
     `<div class="character-field-grid">
-  ${field('guildXp', text('公会经验 (%)', 'Guild XP (%)'), state.guildXp, 0, 1e7, 0.1)}
-  ${field('weeklyXp', text('世界增益经验 (%)', 'World buff XP (%)'), state.weeklyXp, 0, 1e7, 0.1)}
+  ${bonusPercentageField(text('公会经验', 'Guild XP'), 'data-craft-field="guildXp"', state.guildXp)}
+  ${bonusPercentageField(text('世界增益经验', 'World buff XP'), 'data-craft-field="weeklyXp"', state.weeklyXp)}
   ${characterFieldWithNote(`<label class="check"><span>${text('矿脉祝福', 'Vein Blessing')}</span><input type="checkbox" data-craft-field="blessing" ${state.blessing ? 'checked' : ''}></label>`, veinBlessingNote(language))}
   ${characterFieldWithNote(`<label class="check"><span>${text('铁人模式', 'Ironman')}</span><input type="checkbox" data-craft-field="ironman" ${state.ironman ? 'checked' : ''}></label>`, text('不掉落坐骑', 'No mount drops'))}
  </div>`,

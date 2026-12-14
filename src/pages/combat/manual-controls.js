@@ -1,3 +1,4 @@
+import { bonusPercentageField } from '../../components/percentage-field.js';
 import { monsterKey } from '../../shared/combat/enemy-selection.js';
 import { combatPerks } from '../../shared/combat/combat-options.js';
 import { simulationHoursField } from '../../components/simulation-hours-control.js';
@@ -8,19 +9,12 @@ import {
 } from '../../components/character-bonus-fields.js';
 import { characterFoodThreshold, characterGroup } from '../../components/character-build.js';
 import { game } from '../../shared/combat/model.js';
-export function manualControls(state, { language, number, options, esc, name }) {
+export function manualControls(state, { language, options, esc, name }) {
   const m = state.manual,
     zh = language === 'zh',
     label = (a, b) => (zh ? a : b);
-  const n = (path, a, b, max = 1e7, min = 0, step = 1) =>
-    number(
-      'manual.' + path,
-      label(a, b),
-      path.split('.').reduce((v, k) => v[k], m),
-      max,
-      min,
-      step,
-    );
+  const bonus = (key, zhLabel, enLabel) =>
+    bonusPercentageField(label(zhLabel, enLabel), `data-path="manual.${key}"`, m[key]);
   const check = (path, a, b) =>
     `<label class="check"><span>${esc(label(a, b))}</span><input type="checkbox" data-path="manual.${path}" ${path.split('.').reduce((v, k) => v[k], m) ? 'checked' : ''}></label>`;
   const select = (path, a, b, choices, compactLabel) => {
@@ -71,9 +65,9 @@ export function manualControls(state, { language, number, options, esc, name }) 
       'other-settings',
       label('其它', 'Other'),
       `<div class="character-field-grid">
-  ${n('guildXp', '公会经验 (%)', 'Guild XP (%)', 1e7, 0, 0.1)}
-  ${n('weeklyXp', '世界增益经验 (%)', 'World buff XP (%)', 1e7, 0, 0.1)}
-  ${n('worldRarity', '世界增益稀有发现 (%)', 'World buff rare finds (%)', 1e7, 0, 0.1)}
+  ${bonus('guildXp', '公会经验', 'Guild XP')}
+  ${bonus('weeklyXp', '世界增益经验', 'World buff XP')}
+  ${bonus('worldRarity', '世界增益稀有发现', 'World buff rare finds')}
   ${characterFieldWithNote(check('blessing', '矿脉祝福', 'Vein Blessing'), label('经验 +5% · 稀有度 +10% · 无限仓库', 'XP +5% · Rarity +10% · Unlimited storage'))}
   ${characterFieldWithNote(check('ironman', '铁人模式', 'Ironman'), label('不掉落坐骑', 'No mount drops'))}
  </div>`,

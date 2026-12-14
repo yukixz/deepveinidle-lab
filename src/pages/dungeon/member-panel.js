@@ -186,7 +186,7 @@ export function memberPanel({
             'data-dungeon-field="build.eatAt"',
             member.build.eatAt,
             !member.food,
-            text('进食于 (%)', 'Eat at (%)'),
+            text('进食于', 'Eat at'),
           ) +
           `<div>${select(
             'foodMaxTier',

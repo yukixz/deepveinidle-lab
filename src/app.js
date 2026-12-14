@@ -141,8 +141,8 @@ function render() {
   unmountScrollLayout?.();
   const sidebarOpen = $('#sidebar-drawer')?.open;
   unmountSidebar?.();
-  const { number, options } = characterView();
-  const controls = manualControls(state, { language, number, options, esc, name });
+  const { options } = characterView();
+  const controls = manualControls(state, { language, options, esc, name });
   const openDetails = new Map([...document.querySelectorAll('details[id]')].map((el) => [el.id, el.open]));
   document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
   document.title = t('browserTitle');

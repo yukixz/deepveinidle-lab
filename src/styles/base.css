@@ -169,6 +169,27 @@ h2 {
   width: 100%;
   font-size: 14px;
 }
+.percentage-input {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+label .percentage-input input[type='number'] {
+  padding-inline-end: 22px;
+}
+.percentage-input::after {
+  content: '%';
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.percentage-input:has(input:disabled)::after {
+  opacity: 0.4;
+}
 .gear-row {
   margin-bottom: 15px;
 }

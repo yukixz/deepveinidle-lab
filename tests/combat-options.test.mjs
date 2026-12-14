@@ -91,7 +91,6 @@ test('settings lists expose combat options and omit ineffective manual controls 
       { ...preset('ranged'), manual: { ...preset('ranged').manual, simulationHours: 24 } },
       {
         language,
-        number: (path) => `data-path="${path}"`,
         options: () => '',
         esc: String,
         name: String,
@@ -99,6 +98,14 @@ test('settings lists expose combat options and omit ineffective manual controls 
       },
     );
     const html = controls.food + controls.other + controls.simulation;
+    const labels =
+      language === 'zh'
+        ? ['自动进食阈值', '公会经验', '世界增益经验', '世界增益稀有发现']
+        : ['Auto-eat threshold', 'Guild XP', 'World buff XP', 'World buff rare finds'];
+    for (const label of labels) {
+      assert.ok(html.includes(`<span>${label}</span><span class="percentage-input">`));
+      assert.ok(html.includes(`aria-label="${label} (%)"`));
+    }
     assert.ok(!html.includes('data-path="homeBank"'));
     assert.ok(!controls.other.includes('data-path="manual.hotSetting"'));
     assert.ok(controls.simulation.includes('data-path="manual.hotSetting"'));
@@ -115,7 +122,6 @@ test('settings lists expose combat options and omit ineffective manual controls 
     assert.ok(
       manualControls(custom, {
         language,
-        number: (path) => `data-path="${path}"`,
         options: () => '',
         esc: String,
         name: String,

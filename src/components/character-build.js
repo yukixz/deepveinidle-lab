@@ -1,3 +1,4 @@
+import { percentageField } from './percentage-field.js';
 import { escapeHtml as escapeCharacterText } from '../utils/html.js';
 export { escapeCharacterText };
 import { compactRarity } from './character-bonus-fields.js';
@@ -111,16 +112,19 @@ export function characterFoodSelection({
 
 export function characterFoodThreshold(language, attribute, value, disabled = false, label) {
   const zh = language === 'zh';
-  label ??= zh ? '自动进食阈值 (%)' : 'Auto-eat threshold (%)';
+  label ??= zh ? '自动进食阈值' : 'Auto-eat threshold';
   const [min, next] = foodThresholds,
     max = foodThresholds.at(-1),
     step = next - min;
   const hint = zh
     ? `${min}%–${max}%，每 ${step} 个百分点一档`
     : `${min}%–${max}% in steps of ${step} percentage points`;
-  return `<label class="potion"><span>${escapeCharacterText(label)}</span>
- <input class="food-threshold" type="number" inputmode="numeric" required min="${min}" max="${max}" step="${step}"
-  ${attribute} value="${value}" title="${hint}" ${disabled ? 'disabled' : ''}></label>`;
+  return percentageField(
+    label,
+    `class="food-threshold" inputmode="numeric" required min="${min}" max="${max}" step="${step}"
+  ${attribute} value="${value}" title="${hint}" ${disabled ? 'disabled' : ''}`,
+    'potion',
+  );
 }
 
 export function characterGearRow({

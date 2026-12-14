@@ -157,7 +157,12 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
   }
 
   function numeric(name, current, max, update, options) {
-    return labeled(name, numberInput(current, max, update, options));
+    const input = numberInput(current, max, update, options);
+    if (!options?.percentage) return labeled(name, input);
+    input.setAttribute('aria-label', `${name} (%)`);
+    const wrapper = element('span', '', 'percentage-input');
+    wrapper.append(input);
+    return labeled(name, wrapper);
   }
 
   function checkbox(name, value, update) {
@@ -429,18 +434,18 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
   );
   section('other', t('其它', 'Other'), [
     numeric(
-      t('公会经验 (%)', 'Guild XP (%)'),
+      t('公会经验', 'Guild XP'),
       state.guildXp * 100,
       1e7,
       (value) => edit((next) => (next.guildXp = value / 100)),
-      { step: 'any' },
+      { step: 'any', percentage: true },
     ),
     numeric(
-      t('世界增益经验 (%)', 'World buff XP (%)'),
+      t('世界增益经验', 'World buff XP'),
       state.worldXp * 100,
       1e7,
       (value) => edit((next) => (next.worldXp = value / 100)),
-      { step: 'any' },
+      { step: 'any', percentage: true },
     ),
     withNote(
       checkbox(t('矿脉祝福', 'Vein Blessing'), state.blessing, (value) =>

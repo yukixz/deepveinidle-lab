@@ -178,5 +178,5 @@ export function combatCharacter({ language, state, t, name, saveOK }) {
     });
   }
 
-  return { gearSummary, combatCharacterPanel, number, options };
+  return { gearSummary, combatCharacterPanel, options };
 }

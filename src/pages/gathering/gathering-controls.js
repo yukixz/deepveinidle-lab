@@ -1,3 +1,4 @@
+import { bonusPercentageField } from '../../components/percentage-field.js';
 import { searchImage } from '../../core/images.js';
 import { startWorkerTask } from '../../core/worker-task.js';
 import { workGearRow, workEquipmentNote } from '../../components/work-gear.js';
@@ -543,9 +544,9 @@ function characterPanel() {
     'other',
     text('其它', 'Other'),
     `<div class="character-field-grid">
-  ${field('guildXp', text('公会经验 (%)', 'Guild XP (%)'), state.guildXp, 0, 1e7, 0.1)}
-  ${field('weeklyXp', text('世界增益经验 (%)', 'World buff XP (%)'), state.weeklyXp, 0, 1e7, 0.1)}
-  ${field('worldRarity', text('世界增益稀有发现 (%)', 'World buff rare finds (%)'), state.worldRarity, 0, 1e7, 0.1)}
+  ${bonusPercentageField(text('公会经验', 'Guild XP'), 'data-gather-field="guildXp"', state.guildXp)}
+  ${bonusPercentageField(text('世界增益经验', 'World buff XP'), 'data-gather-field="weeklyXp"', state.weeklyXp)}
+  ${bonusPercentageField(text('世界增益稀有发现', 'World buff rare finds'), 'data-gather-field="worldRarity"', state.worldRarity)}
   ${characterFieldWithNote(check('blessing', text('矿脉祝福', 'Vein Blessing')), veinBlessingNote(language, { rarity: true }))}
   ${characterFieldWithNote(check('discardGathered', text('丢弃采集物', 'Drop what I gather')), text('满包时才会丢弃，模拟结束时背包可能仍有剩余产物。', 'Items are discarded only when the pack is full; some may remain when the simulation ends.'))}
   ${characterFieldWithNote(check('ironman', text('铁人模式', 'Ironman')), text('不掉落坐骑', 'No mount drops'))}

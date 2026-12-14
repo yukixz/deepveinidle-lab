@@ -1,3 +1,4 @@
+import { percentageField } from '../../components/percentage-field.js';
 import { escapeHtml as esc } from '../../utils/html.js';
 import { pageHeading } from '../../components/page-heading.js';
 import { characterGroup } from '../../components/character-build.js';
@@ -387,7 +388,7 @@ export function renderEnhancement(nextLanguage) {
    )
    .join(
      '',
-   )}</div><div class="enhance-item-row">${field('taxRate', text('市场税率 (%)', 'Market tax rate (%)'), 0, 100, 'any')}${field('profitRate', text('期望利润率 (%)', 'Expected profit margin (%)'), 0, 100, 'any')}</div></section></section>
+   )}</div><div class="enhance-item-row">${percentageField(text('市场税率', 'Market tax rate'), `data-enhance-field="taxRate" min="0" max="100" step="any" value="${state.taxRate ?? ''}"`)}${percentageField(text('期望利润率', 'Expected profit margin'), `data-enhance-field="profitRate" min="0" max="100" step="any" value="${state.profitRate ?? ''}"`)}</div></section></section>
  </div>
  <div id="enhance-results" aria-live="polite"></div></div>`;
 

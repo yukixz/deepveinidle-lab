@@ -1,3 +1,4 @@
+import { percentageField } from '../../components/percentage-field.js';
 import { mountPartyCheck } from './dungeon-check-panel.js';
 import { outcomeView } from './outcome.js';
 import { memberPanel } from './member-panel.js';
@@ -164,9 +165,7 @@ function partyBuffs() {
     'dungeon-party-buffs',
     text('全队增益', 'Party buffs'),
     `
-  ${grid(`<label class="number-field"><span>${text('世界增益稀有发现 (%)', 'World buff rare finds (%)')}</span>
-   <input id="dungeon-world-rarity" type="number" min="0" max="${MAX_WORLD_RARITY}" step="any" value="${state.worldRarity}" aria-describedby="dungeon-world-rarity-note">
-  </label>`)}
+  ${grid(percentageField(text('世界增益稀有发现', 'World buff rare finds'), `id="dungeon-world-rarity" min="0" max="${MAX_WORLD_RARITY}" step="any" value="${state.worldRarity}" aria-describedby="dungeon-world-rarity-note"`))}
   <p id="dungeon-world-rarity-note" class="micro">${text('影响两名后勤的产出品质。', 'Affects the output quality of both camp members.')}</p>
   <p class="micro">${text('暂不计入地牢经验及升级加成，包括公会经验、世界增益经验、经验获取精通、矿脉灵药、战斗成员的矿脉祝福、训练场和盔甲架。', 'Dungeon XP and level-up bonuses are excluded for now, including guild XP, world buff XP, XP mastery, Elixir of the Vein, Vein Blessing for fighters, Training Yard, and Armour Stand.')}</p>`,
     false,
