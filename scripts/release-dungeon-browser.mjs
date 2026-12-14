@@ -53,7 +53,7 @@ export async function verifyDungeonChinese(page) {
   };
   await panel.locator('[data-dungeon-member="0"]').click();
   const partyBuffs = panel.locator('#dungeon-party-buffs');
-  const rarityLabel = partyBuffs.getByText('世界增益稀有发现 (%)', { exact: true });
+  const rarityLabel = partyBuffs.getByText('世界增益稀有发现', { exact: true });
   const xpNote = partyBuffs.getByText('暂不计入地牢经验及升级加成', { exact: false });
   assert.equal(await rarityLabel.isVisible(), false);
   assert.equal(await xpNote.isVisible(), false);
@@ -61,6 +61,10 @@ export async function verifyDungeonChinese(page) {
   assert.equal(await summary.textContent(), '全队增益');
   await summary.click();
   await rarityLabel.waitFor();
+  assert.equal(
+    await partyBuffs.locator('.percentage-input').evaluate((el) => getComputedStyle(el, '::after').content),
+    '"%"',
+  );
   await xpNote.waitFor();
   await summary.click();
   await rarityLabel.waitFor({ state: 'hidden' });
