@@ -27,7 +27,12 @@ import {
   workOutfitNote,
 } from '../../shared/work/work-config-effects.js';
 import { potionEffectNote } from '../../shared/character/potion-effects.js';
-import { characterGearRow, workGearLabel, workSkillIcon } from '../../components/character-build.js';
+import {
+  characterGearRow,
+  workGearLabel,
+  workSkillIcon,
+  characterRarityOptions,
+} from '../../components/character-build.js';
 import { characterBonusNote, compactRarityLabel } from '../../components/character-bonus-fields.js';
 
 const { bossFeedRules, item, potions } = game;
@@ -72,7 +77,7 @@ export function renderBossAttributes(host, config, boss, language) {
 }
 
 export function renderCharacterPanel(host, { config, boss, language, onChange }) {
-  const { text: t, skill, rarity } = bossText(language);
+  const { text: t, skill } = bossText(language);
   const element = (tag, text, className) => {
     const node = document.createElement(tag);
     if (text) node.textContent = text;
@@ -167,6 +172,7 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
 
   function selectInput(values, current, update) {
     const input = element('select');
+    input.className = 'character-rarity';
     for (const [value, label] of values) {
       const option = element('option', label);
       option.value = value;
@@ -337,7 +343,7 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
         withNote(
           select(
             translatedName(name, language),
-            [[-1, t('未启用', 'Inactive')], ...[0, 1, 2, 3, 4].map((tier) => [tier, rarity(tier)])],
+            characterRarityOptions(language, t('未启用', 'Inactive')),
             state.brews[kind],
             (value) => edit((next) => (next.brews[kind] = value)),
             'potion',

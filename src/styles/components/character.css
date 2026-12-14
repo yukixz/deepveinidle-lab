@@ -232,6 +232,34 @@
 .character-build :is(.gear-mods, .compact-food-select, .mastery-mode-select) > select option {
   color: #dde6e7;
 }
+:is(.gear-row, .character-food-selection, .potion):has(.character-rarity option[value='1']:checked) {
+  --selected-rarity: #8fd47e;
+}
+:is(.gear-row, .character-food-selection, .potion):has(.character-rarity option[value='2']:checked) {
+  --selected-rarity: #86b8ee;
+}
+:is(.gear-row, .character-food-selection, .potion):has(.character-rarity option[value='3']:checked) {
+  --selected-rarity: #cfa5f0;
+}
+:is(.gear-row, .character-food-selection, .potion):has(.character-rarity option[value='4']:checked) {
+  --selected-rarity: #ecc46a;
+}
+:is(.gear-row, .character-food-selection):has(.character-rarity:disabled) {
+  --selected-rarity: initial;
+}
+.character-food-selection .character-food-choice > select,
+.gear-row .gear-name select,
+.gear-row .enhance span,
+.gear-row .enhance input,
+.character-rarity,
+.character-rarity + .compact-select-label {
+  color: var(--selected-rarity, #dde6e7);
+}
+.character-food-selection option,
+.gear-row .gear-name option,
+.character-rarity option {
+  color: #dde6e7;
+}
 @container character-gear (width < 400px) {
   .gear-mods > select:has(+ .compact-select-label) {
     appearance: none;

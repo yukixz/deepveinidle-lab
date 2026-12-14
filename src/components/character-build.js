@@ -9,6 +9,13 @@ export const characterRarities = (language) =>
     ? ['普通', '罕见', '稀有', '史诗', '传说']
     : ['Normal', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 
+export function characterRarityOptions(language, inactive, tiers = [4, 3, 2, 1, 0]) {
+  const names = characterRarities(language);
+  const choices = tiers.map((tier) => [tier, names[tier]]);
+  if (inactive !== undefined) choices.unshift([-1, inactive]);
+  return choices;
+}
+
 const workSkillIcons = {
   mining: '<path d="M5 3c7-1 12 4 14 10M9 5l-6 14 3 2 7-14M4 3l3 1"/>',
   fishing:
@@ -88,13 +95,13 @@ export function characterFoodSelection({
 }) {
   const esc = escapeCharacterText;
   const tierLabel = language === 'zh' ? '食物稀有度' : 'Food rarity';
-  const rarities = characterRarities(language).map((name, index) => [index, name]);
+  const rarities = characterRarityOptions(language);
   return `<div class="character-food-selection">
   <div class="character-food-choice">
    <label for="${id}">${esc(label)}</label>
    <select id="${id}" title="${esc(choices.find(([key]) => key === value)?.[1] ?? '')}" ${attribute}="food.id" aria-describedby="${noteId}">${characterOptions(choices, value)}</select>
    <span class="compact-food-select">
-    <select ${attribute}="food.tier" aria-label="${tierLabel}" aria-describedby="${noteId}" ${canSelectTier ? '' : 'disabled'}>${characterOptions(rarities, tier)}</select>
+    <select class="character-rarity" ${attribute}="food.tier" aria-label="${tierLabel}" aria-describedby="${noteId}" ${canSelectTier ? '' : 'disabled'}>${characterOptions(rarities, tier)}</select>
     ${compactRarity(tier, language)}
    </span>
   </div>
@@ -127,7 +134,7 @@ export function characterGearRow({
   maxPlus,
   canEnhance,
   hasRarity,
-  availableTiers = [0, 1, 2, 3, 4],
+  availableTiers,
   note,
   relicLimit = 0,
 }) {
@@ -135,11 +142,10 @@ export function characterGearRow({
     field = (part) => `${attribute}="gear.${slot}.${part}"`,
     zh = language === 'zh',
     esc = escapeCharacterText;
-  const rarities = characterRarities(language),
-    tiers = availableTiers.map((index) => [index, rarities[index]]);
+  const tiers = characterRarityOptions(language, undefined, availableTiers?.slice().reverse());
   return `<div class="gear-row"><label class="gear-name"><span>${esc(label)}</span>
  <select title="${esc(selectionTitle)}" ${field('id')} aria-label="${esc(label)}">${characterOptions(choices, id)}</select></label>
- <div class="gear-mods"><select ${field('tier')} aria-label="${esc(label + ' ' + (zh ? '稀有度' : 'Rarity'))}" ${!id || !hasRarity ? 'disabled' : ''}>${characterOptions(tiers, tier)}</select>
+ <div class="gear-mods"><select class="character-rarity" ${field('tier')} aria-label="${esc(label + ' ' + (zh ? '稀有度' : 'Rarity'))}" ${!id || !hasRarity ? 'disabled' : ''}>${characterOptions(tiers, tier)}</select>
  ${compactRarity(tier, language)}<label class="enhance"><span>+</span><input type="number" min="0" max="${maxPlus}" step="1" ${field('plus')} value="${plus}" aria-label="${esc(label + ' ' + (zh ? '强化' : 'Enhance'))}" ${!id || !canEnhance ? 'disabled' : ''}></label></div>
  ${relicLimit ? `<label class="gear-relic-progress"><span>${zh ? '已投入遗物' : 'Relics invested'}</span><input type="number" min="1" max="${relicLimit}" step="1" ${field('relics')} value="${relics ?? 0}"></label>` : ''}
  <small class="gear-stats">${esc(note)}</small></div>`;

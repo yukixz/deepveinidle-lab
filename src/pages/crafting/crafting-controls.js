@@ -10,6 +10,7 @@ import {
   characterLoadout,
   characterSkills,
   workSkillIcon,
+  characterRarityOptions,
 } from '../../components/character-build.js';
 import { bindResultSettings, pageValuation, resultSettings } from '../../shared/prices/page-prices.js';
 import { timingDetails } from '../../components/activity-timing.js';
@@ -622,7 +623,7 @@ function startSimulation() {
 const field = (path, label, value, min = 0, max = Number.MAX_SAFE_INTEGER, step = 1) =>
   `<label class="number-field"><span>${esc(label)}</span><input type="number" data-craft-field="${path}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(label)}"></label>`;
 const select = (path, label, values, value) =>
-  `<label class="potion"><span>${esc(label)}</span><select data-craft-field="${path}" aria-label="${esc(label)}">${options(values, value)}</select></label>`;
+  `<label class="potion"><span>${esc(label)}</span><select ${path.startsWith('brews.') ? 'class="character-rarity"' : ''} data-craft-field="${path}" aria-label="${esc(label)}">${options(values, value)}</select></label>`;
 const section = (id, label, html, open = false) => characterGroup(`craft-${id}`, label, html, open);
 function gearRow(slot) {
   const value = state.gear[slot],
@@ -695,7 +696,7 @@ function characterPanel() {
     `<div class="character-field-grid character-potions">${craftingPotions
       .map(
         ({ kind, itemId }) => `<div>
-  ${select(`brews.${kind}`, name(game.item(itemId).name), [[-1, text('未启用', 'Inactive')], ...rarities().map((value, i) => [i, value])], state.brews[kind])}
+  ${select(`brews.${kind}`, name(game.item(itemId).name), characterRarityOptions(language, text('未启用', 'Inactive')), state.brews[kind])}
   <p class="micro">${esc(potionEffectNote(kind, state.brews[kind], language))}</p></div>`,
       )
       .join('')}</div>`,

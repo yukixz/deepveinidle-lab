@@ -142,7 +142,7 @@ function save() {
 }
 
 const select = (path, label, choices, value, disabled = false) =>
-  `<label class="potion"><span>${esc(label)}</span><select data-dungeon-field="${path}" ${disabled ? 'disabled' : ''}>${characterOptions(choices, value)}</select></label>`;
+  `<label class="potion"><span>${esc(label)}</span><select ${path === 'foodMaxTier' || path.startsWith('build.brews.') || path.startsWith('supply.') ? 'class="character-rarity"' : ''} data-dungeon-field="${path}" ${disabled ? 'disabled' : ''}>${characterOptions(choices, value)}</select></label>`;
 const levelField = (skill, value) =>
   `<label class="number-field"><span>${esc(named(skill))}</span><input type="number" min="1" max="${game.maxLevel}" step="1" value="${value}" data-dungeon-field="build.levels.${skill}"></label>`;
 const grid = (content, extra = '') =>
@@ -789,7 +789,6 @@ function memberView() {
     empty,
     group,
     grid,
-    rarityOptions,
     getZone,
     name,
     levelField,

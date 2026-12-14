@@ -9,6 +9,7 @@ import {
   characterLoadout,
   characterSkills,
   escapeCharacterText as esc,
+  characterRarityOptions,
 } from '../../components/character-build.js';
 
 import {
@@ -69,7 +70,6 @@ export function memberPanel({
   empty,
   group,
   grid,
-  rarityOptions,
   getZone,
   name,
   levelField,
@@ -191,7 +191,7 @@ export function memberPanel({
           `<div>${select(
             'foodMaxTier',
             text('可吃', 'May eat'),
-            caps.map((label, tier) => [tier, label]),
+            caps.map((label, tier) => [tier, label]).reverse(),
             member.foodMaxTier,
             !member.food,
           )}
@@ -223,7 +223,7 @@ export function memberPanel({
     const brews = (camp ? campBrews : dungeonBrews)
       .map(({ kind, itemId }) => {
         const tier = member.build.brews[kind];
-        return `<div>${select(`build.brews.${kind}`, itemName(itemId), [[-1, inactive], ...rarityOptions()], tier)}
+        return `<div>${select(`build.brews.${kind}`, itemName(itemId), characterRarityOptions(language, inactive), tier)}
   <p class="micro">${esc(potionEffectNote(kind, tier, language))}</p></div>`;
       })
       .join('');
@@ -277,7 +277,7 @@ export function memberPanel({
           select(
             `supply.${zone.id}`,
             item ? itemName(item) : text('招牌技补给', 'Signature supply'),
-            [[-1, empty()], ...rarityOptions()],
+            characterRarityOptions(language, empty()),
             tier,
             !item,
           ),
