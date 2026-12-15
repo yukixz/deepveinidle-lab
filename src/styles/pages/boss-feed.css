@@ -34,16 +34,15 @@
   gap: 5px;
 }
 .boss-attribute-grid .stat span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.35;
 }
 .boss-attribute-grid .stat strong {
-  font-size: clamp(22px, 2.1vw, 29px);
   line-height: 1.18;
   overflow-wrap: anywhere;
 }
 .boss-row-detail h3 {
-  font-size: 13px;
+  font-size: var(--font-md);
   margin: 0 0 8px;
 }
 .boss-row-detail dl {
@@ -54,11 +53,11 @@
 }
 .boss-row-detail dt {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .boss-row-detail dd {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--font-sm);
   white-space: normal;
   font-variant-numeric: tabular-nums;
 }
@@ -76,7 +75,7 @@
 }
 #boss-feed-box-basis {
   color: var(--teal);
-  font-size: 11px;
+  font-size: var(--font-xs);
   white-space: nowrap;
 }
 .boss-filters {
@@ -100,7 +99,7 @@
   flex-wrap: wrap;
   gap: 6px 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-sm);
 }
 .boss-inline-field input {
   width: 8rem;
@@ -124,7 +123,7 @@
 .boss-fuel-ranking th[scope='row'] {
   background: transparent;
   color: #dbe4e5;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .boss-fuel-ranking :is(td, th):not(:first-child) {
   text-align: right;
@@ -137,7 +136,7 @@
   gap: 8px;
   padding: 12px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-sm);
 }
 .boss-pagination .secondary {
   width: auto;
@@ -154,9 +153,24 @@
   cursor: default;
 }
 @media (max-width: 740px) {
+  .boss-filter-row .craft-search-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .boss-filter-row .search-wrap {
+    grid-column: 1/-1;
+  }
+  .boss-filter-row .craft-search-filters select {
+    max-width: 100%;
+  }
   .boss-pagination {
-    gap: 6px;
+    font-size: var(--font-xs);
+    gap: 4px;
     padding: 10px 6px;
+  }
+  .boss-pagination .secondary {
+    font-size: inherit;
+    padding-inline: 4px;
   }
 }
 .boss-feed-table > tbody > tr > th[scope='row'] {
@@ -178,7 +192,7 @@
   margin: 3px 0 0;
 }
 .boss-rarity {
-  font-size: 10px;
+  font-size: var(--font-xs);
   color: #a5b8bc;
   margin-left: 3px;
 }

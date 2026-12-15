@@ -5,7 +5,7 @@
   align-items: center;
   gap: 10px;
   margin: 9px 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: #b8c8ca;
 }
 :is(#simulation-settings, #gather-simulation, #craft-settings) > label > span {
@@ -15,7 +15,7 @@
 :is(#simulation-settings, #gather-simulation, #craft-settings) > label > input[type='number'],
 :is(#simulation-settings, #gather-simulation, #craft-settings) > label > select {
   width: 120px;
-  font-size: 11px;
+  font-size: var(--font-sm);
 }
 :is(#simulation-settings, #gather-simulation, #craft-settings) > label > input[type='checkbox'] {
   justify-self: end;

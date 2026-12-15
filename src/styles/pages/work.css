@@ -16,9 +16,6 @@
   :is(#stats, .dungeon-stats) .stat {
     padding-inline: 8px;
   }
-  :is(#stats, .dungeon-stats) .stat strong {
-    font-size: clamp(20px, 6.5vw, 26px);
-  }
 }
 
 /* Crafting reuses gathering's panels, cards and table treatments. */
@@ -66,7 +63,7 @@
 }
 .craft-rarity-filters button {
   padding: 7px 9px;
-  font-size: 11px;
+  font-size: var(--font-sm);
   white-space: nowrap;
 }
 
@@ -87,7 +84,7 @@
   margin: 0 0 5px auto;
   padding: 0;
   border: 0;
-  font-size: 10px;
+  font-size: var(--font-xs);
   line-height: 1.7;
   color: var(--muted);
   text-align: right;

@@ -67,18 +67,18 @@
 }
 .hot-current h2 span {
   margin-left: 12px;
-  font-size: 15px;
+  font-size: var(--font-sm);
 }
 .hot-countdown {
   display: flex;
   flex-direction: column;
   gap: 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .hot-countdown strong {
   color: var(--gold);
-  font-size: 30px;
+  font-size: var(--font-2xl);
   font-variant-numeric: tabular-nums;
 }
 .forecast-heading-details {
@@ -91,12 +91,15 @@
 }
 .forecast-notification {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .forecast-notification button {
   font-size: inherit;
 }
 @media (max-width: 740px) {
+  .hot-countdown strong {
+    font-size: var(--font-xl);
+  }
   .forecast-heading-details {
     flex-basis: 100%;
     justify-content: flex-start;
@@ -128,7 +131,7 @@
   padding: 0;
   margin-bottom: 10px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .forecast-options {
   display: flex;
@@ -136,7 +139,7 @@
   gap: 8px;
 }
 .forecast-options button {
-  font-size: 12px;
+  font-size: var(--font-sm);
   padding: 7px 14px;
 }
 .forecast-options button[aria-pressed='true'] {
@@ -193,7 +196,6 @@
   .forecast-schedule td,
   .forecast-schedule th {
     padding: 12px 10px;
-    font-size: 11px;
   }
   .forecast-schedule td:first-child,
   .forecast-schedule th:first-child {

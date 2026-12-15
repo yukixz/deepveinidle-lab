@@ -23,7 +23,7 @@
   border-radius: 30px;
   background: #302d25;
   color: var(--gold);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .support-tag svg {
@@ -32,7 +32,7 @@
 }
 .support-hero h1 {
   margin: 14px 0 10px;
-  font-size: clamp(26px, 3vw, 44px);
+  font-size: var(--font-2xl);
   line-height: 1.32;
   letter-spacing: -0.025em;
 }
@@ -44,7 +44,7 @@
 .support-page p {
   margin: 6px 0 0;
   color: #acbec2;
-  font-size: 14px;
+  font-size: var(--font-sm);
   line-height: 1.65;
 }
 .support-grid {
@@ -61,7 +61,7 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 19px;
+  font-size: var(--font-lg);
 }
 .support-card small {
   margin-left: auto;
@@ -79,7 +79,7 @@
   color: var(--teal);
   display: block;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--font-sm);
   text-underline-offset: 4px;
 }
 .support-note {
@@ -88,7 +88,7 @@
   border-top: 1px solid var(--line);
 }
 .support-note p {
-  font-size: 13px;
+  font-size: var(--font-sm);
 }
 .support-ranks {
   padding: 0;
@@ -104,7 +104,7 @@
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  font-size: 14px;
+  font-size: var(--font-sm);
 }
 .support-ranks li:nth-child(1) {
   --medal: #efc77d;
@@ -182,7 +182,7 @@
 .tips-form label {
   display: grid;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--font-sm);
   min-width: 0;
 }
 .tips-form input,
@@ -219,15 +219,9 @@
   .support-hero {
     padding: 8px 0 20px;
   }
-  .support-hero h1 {
-    font-size: clamp(20px, 5.9vw, 30px);
-  }
   .support-ranks li {
     padding: 9px 8px;
     gap: 8px;
-  }
-  .support-card h2 {
-    font-size: 17px;
   }
   .support-card small {
     padding: 4px 8px;

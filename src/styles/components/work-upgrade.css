@@ -26,7 +26,7 @@
   display: grid;
   gap: 5px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-sm);
 }
 .work-upgrade-fields input {
   box-sizing: border-box;
@@ -41,7 +41,7 @@
 }
 .work-upgrade-dialog h3 {
   margin: 18px 0 0;
-  font-size: 14px;
+  font-size: var(--font-md);
 }
 .work-upgrade-metrics div {
   padding: 7px 10px;
@@ -50,7 +50,7 @@
 }
 .work-upgrade-metrics dt {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .work-upgrade-metrics dd {
   margin: 3px 0 0;
@@ -59,14 +59,14 @@
 }
 .work-upgrade-status {
   color: var(--gold);
-  font-size: 13px;
+  font-size: var(--font-sm);
 }
 .work-upgrade-dialog h4 {
   margin: 16px 0 6px;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .work-upgrade-materials {
-  font-size: 13px;
+  font-size: var(--font-sm);
 }
 .work-upgrade-materials dl {
   margin: 0;

@@ -1,5 +1,5 @@
 .simulation-config h2 {
-  font-size: 18px;
+  font-size: var(--font-lg);
 }
 .simulation-disclosure {
   padding: 12px 16px;
@@ -7,8 +7,8 @@
 }
 .simulation-disclosure > summary {
   cursor: pointer;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: var(--font-md);
+  font-weight: 600;
   line-height: 1.5;
 }
 .result-panel-heading .simulation-progress {
@@ -33,7 +33,7 @@
 }
 .result-settings-buttons > .secondary {
   min-height: 32px;
-  font-size: 12px;
+  font-size: var(--font-sm);
 }
 @media (max-width: 400px) {
   .result-settings-buttons > .secondary {
@@ -72,7 +72,7 @@
 }
 .result-settings-close {
   min-width: 26px;
-  font-size: 20px;
+  font-size: var(--font-xl);
   line-height: 1;
 }
 .configuration-heading {
@@ -80,7 +80,7 @@
   margin-bottom: 12px;
 }
 .configuration-heading :is(h1, h2) {
-  font-size: 18px;
+  font-size: var(--font-lg);
   margin: 0;
 }
 .simulation-prices {
@@ -91,7 +91,7 @@
   flex-wrap: wrap;
 }
 .simulation-prices h3 {
-  font-size: 13px;
+  font-size: var(--font-md);
   margin: 0;
 }
 .simulation-prices .secondary {

@@ -19,7 +19,7 @@
 }
 .character-build-heading h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-lg);
   color: inherit;
   letter-spacing: normal;
 }
@@ -35,7 +35,7 @@
   gap: 12px;
 }
 .character-build .character-import-action {
-  font-size: 12px;
+  font-size: var(--font-sm);
   min-height: 32px;
   padding-block: 4px;
 }
@@ -44,7 +44,7 @@
 }
 .character-build .character-update-options .check {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   white-space: nowrap;
 }
 .character-build > .import-status {
@@ -96,6 +96,7 @@
   gap: var(--character-skill-gap);
 }
 .character-skill :is(button, .character-skill-label) {
+  font-size: var(--font-xs);
   height: 41px;
   white-space: nowrap;
 }
@@ -103,7 +104,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
   border: 1px solid #3a4c53;
   border-radius: 6px;
   background: #18272d;
@@ -146,7 +146,7 @@
   margin: 8px 0 0;
   padding: 6px 8px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -172,7 +172,7 @@
   overflow-wrap: anywhere;
 }
 .character-build :is(.gear-name, .gear-relic-progress, .character-field-grid label) {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: inherit;
 }
 .character-build .gear-name select {
@@ -212,7 +212,7 @@
   padding-inline: 5px;
   z-index: 1;
   pointer-events: none;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: #dde6e7;
   white-space: nowrap;
 }
@@ -295,7 +295,7 @@
   position: static;
   display: block;
   padding: 0 0 0 4px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: normal;
   translate: 0 -1px;
 }
@@ -314,7 +314,7 @@
   grid-column: 1/-1;
   margin: 0;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--font-xs);
   line-height: 1.2;
 }
 .character-build .gear-relic-progress span {
@@ -368,7 +368,7 @@
   max-width: 100%;
 }
 .character-field-grid :is(select, .food-threshold) {
-  font-size: 11px;
+  font-size: var(--font-sm);
 }
 .food-threshold:focus:invalid {
   border-color: var(--gold);
@@ -399,7 +399,7 @@
 .mastery-budget :is(select, input) {
   min-height: 36px;
   padding: 3px 6px;
-  font-size: 12px;
+  font-size: var(--font-sm);
 }
 .mastery-mode-select > select {
   padding-inline: 4px;
@@ -476,7 +476,7 @@
 }
 @container character-build (width <= 650px) {
   .character-build-heading {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(min-content, 1fr) auto;
   }
   .character-import-tools {
     grid-column: 1/-1;

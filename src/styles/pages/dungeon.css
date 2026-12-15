@@ -34,7 +34,7 @@
 #dungeon-member details:has([data-dungeon-unread]) > summary::after {
   content: '!';
   color: var(--dungeon-review-red);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 #dungeon-member details:has([data-dungeon-unread]) > summary::after {
@@ -47,7 +47,7 @@
   display: block;
   color: var(--dungeon-review-red);
   margin-inline-start: auto;
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .dungeon-confirm-default:hover {
   color: var(--dungeon-review-red);
@@ -93,7 +93,7 @@
 .dungeon-simulation-fields input {
   width: 100%;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--font-sm);
 }
 .dungeon-simulation-fields .micro {
   margin: 4px 0 0;
@@ -123,7 +123,7 @@
 .dungeon-stats .stat small {
   white-space: nowrap;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: normal;
 }
 @container (min-width:360px) {
@@ -144,7 +144,7 @@
     padding-inline: 8px;
   }
   .dungeon-stats .stat strong {
-    font-size: clamp(20px, 2.5cqw, 22px);
+    font-size: var(--font-xl);
   }
 }
 #dungeon-outcome .table-note {
@@ -215,7 +215,7 @@
 #dungeon-costs .dungeon-daily-amount {
   text-align: right;
   color: var(--gold);
-  font-weight: 650;
+  font-weight: 600;
 }
 .dungeon-cost-table tbody th {
   position: static;
@@ -223,6 +223,9 @@
 }
 .dungeon-cost-table .reward-detail > div {
   margin-inline: 0;
+}
+.dungeon-cost-item {
+  grid-template-columns: 1fr max-content;
 }
 .dungeon-cost-item > span:first-child {
   white-space: nowrap;
@@ -233,11 +236,11 @@
 
 .dungeon-observation h3,
 #dungeon-cost-table-title {
-  font-size: 14px;
+  font-size: var(--font-md);
   margin: 16px 0 8px;
 }
 #dungeon-profit-table-title {
-  font-size: 14px;
+  font-size: var(--font-md);
   margin: 0 0 8px;
 }
 .dungeon-observation .table-scroll {

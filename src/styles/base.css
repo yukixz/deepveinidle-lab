@@ -2,12 +2,14 @@
   box-sizing: border-box;
 }
 body {
+  font-size: var(--font-sm);
   margin: 0;
 }
 button,
 input,
 select {
   font: inherit;
+  font-size: var(--font-sm);
 }
 button,
 select {
@@ -55,9 +57,9 @@ input:disabled {
   min-height: 40px;
   padding-left: 53px;
   color: #f1e7d3;
-  font-size: 16px;
+  font-size: var(--font-md);
   letter-spacing: 2px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .brand-home,
 .brand-game {
@@ -66,9 +68,9 @@ input:disabled {
 }
 .brand-game {
   color: #9aadae;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 400;
-  letter-spacing: 1px;
+  letter-spacing: normal;
 }
 .brand-game:hover,
 .brand-game:focus-visible {
@@ -84,9 +86,9 @@ input:disabled {
   height: 40px;
 }
 .beta {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--gold);
-  letter-spacing: 1px;
+  letter-spacing: normal;
 }
 .panel {
   background: #17252b;
@@ -108,21 +110,30 @@ p {
 }
 h1,
 h2 {
-  font-size: 18px;
-  font-weight: 650;
+  font-size: var(--font-lg);
+  font-weight: 600;
   margin-bottom: 12px;
+}
+h3,
+h4 {
+  font-size: var(--font-md);
+}
+small,
+sub,
+sup {
+  font-size: var(--font-xs);
 }
 .text-button {
   border: 0;
   background: none;
   padding: 0;
   color: #a1b2b5;
-  font-size: 12px;
+  font-size: var(--font-sm);
   min-height: 24px;
 }
 .muted {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.7;
 }
 .presets {
@@ -131,18 +142,18 @@ h2 {
   gap: 7px;
 }
 .presets button {
-  font-size: 12px;
+  font-size: var(--font-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
 }
 .presets span {
-  font-size: 18px;
+  font-size: var(--font-lg);
   color: var(--gold);
 }
 .micro {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--muted);
   line-height: 1.7;
   margin: 8px 0 12px;
@@ -153,7 +164,7 @@ h2 {
   margin-top: 18px;
 }
 .config h2 {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: #c4d0d2;
   margin-bottom: 13px;
   letter-spacing: 0.5px;
@@ -162,12 +173,12 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: #a1b1b5;
 }
 .number-field input {
   width: 100%;
-  font-size: 14px;
+  font-size: var(--font-sm);
 }
 .percentage-input {
   position: relative;
@@ -183,7 +194,7 @@ label .percentage-input input[type='number'] {
   inset-inline-end: 6px;
   top: 50%;
   translate: 0 -50%;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--muted);
   pointer-events: none;
 }
@@ -195,7 +206,7 @@ label .percentage-input input[type='number'] {
 }
 .gear-name {
   display: block;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: #94a8ad;
 }
 .gear-name > span {
@@ -204,7 +215,7 @@ label .percentage-input input[type='number'] {
 }
 .gear-name select {
   width: 100%;
-  font-size: 12px;
+  font-size: var(--font-sm);
 }
 .gear-mods {
   display: grid;
@@ -213,7 +224,7 @@ label .percentage-input input[type='number'] {
   margin-top: 5px;
 }
 .gear-mods select {
-  font-size: 11px;
+  font-size: var(--font-sm);
   min-height: 29px;
   padding: 3px 7px;
 }
@@ -236,11 +247,11 @@ label .percentage-input input[type='number'] {
   height: 29px;
   padding: 3px 4px;
   background: transparent;
-  font-size: 12px;
+  font-size: var(--font-sm);
 }
 .gear-stats {
   display: block;
-  font-size: 10px;
+  font-size: var(--font-xs);
   color: #728e94;
   margin-top: 4px;
 }
@@ -250,13 +261,13 @@ label .percentage-input input[type='number'] {
   margin-top: 15px;
 }
 .config-detail summary {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   margin-bottom: 12px;
   cursor: pointer;
 }
 .secondary {
-  font-size: 11px;
+  font-size: var(--font-sm);
   width: 100%;
   color: var(--teal);
 }
@@ -264,7 +275,7 @@ label .percentage-input input[type='number'] {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: var(--font-sm);
   margin: 10px 0;
   color: #b8c8ca;
 }
@@ -277,15 +288,15 @@ label .percentage-input input[type='number'] {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   margin: 9px 0;
 }
 .potion select {
   width: 120px;
-  font-size: 11px;
+  font-size: var(--font-sm);
 }
 .save-note {
-  font-size: 10px;
+  font-size: var(--font-xs);
   color: #829997;
   margin: 20px 0 0;
 }
@@ -296,12 +307,13 @@ label .percentage-input input[type='number'] {
   padding: 4px 0 15px;
 }
 .eyebrow {
-  font-size: 10px;
+  font-size: var(--font-xs);
   letter-spacing: 2px;
   color: #859da1;
 }
 .result-heading :is(h1, h2) {
-  font-size: 23px;
+  font-size: var(--font-xl);
+  font-weight: 700;
   margin: 7px 0 0;
 }
 .style-badge,
@@ -313,7 +325,7 @@ label .percentage-input input[type='number'] {
 .style-badge {
   padding: 7px 13px;
   border-radius: 30px;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .stats {
   display: grid;
@@ -331,17 +343,17 @@ label .percentage-input input[type='number'] {
   gap: 10px;
 }
 .stat span {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: #9cb0b5;
 }
 .stat strong {
-  font-size: 30px;
-  font-weight: 550;
+  font-size: var(--font-2xl);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #e4eded;
 }
 .stat strong small {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: #8fa3a8;
 }
 .stat.primary {
@@ -358,7 +370,7 @@ label .percentage-input input[type='number'] {
   margin-bottom: 5px;
 }
 .enemies-heading h2 span {
-  font-size: 10px;
+  font-size: var(--font-xs);
   font-weight: 400;
   color: #9badaf;
   border: 1px solid #3a4b50;
@@ -372,7 +384,7 @@ label .percentage-input input[type='number'] {
   gap: 8px;
 }
 .toolbar select {
-  font-size: 11px;
+  font-size: var(--font-sm);
   flex-shrink: 0;
 }
 .search-wrap {
@@ -383,7 +395,7 @@ label .percentage-input input[type='number'] {
 .search-wrap input {
   display: block;
   width: 100%;
-  font-size: 11px;
+  font-size: var(--font-sm);
   padding-left: 32px;
 }
 .table-scroll {
@@ -393,11 +405,11 @@ table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--font-sm);
   white-space: nowrap;
 }
 th {
-  font-size: 10px;
+  font-size: var(--font-xs);
   color: #8fa5aa;
   font-weight: 500;
   letter-spacing: 0.3px;
@@ -429,22 +441,22 @@ tbody tr:hover {
 }
 .enemy-name strong {
   color: inherit;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--font-sm);
+  font-weight: 600;
 }
 .enemy-name small {
   display: block;
-  font-size: 9px;
+  font-size: var(--font-xs);
   color: #7b969d;
   margin-top: 4px;
 }
 .chance {
   min-width: 82px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: inherit;
 }
 .table-note {
-  font-size: 10px;
+  font-size: var(--font-xs);
   color: #81969c;
   line-height: 1.8;
   padding: 14px 22px;
@@ -458,7 +470,7 @@ footer {
   gap: 10px;
   justify-content: space-between;
   color: #607c83;
-  font-size: 10px;
+  font-size: var(--font-xs);
 }
 footer a {
   color: #8aa8ad;
@@ -474,7 +486,7 @@ footer a:hover {
   background: #332d24;
   border-radius: 8px;
   margin-bottom: 18px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: #e1be84;
 }
 .issue-box p {
@@ -495,9 +507,6 @@ footer a:hover {
   .stat {
     padding: 17px 14px;
   }
-  .stat strong {
-    font-size: 26px;
-  }
 }
 @media (max-width: 1050px) {
   .config {
@@ -515,26 +524,17 @@ footer a:hover {
   .stat {
     padding: 14px;
   }
-  .stat strong {
-    font-size: 25px;
-  }
 }
 @media (max-width: 740px) {
   .brand {
     min-height: 32px;
     padding-left: 45px;
-    font-size: 12px;
+    font-size: var(--font-xs);
     letter-spacing: 1px;
-  }
-  .brand-game {
-    font-size: 10px;
   }
   .brand-icon {
     width: 32px;
     height: 32px;
-  }
-  .beta {
-    font-size: 9px;
   }
   .config,
   .results {
@@ -555,10 +555,7 @@ footer a:hover {
     grid-column: 1/-1;
   }
   .stat strong {
-    font-size: 26px;
-  }
-  .result-heading :is(h1, h2) {
-    font-size: 21px;
+    font-size: var(--font-xl);
   }
   table {
     min-width: 710px;
@@ -600,7 +597,7 @@ footer a:hover {
   min-width: 0;
   max-width: 230px;
   line-height: 1.7;
-  font-size: 10px;
+  font-size: var(--font-xs);
   margin: 8px 0 0 auto;
 }
 .hourly-muted {
@@ -610,7 +607,7 @@ footer a:hover {
   display: block;
   white-space: normal;
   color: #e3aa79;
-  font-size: 10px;
+  font-size: var(--font-xs);
   margin-top: 5px;
 }
 .table-scroll th:first-child,
@@ -636,14 +633,14 @@ footer a:hover {
 }
 
 .config-detail h3 {
-  font-size: 13px;
+  font-size: var(--font-md);
   margin: 16px 0 8px;
 }
 
 th.column-highlight,
 td.column-highlight {
   color: var(--gold);
-  font-weight: 650;
+  font-weight: 600;
 }
 .sort-header {
   display: inline-flex;
@@ -665,7 +662,7 @@ td.column-highlight {
   outline-offset: 4px;
 }
 .sort-arrow {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 
 .project-footer {
@@ -675,7 +672,7 @@ td.column-highlight {
   border-top: 1px solid var(--line);
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
   line-height: 1.8;
   width: calc(100% - 64px);
 }
@@ -689,17 +686,17 @@ td.column-highlight {
   justify-content: space-between;
   gap: 12px 24px;
   margin-bottom: 14px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: #b8c8ca;
 }
 .footer-contact strong {
   color: var(--gold);
-  font-weight: 650;
+  font-weight: 600;
 }
 .footer-contact a {
   margin-left: auto;
   text-align: right;
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .project-footer p {
   margin: 6px 0;
