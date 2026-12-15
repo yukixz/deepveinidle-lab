@@ -41,7 +41,7 @@ try {
       await selectSearchOption(
         page,
         'optimizer-recipe',
-        craftingJobs.find((j) => j.levelReq === 1),
+        craftingJobs.find((j) => j.skill === 'herblore' && j.levelReq === 1),
       );
       await page.selectOption('#optimizer-tier', '1');
       assert.match(await page.locator('#optimizer-scenario').innerText(), /罕见/);
@@ -104,6 +104,13 @@ try {
         await page.locator('.optimizer-plan').first().locator('dt').nth(2).innerText(),
         lang === 'zh' ? '计算时经验' : 'XP at calculation',
       );
+      if (objective === 'craftXp') {
+        const level = lang === 'zh' ? '草药学 1' : 'Herblore 1';
+        assert.deepEqual(await page.locator('[data-saved-slot] .saved-character-levels').allTextContents(), [
+          level,
+          level,
+        ]);
+      }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page
         .locator('#mastery-optimizer')
