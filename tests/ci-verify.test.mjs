@@ -26,6 +26,8 @@ test('CI checks both origins with separate evidence and shared input, even on fa
       ['verify-exact', 'verify-channel'],
     );
     assert.ok(calls.every((c) => c.options.analytics === 'exclude'));
+    for (const { options } of calls)
+      assert.deepEqual(options.readiness, { timeoutMs: 60_000, intervalMs: 2000 });
   }
 });
 test('CI never guesses an origin or channel', async () => {

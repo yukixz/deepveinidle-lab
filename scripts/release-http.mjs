@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { verifyCache } from './cache-policy.mjs';
 import { combatAliases, combatRedirectStatus, routes, sha256 } from './release-common.mjs';
 
@@ -25,7 +26,35 @@ export function normalizeHostedHtml(html) {
     .replace(/>\s+</g, '><')
     .trim();
 }
-export async function verifyHttp(base, root, manifest) {
+
+// All routes on one deployment share the same deadline, including in-flight retries.
+async function retryPending(readiness, pending, requestTimeout, check) {
+  const { started, timeoutMs, intervalMs, onRetry } = readiness;
+  const deadline = started + timeoutMs;
+  const elapsedMs = Math.round(performance.now() - started);
+  for (const entry of pending) await onRetry({ ...entry, elapsedMs });
+  const delay = Math.min(intervalMs, deadline - performance.now());
+  if (delay > 0) await sleep(Math.ceil(delay));
+  const remaining = Math.floor(deadline - performance.now());
+  const details = pending.map(({ route, reason }) => `${route}: ${reason}`).join(', ');
+  const timeout = `${details}, deployment readiness timed out after ${timeoutMs} ms`;
+  if (remaining <= 0) throw Error(timeout);
+  const signal = AbortSignal.timeout(Math.min(requestTimeout, remaining));
+  try {
+    return await check(signal);
+  } catch (error) {
+    if (signal.aborted && remaining <= requestTimeout) throw Error(timeout, { cause: error });
+    throw error;
+  }
+}
+
+function appEntry(html) {
+  return html.match(
+    /<script\b(?=[^>]*\stype=["']module["'])[^>]*\ssrc=["'](\/assets\/app-[\w-]{8,}\.js)["']/i,
+  )?.[1];
+}
+
+export async function verifyHttp(base, root, manifest, readiness) {
   const url = new URL(base);
   assert.ok(['http:', 'https:'].includes(url.protocol), 'Expected HTTP(S) target');
   assert.equal(url.pathname, '/', 'Target must be an origin URL');
@@ -33,11 +62,12 @@ export async function verifyHttp(base, root, manifest) {
     !url.search && !url.hash && !url.username && !url.password,
     'Target must not contain credentials/query/fragment',
   );
-  const html = await fs.readFile(path.join(root, 'index.html'), 'utf8');
-  async function fetchPath(relative) {
+  const html = normalizeHostedHtml(await fs.readFile(path.join(root, 'index.html'), 'utf8'));
+  const expectedEntry = appEntry(html);
+  async function fetchPath(relative, signal = AbortSignal.timeout(30000)) {
     const response = await fetch(new URL(relative, url), {
       redirect: 'manual',
-      signal: AbortSignal.timeout(30000),
+      signal,
       headers: { 'Cache-Control': 'no-cache' },
     });
     assert.equal(response.status, 200, `${relative}: HTTP ${response.status}`);
@@ -51,15 +81,24 @@ export async function verifyHttp(base, root, manifest) {
       for (const result of results) if (result.status === 'rejected') throw result.reason;
     }
   }
-  await batches(routes, async (route) => {
-    const response = await fetchPath(route);
-    assert.match(response.headers.get('content-type') ?? '', /text\/html/);
-    assert.equal(
-      normalizeHostedHtml(await response.text()),
-      normalizeHostedHtml(html),
-      `${route}: unexpected HTML content`,
-    );
-  });
+  async function checkPages(paths, signal) {
+    const pending = [];
+    await batches(paths, async (route) => {
+      const response = await fetchPath(route, signal);
+      assert.match(response.headers.get('content-type') ?? '', /text\/html/);
+      const actual = normalizeHostedHtml(await response.text());
+      const entry = appEntry(actual);
+      if (readiness && expectedEntry && entry && entry !== expectedEntry)
+        pending.push({ route, reason: `received ${entry}, expected ${expectedEntry}` });
+      else assert.equal(actual, html, `${route}: unexpected HTML content`);
+    });
+    return pending;
+  }
+  let pending = await checkPages(routes);
+  while (pending.length) {
+    const paths = pending.map(({ route }) => route);
+    pending = await retryPending(readiness, pending, 30000, (signal) => checkPages(paths, signal));
+  }
   const redirects = [...combatAliases, '/?unused=1'];
   await batches(redirects, async (route) => {
     const response = await fetch(new URL(route, url), {
@@ -105,33 +144,40 @@ export async function verifyHttp(base, root, manifest) {
   };
 }
 
-export async function verifyUsageRoute(base) {
-  const response = await fetch(new URL('/api/usage', base), {
-    redirect: 'manual',
-    signal: AbortSignal.timeout(10000),
-  });
+async function fetchFunction(base, route, readiness) {
+  const request = (signal) =>
+    fetch(new URL(route, base), {
+      redirect: 'manual',
+      signal,
+      headers: readiness ? { 'Cache-Control': 'no-cache' } : undefined,
+    });
+  let response = await request(AbortSignal.timeout(10000));
+  while (readiness && response.status === 404) {
+    await response.body?.cancel();
+    response = await retryPending(readiness, [{ route, reason: 'HTTP 404' }], 10000, request);
+  }
+  return response;
+}
+
+export async function verifyUsageRoute(base, readiness) {
+  const response = await fetchFunction(base, '/api/usage', readiness);
   assert.equal(response.status, 405, '/api/usage must be served by the Pages Function');
   assert.equal(response.headers.get('allow'), 'POST');
   return response.status;
 }
 
-export async function verifyUsageStatsRoute(base) {
-  const response = await fetch(new URL('/api/usage-stats', base), {
-    redirect: 'manual',
-    signal: AbortSignal.timeout(10000),
-  });
+export async function verifyUsageStatsRoute(base, readiness) {
+  const response = await fetchFunction(base, '/api/usage-stats', readiness);
   assert.equal(response.status, 401, '/api/usage-stats must reject queries without a key');
   assert.equal(response.headers.get('cache-control'), 'no-store');
   return response.status;
 }
 
-export async function verifySupportRoutes(base) {
-  const target = async (path) =>
-    fetch(new URL(path, base), { redirect: 'manual', signal: AbortSignal.timeout(10000) });
-  const admin = await target('/api/admin/support');
+export async function verifySupportRoutes(base, readiness) {
+  const admin = await fetchFunction(base, '/api/admin/support', readiness);
   assert.equal(admin.status, 401, 'Support management requires an admin key');
   assert.equal(admin.headers.get('cache-control'), 'no-store');
-  const leaderboard = await target('/api/support');
+  const leaderboard = await fetchFunction(base, '/api/support', readiness);
   assert.equal(leaderboard.status, 200, 'Support leaderboard unavailable');
   const { rows } = await leaderboard.json();
   assert.ok(

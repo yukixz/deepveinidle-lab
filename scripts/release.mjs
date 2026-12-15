@@ -174,7 +174,14 @@ export async function buildPackage(root, evidence, out) {
     throw error;
   }
 }
-export async function verify(root, evidence, packageDirectory, url, out, { analytics = 'live' } = {}) {
+export async function verify(
+  root,
+  evidence,
+  packageDirectory,
+  url,
+  out,
+  { analytics = 'live', readiness } = {},
+) {
   analyticsMode(analytics);
   assert.ok(url, '--url is required; production is never selected implicitly');
   const receipt = await assertReceipt(root, evidence),
@@ -206,10 +213,21 @@ export async function verify(root, evidence, packageDirectory, url, out, { analy
         './release-http.mjs'
       ),
       { verifyBrowser } = await import('./release-browser.mjs');
-    result.http = await verifyHttp(url, packageDirectory, manifest.files);
-    result.http.usageRoute = await verifyUsageRoute(url);
-    result.http.usageStatsRoute = await verifyUsageStatsRoute(url);
-    result.http.support = await verifySupportRoutes(url);
+    if (readiness) {
+      result.retries = [];
+      readiness = {
+        ...readiness,
+        started: performance.now(),
+        onRetry(entry) {
+          result.retries.push(entry);
+          return fs.appendFile(log, JSON.stringify(entry) + '\n');
+        },
+      };
+    }
+    result.http = await verifyHttp(url, packageDirectory, manifest.files, readiness);
+    result.http.usageRoute = await verifyUsageRoute(url, readiness);
+    result.http.usageStatsRoute = await verifyUsageStatsRoute(url, readiness);
+    result.http.support = await verifySupportRoutes(url, readiness);
     await fs.appendFile(log, JSON.stringify(result.http) + '\nBrowser verification started\n');
     await json(path.join(directory, 'verify.json'), result);
     result.browser = await verifyBrowser(url, receipt.version, directory, {

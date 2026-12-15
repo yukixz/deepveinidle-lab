@@ -10,6 +10,8 @@ Preview 与生产 CI 的两次线上浏览器验收均显式传入 `--analytics 
 
 同一 job 在同一 runner 完成检查、打包和上传。上传成功后并行验收精确部署地址与通道固定域名，各自保存证据，等待两者结束且全部通过才标记发布成功，Preview 不代替生产证据。环境固定为 Ubuntu 24.04、Node 24.13.0、pnpm 10.11.0、Wrangler 4.162.0，Chromium 使用项目固定的 playwright-core 安装。操作系统镜像仍可能更新，实际环境及浏览器摘要以本轮证据为准。候选输入包含 `.github/` 及 CI 配置。
 
+CI 上传后，精确地址与固定域名各有一个 60 秒的就绪窗口，从该地址开始 HTTP 验收时计时，所有路径共用。仅当页面仍引用另一版本的 `/assets/app-<hash>.js`，或使用统计、打赏的四个接口在 GET 检查时返回 404，才每隔 2 秒重新请求受影响的路径。恢复后仍须通过完整的 HTML、接口及后续验收。窗口到期仍未就绪则失败，`verify.log` 与 `verify.json` 记录路径、原因和已用时间。资源损坏、其他 HTML 差异及其他接口错误按原规则直接失败。本机检查与手工验收不等待。
+
 Preview 和生产使用独立并发组，运行中的部署不自动取消。Preview 上传前核对远端 main，过时任务跳过部署并明确输出；生产上传前读取 Pages 当前生产提交，拒绝版本倒退及相同版本不同提交，允许相同版本相同提交重跑；当前生产来源无法核验时明确失败，不推定可覆盖。并发等待可能合并待运行事件，不保证每个中间提交都上线。
 
 仓库管理员须创建 `preview`、`production` Environments，各配置 Secret `CLOUDFLARE_API_TOKEN` 和 Variable `CLOUDFLARE_ACCOUNT_ID`。在 Cloudflare API Tokens 创建 Custom Token，权限为 `Account → Cloudflare Pages → Edit`，Account Resources 选择 `Include → Specific account → Dazzy Ding`，Client IP 过滤留空；如设置到期日须到期前轮换 GitHub Secret。Token 限定目标 Cloudflare 账户，仅上传步骤接收；GitHub Environment 不提供 Cloudflare 通道级权限隔离。工作流 GitHub 权限为 `contents: read`，不自动改写 Release 或发布附件。Environment 分别限制 main 分支和 `v*` 标签；私有仓库的 Environment 功能受 GitHub 套餐限制，若账户不支持须先解决配置，不静默退回仓库级密钥。

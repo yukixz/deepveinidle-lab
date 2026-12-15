@@ -234,16 +234,9 @@ test('linked application entries cannot be packaged', async (t) => {
   }
   await assert.rejects(distributionFiles(path.join(evidence, 'dist')), /Symbolic link/);
 });
-test('HTTP checks verify all routes, content and asset hashes and reject route/version-page substitution', async (t) => {
-  const { evidence } = await fixture(t);
-  const root = path.join(evidence, 'dist');
-  let mode = 'valid';
+async function servePackage(t, root, respond) {
   const server = http.createServer(async (req, res) => {
-    if (req.url === '/api/usage') {
-      res.writeHead(mode === 'valid' ? 405 : 302, { Allow: 'POST', Location: '/combat' });
-      res.end();
-      return;
-    }
+    if (respond(req.url, res)) return;
     const url = new URL(req.url, 'http://localhost');
     if (combatAliases.includes(url.pathname)) {
       res.writeHead(combatRedirectStatus, { Location: '/combat' + url.search });
@@ -251,30 +244,42 @@ test('HTTP checks verify all routes, content and asset hashes and reject route/v
       return;
     }
     if (notFoundPaths.includes(req.url)) {
-      res.writeHead(mode === 'unknown-fallback' ? 200 : 404, { 'Content-Type': 'text/html' });
+      res.writeHead(404, { 'Content-Type': 'text/html' });
       res.end(await fs.readFile(path.join(root, '404.html')));
       return;
     }
-    if (mode === 'redirect' && req.url === '/combat') {
-      res.writeHead(302, { Location: '/' });
-      res.end();
-      return;
-    }
     const file = routes.includes(req.url) ? 'index.html' : req.url.slice(1);
-    let body = await fs.readFile(path.join(root, file));
-    if (mode === 'corrupt' && file === 'assets/app-12345678.js') body = Buffer.from('wrong');
-    if (mode === 'html' && file === 'index.html') body = Buffer.from('<html>wrong</html>');
     res.writeHead(200, {
-      'Cache-Control': file.startsWith('assets/') && mode !== 'wrong-cache' ? assetCache : entryCache,
+      'Cache-Control': file.startsWith('assets/') ? assetCache : entryCache,
       'Content-Type': file === 'index.html' ? 'text/html' : 'text/javascript',
     });
-    res.end(body);
+    res.end(await fs.readFile(path.join(root, file)));
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
-  const base = `http://127.0.0.1:${server.address().port}`,
-    manifest = await distributionFiles(root);
+  return `http://127.0.0.1:${server.address().port}`;
+}
+
+test('HTTP checks verify all routes, content and asset hashes and reject route/version-page substitution', async (t) => {
+  const { evidence } = await fixture(t);
+  const root = path.join(evidence, 'dist');
+  let mode = 'valid';
+  const base = await servePackage(t, root, (route, res) => {
+    if (route === '/api/usage')
+      return res.writeHead(mode === 'valid' ? 405 : 302, { Allow: 'POST', Location: '/combat' }).end();
+    if (mode === 'unknown-fallback' && notFoundPaths.includes(route)) return res.end();
+    if (mode === 'redirect' && route === '/combat') return res.writeHead(302, { Location: '/' }).end();
+    if (mode === 'html' && routes.includes(route))
+      return res
+        .writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': entryCache })
+        .end('<html>wrong</html>');
+    if (route === '/assets/app-12345678.js') {
+      if (mode === 'wrong-cache') return res.writeHead(200, { 'Cache-Control': entryCache }).end('compiled');
+      if (mode === 'corrupt') return res.writeHead(200, { 'Cache-Control': assetCache }).end('wrong');
+    }
+  });
+  const manifest = await distributionFiles(root);
   const result = await verifyHttp(base, root, manifest);
   assert.equal(result.routes, routes.length);
   assert.equal(result.assets, 3);
@@ -291,6 +296,57 @@ test('HTTP checks verify all routes, content and asset hashes and reject route/v
     await assert.rejects(verifyHttp(base, root, manifest), error);
   }
   await assert.rejects(verifyUsageRoute(base), /must be served by the Pages Function/);
+});
+
+async function serveCandidate(t, respond) {
+  const { root, evidence } = await fixture(t);
+  const pkg = path.join(root, '.test-artifacts/package');
+  await buildPackage(root, evidence, pkg);
+  const out = path.join(root, '.test-artifacts/verify');
+  const base = await servePackage(t, pkg, respond);
+  return { out, run: (readiness) => verify(root, evidence, pkg, base, out, { readiness }) };
+}
+
+test('CI waits for stale entry points and missing Functions, then enforces all normal checks', async (t) => {
+  const affected = ['/craft/', '/api/usage', '/api/usage-stats', '/api/admin/support', '/api/support'];
+  const pending = new Set(affected);
+  const { out, run } = await serveCandidate(t, (route, res) => {
+    if (pending.delete(route)) {
+      if (route === '/craft/')
+        return res
+          .writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': entryCache })
+          .end('<html><script type="module" crossorigin src="/assets/app-3RFH4Tlb.js"></script></html>');
+      return res.writeHead(404).end();
+    }
+    if (route === '/api/usage') return res.writeHead(405, { Allow: 'POST' }).end();
+    if (route === '/api/usage-stats' || route === '/api/admin/support')
+      return res.writeHead(401, { 'Cache-Control': 'no-store' }).end();
+    if (route === '/api/support') return res.writeHead(503).end();
+  });
+  await assert.rejects(run({ timeoutMs: 5000, intervalMs: 5 }), /Support leaderboard unavailable/);
+  const result = JSON.parse(await fs.readFile(path.join(out, 'verify.json'), 'utf8'));
+  assert.deepEqual(
+    result.retries.map((entry) => entry.route),
+    affected,
+  );
+  assert.match(result.error, /503/);
+});
+test('CI records the affected route when deployment readiness expires', async (t) => {
+  const { out, run } = await serveCandidate(t, (route, res) => {
+    if (route === '/api/usage') return res.writeHead(404).end();
+  });
+  await assert.rejects(run({ timeoutMs: 100, intervalMs: 200 }), /\/api\/usage.*404.*timed out/);
+  assert.match(await fs.readFile(path.join(out, 'verify.log'), 'utf8'), /\/api\/usage.*404/);
+});
+test('a stale entry must not mask a broken page in the same HTTP batch', async (t) => {
+  const { run } = await serveCandidate(t, (route, res) => {
+    if (route === '/combat')
+      return res
+        .writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': entryCache })
+        .end('<html><script type="module" src="/assets/app-3RFH4Tlb.js"></script></html>');
+    if (route === '/gather') return res.writeHead(500).end();
+  });
+  await assert.rejects(run({ timeoutMs: 100, intervalMs: 200 }), /\/gather: HTTP 500/);
 });
 test('only known analytics injection and inter-tag whitespace are normalized', () => {
   const base = '<html><body>Content</body></html>';

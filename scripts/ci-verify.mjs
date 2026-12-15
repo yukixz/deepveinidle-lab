@@ -21,7 +21,7 @@ export async function verifyTargets(channel, exact, run = verify) {
         path.join(base, 'package'),
         url,
         path.join(base, 'verify-' + name),
-        { analytics: 'exclude' },
+        { analytics: 'exclude', readiness: { timeoutMs: 60_000, intervalMs: 2000 } },
       ),
     ),
   );
