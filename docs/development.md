@@ -43,23 +43,24 @@ node scripts/extract.mjs
 
 完整公开资源位于 `vendor/game-original.js`，来源、摘要、语义导出及声明摘要记录于 `vendor/manifest.json`；当前快照与提取边界见[原始代码复用](development.md#62-原始代码复用)。禁止手工修改生成文件 `src/upstream.js` 和 `src/dungeon-observed-worker.js`；更新资源前遵循[上游更新流程](development.md#64-上游更新流程)，完成映射审阅、重新提取及回归验证。
 
-## 地牢专项
+## 专项检查
 
-运行 `node --test tests/dungeon-check.test.mjs` 验证一键检查规则。启动本机服务后运行 `node tests/browser/dungeon-check-browser.mjs`，验证双语分栏、输入、规则保存与旧设置兼容。
+浏览器专项使用独立 Chrome／Chromium 和本机回环端口，不连接游戏账号。按页面验收中英文桌面与 390px 布局、键盘和重绘状态。日志与截图分目录保存并人工审阅。专项结果不能替代[完整发布验收](release.md)。
 
-运行 `node --test tests/dungeon.test.mjs tests/dungeon-import.test.mjs tests/routing.test.mjs`，覆盖逐轮原版 Worker 对照、角色贡献、三类失败、五槽适配、原始队伍报文保存、整队验证、路线并集和路由。完整浏览器矩阵包含菜单入口、桌面和窄屏双语界面、配置交互、真实 Worker 和受控取消／错误场景，规则见[地牢页面](pages/dungeon.md)。
+### 地牢、技能首领与强化
 
-## 技能首领专项
+| 范围 | 命令 | 重点 |
+| --- | --- | --- |
+| [地牢](pages/dungeon.md) | `node --test tests/dungeon.test.mjs tests/dungeon-import.test.mjs tests/routing.test.mjs` | 原版 Worker 逐轮对照、角色贡献、失败分类、五槽导入、路线及路由 |
+| 一键检查 | `node --test tests/dungeon-check.test.mjs` | 规则与边界 |
+| 一键检查界面 | `node tests/browser/dungeon-check-browser.mjs` | 先启动本机服务，核对分栏、输入、保存和旧设置 |
+| [技能首领](pages/boss-feed.md) | `node --test tests/boss-feed.test.mjs tests/routing.test.mjs` | 计算、行情、精通投影和路由 |
+| 技能首领界面 | `node tests/browser/boss-feed-browser.mjs` | 合成行情与角色，截图见 `.test-artifacts/boss-feed/` |
+| [强化](pages/enhancement.md) | `node --test tests/enhancement-distribution.test.mjs tests/enhancement.test.mjs tests/enhancement-controls.test.mjs tests/enhancement-items.test.mjs tests/item-prices.test.mjs` | 消耗、均值、CDF、分位数边界与容差、资源预算、定价、迁移及导入 |
 
-运行 `node --test tests/boss-feed.test.mjs tests/routing.test.mjs` 检查计算、行情协议、精通投影和路由。运行 `node tests/browser/boss-feed-browser.mjs` 使用本机 Chrome、合成行情和角色快照检查页面；截图保存于 `.test-artifacts/boss-feed/`。
+强化界面先启动本机服务，执行 `node scripts/check-enhancement-distribution-browser.mjs [输出目录] [目标网址]`。默认访问 `http://127.0.0.1:4173`，输出至 `.test-artifacts/enhancement-distribution/`。用测试价格与真实 Worker 核对布局、三档成本、收费、取整和保存重置，用受控 Worker 检查异常与旧结果隔离。结合日志、`summary.json` 和截图审阅。
 
-更新固定版本的 `@dvi-lab/work-time` 后，用 `pnpm vendor:work-time` 同步浏览器模块、许可证及文件摘要。静态检查验证所提交文件与已安装版本一致。运行 `pnpm extract` 从 `vendor/game-original.js` 生成各计算页共用的模块和清单。
-
-## 强化页专项
-
-运行 `node --test tests/enhancement-distribution.test.mjs tests/enhancement.test.mjs tests/enhancement-controls.test.mjs tests/enhancement-items.test.mjs tests/item-prices.test.mjs`，覆盖原始消耗与解析均值、精确 CDF 参考向量、完整路径分位数上下界及 0.1% 容差、均值量级网格与细化、微调／小数价格、共享运算预算、必成步骤消元、独立路径概率对照、资源限制、价格与利润率、存档迁移及角色导入。
-
-先启动本机服务，再执行 `node scripts/check-enhancement-distribution-browser.mjs [输出目录] [目标网址]`；默认目标为 `http://127.0.0.1:4173`，输出到 `.test-artifacts/enhancement-distribution/`。脚本使用独立无头 Chrome 和人工测试价格，正常路径运行真实 Worker，异常路径注入受控 Worker；验证中英文桌面／390px 的卡片布局、面板顺序、三档成本／收费、利润与整数取整、保存和重置、缺价、超限原因及旧结果隔离。日志、summary.json 和截图需结合审阅，不使用用户已有会话或游戏账号，不代替完整发布验收。
+更新 `@dvi-lab/work-time` 后执行 `pnpm vendor:work-time` 同步浏览器模块、许可证和摘要，静态检查与安装版本的一致性。
 
 ## 精通最优分配专项
 
@@ -71,7 +72,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 覆盖成本与规划草稿、导入保留、计算策略与真实模拟对照、预算及搜索下限、新结果严格校验、合法分配恢复、历史指标与存储冲突。修改共用模拟、价格协议或搜索控件时，按影响范围补跑 `tests/simulation.test.mjs`、`tests/price-protocol.test.mjs`、`tests/enhancement-items.test.mjs`。
 
-四套浏览器专项统一使用 `node tests/<脚本> [输出目录] [目标网址]`：
+四套浏览器专项统一使用 `node tests/browser/<脚本> [输出目录] [目标网址]`：
 
 | 脚本 | 默认输出目录 | 主要范围 |
 | --- | --- | --- |
@@ -80,7 +81,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 | `mastery-xp-browser.mjs` | `.test-artifacts/mastery-xp/browser/` | 三个经验目标的真实 Worker、采集／制造快速模式、切换取消、双语窄屏、配方品质、自动应用与双栏恢复 |
 | `mastery-search-browser.mjs` | `.test-artifacts/mastery-search/search/` | 三类候选排序与双语搜索、鼠标／键盘、无匹配和取消、仅确认不同选择取消任务、实际Worker请求目标 |
 
-四套共用 `tests/helpers/mastery-browser.mjs` 的临时服务、合成角色、价格隔离和Worker观测；默认关闭市场自动导入，不连接真实账号。真实完成使用实际Worker，取消／迟到／错误场景使用受控替身。包含中英文桌面与390px布局，日志和截图需落盘并人工审阅，不替代发布验收。需要回环监听和本机Chrome；传入目标网址时直接访问该目标，不启动本机服务。
+共用 `tests/helpers/mastery-browser.mjs`，默认启动临时服务并关闭行情自动导入。指定网址时直连目标。正常计算使用真实 Worker，取消、迟到和错误使用受控替身。
 
 <a id="角色捕获-worker-专项"></a>
 
@@ -92,51 +93,52 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 ## 发布工具开发
 
-发布前检查、打包及目标验收使用 `pnpm release:check`、`pnpm release:package`、`pnpm release:verify`，参数及证据规则见 [发布流程](release.md)。三个入口不自动提交、登录或部署。开发发布工具时先运行 `node --test --test-reporter=tap tests/release-tools.test.mjs`；其中 HTTP 测试只使用临时回环服务器。应用测试按影响范围选择，发布前必须执行完整检查。
-
-完整独立原始计算对照的常规入口为 `node scripts/native-audit.mjs`，复用已核验全部页面审计。浏览器依赖为固定版本 playwright-core，需本机 Chrome／Chromium，或通过 RELEASE_BROWSER 指定可执行文件；不下载浏览器，也不使用用户已有会话和游戏账号。
+- `node --test --test-reporter=tap tests/release-tools.test.mjs` 检查发布工具，HTTP 测试使用临时回环服务器。
+- `node scripts/native-audit.mjs` 执行全部页面的独立原始计算对照。
+- 固定版 playwright-core 使用本机浏览器，可用 `RELEASE_BROWSER` 指定路径。发布命令与证据规则见[发布流程](release.md)。
 
 ## 官方市场价格与价格弹窗专项
 
-运行 `node --test tests/market-import.test.mjs tests/item-prices.test.mjs tests/item-price-store.test.mjs tests/item-price-status.test.mjs tests/price-protocol.test.mjs tests/price-service.test.mjs tests/price-preferences.test.mjs tests/page-prices.test.mjs`。运行 `node tests/browser/market-prices-browser.mjs` 验证官方 API 真实跨域、双语桌面／390px 弹窗、导入与锁定、错误保留及直接捕获（不提供 Worker／Blob API）；需要网络、本机监听和 Chrome。结果和截图保存在 `.test-artifacts/market-prices/`；接口异常明确失败，不以请求替身通过代替真实跨域验证。功能场景使用可控响应替身，不连接游戏账号。
+运行 `node --test tests/market-import.test.mjs tests/item-prices.test.mjs tests/item-price-store.test.mjs tests/item-price-status.test.mjs tests/price-protocol.test.mjs tests/price-service.test.mjs tests/price-preferences.test.mjs tests/page-prices.test.mjs`。
 
-行情专项可运行 `node tests/browser/market-prices-browser.mjs --toolbar-only`，以请求替身覆盖双语桌面／390px 弹窗、手动刷新、错误重试、锁定保留、自动更新开关、五分钟边界和通知。可用 `--out <目录>` 保存证据，`--base-url <目标网址>` 对指定站点验证。
-
-运行 `node tests/browser/price-refactor-browser.mjs [输出目录]` 验证价格弹窗的市场数据和挂单总量，以及物品价格的默认来源、持久化、共享弹窗和焦点返回，并核对有模拟配置浮层的页面能独立重置两组设置，以及强化价格覆盖、占位与起始等级。默认输出至 `.test-artifacts/price-refactor/protocol/`。浏览器专项需本机端口和 Chrome，不替代真实 API 或完整发布验收。
+| 命令 | 检查范围与输出 |
+| --- | --- |
+| `node tests/browser/market-prices-browser.mjs` | 联网核验官方 API 真实跨域，异常须报错。弹窗、导入锁定和错误保留使用受控响应，另测无 Worker／Blob 的直接捕获。输出到 `.test-artifacts/market-prices/` |
+| 上述命令加 `--toolbar-only` | 使用替身检查刷新、重试、锁定、自动开关、五分钟边界和通知。可用 `--out <目录>`、`--base-url <目标网址>` |
+| `node tests/browser/price-refactor-browser.mjs [输出目录]` | 行情、挂单量、默认来源、持久化、焦点返回、设置独立重置和强化覆盖。默认输出到 `.test-artifacts/price-refactor/protocol/` |
 
 ## 上游版本适配专项
 
-`node --test tests/upstream-1214.test.mjs tests/upstream-1212.test.mjs tests/upstream-1208.test.mjs tests/upstream-1205.test.mjs tests/upstream-1204.test.mjs tests/upstream-1203.test.mjs tests/upstream-1199.test.mjs tests/upstream-1196.test.mjs tests/upstream-1194.test.mjs tests/enhancement.test.mjs tests/mastery.test.mjs` 验证 1208 精通 200／家园 50 上限、越界旧配置与导入拒绝／警告、激活精通切页捕获，以及利维坦护符无总等级门槛提示／导入保留、升级容量原子性／批量成本，以及纯净煤矿任务／固定普通主产物／额外奖励品质、书台恢复、1198 缺字段配置迁移、统一碎片／经验、2.4 秒尝试与宠物机会恢复、深渊之眼商人特殊售价及等级缓存边界，以及烟花有效品质／定价／收藏排除、装备升级保留品质与强化编码、预测初始化以及按物品 +20／+25／+40 的强化目标上限、既有 +100 编码／导入保留、精通 +50% 封顶及锻造录 +15 计点边界／15,662 总上限。
+运行 `node --test tests/upstream-*.test.mjs tests/enhancement.test.mjs tests/mastery.test.mjs`。重点检查等级上限与迁移、精通切页、护符、选仓、煤矿、书台、强化与升级编码、烟花、巨像、代币、商人售价及任务隔离。锁定食物和旧捕获由角色导入与捕获测试覆盖。独立对照通过 `scripts/native-questless.mjs` 分日维持空任务。
 
-`node --test tests/upstream-1190.test.mjs` 覆盖迁移战斗区域、自动及两个指定仓库、巨像六件五品质材料与任务自动领奖隔离。独立离线对照使用 `scripts/native-questless.mjs` 按日边界分段保持空任务，以数学日／周编号独立于应用适配函数核验。
-
-`node tests/browser/upstream-browser.mjs --out .test-artifacts/upstream-1214/browser` 检查双语桌面／390px 护符无总等级门槛提示／刷新保留、纯净煤矿任务／计算／刷新保存及战斗完成、来源版本、巨像材料／经验及角色配置刷新保存，书台恢复／保存与缺字段迁移、强化成功率、新旧目标与高强化存档、精通等级及家园控件上限、强化加成封顶、烟花有效品质／已存火药单价展示，以及合成消息下的直接捕获（不提供 Worker／Blob API）；需要本机监听和 Chrome。指定 `--url https://dvi-lab.pages.dev --out <证据目录>` 时检查该实际目标四组页面，不把本地角色捕获专项当作生产测试。截图和机器结果落盘，仍需人工审阅。加 `--combat-only` 仅运行护符提示删除相关的战斗／精通检查，覆盖无其他问题时隐藏提示框、刷新恢复及其他等级不足提示保留。
-
-1208 上限与旧存档浏览器专项：`node tests/browser/upstream-browser.mjs --caps-only --out .test-artifacts/upstream-1208/caps-browser`。覆盖中英文桌面／390px 下战斗、采集、制造的家园控件、强化书台及精通等级上限、越界输入提示和恢复合法值、强化／精通越界存档明确提示且原存储保留。此选项仅执行该专项，不代表完整页面或发布验收。
-
-技能装备专项：`node tests/browser/upstream-1212-browser.mjs [输出目录] [目标网址]`，默认输出 `.test-artifacts/upstream-1212/browser/`。覆盖中英文桌面／390px 的 105 级工具、技能副手速度、套装经验、禁用品质／强化、保存恢复及新增升级配方真实 Worker；需要本机回环监听和独立 Chrome，不连接游戏账号。截图须人工审阅，不代替生产验收。独立原始计算入口同时对照无装备与新工具／副手／套装组合的采集点，以及带新装备的制造配方。
-
-上游新装备及价格选项专项提供目标网址时直接检查该网址，不启动本机服务；本机／预览通过不能代替本轮正式生产目标验收。
-
-1.0.1214 专项另覆盖全部升级五品质与 +0／+17／+100 编码、神龛与世界稀有叠加及代币概率封顶、空首领奖励队列／精通备用页及新计算结果的引擎版本校验；`tests/character-import.test.mjs` 和 `tests/character-capture.test.mjs` 覆盖锁定食物与旧捕获提示。独立原始计算对照新增手算代币概率及升级编码检查。
+| 浏览器命令 | 范围 |
+| --- | --- |
+| `node tests/browser/upstream-browser.mjs --out .test-artifacts/upstream/browser` | 战斗、采集、强化、精通的配置与保存、来源版本及无 Worker／Blob 的合成捕获。可指定 `--url <目标网址>`，加 `--combat-only` 仅查护符与等级提示 |
+| `node tests/browser/upstream-browser.mjs --caps-only --out .test-artifacts/upstream/caps` | 精通和家园上限、越界提示、合法值恢复与旧存档保护 |
+| `node tests/browser/upstream-1212-browser.mjs [输出目录] [目标网址]` | 105 级工具、副手、套装、品质和强化限制、保存与升级配方 Worker。默认输出到 `.test-artifacts/upstream-1212/browser/` |
 
 ## 采集与制造表格专项
 
-模拟配置专项：`node --test tests/work-simulation-settings.test.mjs` 验证时长规范化、旧存档、角色导入保留时长及制造实际窗口。`node tests/browser/work-simulation-settings-browser.mjs [输出目录] [目标网址]` 验证双语桌面／390px 的整数小时输入、固定每天展示、热门日程、导入、刷新、重置及旧 Worker 隔离；默认输出 `.test-artifacts/work-settings/settings/`，提供目标网址时不启动本机服务。使用合成角色消息与真实工作 Worker，截图需审阅，不代替完整发布验收。
+| 单测命令 | 范围 |
+| --- | --- |
+| `node --test tests/work-simulation-settings.test.mjs` | 时长、旧存档、导入和制造窗口 |
+| `node --test tests/crafting-display.test.mjs` | 列序、品质、每日折算、耗时排序、次数、经验和异常行 |
+| `node --test tests/crafting.test.mjs tests/crafting-upgrades.test.mjs tests/crafting-store.test.mjs` | 五技能、装备升级、材料、原始计算、旧配置和坏存档 |
 
-`node --test tests/crafting-display.test.mjs` 验证配方列序、品质、固定每天折算、额外耗时与排序、制造次数取整、经验明细与异常行。浏览器专项使用 `node tests/browser/gathering-table-browser.mjs [输出目录] [目标网址]`、`node tests/browser/crafting-table-browser.mjs [输出目录] [目标网址]`，需要本机监听和 Chrome；默认分别输出至 `.test-artifacts/gathering-table/`、`.test-artifacts/crafting-table/`，复验时指定独立目录以隔离不同运行结果。覆盖双语桌面／390px、排序、经验展开、采集／制造次数展开的起始耗时与完成概率（升级为固定耗时）、制造名称与品质不折行、固定每天展示及周期选择器移除、等待／失败、配方只读单价和全局价格联动；正常计算使用真实 Worker，异常场景使用受控消息，不替代完整发布验收。
+执行 `node tests/browser/<脚本> [输出目录] [目标网址]`。指定网址时直连目标。正常计算使用真实 Worker，异常与迟到消息使用受控场景。
 
-上述表格专项及下述标题栏／按需任务专项传入目标网址时不启动本机服务，直接检查指定目标；本机通过不能代替生产验证。
-
-三页模拟状态标题栏专项：`node tests/browser/simulation-heading-browser.mjs [输出目录] [目标网址]`，默认输出 `.test-artifacts/heading-status/`。覆盖战斗、采集、制造的双语桌面／390px状态位置、右对齐、长文换行、进度及失败显示，以及真实Worker完成后隐藏；错误与进度采用受控消息，不连接游戏账号。截图需审阅，不代替完整发布验收。
-
-制造按需模拟专项：`node tests/browser/crafting-filter-browser.mjs [输出目录] [目标网址]`，默认输出 `.test-artifacts/crafting-filters/demand/`。验证分类与稀有度交集决定速率任务、搜索仅影响显示、缺失补算及同轮缓存、种子／起点保留、与原始模拟结果一致、全不选品质、运行中切换及旧Worker隔离，以及输入法不触发模拟、双语桌面和窄屏的分类、稀有度、搜索顺序。需要本机服务和独立Chrome，正常结果使用真实Worker，隔离场景使用受控消息，不连接游戏账号。
-
-制造配置及原始计算：`node --test tests/crafting.test.mjs tests/crafting-upgrades.test.mjs tests/crafting-store.test.mjs` 验证五技能与装备升级、材料映射、原始计算对照、1.17.2 配置读取和坏存档保护。普通功能测试使用当前配置与配方 Worker 协议。
+| 脚本 | 默认目录（相对 `.test-artifacts/`） | 范围 |
+| --- | --- | --- |
+| `work-simulation-settings-browser.mjs` | `work-settings/settings/` | 整数小时、每天展示、热门、导入、保存、重置和任务隔离 |
+| `gathering-table-browser.mjs` | `gathering-table/` | 排序、经验、次数、耗时与完成概率、等待和失败 |
+| `crafting-table-browser.mjs` | `crafting-table/` | 同上，另查升级固定耗时、名称品质不折行与全局价格联动 |
+| `simulation-heading-browser.mjs` | `heading-status/` | 战斗、采集和制造的状态位置、换行、进度、失败及完成隐藏 |
+| `crafting-filter-browser.mjs` | `crafting-filters/demand/` | 分类与品质交集、搜索和输入法、缓存补算、种子和起点、切换隔离及原始模拟对照 |
 
 ## 共用角色自动更新专项
 
-`node --test tests/character-auto-import.test.mjs tests/character-import.test.mjs tests/character-masteries.test.mjs tests/crafting-store.test.mjs tests/crafting-display.test.mjs` 验证配置导入、共用精通与旧存档、偏好、坏存档保护及并发。`node tests/browser/character-auto-import-browser.mjs [输出目录]` 验证战斗、采集、制造、强化和精通的配置开关、独立保存、焦点合并、重绘、制造忽略无效库存、切换技能保留精通、迟到响应和双语桌面／390px。技能首领见本页专项。角色自动更新浏览器专项使用受控桥接，默认输出 `.test-artifacts/character-auto-import/browser/`。
+- `node --test tests/character-auto-import.test.mjs tests/character-import.test.mjs tests/character-masteries.test.mjs tests/crafting-store.test.mjs tests/crafting-display.test.mjs` 检查导入、共用精通、偏好迁移、坏存档和并发。
+- `node tests/browser/character-auto-import-browser.mjs [输出目录]` 用受控桥接检查战斗、采集、制造、强化及精通的独立开关、焦点合并、重绘、库存忽略、精通保留和迟到响应。默认输出到 `.test-artifacts/character-auto-import/browser/`。技能首领另测。
 
 ## CI 发布开发
 
