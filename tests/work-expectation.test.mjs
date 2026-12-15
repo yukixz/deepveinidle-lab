@@ -9,12 +9,16 @@ import {
   gatheringDefaults,
   gatheringPlayer,
   gatheringJobs,
+  gatheringJobStats,
+  gatheringStats,
   selectedGatheringSites,
 } from '../src/shared/work/gathering-model.js';
 import { createGatheringScenario, simulateGatheringSite } from '../src/shared/work/gathering-simulation.js';
 import {
   craftingDefaults,
   craftingJobs,
+  craftingJobStats,
+  craftingStats,
   priceItems,
   craftingMaterials,
   importCrafting,
@@ -26,7 +30,7 @@ import {
   expectedWorkRewards,
   addExpected,
 } from '../src/shared/work/work-expectation.js';
-import { HOUR_TICKS, START_TICK } from '../src/shared/combat/simulation.js';
+import { START_TICK } from '../src/shared/combat/simulation.js';
 import { createWorkTimeEngine } from '../vendor/work-time/index.js';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)), `${a} != ${b}`);
@@ -67,50 +71,58 @@ test('gathering quality expectations normalize and retain rare tiers absent from
   assert.equal(ps[4], 1);
 });
 
-test('Steadfast starts at zero and gains its first speed step after a full hour of native work', () => {
-  const earring = { id: game.earringIds.steadfast, tier: 4, plus: 0 };
+test('Steadfast caps shark fishing immediately and keeps the excess speed for rewards', () => {
   const state = {
     ...gatheringDefaults(),
-    levels: { mining: 99 },
-    simulationHours: 2,
+    skill: 'fishing',
+    levels: { fishing: 116 },
+    simulationHours: 1 / 60,
     hotSetting: 'off',
-    gear: { earring },
+    house: { pond: 35 },
+    masteries: { gather: 88 },
+    gear: {
+      rod: { id: 572, tier: 4, plus: 20 },
+      shield: { id: 722, tier: 1, plus: 7 },
+    },
   };
-  const job = gatheringJobs.find((job) => job.id === 8),
+  const job = gatheringJobs.find((job) => job.id === 28),
     site = selectedGatheringSites(state, job)[0];
+  const base = gatheringJobStats(state, job).chance;
+  const speed = 1 + gatheringStats(state).speedBonus;
+  assert.ok(base < 1);
+  state.gear.earring = { id: game.earringIds.steadfast, tier: 3, plus: 10 };
+  const earring = game.encode(game.withRarity(game.earringIds.steadfast, 3), 10);
+  const multiplier = 1 + game.worldEarringBonus({ earring }, 'steadfast');
+  close(gatheringStats(state).speedBonus, speed * multiplier - 1);
+  assert.equal(gatheringJobStats(state, job).chance, 1);
   const { player, context } = createGatheringScenario(state, job, site);
-  let prepared;
-  game.predict(player, context, (value) => {
-    prepared = value;
+  game.predict(player, context, (prepared) => {
+    assert.ok(game.startWork(prepared, context, site.id, job.id, 'bank', null));
+    close(game.workSpeedOverflow(job, prepared), base * multiplier - 1);
     return false;
   });
-  assert.ok(game.startWork(prepared, context, site.id, job.id, 'drop', null));
-  for (let tick = 1; tick < HOUR_TICKS; tick++) questlessTick(game, prepared, context, START_TICK + tick, []);
-  assert.equal(game.steadfastWorkBonus(prepared, job), 0);
-  const previousRate = game.workUncappedRate(job, prepared);
-  const before = { taskRun: prepared.taskRun, pack: prepared.pack.map((item) => ({ ...item })) };
-  questlessTick(game, prepared, context, START_TICK + HOUR_TICKS, []);
-  assert.equal(game.steadfastWorkBonus(prepared, job), 0.01);
-  close(game.workUncappedRate(job, prepared), previousRate * 1.01);
-  const rewards = {};
-  expectedWorkRewards(rewards, prepared, context, job, START_TICK + HOUR_TICKS, before, {
-    itemId: job.output.itemId,
-  });
-  const mounts = Object.entries(rewards).filter(([id]) => game.baseItemId(Number(id)) === game.mountItemId);
-  close(
-    mounts.reduce((sum, [, quantity]) => sum + quantity, 0),
-    game.mountChance(1 / previousRate),
-  );
-  assert.equal(game.steadfastWorkBonus(prepared, gatheringJobs[0]), 0);
+  const result = simulateGatheringSite(state, job, site);
+  assert.equal(result.completed, result.workingTicks);
+});
+
+test('imported Steadfast speeds up ordinary crafting from the first action and leaves upgrades unchanged', () => {
+  const earring = { id: game.earringIds.steadfast, tier: 4, plus: 25 };
+  const { player } = gatheringPlayer({ gear: { earring } });
   const imported = importCrafting(craftingDefaults(), {
     version: 2,
     capturedAt: Date.now(),
-    player: prepared,
+    player,
   });
   assert.deepEqual(imported.state.gear.earring, earring);
-  const recipe = craftingJobs.find((recipe) => recipe.skill === 'smithing' && !recipe.upgrade);
-  const craft = createCraftingScenario({ ...imported.state, levels: { smithing: 99 } }, recipe, 0, 100);
-  assert.equal(craft.player.equipment.earring, prepared.equipment.earring);
+  const recipe = craftingJobs.find((job) => job.id === 41);
+  const state = { ...imported.state, skill: 'smithing', levels: { smithing: 1 } };
+  close(craftingStats(state).speedBonus, 0.2);
+  close(craftingJobStats(state, recipe).chance, 1.2 / recipe.baseTicks);
+  const craft = createCraftingScenario(state, recipe, 0, 1);
+  close(game.workChance(recipe, craft.player), 1.2 / recipe.baseTicks);
+  const upgrade = craftingJobs.find((job) => job.upgrade && job.skill === 'smithing');
+  state.levels.smithing = upgrade.levelReq;
+  assert.deepEqual(craftingJobStats(state, upgrade), craftingJobStats({ ...state, gear: {} }, upgrade));
 });
 
 test('uncapped work speed adds bounded XP and gathering rarity at one action per tick', () => {

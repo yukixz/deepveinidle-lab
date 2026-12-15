@@ -2,8 +2,6 @@ import * as game from '../../upstream.js';
 import { gatheringSkills, toolSlots } from './gathering-model.js';
 import { rarityProbabilities } from '../combat/combat-expectation.js';
 
-const hourTicks = 3600000 / game.tickMs;
-
 export function addExpected(items, id, quantity) {
   if (!Number.isFinite(quantity) || quantity < 0) throw Error('invalidResult');
   const total = (items[id] ?? 0) + quantity;
@@ -18,7 +16,6 @@ export function beforeWork(player, job, tick) {
   return {
     burn: game.burnChance(job, player),
     overflow: job.inputs.length === 0 ? game.workSpeedOverflow(job, player) : 0,
-    taskRun: player.taskRun,
     pack: job.bonus ? player.pack.map((i) => ({ ...i })) : null,
   };
 }
@@ -64,14 +61,7 @@ export function expectedWorkExtras(write, player, job, actionTicks) {
 export function expectedWorkRewards(target, player, context, job, tick, before, produced) {
   if (!produced) return; // Burns and catches return before every reward check.
   const write = typeof target === 'function' ? target : (id, qty) => addExpected(target, id, qty);
-  // The native mount roll uses the new XP before advancing the task timer.
-  const crossedHour =
-    before &&
-    player.equipment.earring != null &&
-    game.baseItemId(player.equipment.earring) === game.earringIds.steadfast &&
-    Math.floor((before.taskRun?.ticks ?? 0) / hourTicks) !==
-      Math.floor((player.taskRun?.ticks ?? 0) / hourTicks);
-  expectedWorkExtras(write, crossedHour ? { ...player, taskRun: before.taskRun } : player, job);
+  expectedWorkExtras(write, player, job);
   expectedDungeonKeyFragments(write, player, context, job, tick);
   if (!job.bonus) return;
   if (!before?.pack) throw Error('missingWorkState');

@@ -68,13 +68,26 @@ export function workEarringNote(equipment, language) {
   const { steadfast, scholar } = game.earringIds;
   const [kind, zh, en] =
     id === steadfast
-      ? ['steadfast', '速度加成上限', 'Speed bonus cap']
+      ? ['steadfast', '全程速度加成', 'Constant speed bonus']
       : id === scholar
         ? ['scholar', '额外热门加成', 'Extra hot bonus']
         : ['keyfinder', '钥匙碎片掉率', 'Key fragment chance'];
   return (
     (language === 'zh' ? zh : en) + ' ' + bonusPercent(game.worldEarringBonus(equipment, kind), language)
   );
+}
+
+// Start the synthetic task at the native timer cap so every tick, including overflow, uses full speed.
+export function applySteadfast(player, job) {
+  if (job && !job.upgrade && game.worldEarringBonus(player.equipment, 'steadfast') > 0)
+    player.taskRun = { jobId: job.id, ticks: game.steadfastMaxTicks };
+}
+
+// Unlike workChance, the base skill modifiers do not read the task timer.
+export function workSpeedModifiers(player, skill) {
+  const speed = game.workModifiers(player, skill);
+  const bonus = game.worldEarringBonus(player.equipment, 'steadfast');
+  return { ...speed, combined: speed.combined * (1 + bonus) };
 }
 
 export function workStrideSpeed(player) {

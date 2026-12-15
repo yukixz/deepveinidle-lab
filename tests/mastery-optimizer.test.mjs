@@ -929,6 +929,21 @@ test('fast gathering counts the two fishing rarity windows once', () => {
   assert.ok(Math.abs(score('game') / score('off') - (1 + 0.25 / 24)) < 0.0001);
 });
 
+test('fast work applies full Steadfast speed once below and above the action cap', () => {
+  const raw = gatheringInput('gatherXp', 0);
+  raw.gathering.levels.mining = 105;
+  const score = (gear, mine) =>
+    optimizeMastery({
+      ...raw,
+      workMode: 'fast',
+      gathering: { ...raw.gathering, gear, house: { mine } },
+    }).plans[0].stats.mean;
+  // A fully enhanced legendary earring and a level 20 mine each grant 20% speed.
+  const earring = { id: game.earringIds.steadfast, tier: 4, plus: 25 };
+  for (const gear of [{}, { pickaxe: { id: 698, tier: 4, plus: 0 } }])
+    assert.ok(Math.abs(score({ ...gear, earring }, 0) / score(gear, 20) - 1) < 1e-9);
+});
+
 test('fast mining XP reflects the extra pack pressure from Keyfinder when banking', () => {
   const raw = gatheringInput('gatherXp', 0);
   const job = gatheringJobs.find((job) => job.id === 5);

@@ -3,7 +3,7 @@ import { createScenario } from '../combat/simulation.js';
 import { DEFAULT_HOT_SETTING, normalizeManual } from '../combat/manual-settings.js';
 import { readGuild } from '../character/guild.js';
 import { gatheringGear, normalizeWorkGear, slotItems, workEquipmentSlots } from './gathering-model.js';
-import { workStrideSpeed, workXpBonus } from './work-config-effects.js';
+import { applySteadfast, workSpeedModifiers, workStrideSpeed, workXpBonus } from './work-config-effects.js';
 import { importWorkConfig, normalizeWorkXp } from './work-import.js';
 import { valuationPrice } from '../prices/item-prices.js';
 
@@ -130,7 +130,7 @@ export function priceItems(
   }
   return { value, missing };
 }
-export function craftingPlayer(raw) {
+export function craftingPlayer(raw, job) {
   const s = normalizeCrafting(raw),
     { player: p } = createScenario({
       levels: {},
@@ -156,10 +156,11 @@ export function craftingPlayer(raw) {
       p.brewTier[kind] = tier;
     }
   if (s.blessing) p.brews.blessing = Number.MAX_SAFE_INTEGER;
+  applySteadfast(p, job);
   return { state: s, player: p };
 }
 export function craftingJobStats(raw, job) {
-  const { player } = craftingPlayer(raw);
+  const { player } = craftingPlayer(raw, job);
   if (job.upgrade)
     return { chance: null, seconds: (game.tickMs / 1000) * game.upgradeWorkTicks(player, job.upgrade) };
   const chance = game.workChance(job, player);
@@ -169,7 +170,7 @@ export function craftingStats(raw) {
   const { state: s, player: p } = craftingPlayer(raw);
   return {
     level: s.levels[s.skill],
-    speedBonus: game.workModifiers(p, s.skill).combined - 1,
+    speedBonus: workSpeedModifiers(p, s.skill).combined - 1,
     xpBonus: workXpBonus(p, s.skill, s.weeklyXp),
     moveSpeed: workStrideSpeed(p) / 1000,
     capacity: game.packCapacity(p),

@@ -223,6 +223,7 @@ const current = {
     workSpeedOverflow: 'Vho',
     workOverflowRarityBonus: 'T9',
     dungeonKeyFragmentRarityThresholds: 'Zno',
+    steadfastMaxTicks: 'uqo',
     steadfastWorkBonus: 'mqo',
     workUncappedRate: 'MWo',
   },

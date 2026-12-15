@@ -4,13 +4,13 @@ import { selectedGatheringSites, toolSlots } from '../../shared/work/gathering-m
 import { createGatheringScenario } from '../../shared/work/gathering-simulation.js';
 import { createCraftingScenario } from '../../shared/work/crafting-simulation.js';
 import { simulationTicks } from '../../shared/combat/combat-hot.js';
-import { HOUR_TICKS, START_TICK } from '../../shared/combat/simulation.js';
+import { START_TICK } from '../../shared/combat/simulation.js';
 import {
   addExpected,
   expectedWorkExtras,
   expectedDungeonKeyFragments,
 } from '../../shared/work/work-expectation.js';
-import { workStrideSpeed } from '../../shared/work/work-config-effects.js';
+import { workSpeedModifiers, workStrideSpeed } from '../../shared/work/work-config-effects.js';
 
 const native = game.bossFeedRules,
   workTimeRules = game.bossWorkTimeGame;
@@ -63,16 +63,6 @@ function batchAttempts(upper, seconds, estimate) {
   return low;
 }
 
-function averageSteadfastBonus(player, job, durationTicks) {
-  if (job.upgrade || !game.worldEarringBonus(player.equipment, 'steadfast')) return 0;
-  let weightedBonus = 0;
-  for (let ticks = HOUR_TICKS; ticks < durationTicks; ticks += HOUR_TICKS) {
-    const bonus = game.steadfastWorkBonus({ ...player, taskRun: { jobId: job.id, ticks } }, job);
-    weightedBonus += bonus * Math.min(HOUR_TICKS, durationTicks - ticks);
-  }
-  return weightedBonus / durationTicks;
-}
-
 export function createMasteryWorkEstimator(input, { crafting, experience, collection }) {
   const { job } = input,
     {
@@ -97,7 +87,6 @@ export function createMasteryWorkEstimator(input, { crafting, experience, collec
   // The scenario's windows already carry the selected hot schedule.
   const intervals = workIntervals(context.windows, durationTicks ?? maxTicks);
   const totalSeconds = (durationTicks ?? maxTicks) * tickSeconds;
-  const steadfastSpeed = 1 + averageSteadfastBonus(initial, job, durationTicks ?? maxTicks);
   const tier = crafting ? input.tier : 0,
     raw = job.inputs?.length === 0;
   const roundTrips = !discard && !job.upgrade && job.skill !== 'thieving';
@@ -105,15 +94,15 @@ export function createMasteryWorkEstimator(input, { crafting, experience, collec
 
   return (ranks) => {
     const player = { ...initial, masteries: ranks };
-    const speed = game.workModifiers(player, job.skill);
-    const overflow = job.upgrade ? 0 : Math.max(0, game.workUncappedRate(job, player) * steadfastSpeed - 1);
+    const speed = workSpeedModifiers(player, job.skill);
+    const overflow = job.upgrade ? 0 : game.workSpeedOverflow(job, player);
     const equipped = player.equipment[toolSlots[job.skill]];
     const luck = (equipped == null ? 0 : game.toolLuck(equipped)) + game.equipmentLuck(player.equipment);
     const character = {
       skills: {
         [job.skill]: {
           level: game.level(player.skills[job.skill]),
-          speedMultiplier: speed.combined * steadfastSpeed,
+          speedMultiplier: speed.combined,
           upgradeSpeedMultiplier: speed.tool * game.combine(speed.quick, speed.home) * speed.mastery,
           failureMultiplier: 1 - 0.03 * player.perks.hands,
           luck,

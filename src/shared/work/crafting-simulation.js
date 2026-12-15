@@ -30,7 +30,7 @@ export function createCraftingScenario(
     maxTicks > (timeWindow ? simulationTicks(Math.floor(MAX_SIMULATION_MINUTES / 60)) : MAX_CRAFT_TICKS)
   )
     throw Error('invalidDuration');
-  const { state: s, player: p } = craftingPlayer(raw);
+  const { state: s, player: p } = craftingPlayer(raw, job);
   if (s.levels[job.skill] < job.levelReq) throw Error('levelTooLow');
   const scholarBonus = game.worldEarringBonus(p.equipment, 'scholar');
   const materials = craftingMaterials(job, tier, count),
