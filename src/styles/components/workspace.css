@@ -116,7 +116,6 @@
     height: var(--gear-control-height);
     min-height: var(--gear-control-height);
     padding-block: 4px;
-    font-size: var(--font-sm);
   }
   .gear-mods .enhance {
     position: relative;

@@ -288,6 +288,11 @@ try {
               ).length,
               home: home.open,
               homeNotes: home.querySelectorAll('.character-bonus-note').length,
+              matchingFieldSizes: [
+                ...element.querySelectorAll(
+                  '.character-build-fields :is(label, select, option, input, .compact-select-label)',
+                ),
+              ].every((field) => getComputedStyle(field).fontSize === '12px'),
               matchingFieldLabels:
                 labels.length > 0 && labels.every((label) => labelStyle(label) === referenceLabelStyle),
               inlineFields: [
@@ -414,6 +419,7 @@ try {
             depotSelectors: 0,
             home: true,
             homeNotes: p === 'combat' ? 6 : 5,
+            matchingFieldSizes: true,
             matchingFieldLabels: true,
             inlineFields: true,
             equalColumns: true,

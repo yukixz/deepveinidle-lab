@@ -74,6 +74,9 @@
 .character-build-fields .save-note {
   margin: 0;
 }
+.character-build-fields :is(label, select, input) {
+  font-size: var(--font-xs);
+}
 .character-build-fields .number-field {
   gap: 2px;
 }
@@ -172,7 +175,6 @@
   overflow-wrap: anywhere;
 }
 .character-build :is(.gear-name, .gear-relic-progress, .character-field-grid label) {
-  font-size: var(--font-xs);
   color: inherit;
 }
 .character-build .gear-name select {
@@ -367,9 +369,6 @@
   min-width: 0;
   max-width: 100%;
 }
-.character-field-grid :is(select, .food-threshold) {
-  font-size: var(--font-sm);
-}
 .food-threshold:focus:invalid {
   border-color: var(--gold);
 }
@@ -399,7 +398,6 @@
 .mastery-budget :is(select, input) {
   min-height: 36px;
   padding: 3px 6px;
-  font-size: var(--font-sm);
 }
 .mastery-mode-select > select {
   padding-inline: 4px;
