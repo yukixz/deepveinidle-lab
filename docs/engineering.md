@@ -8,9 +8,11 @@
 
 ## 开发约定
 
-手写代码按 Prettier 配置使用两空格缩进、单引号和 110 列参考宽度。文件用 kebab-case，函数与变量用 camelCase。公共接口和复杂数据用 JSDoc 说明约束。注释解释业务原因、上游边界和兼容条件。提交按目的拆分，使用 `类型(范围): 中文摘要`。修改共用能力须覆盖各调用方，交互验证覆盖中英文、键盘和窄屏。操作见[本地开发](development.md)。
+手写代码按 Prettier 配置使用两空格缩进、单引号和 110 列参考宽度。文件用 kebab-case，函数与变量用 camelCase。公共接口和复杂数据用 JSDoc 说明约束。注释解释业务原因、上游边界和兼容条件。
 
-### 6.3 模块职责
+模块变更的验证方法见[本地开发](development.md)。
+
+## 6.3 模块职责
 
 | 文件 | 职责 |
 | --- | --- |
@@ -26,28 +28,25 @@
 | `src/shared/work/work-expectation.js` | 采集／制造共用机会期望、品质、烧焦及奖励容量门槛；支持直接写入目标期望账本，使用最小背包状态调用原始容量校验，不改原始过程 |
 | `src/shared/character/world-buffs.js` | 战斗、采集与制造共用世界增益窗口校验、捕获时汇总与旧捕获提示 |
 | `src/shared/work/work-import.js` | 采集与制造共用角色导入校验及字段映射 |
-| `tests/crafting.test.mjs` | 有效配方／品质原始离线对照、烧焦／升级／限次、材料预算、窗口速率与导入回归 |
-| `tests/gathering.test.mjs` | 最近点及起点一致性、四技能全部任务／点位原始离线对照、配置与导入回归 |
 | `src/shared/enhancement/enhancement.js`、`src/pages/enhancement/enhancement-controls.js` | 强化专用校验、导入、解析期望与独立页面交互 |
 | `src/pages/enhancement/enhancement-distribution.js`、`src/pages/enhancement/enhancement-distribution-worker.js` | 成本 CDF 上下界递推、费用网格细化与后台求解；算法、误差及资源预算见[强化计算规则](pages/enhancement.md#成本分布递推) |
 | `src/shared/forecast/hot-forecast.js`、`src/shared/forecast/forecast-filters.js`、`src/pages/forecast/forecast-controls.js` | 热门日程计算、多选筛选规范化与独立本地存储、预报页面交互 |
+| `src/core/usage-statistics.js`、`src/pages/usage/` | [使用统计](modules/usage-statistics.md)上报与管理页交互 |
 | `src/pages/support/`、`src/pages/usage/support-admin.js`、`functions/api/support.js`、`functions/api/admin/support.js` | [打赏页与管理](pages/support.md)，统计与打赏共用 `functions/_lib/admin.js` 验证密钥。 |
 | `src/shared/combat/combat-hot.js` | 战斗热门加成时钟映射，采集和制造复用带技能参数的日程和窗口换算 |
 | `src/components/search-select.js` | 可搜索选择框与键盘交互 |
 | `src/core/i18n.js` | 上游翻译整合与缺失名称补充 |
 | `src/character-import.user.js` | 角色配置读取与脚本管理器本地存储桥接 |
 | `src/shared/character/character-import.js`、`src/shared/character/import-controls.js`、`src/shared/character/character-auto-import.js` | 全部支持字段校验与转换、共用角色导入面板、各页独立配置选项、手动／自动读取调度、页面／输入保护及跨页面请求 |
-| `tests/character-import.test.mjs`、`tests/character-auto-import.test.mjs`、`tests/browser/character-auto-import-browser.mjs` | 字段映射、角色脚本桥接、共用角色配置自动更新及旧设置兼容、页面生命周期与输入保护回归 |
 | `src/components/character-build.js` | 战斗、采集、制造与地牢共用的技能、装备和分组渲染 |
 | `src/pages/dungeon/dungeon-model.js`、`src/pages/dungeon/dungeon-controls.js`、`src/pages/dungeon/dungeon-results.js` | 五槽配置、原版队伍输入适配、模拟生命周期与结果展示 |
 | `scripts/dungeon-observation.mjs` | 生成地牢 Worker 的种子派生、进度和明细记录 |
 | `src/pages/dungeon/dungeon-import.js` | 校验队伍快照与成员关联，转换为可编辑地牢配置 |
-| `src/pages/debug/debug-controls.js`、`tests/debug-controls.test.mjs` | 隐藏调试页、角色配置 JSON 下载及失败状态验证 |
+| `src/pages/debug/debug-controls.js` | 隐藏调试页、角色配置 JSON 下载及失败提示 |
 | `src/shared/mastery/mastery.js`、`src/pages/mastery/mastery-controls.js` | 独立精通预算、升级成本、配置校验与双语交互 |
-| `src/pages/mastery/mastery-optimizer.js`、`src/pages/mastery/mastery-optimizer-worker.js`、`src/pages/mastery/mastery-optimizer-controls.js` | 目标策略、有界搜索、独立复核与专用 Worker；冻结输入、运行任务输入检查与迟到消息隔离；任务重置与已完成推荐独立，应用只填入本页目标。具体预算、评分和交互见[精通优化设计](pages/mastery.md#计算最优分配方案) |
+| `src/pages/mastery/mastery-optimizer.js`、`src/pages/mastery/mastery-optimizer-worker.js`、`src/pages/mastery/mastery-optimizer-controls.js` | [精通优化](pages/mastery.md#计算最优分配方案)的策略搜索、复核与 Worker 任务管理 |
 | `src/pages/mastery/mastery-work-estimate.js` | 精通快速模式。使用采集／制造场景的角色、工位、仓库和增益，适配内置 work-time 的单次期望与批次耗时，折算 24 小时指标 |
-| `src/pages/mastery/mastery-result-store.js`、`src/pages/mastery/mastery-result-controls.js`、`src/pages/mastery/mastery-plan-view.js` | 精通双栏分配保存、历史指标与共用卡片展示、跨标签冲突检查；新计算严格校验，恢复仅校验分配等级。计算、搜索、估值或上游规则不兼容时更新计算兼容版本，旧分配仍可应用，指标标记历史版本；辅助信息异常明确提示且不丢分配 |
-| `tests/mastery-optimizer.test.mjs`、`tests/browser/mastery-optimizer-browser.mjs` | 独立穷举算例、真实模拟对照、预算／缺价／异常与种子隔离，以及真实 Worker、取消、结果保留和双语窄屏验证 |
+| `src/pages/mastery/mastery-result-store.js`、`src/pages/mastery/mastery-result-controls.js`、`src/pages/mastery/mastery-plan-view.js` | [精通方案](pages/mastery.md)的保存、版本兼容、跨标签冲突检查与展示 |
 | `src/shared/prices/price-protocol.js`、`src/shared/prices/price-service.js` | 物品价格八项数据的只读快照、固定公开协议、统一设价命令及分类变更通知 |
 | `src/shared/prices/item-prices.js`、`src/shared/prices/item-price-store.js`、`src/shared/prices/market-import.js`、`src/shared/prices/item-price-controls.js`、`src/shared/prices/price-auto-import.js` | 价格模块内部规则、存储、官方价格及挂单总量解析、管理弹窗与自动导入通知 |
 | `src/app.js`、`src/core/copy.js` | 导航、全局服务装配、战斗配置事件和双语文案 |
@@ -61,9 +60,6 @@
 | `scripts/release.mjs`、`scripts/release-*.mjs` | 发布三阶段编排、证据摘要、隔离提取、HTTP／浏览器验收与完整日志 |
 | `scripts/native-audit.mjs` | 全部页面独立原始计算对照，常规发布唯一完整对照入口 |
 | `scripts/serve.mjs` | 仅监听本机的静态预览服务 |
-| `tests/model.test.mjs` | 计算、配置、完整性及源码一致性回归测试 |
-
-运行网页不需要安装开发依赖，启动方式见 [本地开发](../docs/development.md)。原游戏代码和数据归原作者，保存来源不代表获得开源许可。
 
 ## 样式
 

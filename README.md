@@ -1,35 +1,27 @@
 # Alice's 实验室 / Alice’s Lab
 
-Alice 制作的非官方 Deep Vein Idle 辅助工具，简称 DVI Lab，提供战斗利润比较、采集与制造模拟、技能首领投喂性价比、强化成本测算、精通点数规划及热门加成预报。支持简体中文和英文，计算在浏览器本地执行，无需登录游戏。
+[打开线上实验室](https://dvi-lab.pages.dev/combat) · [查看功能设计](DESIGN.md)
 
-可手动配置，也可通过角色 userscript 导入配置。左侧菜单底部的「导入脚本」提供连接状态、安装和更新指引。桌面可以将侧栏收起为图标栏，窄屏点击内容区左上角的「菜单」打开抽屉。菜单左下角提供[打赏与累计榜](docs/pages/support.md)及语言切换。市场报价直接从官方公开 API 导入，无需安装脚本或在游戏中浏览市场。行情默认在打开或聚焦网站时按间隔自动更新，可在左侧菜单底部的「物品价格」中关闭「自动更新价格」；详细规则见[全局物品价格](docs/shared.md#24-页面估值与全局行情)。
+Alice's 实验室（DVI Lab）是 Deep Vein Idle 的非官方辅助工具。你可以模拟战斗、组队地牢、采集和制造，比较技能首领投喂方案，估算强化成本，规划精通点数，查看热门加成预报。
 
-[打开线上实验室](https://dvi-lab.pages.dev/combat) · [功能与设计](DESIGN.md)
-
-地牢组队模拟可从菜单「地牢」进入，也可通过 `/dungeon` 直接访问。 [地牢配置与结果](docs/pages/dungeon.md)
-
-管理员可通过 `/admin` 查看按 UTC 汇总的使用统计和管理打赏记录。 [访问与查询规则](docs/modules/usage-statistics.md#管理页)
+支持简体中文和英文。可手动配置角色，也可通过用户脚本导入。市场报价来自游戏官方公开 API。模拟在浏览器本地运行，无需登录游戏即可使用。
 
 ## 快速启动
 
-需要 Node.js 20+。运行网页无需安装开发依赖：
+在项目根目录使用 Node.js 20 或更高版本运行以下命令，无需安装开发依赖。
 
 ```sh
 node scripts/serve.mjs
 ```
 
-打开 [本机页面](http://127.0.0.1:4173/combat)。安装依赖、测试、原始代码提取与本机服务边界见 [本地开发](docs/development.md)。
+打开 [本机实验室](http://127.0.0.1:4173/combat)。
 
-日常 `main` 提交通过 GitHub Actions 发布至 [Preview](https://preview.dvi-lab.pages.dev/)；发布正式 GitHub Release 后自动检查并部署生产。凭证配置、验证及回退见[部署与发布](docs/release.md)。
+## 开发文档
 
-## 文档入口
+[本地开发与测试](docs/development.md) · [工程规范](docs/engineering.md) · [部署与发布](docs/release.md) · [协作指引](AGENTS.md)
 
-| 用途 | 文件 |
-| --- | --- |
-| 功能、交互、计算规则与验收 | [设计索引](DESIGN.md)，按页面及共用能力查阅 |
-| 本地运行、测试、重新提取 | [本地开发](docs/development.md) |
-| 模块职责、导入协议、原始代码与上游更新 | [工程规范](docs/engineering.md) · [角色协议](docs/modules/character-import.md) · [上游更新](docs/development.md#64-上游更新流程) |
-| 发布包、Cloudflare 部署与发布验收 | [部署与发布](docs/release.md) |
-| 协作流程及文档维护 | [AGENTS.md](AGENTS.md) |
+## 作者与交流
 
-项目作者（游戏昵称）：Alice；交流 QQ 群：897891232。原游戏代码、素材及相关资源归原作者或相应权利人所有，本项目独立维护，不代表官方授权或认可。
+作者为 Alice（游戏昵称），交流 QQ 群为 897891232。
+
+原游戏代码、素材及相关资源归原作者或相应权利人所有。本项目独立维护，不代表官方授权或认可。
