@@ -1,3 +1,4 @@
+import { bindCharacterItem } from './components/character-build.js';
 import { searchImage } from './core/images.js';
 import { copy } from './core/copy.js';
 import { createCombatSimulation } from './pages/combat/scheduler.js';
@@ -210,13 +211,15 @@ function render() {
     const validThreshold = () => el.dataset.path !== 'eatAt' || el.checkValidity();
     const bonusField = el.closest('.character-bonus-field');
     const bonusPath = el.dataset.path === 'meals' ? 'perks.meals' : el.dataset.path.replace(/^manual\./, '');
-    const update = () => {
+    const update = (item) => {
       const owner = keys.slice(0, -1).reduce((value, key) => value[key], state);
-      if (el.type === 'checkbox') owner[field] = el.checked;
+      const changedGear = item && keys[0] === 'gear' && owner.id !== item.id;
+      if (item) Object.assign(owner, item);
+      else if (el.type === 'checkbox') owner[field] = el.checked;
       else if (['manual.hotSetting', 'manual.enemySelection'].includes(el.dataset.path))
         owner[field] = el.value;
       else owner[field] = relicField ? manualGearRelics(owner.id, el.valueAsNumber) : Number(el.value);
-      if (keys[0] === 'gear' && field === 'id') {
+      if (changedGear) {
         if (gearRelicLimit(owner.id)) owner.relics = 1;
         else delete owner.relics;
       }
@@ -231,7 +234,12 @@ function render() {
         );
       save();
     };
-    if (el.type === 'number') {
+    if (el.dataset.items)
+      bindCharacterItem(el, language, (item) => {
+        update(item);
+        render();
+      });
+    else if (el.type === 'number') {
       el.oninput = () => {
         if (el.value === '' || !Number.isFinite(el.valueAsNumber) || !validThreshold()) return;
         update();

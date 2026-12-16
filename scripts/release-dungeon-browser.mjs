@@ -1,3 +1,4 @@
+import { chooseItem } from '../tests/helpers/character-item.mjs';
 import { clickMenu, selectLanguage } from '../tests/helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
 import { tickMs, unfinishedGear, withRarity } from '../src/upstream.js';
@@ -69,11 +70,14 @@ export async function verifyDungeonChinese(page) {
   await summary.click();
   await rarityLabel.waitFor({ state: 'hidden' });
   await xpNote.waitFor({ state: 'hidden' });
-  assert.equal(
+  assert.match(
     await panel.locator('[data-dungeon-gear="gear.weapon.id"]').getAttribute('aria-label'),
-    '武器',
+    /^武器 · /,
   );
-  assert.equal(await panel.locator('[data-dungeon-gear="gear.ring.id"]').getAttribute('aria-label'), '戒指');
+  assert.match(
+    await panel.locator('[data-dungeon-gear="gear.ring.id"]').getAttribute('aria-label'),
+    /^戒指 · /,
+  );
   const initialZone = await selectedZone(page).getAttribute('data-dungeon-zone');
   for (const style of ['melee', 'ranged', 'magic']) {
     await panel.locator(`[data-dungeon-style="${style}"]`).click();
@@ -95,7 +99,7 @@ export async function verifyDungeonChinese(page) {
   for (const index of [0, 4]) {
     await panel.locator(`[data-dungeon-member="${index}"]`).click();
     const lastField = panel.locator(
-      `#dungeon-member-${index}-food .character-field-grid > :last-child input`,
+      `#dungeon-member-${index}-food .character-field-grid > :last-child input[type="number"]`,
     );
     assert.equal(await lastField.getAttribute('data-dungeon-field'), 'foodKeepFree');
   }
@@ -368,13 +372,13 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
     '90',
     '5',
   ]);
-  await field('food.id').selectOption('0');
+  await chooseItem(field('food.id'), '0');
   assert.equal(await threshold.isDisabled(), true);
   await field('build.fed').check();
   await field('build.rooted').check();
   assert.ok(await field('build.fed').isChecked());
   assert.ok(await field('build.rooted').isChecked());
-  await field('food.id').selectOption('64');
+  await chooseItem(field('food.id'), '64');
   assert.equal(await field('foodMaxTier').getAttribute('disabled'), null);
   await field('foodMaxTier').selectOption('3');
   await field('foodKeepFree').fill('2');
@@ -388,13 +392,13 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
     assert.equal(await threshold.inputValue(), '55');
   }
   const gear = (key) => page.locator(`[data-dungeon-gear="gear.${key}"]`);
-  await gear('body.id').selectOption('919');
+  await chooseItem(gear('body.id'), '919');
   assert.equal(await start.isDisabled(), true);
   await page
     .locator('#dungeon-equipment-error')
     .getByText(/Fighter 1.*Melee level 99/)
     .waitFor();
-  await gear('body.tier').selectOption('4');
+  await chooseItem(gear('body.id'), 919, 4);
   await gear('body.plus').fill('10');
   const relics = gear('body.relics');
   const savedBody = () =>
@@ -414,14 +418,14 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   }
   await relics.fill('0');
   assert.equal((await savedBody()).relics, 1);
-  assert.equal(await gear('body.id').inputValue(), '919');
+  assert.equal(await gear('body.id').getAttribute('data-item-id'), '919');
   await gear('body.relics').press('Tab');
-  assert.equal(await gear('body.id').inputValue(), '919');
-  assert.equal(await gear('body.tier').inputValue(), '4');
+  assert.equal(await gear('body.id').getAttribute('data-item-id'), '919');
+  assert.equal(await gear('body.id').getAttribute('data-tier'), '4');
   assert.equal(await gear('body.plus').inputValue(), '10');
   assert.equal(await gear('body.relics').inputValue(), '1');
   assert.deepEqual(await savedBody(), { id: 919, tier: 4, plus: 10, relics: 1 });
-  await gear('body.id').selectOption(String(unfinishedGear(919).from));
+  await chooseItem(gear('body.id'), String(unfinishedGear(919).from));
   assert.equal(await gear('body.relics').count(), 0);
   await field('build.levels.melee').fill('51');
   await field('build.masteries.hp').fill('12');

@@ -28,12 +28,13 @@ import {
 } from '../../shared/work/work-config-effects.js';
 import { potionEffectNote } from '../../shared/character/potion-effects.js';
 import {
+  bindCharacterItem,
   characterGearRow,
   workGearLabel,
   workSkillIcon,
   characterRarityOptions,
 } from '../../components/character-build.js';
-import { characterBonusNote, compactRarityLabel } from '../../components/character-bonus-fields.js';
+import { characterBonusNote } from '../../components/character-bonus-fields.js';
 
 const { bossFeedRules, item, potions } = game;
 const potionOptions = potionKinds
@@ -243,7 +244,7 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
       const { base, tier, plus } = decodeEquipment(state.equipment[slot]);
       const update = (id, quality, plus) =>
         edit((next) => (next.equipment[slot] = encodeEquipment(id, quality, plus)));
-      const availableTiers = validEquipmentTiers(base);
+
       template.innerHTML = characterGearRow({
         language,
         attribute: 'data-boss-gear',
@@ -251,29 +252,19 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
         label,
         value: { id: base, tier, plus },
         choices,
-        selectionTitle: base ? translatedName(item(base).name, language) : empty,
         maxPlus: equipmentEnhancementLimit(base),
         canEnhance: equipmentCanEnhance(base),
-        hasRarity: availableTiers.length > 1,
-        availableTiers,
+        tiersFor: validEquipmentTiers,
         note: '',
       });
       const row = template.content.firstElementChild;
-      const [equipment, quality, enhance] = row.querySelectorAll('[data-boss-gear]');
-      const compact = row.querySelector('.compact-select-label');
-      equipment.addEventListener('change', () => {
-        update(Number(equipment.value), 0, 0);
-        const next = draw();
-        row.replaceWith(next);
-        next.querySelector('select').focus();
+      const [equipment, enhance] = row.querySelectorAll('[data-boss-gear]');
+      bindCharacterItem(equipment, language, ({ id, tier }) => {
+        update(id, tier, id === base ? decodeEquipment(state.equipment[slot]).plus : 0);
+        row.replaceWith(draw());
       });
-      quality.addEventListener('change', () => {
-        const tier = Number(quality.value);
-        update(base, tier, decodeEquipment(state.equipment[slot]).plus);
-        if (compact) compact.textContent = compactRarityLabel(tier);
-      });
-      bindNumber(enhance, (value) => update(base, Number(quality.value), value));
-      for (const field of [equipment, quality, enhance]) field.setAttribute('aria-describedby', note.id);
+      bindNumber(enhance, (value) => update(base, tier, value));
+      for (const field of [equipment, enhance]) field.setAttribute('aria-describedby', note.id);
       row.querySelector('.gear-stats').replaceWith(note);
       return row;
     }

@@ -1,7 +1,8 @@
 import { percentageField } from './percentage-field.js';
 import { escapeHtml as escapeCharacterText } from '../utils/html.js';
 export { escapeCharacterText };
-import { compactRarity } from './character-bonus-fields.js';
+import { itemSupportsRarity } from '../upstream.js';
+import { bindSearchSelect } from './search-select.js';
 import { foodThresholds } from '../shared/combat/model.js';
 import { translatedName } from '../core/i18n.js';
 
@@ -82,6 +83,51 @@ export function characterLoadout(skills, equipment, groups) {
   return `${skills}<div class="character-loadout">${equipment}<div class="character-groups">${groups}</div></div>`;
 }
 
+function itemSelector({ language, id, label, field, choices, value, tier, noteId, tiersFor }) {
+  const esc = escapeCharacterText;
+  const items = choices.map(([key, name]) => [
+    key,
+    name,
+    tiersFor ? tiersFor(key) : key && itemSupportsRarity(key) ? [0, 1, 2, 3, 4] : [0],
+  ]);
+  const [, name, tiers] = items.find(([key]) => key === value);
+  const title = tiers.length > 1 ? name + '·' + characterRarities(language)[tier] : name;
+  return `<div class="search-select character-item">
+ <input id="${id}" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-list" aria-label="${esc(label + ' · ' + title)}" title="${esc(title)}" ${noteId ? `aria-describedby="${noteId}"` : ''} ${field} data-item-id="${value}" data-tier="${tiers.length > 1 ? tier : tiers[0]}" data-items="${esc(JSON.stringify(items))}" placeholder="${language === 'zh' ? '搜索物品或稀有度' : 'Search item or rarity'}">
+ <div id="${id}-list" class="search-select-list" role="listbox" aria-label="${esc(label)}" popover="manual" hidden></div><span id="${id}-status" role="status"></span></div>`;
+}
+
+export function bindCharacterItem(input, language, change) {
+  const names = characterRarities(language);
+  const options = JSON.parse(input.dataset.items).flatMap(([itemId, name, tiers]) =>
+    tiers.reverse().map((tier) => ({
+      itemId,
+      tier,
+      name,
+      value: `${itemId}:${tier}`,
+      label: tiers.length > 1 ? name + '·' + names[tier] : name,
+    })),
+  );
+  delete input.dataset.items;
+  const value = input.dataset.itemId + ':' + input.dataset.tier;
+  bindSearchSelect({
+    id: input.id,
+    root: input.getRootNode(),
+    options,
+    value,
+    locateSelected: true,
+    selectedLabel: (key) => options.find((x) => x.value === key).name,
+    emptyText: language === 'zh' ? '无匹配项' : 'No matches',
+    countText: () => '',
+    onSelect: (key) => {
+      const { itemId, tier } = options.find((x) => x.value === key);
+      change({ id: itemId, tier });
+      const next = document.getElementById(input.id);
+      next?.focus({ preventScroll: true });
+    },
+  });
+}
+
 export function characterFoodSelection({
   language,
   attribute,
@@ -90,21 +136,14 @@ export function characterFoodSelection({
   choices,
   value,
   tier,
-  canSelectTier = true,
   noteId,
   note = '',
 }) {
   const esc = escapeCharacterText;
-  const tierLabel = language === 'zh' ? '食物稀有度' : 'Food rarity';
-  const rarities = characterRarityOptions(language);
   return `<div class="character-food-selection">
   <div class="character-food-choice">
    <label for="${id}">${esc(label)}</label>
-   <select id="${id}" title="${esc(choices.find(([key]) => key === value)?.[1] ?? '')}" ${attribute}="food.id" aria-describedby="${noteId}">${characterOptions(choices, value)}</select>
-   <span class="compact-food-select">
-    <select class="character-rarity" ${attribute}="food.tier" aria-label="${tierLabel}" aria-describedby="${noteId}" ${canSelectTier ? '' : 'disabled'}>${characterOptions(rarities, tier)}</select>
-    ${compactRarity(tier, language)}
-   </span>
+   ${itemSelector({ language, id, label, choices, value, tier, noteId, field: `${attribute}="food.id"` })}
   </div>
   <p class="micro" id="${noteId}">${esc(note)}</p>
  </div>`;
@@ -134,11 +173,9 @@ export function characterGearRow({
   label,
   value,
   choices,
-  selectionTitle,
   maxPlus,
   canEnhance,
-  hasRarity,
-  availableTiers,
+  tiersFor,
   note,
   relicLimit = 0,
 }) {
@@ -146,11 +183,9 @@ export function characterGearRow({
     field = (part) => `${attribute}="gear.${slot}.${part}"`,
     zh = language === 'zh',
     esc = escapeCharacterText;
-  const tiers = characterRarityOptions(language, undefined, availableTiers?.slice().reverse());
-  return `<div class="gear-row"><label class="gear-name"><span>${esc(label)}</span>
- <select title="${esc(selectionTitle)}" ${field('id')} aria-label="${esc(label)}">${characterOptions(choices, id)}</select></label>
- <div class="gear-mods"><select class="character-rarity" ${field('tier')} aria-label="${esc(label + ' ' + (zh ? '稀有度' : 'Rarity'))}" ${!id || !hasRarity ? 'disabled' : ''}>${characterOptions(tiers, tier)}</select>
- ${compactRarity(tier, language)}<label class="enhance"><span>+</span><input type="number" min="0" max="${maxPlus}" step="1" ${field('plus')} value="${plus}" aria-label="${esc(label + ' ' + (zh ? '强化' : 'Enhance'))}" ${!id || !canEnhance ? 'disabled' : ''}></label></div>
+  return `<div class="gear-row"><div class="gear-name"><span>${esc(label)}</span>
+ ${itemSelector({ language, id: attribute + '-' + slot, label, choices, value: id, tier, field: field('id'), tiersFor })}</div>
+ <div class="gear-mods"><label class="enhance"><span>+</span><input type="number" min="0" max="${maxPlus}" step="1" ${field('plus')} value="${plus}" aria-label="${esc(label + ' ' + (zh ? '强化' : 'Enhance'))}" ${!id || !canEnhance ? 'disabled' : ''}></label></div>
  ${relicLimit ? `<label class="gear-relic-progress"><span>${zh ? '已投入遗物' : 'Relics invested'}</span><input type="number" min="1" max="${relicLimit}" step="1" ${field('relics')} value="${relics ?? 0}"></label>` : ''}
  <small class="gear-stats">${esc(note)}</small></div>`;
 }

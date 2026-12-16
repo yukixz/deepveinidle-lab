@@ -8,6 +8,7 @@ import { pageHeading } from '../../components/page-heading.js';
 import { randomSimulationSeed } from '../../utils/simulation-seed.js';
 import * as game from '../../upstream.js';
 import {
+  bindCharacterItem,
   characterGroup,
   characterOptions,
   characterRarities,
@@ -350,8 +351,8 @@ function showReviewFields(host, member) {
       'aria-describedby',
       [input.getAttribute('aria-describedby'), reviewNoteId].filter(Boolean).join(' '),
     );
-    if (input.dataset.dungeonGear) {
-      input.closest('.gear-row').append(button);
+    if (input.dataset.dungeonGear || path === 'food.id') {
+      input.closest('.gear-row, .character-food-selection').append(button);
     } else {
       const wrapper = document.createElement('div');
       wrapper.className = 'dungeon-import-field';
@@ -410,6 +411,8 @@ function renderMember() {
   <p id="dungeon-save" class="save-note" role="status">${storageText()}</p>`,
   });
   restoreDetails(host);
+  for (const input of host.querySelectorAll('[data-items]'))
+    bindCharacterItem(input, language, (item) => commit(host, () => setMemberField(input, item)));
   showReviewFields(host, member);
   renderPartyImport();
 }
@@ -517,7 +520,7 @@ function setMemberField(input, value = input.value) {
     path = reviewField(input);
   confirmField(path);
   if (path === 'food.id') {
-    member.food = Number(value) ? { id: Number(value), tier: member.food?.tier ?? 0 } : null;
+    member.food = value.id ? value : null;
     return;
   }
   const keys = path.split('.'),
@@ -531,11 +534,14 @@ function setMemberField(input, value = input.value) {
     owner[key] = input.checked;
     return;
   }
-  owner[key] = path.startsWith('zonePotion.') || path === 'build.blessing' ? value === '1' : Number(value);
-  if (input.dataset.dungeonGear && key === 'id' && member.role !== 'camp') {
-    if (gearRelicLimit(owner.id)) owner.relics = 1;
-    else delete owner.relics;
-  }
+  if (input.dataset.dungeonGear && key === 'id') {
+    if (member.role !== 'camp' && owner.id !== value.id) {
+      if (gearRelicLimit(value.id)) owner.relics = 1;
+      else delete owner.relics;
+    }
+    Object.assign(owner, value);
+  } else
+    owner[key] = path.startsWith('zonePotion.') || path === 'build.blessing' ? value === '1' : Number(value);
 }
 
 function numberEdit(host, input, normalizeInput) {
@@ -756,6 +762,7 @@ export function renderDungeon(nextLanguage) {
     else if (target.type === 'number') numberEdit(host, target, false);
   };
   host.onchange = ({ target }) => {
+    if (target.dataset.itemId !== undefined) return;
     if (target.id === 'dungeon-world-rarity') return editWorldRarity(host, target, true);
     const key = target.dataset.dungeonField;
     if (key === 'runs') {

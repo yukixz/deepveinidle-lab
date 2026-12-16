@@ -1,3 +1,4 @@
+import { chooseItem } from '../helpers/character-item.mjs';
 import assert from 'node:assert/strict';
 import { clickMenu, selectLanguage } from '../helpers/sidebar.mjs';
 import fs from 'node:fs/promises';
@@ -227,8 +228,8 @@ try {
             const eatAt = element.querySelector('[data-path="eatAt"]');
             const foodBuffs = [...element.querySelectorAll('.character-food-fields .check')];
             const selectStyle = (select) => {
-              const { fontSize, height, padding } = getComputedStyle(select);
-              return [fontSize, height, padding].join('|');
+              const { fontSize, height, paddingLeft, paddingTop } = getComputedStyle(select);
+              return [fontSize, height, paddingLeft, paddingTop].join('|');
             };
             const potionSelect = element.querySelector('.character-potions select');
             const potionNote = element.querySelector('.character-potions .micro');
@@ -306,7 +307,7 @@ try {
               potionWidth: rect(potions).width,
               foodRow:
                 foodRow === null ||
-                (foodRow.length === 3 &&
+                (foodRow.length === 2 &&
                   foodRow.every(
                     (field, index) =>
                       field.bottom > foodRow[0].top &&
@@ -315,10 +316,8 @@ try {
                   ) &&
                   foodRow[1].left === rect(foodPerTrip).left &&
                   foodRow[1].right > rect(foodPerTrip).right &&
-                  foodRow[2].left === rect(eatAt).left &&
-                  foodRow[2].right === rect(eatAt).right &&
-                  near(foodRow[0].width, foodRow[2].width) &&
-                  near(foodRow[1].width, 2 * foodRow[0].width + 4) &&
+                  foodRow[1].right === rect(eatAt).right &&
+                  near(foodRow[1].width, 3 * foodRow[0].width + 8) &&
                   foodBuffs.length === 2 &&
                   foodBuffs.every((buff, index) => {
                     const note = buff.nextElementSibling;
@@ -331,7 +330,7 @@ try {
                   }) &&
                   rect(foodNote).top >= rect(foodChoice).bottom &&
                   rect(foodNote).width === rect(foodChoice).width &&
-                  [...foodChoice.querySelectorAll('select')].every(
+                  [...foodChoice.querySelectorAll('input')].every(
                     (select) => selectStyle(select) === selectStyle(potionSelect),
                   ) &&
                   labelStyle(foodNote) === labelStyle(potionNote)),
@@ -352,24 +351,21 @@ try {
               }),
               gearRows: [...gear.children].every((row) => {
                 const label = rect(row.querySelector('.gear-name span')),
-                  item = rect(row.querySelector('.gear-name select'));
-                const rarity = rect(row.querySelector('.gear-mods select')),
-                  enhance = rect(row.querySelector('.enhance'));
+                  item = rect(row.querySelector('.gear-name input'));
+                const enhance = rect(row.querySelector('.enhance'));
                 const effect = rect(row.querySelector('small.gear-stats')),
                   bounds = rect(row);
                 const gap = parseFloat(getComputedStyle(row).columnGap);
                 return (
                   near(label.left, bounds.left) &&
                   near(enhance.right, bounds.right) &&
-                  [item.left - label.right, rarity.left - item.right, enhance.left - rarity.right].every(
-                    (space) => near(space, gap),
-                  ) &&
-                  [rarity, enhance].every((control) => near(control.width, label.width)) &&
-                  near(item.width, 2 * label.width + gap) &&
-                  [label, rarity, enhance].every((control) =>
+                  [item.left - label.right, enhance.left - item.right].every((space) => near(space, gap)) &&
+                  near(enhance.width, label.width) &&
+                  near(item.width, 3 * label.width + 2 * gap) &&
+                  [label, enhance].every((control) =>
                     near(control.top + control.bottom, item.top + item.bottom),
                   ) &&
-                  effect.top >= Math.max(label.bottom, item.bottom, rarity.bottom, enhance.bottom) &&
+                  effect.top >= Math.max(label.bottom, item.bottom, enhance.bottom) &&
                   near(effect.width, bounds.width)
                 );
               }),
@@ -379,7 +375,7 @@ try {
                 below: groups.top >= equipment.bottom && Math.abs(groups.left - equipment.left) < 1,
                 equipmentWidth: equipment.width,
                 available,
-                nameWidth: rect(gear.querySelector('.gear-name select')).width,
+                nameWidth: rect(gear.querySelector('.gear-name input')).width,
                 equipmentColumns: getComputedStyle(gear).gridTemplateColumns.split(' ').length,
               },
               simulationLayout: {
@@ -548,12 +544,11 @@ try {
         );
         if (width === 1366 && language === 'zh') {
           if (p === 'combat') {
-            const food = panel.getByLabel('食物', { exact: true }),
-              rarity = panel.getByLabel('食物稀有度', { exact: true });
+            const food = panel.locator('#combat-food');
             const note = panel.locator('#combat-food-healing');
-            await food.selectOption('170');
+            await chooseItem(food, '170');
             assert.equal(await note.textContent(), '基础恢复 3 点生命值 · 实际恢复 3 点生命值');
-            await rarity.selectOption('1');
+            await chooseItem(food, 170, 1);
             assert.equal(await note.textContent(), '基础恢复 4 点生命值 · 实际恢复 4 点生命值');
             await panel.locator('[data-path="meals"]').fill('10');
             assert.equal(await note.textContent(), '基础恢复 4 点生命值 · 实际恢复 5 点生命值');
@@ -569,8 +564,8 @@ try {
                 group.open = true;
               }),
             );
-            assert.equal(await food.inputValue(), '170');
-            assert.equal(await rarity.inputValue(), '1');
+            assert.equal(await food.getAttribute('data-item-id'), '170');
+            assert.equal(await food.getAttribute('data-tier'), '1');
             assert.equal(await note.textContent(), '基础恢复 4 点生命值 · 实际恢复 8 点生命值');
             await selectLanguage(page, 'en');
             assert.equal(await note.textContent(), 'Base healing 4 HP · Actual healing 8 HP');

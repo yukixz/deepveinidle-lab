@@ -53,7 +53,7 @@
   color: var(--dungeon-review-red);
   text-decoration: underline;
 }
-#dungeon-member .gear-row > .dungeon-confirm-default {
+#dungeon-member :is(.gear-row, .character-food-selection) > .dungeon-confirm-default {
   grid-column: 1/-1;
 }
 @container character-build (width <= 420px) {

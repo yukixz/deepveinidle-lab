@@ -1,3 +1,4 @@
+import { chooseItem } from '../helpers/character-item.mjs';
 import { openPriceSettings } from '../helpers/simulation-settings.mjs';
 import { clickMenu, selectLanguage } from '../helpers/sidebar.mjs';
 import assert from 'node:assert/strict';
@@ -621,7 +622,7 @@ try {
       await find('character-title')
         .filter({ hasText: language === 'zh' ? '角色配置' : 'Character build' })
         .waitFor();
-      await checkCharacterLayout(language, width);
+      await checkCharacterLayout(language);
       const attributesLabel = language === 'zh' ? '生效属性' : 'Effective stats';
       assert.equal(
         await find('section').getByRole('heading', { name: attributesLabel, exact: true }).count(),
@@ -829,10 +830,10 @@ try {
   for (const language of ['zh', 'en']) {
     await page.setViewportSize({ width: 740, height: 950 });
     await selectLanguage(page, language);
-    await checkCharacterLayout(language, 740);
+    await checkCharacterLayout(language);
   }
 
-  async function checkCharacterLayout(language, width) {
+  async function checkCharacterLayout(language) {
     const skills = find('character-skills');
     assert.equal(await skills.locator('button').count(), 0);
     assert.deepEqual(
@@ -864,16 +865,14 @@ try {
         : ['XP gain', 'Gather speed', 'Craft speed', 'Move speed'],
     );
     await checkGearLayout(find('character-equipment'));
-    const compact = find('character-equipment').locator('.compact-select-label');
-    assert.equal(await compact.count(), language === 'zh' ? 0 : 8);
-    if (language === 'en') assert.equal(await compact.first().isVisible(), true, `width ${width}`);
+    assert.equal(await find('character-equipment').locator('[role=combobox]').count(), 8);
   }
   await bossButton(3).click();
   await find('character-equipment').evaluate((el) => (el.open = true));
   const offHand = find('character-equipment')
     .locator('.gear-name')
     .filter({ has: page.getByText('Off-hand', { exact: true }) });
-  await offHand.locator('select').selectOption({ label: 'Blightroot Seed Satchel' });
+  await chooseItem(offHand.locator('input'), 726);
   await page.setViewportSize({ width: 390, height: 950 });
   async function checkGearLayout(equipment) {
     const rows = await equipment.locator('.gear-row').evaluateAll((elements) =>
@@ -882,25 +881,18 @@ try {
         return {
           row: row.getBoundingClientRect().toJSON(),
           label: bounds('.gear-name span'),
-          item: bounds('.gear-name select'),
-          rarity: bounds('.gear-mods > select'),
+          item: bounds('.gear-name input'),
           enhance: bounds('.enhance'),
           note: bounds('.gear-stats'),
         };
       }),
     );
     assert.ok(rows.length > 0);
-    for (const { row, label, item, rarity, enhance, note } of rows) {
-      assert.ok(label.right <= item.left && item.right <= rarity.left && rarity.right <= enhance.left);
+    for (const { row, label, item, enhance, note } of rows) {
+      assert.ok(label.right <= item.left && item.right <= enhance.left);
+      assert.ok(label.top < item.bottom && label.bottom > item.top && Math.abs(item.top - enhance.top) < 1);
       assert.ok(
-        label.top < item.bottom &&
-          label.bottom > item.top &&
-          Math.abs(item.top - rarity.top) < 1 &&
-          Math.abs(rarity.top - enhance.top) < 1,
-      );
-      assert.ok(
-        note.top >= Math.max(label.bottom, item.bottom, rarity.bottom, enhance.bottom) &&
-          enhance.right <= row.right + 0.1,
+        note.top >= Math.max(label.bottom, item.bottom, enhance.bottom) && enhance.right <= row.right + 0.1,
       );
     }
   }
@@ -949,7 +941,8 @@ try {
     const clothing = find('character-equipment')
       .locator('.gear-name')
       .filter({ has: page.getByText(label, { exact: true }) });
-    await clothing.locator('select').selectOption({ label: name });
+    await clothing.locator('input').click();
+    await clothing.locator('[data-tier="0"][role=option]').filter({ hasText: name }).click();
     assert.equal(
       await clothing.locator('..').locator('.gear-stats').textContent(),
       'Piece XP +4.0% · Piece feeding contribution +4.0%',
@@ -972,9 +965,8 @@ try {
   assert.equal(await bossOutfit.isVisible(), false);
   await bossButton(3).click();
   const offHandMods = offHand.locator('..').locator('.gear-mods');
-  await offHandMods.locator('select').selectOption('1');
-  assert.equal(await offHandMods.locator('.compact-select-label').textContent(), 'Unc.');
-  assert.equal(await offHandMods.locator('option:checked').textContent(), 'Uncommon');
+  await chooseItem(offHand.locator('input'), 726, 1);
+  assert.match(await offHand.locator('input').getAttribute('title'), /·Uncommon$/);
   await offHandMods.locator('input').fill('2');
   await offHandMods.locator('input').blur();
   assert.equal((await state()).character.equipment.shield, 21726);
@@ -995,8 +987,11 @@ try {
       ['legs', '743'],
     ]) {
       const item = equipment.locator(`[data-${section}-field="gear.${slot}.id"]`);
-      await item.selectOption(id);
-      assert.equal(await item.locator('../..').locator('.gear-stats').textContent(), 'Piece XP +4.0%');
+      await chooseItem(item, id);
+      assert.equal(
+        await item.locator('xpath=ancestor::div[contains(@class,"gear-row")]/small').textContent(),
+        'Piece XP +4.0%',
+      );
     }
     const outfit = equipment.locator('.character-outfit-effect');
     assert.equal(
@@ -1032,12 +1027,12 @@ try {
     ['legs', '855'],
     ['weapon', '856'],
   ]) {
-    await combatEquipment.locator(`[data-path="gear.${slot}.id"]`).selectOption(id);
+    await chooseItem(combatEquipment.locator(`[data-path="gear.${slot}.id"]`), id);
     if (slot === 'helmet') assert.equal(await combatOutfit.isVisible(), false);
     if (slot === 'body') assert.equal(await combatOutfit.textContent(), 'Outfit effects · Max hit +5.5%');
   }
   assert.equal(await combatOutfit.textContent(), 'Outfit effects · Max hit +5.5% · Attack speed +3.0%');
-  await combatEquipment.locator('[data-path="gear.legs.id"]').selectOption('869');
+  await chooseItem(combatEquipment.locator('[data-path="gear.legs.id"]'), '869');
   assert.equal(await combatOutfit.textContent(), 'Outfit effects · Max hit +5.5% · Attack speed +3.0%');
   await page.locator('#potion-settings').evaluate((node) => {
     node.open = true;
@@ -1076,22 +1071,23 @@ try {
   }
   async function checkAmuletLuck(equipment, attribute) {
     const field = (part) => equipment.locator(`[${attribute}="gear.amulet.${part}"]`);
-    await field('id').selectOption('357');
-    await field('tier').selectOption('4');
+    await chooseItem(field('id'), 357, 4);
     await field('plus').fill('20');
     await field('plus').blur();
-    const note = await field('id').locator('../..').locator('.gear-stats').textContent();
+    const note = await field('id')
+      .locator('xpath=ancestor::div[contains(@class,"gear-row")]/small')
+      .textContent();
     assert.ok(note.split(' · ').includes('幸运 +990%'), note);
   }
   await clickMenu(page, '#combat-nav');
   await checkAmuletLuck(page.locator('#equipment-settings'), 'data-path');
   await clickMenu(page, '#gather-nav');
   await checkAmuletLuck(page.locator('#gather-equipment'), 'data-gather-field');
-  const gearNote = (field) => field.locator('../..').locator('.gear-stats').textContent();
+  const gearNote = (field) =>
+    field.locator('xpath=ancestor::div[contains(@class,"gear-row")]/small').textContent();
   const fieldNote = (field) => field.locator('xpath=../following-sibling::p[1]').textContent();
   const pickaxe = page.locator('[data-gather-field="gear.pickaxe.id"]');
-  await pickaxe.selectOption('84');
-  await page.locator('[data-gather-field="gear.pickaxe.tier"]').selectOption('4');
+  await chooseItem(pickaxe, 84, 4);
   assert.match(await gearNote(pickaxe), /幸运 \+500%/);
   assert.match(
     await fieldNote(page.locator('[data-gather-field="blessing"]')),
@@ -1099,7 +1095,7 @@ try {
   );
   await clickMenu(page, '#craft-nav');
   const hammer = page.locator('[data-craft-field="gear.hammer.id"]');
-  await hammer.selectOption('699');
+  await chooseItem(hammer, '699');
   assert.match(await gearNote(hammer), /配方材料免耗概率 1\.0%/);
   assert.match(await fieldNote(page.locator('[data-craft-field="blessing"]')), /经验 \+5\.0%/);
   await clickMenu(page, '#boss-feed-nav');
@@ -1112,12 +1108,12 @@ try {
   async function checkDungeonFoodLayout() {
     const layout = await page.locator('#dungeon-food').evaluate((food) => {
       const row = food.closest('.character-food-selection');
-      const [label, , tier] = food.parentElement.children;
+      const label = row.querySelector('label');
       const note = row.querySelector('.micro');
-      const [l, f, t, n] = [label, food, tier, note].map((node) => node.getBoundingClientRect());
+      const [l, f, n] = [label, food, note].map((node) => node.getBoundingClientRect());
       return {
-        aligned: l.right <= f.left && f.right <= t.left && Math.abs(f.top - t.top) < 1,
-        noteBelow: n.top >= f.bottom && n.left <= l.left && n.right >= t.right,
+        aligned: l.right <= f.left && f.width > l.width * 3,
+        noteBelow: n.top >= f.bottom && n.left <= l.left && n.right >= f.right,
       };
     });
     assert.deepEqual(layout, { aligned: true, noteBelow: true });
@@ -1128,11 +1124,10 @@ try {
   const fighterOutfit = fighterEquipment.locator('.character-outfit-effect');
   assert.equal(await fighterOutfit.isVisible(), false);
   await page.locator('[data-dungeon-style="melee"]').click();
-  await fighterEquipment.locator('[data-dungeon-gear="gear.helmet.id"]').selectOption('853');
-  await fighterEquipment.locator('[data-dungeon-gear="gear.body.id"]').selectOption('854');
+  await chooseItem(fighterEquipment.locator('[data-dungeon-gear="gear.helmet.id"]'), '853');
+  await chooseItem(fighterEquipment.locator('[data-dungeon-gear="gear.body.id"]'), '854');
   assert.equal(await fighterOutfit.textContent(), '套装效果 · 最大伤害 +5.5%');
-  await dungeonField('food.id').selectOption('64');
-  await dungeonField('food.tier').selectOption('2');
+  await chooseItem(dungeonField('food.id'), 64, 2);
   await checkDungeonFoodLayout();
   await page.setViewportSize({ width: 1440, height: 950 });
   await checkDungeonFoodLayout();
@@ -1159,7 +1154,7 @@ try {
   assert.equal(await dungeonField('role').inputValue(), 'back');
   assert.equal(await dungeonField('role').locator('xpath=../following-sibling::*[1][self::p]').count(), 0);
   assert.match(await gearNote(dungeonGear('weapon.id')), /基础攻击间隔/);
-  await dungeonGear('earring.id').selectOption('982');
+  await chooseItem(dungeonGear('earring.id'), '982');
   assert.match(await gearNote(dungeonGear('earring.id')), /地牢闪避 \+/);
   await dungeonField('supply.1').selectOption('4');
   assert.match(await fieldNote(dungeonField('supply.1')), /处决.*低于 42%/);
@@ -1184,30 +1179,28 @@ try {
   await page.locator('[data-dungeon-field="role"]').selectOption('back');
   assert.equal(await fighterOutfit.textContent(), '套装效果 · 最大伤害 +5.5%');
   await page.locator('[data-dungeon-member="4"]').click();
-  await dungeonField('food.id').selectOption('64');
-  await dungeonField('food.tier').selectOption('2');
+  await chooseItem(dungeonField('food.id'), 64, 2);
   await checkDungeonFoodLayout();
   assert.match(await page.locator('#dungeon-food-healing-note').textContent(), /每份基础恢复 18 HP/);
   const campEquipment = page.locator('#dungeon-member-4-equipment');
   await checkAmuletLuck(campEquipment, 'data-dungeon-gear');
   const campOutfit = campEquipment.locator('.character-outfit-effect');
   await page.locator('[data-dungeon-field="path"]').selectOption('smith');
-  await dungeonGear('pickaxe.id').selectOption('84');
-  await dungeonGear('pickaxe.tier').selectOption('4');
+  await chooseItem(dungeonGear('pickaxe.id'), 84, 4);
   assert.match(await gearNote(dungeonGear('pickaxe.id')), /幸运 \+500%/);
-  await dungeonGear('shield.id').selectOption('720');
+  await chooseItem(dungeonGear('shield.id'), '720');
   assert.match(await gearNote(dungeonGear('shield.id')), /采矿速度 \+/);
-  await dungeonGear('earring.id').selectOption('984');
+  await chooseItem(dungeonGear('earring.id'), '984');
   assert.match(await gearNote(dungeonGear('earring.id')), /后勤增益强度 \+/);
   assert.match(await fieldNote(dungeonField('build.blessing')), /品质判定 \+10%/);
   assert.match(await page.locator('#dungeon-bonus-perks-quick').textContent(), /采集与制造速度/);
-  await campEquipment.locator('[data-dungeon-gear="gear.helmet.id"]').selectOption('741');
+  await chooseItem(campEquipment.locator('[data-dungeon-gear="gear.helmet.id"]'), '741');
   assert.equal(await campOutfit.textContent(), '套装效果 · 采矿经验 +4.0% · 锻造经验 +4.0%');
   await page.locator('[data-dungeon-field="path"]').selectOption('carpenter');
   assert.equal(await campOutfit.isVisible(), false);
   await selectLanguage(page, 'en');
   await checkDungeonFoodLayout();
-  assert.equal(await dungeonField('food.tier').getAttribute('aria-label'), 'Food rarity');
+  assert.match(await dungeonField('food.id').getAttribute('aria-label'), /·Rare$/);
   assert.deepEqual(errors, []);
   console.log(
     'PASS boss feeding browser: shared market, filters, character import, responsive attributes and work configuration effects',

@@ -1,3 +1,4 @@
+import { chooseItem } from '../helpers/character-item.mjs';
 import { clickMenu, openMenu, selectLanguage } from '../helpers/sidebar.mjs';
 import { gatheringDefaults, gatheringStorageKey } from '../../src/shared/work/gathering-model.js';
 import { craftingStorageKey } from '../../src/shared/work/crafting-model.js';
@@ -81,12 +82,12 @@ try {
       if (args.includes('--combat-1225')) {
         await page.locator('#equipment-settings').evaluate((el) => (el.open = true));
         const field = (path) => page.locator(`[data-path="gear.${path}"]`);
-        await field('weapon.id').selectOption('861');
+        await chooseItem(field('weapon.id'), '861');
         assert.equal(await field('weapon.plus').getAttribute('max'), '40');
         await field('weapon.plus').fill('40');
-        await field('earring.id').selectOption('980');
+        await chooseItem(field('earring.id'), '980');
         assert.equal(await field('earring.plus').getAttribute('max'), '25');
-        await field('body.id').selectOption('924');
+        await chooseItem(field('body.id'), '924');
         assert.equal(await field('body.relics').getAttribute('min'), '1');
         assert.equal(await field('body.relics').getAttribute('max'), '5000');
         assert.equal(
@@ -95,15 +96,13 @@ try {
             const row = input.closest('.gear-row');
             const label = rect(input.labels[0].querySelector('span')),
               progress = rect(input);
-            const item = rect(row.querySelector('.gear-name select')),
-              rarity = rect(row.querySelector('.gear-mods select'));
+            const item = rect(row.querySelector('.gear-name input'));
             const stats = rect(row.querySelector('small.gear-stats'));
-            const aligned = (first, second) =>
-              Math.abs(first.left - second.left) < 0.1 && Math.abs(first.width - second.width) < 0.1;
             return (
-              aligned(label, item) &&
-              aligned(progress, rarity) &&
-              Math.min(label.top, progress.top) >= Math.max(item.bottom, rarity.bottom) &&
+              Math.abs(label.left - item.left) < 0.1 &&
+              Math.abs(progress.right - item.right) < 0.1 &&
+              label.right < progress.left &&
+              Math.min(label.top, progress.top) >= item.bottom &&
               stats.top >= Math.max(label.bottom, progress.bottom)
             );
           }),
@@ -112,7 +111,7 @@ try {
         );
         await field('body.relics').fill('');
         await field('body.relics').press('Tab');
-        assert.equal(await field('body.id').inputValue(), '924');
+        assert.equal(await field('body.id').getAttribute('data-item-id'), '924');
         assert.equal(await field('body.relics').inputValue(), '1');
         await field('body.relics').fill('2200');
         await field('body.relics').press('Tab');
@@ -121,16 +120,17 @@ try {
         assert.equal(await field('body.relics').inputValue(), '2200');
         await page.reload();
         assert.equal(await field('weapon.plus').inputValue(), '40');
-        assert.equal(await field('earring.id').inputValue(), '980');
+        assert.equal(await field('earring.id').getAttribute('data-item-id'), '980');
         assert.equal(await field('body.relics').inputValue(), '2200');
         await page.locator('#equipment-settings').evaluate((el) => (el.open = true));
-        await field('body.tier').selectOption('4');
+        await chooseItem(field('body.id'), 924, 4);
+        assert.equal(await field('body.relics').inputValue(), '2200');
         await field('body.plus').fill('10');
         await field('body.relics').fill('0');
-        assert.equal(await field('body.id').inputValue(), '924');
+        assert.equal(await field('body.id').getAttribute('data-item-id'), '924');
         await field('body.relics').press('Tab');
-        assert.equal(await field('body.id').inputValue(), '924');
-        assert.equal(await field('body.tier').inputValue(), '4');
+        assert.equal(await field('body.id').getAttribute('data-item-id'), '924');
+        assert.equal(await field('body.id').getAttribute('data-tier'), '4');
         assert.equal(await field('body.plus').inputValue(), '10');
         assert.equal(await field('body.relics').inputValue(), '1');
         const threshold = page.locator('[data-path="eatAt"]');
@@ -149,16 +149,21 @@ try {
         }
         await page.reload();
         assert.equal(await threshold.inputValue(), '55');
-        assert.equal(await field('body.id').inputValue(), '924');
+        assert.equal(await field('body.id').getAttribute('data-item-id'), '924');
         assert.equal(await field('body.relics').inputValue(), '1');
         await page.locator('#equipment-settings').evaluate((el) => (el.open = true));
-        await field('body.id').selectOption(String(game.unfinishedGear(924).from));
+        await chooseItem(field('body.id'), String(game.unfinishedGear(924).from));
         assert.equal(await field('body.relics').count(), 0);
         assert.equal(await page.locator('[data-path="manual.allGear"]').count(), 0);
-        assert.equal(await field('body.id').locator('option[value="129"]').count(), 0);
+        await field('body.id').click();
+        assert.equal(
+          await field('body.id').locator('..').locator('[role=option][data-item-id="129"]').count(),
+          0,
+        );
+        await field('body.id').press('Escape');
         await page.locator('[data-preset="melee"]').click();
-        assert.equal(await field('body.id').inputValue(), '0');
-        await field('body.id').selectOption('129');
+        assert.equal(await field('body.id').getAttribute('data-item-id'), '0');
+        await chooseItem(field('body.id'), '129');
         assert.equal(await field('body.relics').count(), 0);
         assert.equal(await field('body.plus').getAttribute('max'), '20');
         await page.waitForFunction(
@@ -333,7 +338,7 @@ try {
       });
       await page.goto(base + '/gather');
       const gatherEarring = page.locator('[data-gather-field="gear.earring.id"]');
-      await gatherEarring.selectOption(String(game.earringIds.steadfast));
+      await chooseItem(gatherEarring, String(game.earringIds.steadfast));
       assert.match(
         await gatherEarring.locator('xpath=ancestor::div[contains(@class,"gear-row")]/small').textContent(),
         language === 'zh' ? /速度加成上限/ : /Speed bonus cap/,
@@ -358,7 +363,7 @@ try {
       );
       await page.reload();
       assert.equal(await page.locator('[data-gather-field="jobSelection"]').inputValue(), '344');
-      assert.equal(await gatherEarring.inputValue(), String(game.earringIds.steadfast));
+      assert.equal(await gatherEarring.getAttribute('data-item-id'), String(game.earringIds.steadfast));
       await page.waitForFunction(
         () =>
           document.getElementById('gather-344-level') &&
@@ -370,7 +375,7 @@ try {
       await page.screenshot({ path: path.join(output, gatherScreenshot), fullPage: true });
       await clickMenu(page, '#craft-nav');
       const craftEarring = page.locator('[data-craft-field="gear.earring.id"]');
-      await craftEarring.selectOption(String(game.earringIds.scholar));
+      await chooseItem(craftEarring, String(game.earringIds.scholar));
       assert.match(
         await craftEarring.locator('xpath=ancestor::div[contains(@class,"gear-row")]/small').textContent(),
         language === 'zh' ? /额外热门加成/ : /Extra hot bonus/,
@@ -400,7 +405,7 @@ try {
       await page.screenshot({ path: path.join(output, craftScreenshot), fullPage: true });
       await page.reload();
       await page.locator('#craft-section').waitFor({ state: 'visible' });
-      assert.equal(await craftEarring.inputValue(), String(game.earringIds.scholar));
+      assert.equal(await craftEarring.getAttribute('data-item-id'), String(game.earringIds.scholar));
       assert.equal(
         await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).build.skill, craftingStorageKey),
         'smithing',

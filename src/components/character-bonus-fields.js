@@ -33,10 +33,6 @@ export function compactSelectLabel(label) {
 
 export const compactRarityLabel = (tier) => ['Norm.', 'Unc.', 'Rare', 'Epic', 'Leg.'][tier];
 
-export function compactRarity(tier, language) {
-  return language === 'en' ? compactSelectLabel(compactRarityLabel(tier)) : '';
-}
-
 function perkNote(page, id, level, language) {
   const zh = language === 'zh';
   const gathering = page === 'gather';

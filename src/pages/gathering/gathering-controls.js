@@ -6,6 +6,7 @@ import { createDetailsState } from '../../components/details-state.js';
 import { escapeHtml as esc } from '../../utils/html.js';
 import { pageHeading } from '../../components/page-heading.js';
 import {
+  bindCharacterItem,
   characterGroup,
   characterOutfitBlock,
   characterLoadout,
@@ -618,30 +619,34 @@ export function renderGathering(nextLanguage, { isActive = active } = {}) {
       last = keys.pop(),
       group = keys[0];
     const showsBonus = group === 'masteries' || group === 'house' || group === 'perks';
-    const saveField = () => {
+    const saveField = (item) => {
       const target = keys.reduce((owner, part) => owner[part], state);
-      target[last] =
-        el.type === 'checkbox'
-          ? el.checked
-          : ['jobSelection', 'hotSetting'].includes(key)
-            ? el.value
-            : Number(el.value);
+      if (item) Object.assign(target, item);
+      else
+        target[last] =
+          el.type === 'checkbox'
+            ? el.checked
+            : ['jobSelection', 'hotSetting'].includes(key)
+              ? el.value
+              : Number(el.value);
       state = normalizeGathering(state);
       if (showsBonus) updateCharacterBonusNote(el, 'gather', key, state[group][last], language);
       save();
     };
-    el.onchange = () => {
+    const commit = (item) => {
       if (el.type === 'number' && !validNumberInput(el)) {
         el.reportValidity();
         return;
       }
-      saveField();
+      saveField(item);
       if (key === 'jobSelection' || group === 'levels' || showsBonus) {
         el.value = key === 'jobSelection' ? state.jobSelection : state[group][last];
         if (active) startSimulation();
         else renderResults();
       } else renderGathering(language, { isActive: active });
     };
+    if (el.dataset.items) bindCharacterItem(el, language, commit);
+    else el.onchange = () => commit();
     if (el.type === 'number')
       el.oninput = () => {
         if (el.value === '' || !validNumberInput(el)) return;

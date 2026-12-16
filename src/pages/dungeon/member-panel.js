@@ -131,15 +131,13 @@ export function memberPanel({
     const camp = member.role === 'camp',
       value = member.build.gear[slot],
       { id } = value;
+    const style = member.build.style ?? 'melee';
     const source = camp
       ? campGearChoices(slot)
-      : gearForStyle(slot, member.build.style).sort((a, b) => a.levelReq - b.levelReq);
-    const choices = source.map((gear) => [
-      gear.itemId,
-      `${itemName(gear.itemId)}${!camp && slot !== 'mount' ? ` · ${gear.levelReq}` : ''}`,
-    ]);
+      : gearForStyle(slot, style).sort((a, b) => a.levelReq - b.levelReq);
+    const choices = source.map((gear) => [gear.itemId, itemName(gear.itemId)]);
     const noGear = slot === 'weapon' ? text('空手', 'Unarmed') : empty();
-    if (slot !== 'weapon' || member.build.style === 'melee') choices.unshift([0, noGear]);
+    if (slot !== 'weapon' || style === 'melee') choices.unshift([0, noGear]);
     return characterGearRow({
       language,
       attribute: 'data-dungeon-gear',
@@ -147,10 +145,8 @@ export function memberPanel({
       label: named(slot),
       value,
       choices,
-      selectionTitle: id ? itemName(id) : noGear,
       maxPlus: gearEnhancementLimit(id),
       canEnhance: game.canEnhance(id),
-      hasRarity: game.itemSupportsRarity(id),
       relicLimit: camp ? 0 : gearRelicLimit(id),
       note: gearNote(member, slot),
     });
@@ -173,7 +169,6 @@ export function memberPanel({
       ],
       value: member.food?.id ?? 0,
       tier: member.food?.tier ?? 0,
-      canSelectTier: !!member.food && game.itemSupportsRarity(member.food.id),
       noteId: 'dungeon-food-healing-note',
       note: dungeonFoodNote(member, language),
     });

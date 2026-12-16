@@ -213,20 +213,9 @@ label .percentage-input input[type='number'] {
   display: block;
   margin-bottom: 6px;
 }
-.gear-name select {
-  width: 100%;
-  font-size: var(--font-sm);
-}
 .gear-mods {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 80px;
-  gap: 7px;
-  margin-top: 5px;
-}
-.gear-mods select {
-  font-size: var(--font-sm);
-  min-height: 29px;
-  padding: 3px 7px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .enhance {
   display: flex;

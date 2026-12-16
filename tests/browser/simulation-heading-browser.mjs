@@ -1,3 +1,4 @@
+import { chooseItem } from '../helpers/character-item.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -60,11 +61,19 @@ try {
               gather: 'gathering-worker',
               craft: 'crafting-worker',
             }[section];
+            window.simulationStarts = 0;
+            window.characterSaves = 0;
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) {
+              if (key === 'dvi-simulator-v1') window.characterSaves++;
+              return write.call(this, key, value);
+            };
             const OriginalWorker = Worker;
             window.Worker = class extends OriginalWorker {
               constructor(url, options) {
                 super(url, options);
                 if (String(url).includes(workerName)) {
+                  window.simulationStarts++;
                   window.activeSimulation = this;
                 }
               }
@@ -148,7 +157,60 @@ try {
           for (const index of [0, 1, 2, 3, 4, 5]) assert.match(values[index], /^\d[\d,]*$/);
           assert.match(values[6], /^\d[\d,]*\.\d{2}(?: |$)/);
           assert.deepEqual(values.slice(7), ['+13%', '100%']);
-          await page.locator('[data-path="gear.mount.id"]').selectOption('328');
+          const food = page.locator('#combat-food');
+          await food.evaluate((el) => (el.closest('details').open = true));
+          await page.waitForFunction(() => !!window.activeSimulation);
+          const counts = () => page.evaluate(() => [window.characterSaves, window.simulationStarts]);
+          const [saves, workers] = await counts();
+          const original = await food.inputValue();
+          await food.click();
+          const list = page.locator('#combat-food-list');
+          const active = list.locator('[aria-selected=true]');
+          assert.equal(await active.textContent(), await food.getAttribute('title'));
+          assert.ok(
+            await active.evaluate((row) => {
+              const box = row.getBoundingClientRect(),
+                menu = row.parentElement.getBoundingClientRect();
+              return (
+                box.top >= menu.top && box.bottom <= menu.bottom && menu.left >= 0 && menu.right <= innerWidth
+              );
+            }),
+          );
+          await food.fill('no-such-food');
+          await food.press('Escape');
+          assert.equal(await food.inputValue(), original);
+          await food.click();
+          const option = list.locator('[data-item-id="170"][data-tier="3"]');
+          const title = await option.textContent();
+          const color = await option.evaluate((el) => getComputedStyle(el).color);
+          assert.equal(color, 'rgb(207, 165, 240)');
+          await food.fill(title.replace('·', ' ').toUpperCase());
+          assert.equal(await list.getByRole('option').count(), 1);
+          await food.press('ArrowDown');
+          assert.deepEqual(await counts(), [saves, workers]);
+          const scroll = await page.evaluate(() => window.scrollY);
+          await food.press('Enter');
+          await page.waitForFunction((n) => window.simulationStarts > n, workers);
+          assert.deepEqual(await counts(), [saves + 1, workers + 1]);
+          assert.equal(await food.inputValue(), title.split('·')[0]);
+          assert.equal(await food.getAttribute('title'), title);
+          assert.ok((await food.getAttribute('aria-label')).endsWith(title));
+          assert.deepEqual(
+            await food.evaluate((el) => [
+              el === document.activeElement,
+              getComputedStyle(el).color,
+              window.scrollY,
+              JSON.parse(localStorage.getItem('dvi-simulator-v1')).state.food,
+            ]),
+            [true, color, scroll, { id: 170, tier: 3 }],
+          );
+          await food.press('Enter');
+          assert.equal(await active.textContent(), title);
+          await food.press('ArrowUp');
+          await food.press('Tab');
+          assert.equal(await food.getAttribute('aria-expanded'), 'false');
+          assert.deepEqual(await counts(), [saves + 1, workers + 1]);
+          await chooseItem(page.locator('[data-path="gear.mount.id"]'), '328');
           await page.locator('[data-path="brews.swift"]').selectOption('0');
           assert.equal(await cards.nth(8).locator('strong').textContent(), '134%');
           const details = page.locator('#rows .level-detail');

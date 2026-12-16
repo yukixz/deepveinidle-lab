@@ -73,10 +73,7 @@ export function combatCharacter({ language, state, t, name, saveOK }) {
       empty = t(slot === 'weapon' ? 'unarmed' : 'empty');
     const choices = gearForStyle(slot, state.style)
       .sort((a, b) => a.levelReq - b.levelReq)
-      .map((x) => [
-        x.itemId,
-        `${name(game.item(x.itemId).name)}${slot === 'mount' ? '' : ` · ${x.levelReq}`}`,
-      ]);
+      .map((x) => [x.itemId, name(game.item(x.itemId).name)]);
     if (slot !== 'weapon' || state.style === 'melee') choices.unshift([0, empty]);
     return characterGearRow({
       language,
@@ -85,10 +82,8 @@ export function combatCharacter({ language, state, t, name, saveOK }) {
       label: t(slot),
       value,
       choices,
-      selectionTitle: id ? name(game.item(id).name) : empty,
       maxPlus: gearEnhancementLimit(id),
       canEnhance: game.canEnhance(id),
-      hasRarity: game.itemSupportsRarity(id),
       relicLimit: gearRelicLimit(id),
       note: gearSummary(slot, id ? gearDetails(slot, equippedItemId(value)) : null),
     });

@@ -33,10 +33,8 @@ export function workGearRow({ language, attribute, slot, value, items, note }) {
     label: workGearLabel(slot, language),
     value,
     choices: [[0, none], ...items.map((x) => [x.itemId, name(x.itemId)])],
-    selectionTitle: id ? name(id) : none,
     maxPlus: workEnhancementLimit(id),
     canEnhance: game.canEnhance(id),
-    hasRarity: game.itemSupportsRarity(id),
     note,
   });
 }

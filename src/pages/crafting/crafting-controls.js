@@ -6,6 +6,7 @@ import { createDetailsState } from '../../components/details-state.js';
 import { escapeHtml as esc } from '../../utils/html.js';
 import { pageHeading } from '../../components/page-heading.js';
 import {
+  bindCharacterItem,
   characterGroup,
   characterOutfitBlock,
   characterLoadout,
@@ -822,7 +823,7 @@ export function renderCrafting(lang, { isActive = false } = {}) {
         if (el.value !== '' && el.checkValidity())
           updateCharacterBonusNote(el, 'craft', key, el.valueAsNumber, language);
       };
-    el.onchange = () => {
+    const commit = (item) => {
       if (
         el.type === 'number' &&
         (el.value === '' ||
@@ -835,7 +836,10 @@ export function renderCrafting(lang, { isActive = false } = {}) {
         return;
       }
       const target = keys.reduce((owner, part) => owner[part], state);
-      target[last] = el.type === 'checkbox' ? el.checked : key === 'hotSetting' ? el.value : Number(el.value);
+      if (item) Object.assign(target, item);
+      else
+        target[last] =
+          el.type === 'checkbox' ? el.checked : key === 'hotSetting' ? el.value : Number(el.value);
       state = normalizeCrafting(state);
       clock = Date.now();
       save();
@@ -847,6 +851,8 @@ export function renderCrafting(lang, { isActive = false } = {}) {
         renderResults({ keepToolbar: true });
       } else renderCrafting(language, { isActive: active });
     };
+    if (el.dataset.items) bindCharacterItem(el, language, commit);
+    else el.onchange = () => commit();
   });
   document.getElementById('craft-reset').onclick = () => {
     craftingUpdater.reset();

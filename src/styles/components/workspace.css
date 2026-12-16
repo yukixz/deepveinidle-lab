@@ -106,11 +106,7 @@
   .gear-name > span {
     margin-bottom: 4px;
   }
-  .gear-mods {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 0;
-  }
-  .gear-row :is(.gear-name select, .gear-mods select, .enhance input) {
+  .gear-row .enhance input {
     min-width: 0;
     width: 100%;
     height: var(--gear-control-height);

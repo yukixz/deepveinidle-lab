@@ -7,8 +7,25 @@ export function filterSearchOptions(options, query) {
 export function searchSelectMarkup(id, label) {
   return `<div class="search-select"><label for="${id}">${escapeHtml(label)}</label><input id="${id}" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-list"><div id="${id}-list" class="search-select-list" role="listbox" aria-label="${escapeHtml(label)}" hidden></div><span id="${id}-status" class="micro" role="status"></span></div>`;
 }
+function showSearchPopover(input, list) {
+  const rect = input.getBoundingClientRect();
+  const below = window.innerHeight - rect.bottom;
+  const above = below < 240 && rect.top > below;
+  const width = Math.min(window.innerWidth - 16, Math.max(rect.width, 240));
+  Object.assign(list.style, {
+    width: width + 'px',
+    left: Math.min(rect.left, window.innerWidth - width - 8) + 'px',
+    maxHeight: Math.min(260, (above ? rect.top : below) - 8) + 'px',
+    top: above ? 'auto' : rect.bottom + 'px',
+    bottom: above ? window.innerHeight - rect.top + 'px' : 'auto',
+  });
+  list.showPopover();
+}
+
 export function bindSearchSelect({
   id,
+  root = document,
+  locateSelected = false,
   options,
   value,
   onSelect,
@@ -16,9 +33,9 @@ export function bindSearchSelect({
   countText,
   selectedLabel: labelForValue,
 }) {
-  const input = document.getElementById(id),
-    list = document.getElementById(`${id}-list`),
-    status = document.getElementById(`${id}-status`);
+  const input = root.getElementById(id),
+    list = root.getElementById(`${id}-list`),
+    status = root.getElementById(`${id}-status`);
   let matches = [],
     active = -1,
     opened = false;
@@ -26,6 +43,7 @@ export function bindSearchSelect({
     labelForValue ? labelForValue(value) : (options.find((x) => x.value === value)?.label ?? '');
   const close = () => {
     opened = false;
+    if (list.popover && list.matches(':popover-open')) list.hidePopover();
     list.hidden = true;
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
@@ -36,20 +54,34 @@ export function bindSearchSelect({
     list.innerHTML = matches
       .map(
         (x, i) =>
-          `<div id="${id}-option-${i}" role="option" aria-selected="${i === active}" data-search-index="${i}" class="search-select-option${i === active ? ' active' : ''}">${escapeHtml(x.label)}</div>`,
+          `<div id="${id}-option-${i}" role="option" aria-selected="${i === active}" data-search-index="${i}" ${x.tier == null ? '' : `data-tier="${x.tier}" data-item-id="${x.itemId}"`} class="search-select-option${i === active ? ' active' : ''}">${escapeHtml(x.label)}</div>`,
       )
       .join('');
     status.textContent = matches.length ? countText(matches.length) : emptyText;
+    if (!matches.length && list.popover) list.textContent = emptyText;
     if (active >= 0) {
       input.setAttribute('aria-activedescendant', `${id}-option-${active}`);
-      document.getElementById(`${id}-option-${active}`)?.scrollIntoView({ block: 'nearest' });
+      if (!list.popover) {
+        root.getElementById(`${id}-option-${active}`)?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      const row = list.children[active];
+      if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+      else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)
+        list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
     } else input.removeAttribute('aria-activedescendant');
   };
   const open = (query) => {
-    opened = true;
-    matches = filterSearchOptions(options, query);
-    active = -1;
+    matches = locateSelected
+      ? query.trim().split(/\s+/).reduce(filterSearchOptions, options)
+      : filterSearchOptions(options, query);
+    active = locateSelected && !query ? matches.findIndex((x) => x.value === value) : -1;
+    if (list.popover) list.scrollTop = 0;
     list.hidden = false;
+    if (list.popover && !opened) {
+      showSearchPopover(input, list);
+    }
+    opened = true;
     input.setAttribute('aria-expanded', 'true');
     paint();
   };
@@ -61,21 +93,22 @@ export function bindSearchSelect({
     onSelect(value);
   };
   input.value = selectedLabel();
-  input.onfocus = () => {
+  const openAll = () => {
+    if (opened) return;
     input.value = '';
     open('');
   };
-  input.onclick = () => {
-    if (!opened) {
-      input.value = '';
-      open('');
-    }
-  };
+  input.onfocus = locateSelected ? () => input.select() : openAll;
+  input.onclick = openAll;
   input.oninput = () => open(input.value);
   input.onkeydown = (event) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (event.isComposing) return;
+    if (locateSelected && !opened && event.key === 'Enter') {
       event.preventDefault();
-      if (!opened) open('');
+      openAll();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      openAll();
       if (matches.length) {
         active =
           active < 0
