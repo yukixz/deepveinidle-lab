@@ -178,6 +178,22 @@ try {
         await field('body.id').press('Escape');
         await page.locator('[data-preset="melee"]').click();
         assert.equal(await field('body.id').getAttribute('data-item-id'), '0');
+        const body = field('body.id');
+        await body.press('Enter');
+        const rows = await body
+          .locator('..')
+          .getByRole('option')
+          .evaluateAll((nodes) => nodes.map(({ dataset }) => [Number(dataset.itemId), Number(dataset.tier)]));
+        assert.deepEqual(rows.shift(), [0, 0]);
+        const ranks = rows.map(([id, tier]) => [tier, game.gear(id).levelReq]);
+        assert.deepEqual(
+          ranks,
+          [...ranks].sort(([a, x], [b, y]) => b - a || y - x),
+        );
+        await body.press('ArrowDown');
+        await body.press('Enter');
+        assert.equal(await body.getAttribute('data-item-id'), String(rows[0][0]));
+        assert.equal(await body.getAttribute('data-tier'), '4');
         await chooseItem(field('body.id'), '129');
         assert.equal(await field('body.relics').count(), 0);
         assert.equal(await field('body.plus').getAttribute('max'), '20');

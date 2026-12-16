@@ -1,7 +1,7 @@
 import { percentageField } from './percentage-field.js';
 import { escapeHtml as escapeCharacterText } from '../utils/html.js';
 export { escapeCharacterText };
-import { itemSupportsRarity } from '../upstream.js';
+import { gear, itemSupportsRarity } from '../upstream.js';
 import { bindSearchSelect } from './search-select.js';
 import { foodThresholds } from '../shared/combat/model.js';
 import { translatedName } from '../core/i18n.js';
@@ -100,7 +100,8 @@ function itemSelector({ language, id, label, field, choices, value, tier, noteId
 export function bindCharacterItem(input, language, change) {
   const names = characterRarities(language);
   const options = JSON.parse(input.dataset.items).flatMap(([itemId, name, tiers]) =>
-    tiers.reverse().map((tier) => ({
+    tiers.map((tier) => ({
+      level: gear(itemId)?.levelReq ?? 0,
       itemId,
       tier,
       name,
@@ -108,6 +109,7 @@ export function bindCharacterItem(input, language, change) {
       label: tiers.length > 1 ? name + '·' + names[tier] : name,
     })),
   );
+  options.sort((a, b) => Number(!b.itemId) - Number(!a.itemId) || b.tier - a.tier || b.level - a.level);
   delete input.dataset.items;
   const value = input.dataset.itemId + ':' + input.dataset.tier;
   bindSearchSelect({
