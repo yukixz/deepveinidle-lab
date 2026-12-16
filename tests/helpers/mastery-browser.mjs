@@ -75,8 +75,9 @@ export async function openMasteryBrowser({
       window.Worker = class extends OriginalWorker {
         constructor(url, options) {
           super(url, options);
-          this.optimizer = String(url).includes('mastery-optimizer-worker.js');
+          this.optimizer = /\/mastery-optimizer-worker(?:-[\w-]+)?\.js$/.test(url);
           if (this.optimizer) {
+            this.entry = new URL(url, location.href).pathname;
             window.optimizerWorkers.push(this);
             this.addEventListener('message', ({ data }) => {
               if (data.result) this.result = data.result;
