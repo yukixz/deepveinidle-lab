@@ -51,17 +51,26 @@ try {
         const prices = priceDefaults();
         prices.preferences.autoImport = false;
         await context.addInitScript(
-          ({ state, language, prices }) => {
+          ({ state, language, prices, section }) => {
             localStorage.setItem('dvi-simulator-v1', JSON.stringify({ state, language }));
             localStorage.setItem('dvi-item-prices-v1', JSON.stringify(prices));
             window.holdSimulation = true;
-            window.testWorkers = [];
+            const workerName = {
+              combat: 'simulation-worker',
+              gather: 'gathering-worker',
+              craft: 'crafting-worker',
+            }[section];
             const OriginalWorker = Worker;
             window.Worker = class extends OriginalWorker {
               constructor(url, options) {
                 super(url, options);
-                this.testUrl = String(url);
-                window.testWorkers.push(this);
+                if (String(url).includes(workerName)) {
+                  window.activeSimulation = this;
+                }
+              }
+              terminate() {
+                if (window.activeSimulation === this) window.activeSimulation = null;
+                super.terminate();
               }
               postMessage(data, ...rest) {
                 if (window.holdSimulation) return;
@@ -69,7 +78,7 @@ try {
               }
             };
           },
-          { state, language, prices },
+          { state, language, prices, section },
         );
         await page.goto(`${base}/${section}`);
         if (section !== 'combat') {
@@ -175,19 +184,7 @@ try {
           );
         const status = page.locator(root + ' .simulation-progress');
         await status.waitFor({ state: 'visible' });
-        await page.waitForFunction(
-          (section) =>
-            window.testWorkers.some((w) =>
-              w.testUrl.includes(
-                section === 'combat'
-                  ? 'simulation-worker'
-                  : section === 'gather'
-                    ? 'gathering-worker'
-                    : 'crafting-worker',
-              ),
-            ),
-          section,
-        );
+        await page.waitForFunction(() => !!window.activeSimulation);
         const rerun = page.locator(
           section === 'combat' ? '#rerun-combat' : section === 'gather' ? '#gather-rerun' : '#craft-rerun',
         );
@@ -263,14 +260,8 @@ try {
           await priceToggle.press('Enter');
           const priceSource = page.locator(`#${section}-prices-panel select`).first();
           await priceSource.focus();
-          await page.evaluate(
-            (section) =>
-              window.testWorkers
-                .find((w) =>
-                  w.testUrl.includes(section === 'gather' ? 'gathering-worker' : 'crafting-worker'),
-                )
-                .onmessage({ data: { progress: { completed: 1, total: 8 } } }),
-            section,
+          await page.evaluate(() =>
+            window.activeSimulation.onmessage({ data: { progress: { completed: 1, total: 8 } } }),
           );
           await page.waitForFunction(
             (selector) => document.querySelector(selector).textContent.includes('1/8'),
@@ -283,20 +274,8 @@ try {
         }
         await status.scrollIntoViewIfNeeded();
         await page.screenshot({ path: path.join(directory, `${section}-${language}-${width}-running.png`) });
-        await page.evaluate(
-          (section) =>
-            window.testWorkers
-              .find((w) =>
-                w.testUrl.includes(
-                  section === 'combat'
-                    ? 'simulation-worker'
-                    : section === 'gather'
-                      ? 'gathering-worker'
-                      : 'crafting-worker',
-                ),
-              )
-              .onmessage({ data: { error: 'invalidRoute', done: true } }),
-          section,
+        await page.evaluate(() =>
+          window.activeSimulation.onmessage({ data: { error: 'invalidRoute', done: true } }),
         );
         await page.waitForFunction(
           (selector) =>
