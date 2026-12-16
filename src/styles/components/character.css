@@ -250,19 +250,9 @@
   margin: 0;
   font-size: var(--font-xs);
 }
-.character-item::after {
-  content: '▾';
-  position: absolute;
-  right: 5px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  color: #a5b6bb;
-}
 .character-build .character-item input[role='combobox'] {
   width: 100%;
   min-width: 0;
-  padding-right: 18px;
   text-overflow: ellipsis;
   font-size: var(--font-xs);
 }
@@ -302,6 +292,9 @@
 :is(.compact-food-select, .mastery-mode-select) > select {
   grid-area: 1/1;
 }
+aside.character-build select {
+  appearance: none;
+}
 .compact-select-label {
   display: none;
   grid-area: 1/1;
@@ -315,7 +308,7 @@
   color: #dde6e7;
   white-space: nowrap;
 }
-.compact-select-label::after {
+#dungeon-check .compact-select-label::after {
   content: '';
   width: 5px;
   height: 5px;
@@ -512,7 +505,6 @@
 }
 @container character-build (width < 352px) {
   .mastery-mode-select > select:has(+ .compact-select-label) {
-    appearance: none;
     color: transparent;
   }
   .mastery-mode-select > .compact-select-label {
