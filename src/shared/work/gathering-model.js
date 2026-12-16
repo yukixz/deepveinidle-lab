@@ -3,7 +3,7 @@ import * as game from '../../upstream.js';
 import { DEFAULT_HOT_SETTING, normalizeManual } from '../combat/manual-settings.js';
 import { createScenario } from '../combat/simulation.js';
 import { readGuild } from '../character/guild.js';
-import { workStrideSpeed, workXpBonus } from './work-config-effects.js';
+import { applySteadfast, workSpeedModifiers, workStrideSpeed, workXpBonus } from './work-config-effects.js';
 
 export const gatheringStorageKey = 'dvi-gathering-v1';
 export const gatheringSkills = ['mining', 'fishing', 'woodcutting', 'thieving'];
@@ -137,7 +137,7 @@ export function selectedGatheringSites(raw, job) {
 }
 // The combat scenario owns the common manual character initialization. Override
 // only gathering-specific skills, equipment and buffs before predictor cloning.
-export function gatheringPlayer(raw) {
+export function gatheringPlayer(raw, job) {
   const s = normalizeGathering(raw, { wholeHours: false });
   const scenario = createScenario({
     levels: {},
@@ -164,11 +164,12 @@ export function gatheringPlayer(raw) {
       p.brewTier[kind] = tier;
     }
   if (s.blessing) p.brews.blessing = Number.MAX_SAFE_INTEGER;
+  applySteadfast(p, job);
   return { state: s, player: p };
 }
 export function gatheringStats(raw) {
   const { state: s, player: p } = gatheringPlayer(raw),
-    mod = game.workModifiers(p, s.skill),
+    mod = workSpeedModifiers(p, s.skill),
     v = s.gear[toolSlots[s.skill]],
     tool = v.id ? game.tool(game.encode(game.withRarity(v.id, v.tier), v.plus)) : null;
   const luck = (v.id ? game.toolLuck(p.equipment[toolSlots[s.skill]]) : 0) + game.equipmentLuck(p.equipment);
@@ -192,7 +193,7 @@ export function gatheringStats(raw) {
   };
 }
 export function gatheringJobStats(raw, job) {
-  const { player: p } = gatheringPlayer(raw),
+  const { player: p } = gatheringPlayer(raw, job),
     chance = game.workChance(job, p);
   return { chance, seconds: game.tickMs / 1000 / chance, caught: game.caughtChance(job, p) };
 }

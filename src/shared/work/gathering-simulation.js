@@ -24,7 +24,7 @@ const metrics = [
   'deposits',
 ];
 export function createGatheringScenario(raw, job, site, { now = Date.now(), seed = 0 } = {}) {
-  const { state: s, player: p } = gatheringPlayer(raw);
+  const { state: s, player: p } = gatheringPlayer(raw, job);
   if (!site || !site.jobIds.includes(job.id) || job.skill !== s.skill) throw Error('invalidSite');
   if (s.levels[job.skill] < job.levelReq) throw Error('levelTooLow');
   const durationTicks = simulationTicks(s.simulationHours);

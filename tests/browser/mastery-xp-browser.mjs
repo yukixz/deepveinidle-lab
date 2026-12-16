@@ -121,7 +121,45 @@ try {
       objective + ' real Worker, XP metric, automatic apply, two saved slots, bilingual mobile layout',
     );
   }
+  const entry = await page.evaluate(() => window.optimizerWorkers.at(-1).entry);
+  if (entry.startsWith('/assets/'))
+    assert.equal(await page.locator(`link[rel="modulepreload"][href="${entry}"]`).count(), 1);
   await page.evaluate(() => (window.optimizerMode = 'wait'));
+  const status = page.locator('#optimizer-status');
+  const failStart = async () => {
+    await page.click('#optimizer-start');
+    await page.evaluate(() => window.optimizerWorkers.at(-1).onerror());
+  };
+  await failStart();
+  assert.match(await status.innerText(), /计算进程失败，请重试/);
+  await page.route('**/mastery', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<script type="module" src="/assets/app-12345678.js"></script>',
+    }),
+  );
+  await failStart();
+  assert.match(await status.innerText(), /刷新/);
+  assert.equal(await page.locator('#optimizer-tier').inputValue(), '1');
+  assert.match(await page.locator('.optimizer-plan').first().innerText(), /快速模式/);
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await selectLanguage(page, 'en');
+  assert.match(await status.innerText(), /refresh/i);
+  await selectLanguage(page, 'zh');
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.click('#optimizer-start');
+  await page.evaluate(async () => {
+    const check = window.optimizerWorkers.at(-1).onerror();
+    const button = document.querySelector('#optimizer-start');
+    button.click();
+    button.click();
+    await check;
+  });
+  assert.match(await status.innerText(), /已取消/);
+  await page.unroute('**/mastery');
+  results.cases.push(
+    'Worker startup failure keeps the selected rarity and plan, with refresh advice on version change',
+  );
   await page.click('#optimizer-start');
   await page.selectOption('#optimizer-work-mode', 'standard');
   assert.ok(await page.evaluate(() => window.optimizerWorkers.at(-1).wasTerminated));

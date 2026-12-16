@@ -28,6 +28,20 @@ function workerEntries(workers) {
     buildEnd(error) {
       if (!error) assert.deepEqual(found, workers, 'Worker entries must match the source tree');
     },
+    transformIndexHtml(_, { bundle }) {
+      // Cache the entry alongside its shared imports before a deployment can retire this URL.
+      const worker = Object.values(bundle).find(
+        (file) => file.type === 'chunk' && file.name === 'mastery-optimizer-worker',
+      );
+      assert.ok(worker, 'Missing mastery optimizer worker chunk');
+      return [
+        {
+          tag: 'link',
+          attrs: { rel: 'modulepreload', crossorigin: true, href: '/' + worker.fileName },
+          injectTo: 'head',
+        },
+      ];
+    },
   };
 }
 

@@ -369,11 +369,17 @@ try {
       });
       await page.goto(base + '/gather');
       const gatherEarring = page.locator('[data-gather-field="gear.earring.id"]');
-      await chooseItem(gatherEarring, String(game.earringIds.steadfast));
-      assert.match(
+      const gatherSpeed = page
+        .locator('#gather-overview .stat')
+        .filter({ hasText: /采集速度加成|Gather speed bonus/ })
+        .locator('strong');
+      assert.equal(await gatherSpeed.textContent(), '0%');
+      await chooseItem(gatherEarring, String(game.earringIds.steadfast), 3);
+      assert.equal(
         await gatherEarring.locator('xpath=ancestor::div[contains(@class,"gear-row")]/small').textContent(),
-        language === 'zh' ? /速度加成上限/ : /Speed bonus cap/,
+        language === 'zh' ? '全程速度加成 +7.3%' : 'Constant speed bonus +7.3%',
       );
+      assert.equal(await gatherSpeed.textContent(), '+7.3%');
       assert.ok(
         (
           await page.locator('[data-gather-field^="house."]').evaluateAll((els) => els.map((el) => el.max))
@@ -392,6 +398,10 @@ try {
       assert.ok(
         !/模拟失败|Simulation failed|invalidRoute/.test(await page.locator('#gather-results').innerText()),
       );
+      const completed = page.locator('#gather-344-completed');
+      await completed.locator('summary').press('Enter');
+      // Level 99 pure coal with an Epic +0 earring: 1.295 × 1.07333… / 8 per tick.
+      assert.equal(await completed.locator('.loot-line').last().locator('span').last().innerText(), '17.4%');
       await page.reload();
       assert.equal(await page.locator('[data-gather-field="jobSelection"]').inputValue(), '344');
       assert.equal(await gatherEarring.getAttribute('data-item-id'), String(game.earringIds.steadfast));

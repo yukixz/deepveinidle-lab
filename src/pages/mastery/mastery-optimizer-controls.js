@@ -159,6 +159,10 @@ const errors = () => ({
     'No searched plan survived the full duration. Check the target and build, or try a deeper search.',
   ),
   workerFailed: text('计算进程失败，请重试。', 'Calculation process failed. Please retry.'),
+  pageUpdated: text(
+    '实验室已更新，请刷新页面后重新计算。',
+    'The lab has been updated. Refresh the page and try again.',
+  ),
   changed: text('输入已更新，本次计算已取消', 'Inputs updated; calculation cancelled'),
   cancelled: text('计算已取消。', 'Calculation cancelled.'),
   applied: text('已应用', 'Applied'),
@@ -459,6 +463,27 @@ export function renderMasteryOptimizer(nextLanguage, nextMastery, options = {}) 
   invalidateMasteryOptimizer();
   paint();
 }
+async function pageVersionChanged() {
+  const appEntry = (doc) =>
+    doc
+      .querySelector('script[type="module"][src^="/assets/app-"], script[type="module"][src="/src/app.js"]')
+      ?.getAttribute('src');
+  const current = appEntry(document);
+  if (!current) return false;
+  try {
+    const response = await fetch('/mastery', {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return false;
+    const page = new window.DOMParser().parseFromString(await response.text(), 'text/html');
+    const next = appEntry(page);
+    return /^\/assets\/app-[\w-]{8,}\.js$/.test(next) && next !== current;
+  } catch {
+    return false;
+  }
+}
 function start() {
   resetTask();
   try {
@@ -505,6 +530,7 @@ function start() {
     worker = new Worker(new URL('./mastery-optimizer-worker.js', import.meta.url), { type: 'module' });
     const task = generation,
       activeWorker = worker;
+    let receivedMessage = false;
     progress = {
       phase: 'search',
       candidates: 0,
@@ -514,6 +540,7 @@ function start() {
     };
     worker.onmessage = async ({ data }) => {
       if (task !== generation || worker !== activeWorker) return;
+      receivedMessage = true;
       if (data.error) {
         worker.terminate();
         worker = null;
@@ -547,10 +574,14 @@ function start() {
       } else if (data.progress) progress = data.progress;
       paint();
     };
-    worker.onerror = () => {
-      if (task === generation && worker === activeWorker) {
-        resetTask('workerFailed');
-        paint();
+    worker.onerror = async () => {
+      if (task !== generation || worker !== activeWorker) return;
+      resetTask('workerFailed');
+      const failure = notice;
+      paint();
+      if (!receivedMessage && (await pageVersionChanged()) && notice === failure) {
+        notice = { code: 'pageUpdated' };
+        paintStatus();
       }
     };
     worker.postMessage(request);
