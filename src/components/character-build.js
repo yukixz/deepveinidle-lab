@@ -182,10 +182,11 @@ export function characterGearRow({
   const { id, tier, plus, relics } = value,
     field = (part) => `${attribute}="gear.${slot}.${part}"`,
     zh = language === 'zh',
+    relicLabel = zh ? '已投入遗物' : 'Relics invested',
     esc = escapeCharacterText;
   return `<div class="gear-row"><div class="gear-name"><span>${esc(label)}</span>
  ${itemSelector({ language, id: attribute + '-' + slot, label, choices, value: id, tier, field: field('id'), tiersFor })}</div>
- <div class="gear-mods"><label class="enhance"><span>+</span><input type="number" min="0" max="${maxPlus}" step="1" ${field('plus')} value="${plus}" aria-label="${esc(label + ' ' + (zh ? '强化' : 'Enhance'))}" ${!id || !canEnhance ? 'disabled' : ''}></label></div>
- ${relicLimit ? `<label class="gear-relic-progress"><span>${zh ? '已投入遗物' : 'Relics invested'}</span><input type="number" min="1" max="${relicLimit}" step="1" ${field('relics')} value="${relics ?? 0}"></label>` : ''}
+ ${relicLimit ? `<label class="gear-number gear-relic-progress" title="${relicLabel}"><span aria-hidden="true">◆</span><input type="number" aria-label="${relicLabel}" min="1" max="${relicLimit}" step="1" ${field('relics')} value="${relics ?? 0}"></label>` : ''}
+ <div class="gear-mods"><label class="gear-number enhance"><span>+</span><input type="number" min="0" max="${maxPlus}" step="1" ${field('plus')} value="${plus}" aria-label="${esc(label + ' ' + (zh ? '强化' : 'Enhance'))}" ${!id || !canEnhance ? 'disabled' : ''}></label></div>
  <small class="gear-stats">${esc(note)}</small></div>`;
 }

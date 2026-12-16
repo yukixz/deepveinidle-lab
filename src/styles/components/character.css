@@ -224,7 +224,7 @@
   min-width: 0;
   margin: 0;
 }
-.character-build :is(.gear-name, .gear-relic-progress) {
+.character-build .gear-name {
   display: contents;
 }
 .character-build .gear-name > span {
@@ -353,8 +353,7 @@
 }
 .character-build .character-item input[data-tier],
 .character-item .search-select-option[data-tier],
-.gear-row .enhance span,
-.gear-row .enhance input,
+.gear-row .gear-number :is(span, input),
 .character-rarity,
 .character-rarity + .compact-select-label {
   color: var(--selected-rarity, #dde6e7);
@@ -371,20 +370,22 @@
     display: flex;
   }
 }
-.character-build :is(.gear-name input, .gear-relic-progress input) {
+.character-build .gear-name input {
   min-width: 0;
   min-height: 27px;
   height: 27px;
   padding: 2px 5px;
 }
-.character-build .gear-mods .enhance {
+.character-build .gear-row .gear-number {
   display: flex;
+  align-items: center;
+  border-radius: 6px;
   position: static;
   border: 1px solid #3a4c53;
   background: #18272d;
   min-width: 0;
 }
-.character-build .gear-mods .enhance span {
+.character-build .gear-row .gear-number span {
   position: static;
   display: block;
   padding: 0 0 0 4px;
@@ -392,7 +393,10 @@
   line-height: normal;
   translate: 0 -1px;
 }
-.character-build .gear-mods .enhance input {
+.character-build .gear-row .gear-number input {
+  width: 100%;
+  min-width: 0;
+  font-size: var(--font-xs);
   min-height: 25px;
   height: 25px;
   padding: 2px 3px;
@@ -400,7 +404,7 @@
   background: transparent;
   appearance: textfield;
 }
-.character-build :is(.gear-mods .enhance input, .gear-relic-progress input)::-webkit-inner-spin-button {
+.character-build .gear-row .gear-number input::-webkit-inner-spin-button {
   appearance: none;
 }
 .character-build .gear-stats {
@@ -410,16 +414,15 @@
   font-size: var(--font-xs);
   line-height: 1.2;
 }
-.character-build .gear-relic-progress span {
-  grid-column: 2 / span 2;
-  grid-row: 2;
-  overflow-wrap: anywhere;
+.character-build .gear-row:has(.gear-relic-progress) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(54px, 1fr) minmax(0, 1fr);
 }
-.character-build .gear-relic-progress input {
+.character-build .gear-row:has(.gear-relic-progress) .character-item {
+  grid-column: 2 / span 2;
+}
+.character-build .gear-relic-progress {
   grid-column: 4;
-  grid-row: 2;
-  width: 100%;
-  appearance: textfield;
+  grid-row: 1;
 }
 .character-groups {
   display: grid;
@@ -574,11 +577,11 @@
   .character-groups {
     grid-template-columns: minmax(0, 1fr);
   }
-  .character-build :is(.gear-name input, .gear-relic-progress input) {
+  .character-build .gear-name input {
     height: 32px;
     min-height: 32px;
   }
-  .character-build .gear-mods .enhance input {
+  .character-build .gear-row .gear-number input {
     height: 30px;
     min-height: 30px;
   }

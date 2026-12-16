@@ -97,21 +97,25 @@ try {
           await field('body.relics').evaluate((input) => {
             const rect = (element) => element.getBoundingClientRect();
             const row = input.closest('.gear-row');
-            const label = rect(input.labels[0].querySelector('span')),
-              progress = rect(input);
+            const progress = rect(input.labels[0]);
             const item = rect(row.querySelector('.gear-name input'));
+            const plus = rect(row.querySelector('.enhance'));
             const stats = rect(row.querySelector('small.gear-stats'));
             return (
-              Math.abs(label.left - item.left) < 0.1 &&
-              Math.abs(progress.right - item.right) < 0.1 &&
-              label.right < progress.left &&
-              Math.min(label.top, progress.top) >= item.bottom &&
-              stats.top >= Math.max(label.bottom, progress.bottom)
+              item.right < progress.left &&
+              progress.right < plus.left &&
+              Math.abs(item.top - progress.top) < 1 &&
+              Math.abs(plus.top - progress.top) < 1 &&
+              stats.top >= progress.bottom
             );
           }),
           true,
-          `Relic progress follows gear columns above stats in ${language} at ${width}px`,
+          `Relics between item and enhancement in ${language} at ${width}px`,
         );
+        await field('body.id').press('Tab');
+        assert.ok(await field('body.relics').evaluate((el) => el.matches(':focus')));
+        await field('body.relics').press('Tab');
+        assert.ok(await field('body.plus').evaluate((el) => el.matches(':focus')));
         await field('body.relics').fill('');
         await field('body.relics').press('Tab');
         assert.equal(await field('body.id').getAttribute('data-item-id'), '924');
@@ -126,7 +130,15 @@ try {
         assert.equal(await field('earring.id').getAttribute('data-item-id'), '980');
         assert.equal(await field('body.relics').inputValue(), '2200');
         await page.locator('#equipment-settings').evaluate((el) => (el.open = true));
-        await chooseItem(field('body.id'), 924, 4);
+        for (const tier of [2, 4]) {
+          await chooseItem(field('body.id'), 924, tier);
+          const color = await field('body.id').evaluate((el) => getComputedStyle(el).color);
+          const relicColors = await field('body.relics').evaluate((input) => [
+            getComputedStyle(input.labels[0].querySelector('span')).color,
+            getComputedStyle(input).color,
+          ]);
+          assert.deepEqual(relicColors, [color, color]);
+        }
         assert.equal(await field('body.relics').inputValue(), '2200');
         await field('body.plus').fill('10');
         await field('body.relics').fill('0');
