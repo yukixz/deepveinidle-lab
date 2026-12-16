@@ -181,6 +181,7 @@ try {
         await ready(1);
         assert.equal(await hours.inputValue(), '1');
         const automatic = page.locator(`[data-character-page="${kind}"][data-character-update="config"]`);
+        await page.locator(`#${kind}-character-panel .character-settings summary`).click();
         await automatic.check();
         await page.evaluate(() => {
           window.snapshot = {
@@ -201,6 +202,7 @@ try {
         assert.equal(await hours.inputValue(), '1');
         assert.ok(await disclosure.isHidden());
         await openSimulationSettings(page, kind);
+        await page.locator(`#${kind}-character-panel .character-settings summary`).click();
         await automatic.uncheck();
         await openSimulationSettings(page, kind);
         await hot.selectOption('off');
@@ -214,6 +216,7 @@ try {
           await page.locator('[data-gather-skill="fishing"]').click();
           const job = await jobs.locator('option').nth(1).getAttribute('value');
           await jobs.selectOption(job);
+          await page.locator('#gather-character-panel .character-settings summary').click();
           await page.locator('#gather-reset').click();
           assert.equal(await jobs.inputValue(), job);
           assert.equal(
@@ -229,6 +232,7 @@ try {
           await rarity.click();
           const selectedRarity = await rarity.getAttribute('aria-pressed');
           await search.fill('Shrimp');
+          await page.locator('#craft-character-panel .character-settings summary').click();
           await page.locator('#craft-reset').click();
           assert.equal(await search.inputValue(), 'Shrimp');
           assert.equal(await group.inputValue(), selectedGroup);

@@ -78,6 +78,9 @@ try {
         { state, craft, key: craftingStorageKey, language, prices },
       );
       await page.goto(base + '/combat');
+      await page.locator('#combat-character-panel .character-settings summary').click();
+      await page.locator('#combat-character-panel [data-character-notes]').check();
+      await page.locator('#combat-character-panel .character-settings summary').click();
       await selectLanguage(page, language);
       if (args.includes('--combat-1225')) {
         await page.locator('#equipment-settings').evaluate((el) => (el.open = true));

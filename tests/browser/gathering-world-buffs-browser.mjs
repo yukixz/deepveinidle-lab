@@ -204,6 +204,7 @@ try {
       await xp.blur();
       await rare.fill('20.5');
       await rare.blur();
+      await page.locator('#gather-character-panel .character-settings summary').click();
       await page.locator('#gather-reset').click();
       await completed();
       assert.equal(await xp.inputValue(), '0');

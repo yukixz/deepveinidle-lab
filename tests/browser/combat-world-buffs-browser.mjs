@@ -142,6 +142,7 @@ try {
         () => document.querySelector('[data-path="manual.worldRarity"]')?.value === '70.75',
       );
       page.once('dialog', (dialog) => dialog.accept());
+      await page.locator('#combat-character-panel .character-settings summary').click();
       await page.locator('#reset').click();
       assert.equal(await rare.inputValue(), '0');
       assert.equal(await xp.inputValue(), '0');

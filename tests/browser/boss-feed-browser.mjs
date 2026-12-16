@@ -191,7 +191,7 @@ try {
   assert.equal(await find('box-basis').textContent(), '每100箱');
   assert.equal(
     await find('character-panel')
-      .locator('.character-import-tools button + .character-update-options')
+      .locator('.character-import-tools button + .character-settings .character-update-options')
       .count(),
     1,
   );
@@ -537,6 +537,7 @@ try {
   assert.equal((await state()).character.worldXp, 0.12);
   assert.equal((await state()).character.id, undefined);
   const auto = page.locator('[data-character-page="boss-feed"]');
+  await find('character-panel').locator('.character-settings summary').click();
   await auto.check();
   const miningLevel = find('character-skills').locator('input').first();
   await miningLevel.fill('104');
@@ -563,6 +564,7 @@ try {
   await page.goBack();
   await find('comparison').waitFor({ state: 'visible' });
   assert.equal(await selectedBoss(), '1');
+  await find('character-panel').locator('.character-settings summary').click();
   await find('reset').click();
   assert.equal((await state()).character.levels.fishing, 1);
   assert.equal((await state()).character.levels.mining, 104);
@@ -573,6 +575,7 @@ try {
   assert.equal(await selectedBoss(), '1');
   assert.equal(await auto.isChecked(), true);
   assert.equal(await find('import-status').textContent(), '');
+  await find('character-panel').locator('.character-settings summary').click();
   await auto.uncheck();
   await page.reload();
   await find('comparison').waitFor();
@@ -678,7 +681,7 @@ try {
       );
       assert.equal(
         await find('character-panel')
-          .locator('.character-import-tools button + .character-update-options')
+          .locator('.character-import-tools button + .character-settings .character-update-options')
           .count(),
         1,
       );
@@ -874,7 +877,17 @@ try {
     .filter({ has: page.getByText('Off-hand', { exact: true }) });
   await chooseItem(offHand.locator('input'), 726);
   await page.setViewportSize({ width: 390, height: 950 });
+  async function showCharacterNotes() {
+    const settings = page.locator('.character-build:visible .character-settings');
+    const notes = settings.locator('[data-character-notes]');
+    if (!(await notes.isChecked())) {
+      await settings.locator('summary').click();
+      await notes.check();
+      await settings.locator('summary').click();
+    }
+  }
   async function checkGearLayout(equipment) {
+    await showCharacterNotes();
     const rows = await equipment.locator('.gear-row').evaluateAll((elements) =>
       elements.map((row) => {
         const bounds = (selector) => row.querySelector(selector).getBoundingClientRect().toJSON();
@@ -1106,6 +1119,7 @@ try {
   const dungeonField = (key) => page.locator(`[data-dungeon-field="${key}"]`);
   const dungeonGear = (key) => page.locator(`[data-dungeon-gear="gear.${key}"]`);
   async function checkDungeonFoodLayout() {
+    await showCharacterNotes();
     const layout = await page.locator('#dungeon-food').evaluate((food) => {
       const row = food.closest('.character-food-selection');
       const label = row.querySelector('label');

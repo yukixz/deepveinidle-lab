@@ -205,6 +205,7 @@ try {
       await completed();
       await xp.fill('10.5');
       await xp.blur();
+      await page.locator('#craft-character-panel .character-settings summary').click();
       await page.locator('#craft-reset').click();
       await completed();
       assert.equal(await xp.inputValue(), '0');

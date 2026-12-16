@@ -244,6 +244,7 @@ try {
   });
   assert.equal(JSON.stringify(await stored()), snapshot);
   assert.equal(await slot('manual').locator('[data-saved-action="apply"]').isEnabled(), true);
+  await page.locator('#mastery-character-panel .character-settings summary').click();
   await page.click('#mastery-reset');
   assert.equal(JSON.stringify(await stored()), snapshot);
   const targetBefore = await page.evaluate(() => localStorage.getItem('dvi-mastery-v1'));

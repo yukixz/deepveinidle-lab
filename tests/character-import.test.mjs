@@ -637,7 +637,7 @@ test('success shows the imported mastery page only for recognized page numbers',
   assert.equal(importCharacter(defaults(), snapshot).masteryPage, undefined);
 });
 
-test('combat import shows auto-update beside the action and keeps script tools in the sidebar', () => {
+test('combat import shows auto-update inside settings and keeps script tools in the sidebar', () => {
   const page = labWorld(new EventTarget());
   vm.runInContext("updaters.set('combat',{options:{config:false}})", page);
   for (const language of ['zh', 'en']) {
@@ -650,7 +650,7 @@ test('combat import shows auto-update beside the action and keeps script tools i
     const connection = page.scriptConnectionButton(language);
     assert.ok(html.indexOf('id="import-character"') < html.indexOf('data-character-update="config"'));
     assert.doesNotMatch(html, /character-import-settings|character-import\.user\.js|data-script-indicator/);
-    assert.match(html, language === 'zh' ? />导入游戏角色<\// : />Import game character<\//);
+    assert.match(html, language === 'zh' ? />导入<\// : />Import<\//);
     assert.match(connection, language === 'zh' ? />导入脚本</ : />Import script</);
     assert.match(connection, /aria-controls="script-connection-dialog"/);
     assert.match(connection, /data-connection-state="checking"/);

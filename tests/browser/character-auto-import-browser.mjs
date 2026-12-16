@@ -157,6 +157,19 @@ try {
         for (const id of [`${p}-character-panel`]) {
           assert.equal(await page.locator(`details[id="${id}"],[id="${id}"] > summary`).count(), 0);
         }
+        const notes = panel.locator('[data-character-notes]');
+        const summary = panel.locator('.character-settings summary');
+        const effect = panel.locator('.gear-stats').first();
+        if (width === 1816 && language === 'zh') {
+          assert.equal(await notes.isChecked(), false);
+          assert.equal(await effect.isVisible(), false);
+          await summary.press('Enter');
+          await notes.check();
+          await notes.press('Escape');
+          assert.ok(await summary.evaluate((el) => document.activeElement === el));
+        }
+        assert.ok(await notes.isChecked());
+        assert.ok(await effect.isVisible());
         const extra = panel.locator(extraSections);
         assert.deepEqual(await extra.evaluateAll((groups) => groups.map((group) => group.open)), [
           false,
@@ -188,7 +201,7 @@ try {
             const pairs = [...element.querySelectorAll('.character-skill')];
             const buttons = pairs.map((pair) => pair.querySelector('button'));
             const action = rect(element.querySelector('.character-import-action')),
-              automatic = rect(element.querySelector('.character-update-options'));
+              settings = rect(element.querySelector('.character-settings summary'));
             const home = element.querySelector('[id$="-home"],#home-settings');
             const bonuses = [...element.querySelectorAll('.character-bonus-field')];
             const inlineField = (field) => {
@@ -272,9 +285,7 @@ try {
                     }
                   : null,
               importOrder:
-                action.right < automatic.left &&
-                action.top < automatic.bottom &&
-                automatic.top < action.bottom,
+                action.right < settings.left && action.top < settings.bottom && settings.top < action.bottom,
               importToolsMoved:
                 !element.querySelector(
                   '.character-import,[data-script-indicator],a[href="/src/character-import.user.js"]',
@@ -709,6 +720,7 @@ try {
     await selectLanguage(page, 'zh');
     assert.equal(await page.evaluate(() => window.bridge.reads), baseline);
     if (p === 'gather' || p === 'combat') {
+      await showSettings(p);
       await flag(p, 'config').uncheck();
       const reads = await page.evaluate(() => window.bridge.reads);
       const rank =
@@ -750,6 +762,7 @@ try {
     window.dispatchEvent(new Event('focus'));
   }, game.levelXp(56));
   await wait('craft');
+  await page.locator('#craft-character-panel .character-settings summary').click();
   await page.locator('#craft-reset').click();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await wait('craft');
@@ -810,7 +823,7 @@ try {
           : /^Imported · Mastery page 2 · Snapshot: .*s ago/,
       );
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      await flag('craft', 'config').scrollIntoViewIfNeeded();
+      await showSettings('craft');
       await page.screenshot({ path: path.join(out, `craft-${lang}-${width}.png`) });
     }
   await showSettings('craft');

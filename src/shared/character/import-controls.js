@@ -142,20 +142,39 @@ export function characterBuildPanel(
 ) {
   const zh = language === 'zh';
   const resetId = page === 'combat' ? 'reset' : `${page}-reset`;
-  const reset = `<button type="button" id="${resetId}" class="text-button${resetAllLabel ? '' : ' character-build-reset'}">${resetLabel ?? (zh ? '清空配置' : 'Reset settings')}</button>`;
+  const notesKey = `dvi-character-notes-${page}-v1`;
+  const hasNotes = page !== 'mastery';
+  let showNotes = false,
+    error = '';
+  if (hasNotes) {
+    try {
+      const saved = localStorage.getItem(notesKey);
+      if (saved !== null && saved !== 'true' && saved !== 'false')
+        throw new Error('Invalid character notes preference');
+      showNotes = saved === 'true';
+    } catch {
+      error = zh ? '配置说明设置无法读取。' : 'Could not read the field notes setting.';
+    }
+  }
   return `<aside id="${page}-character-panel" class="panel config character-build" aria-labelledby="${page}-character-title">
  <div class="character-build-heading">
   <h2 id="${page}-character-title">${zh ? '角色配置' : 'Character build'}</h2>
-  ${
-    importId
-      ? `<div class="character-import-tools">
-   <button type="button" id="${importId}" class="character-import-action">${importLabel ?? (zh ? '导入游戏角色' : 'Import game character')}</button>
-   ${automatic ? characterUpdateOptions(page, language) : ''}
-  </div>`
-      : ''
-  }
-  ${resetAllLabel ? `<div class="character-build-reset character-reset-actions">${reset}<button type="button" id="${resetId}-all" class="text-button">${resetAllLabel}</button></div>` : reset}
+  <div class="character-import-tools">
+   <button type="button" id="${importId}" class="character-import-action">${sidebarIcon('import')}${importLabel ?? (zh ? '导入' : 'Import')}</button>
+   <details class="character-settings">
+    <summary>${sidebarIcon('settings')}${zh ? '设置' : 'Settings'}</summary>
+    <div class="panel character-settings-panel">
+     ${automatic ? characterUpdateOptions(page, language) : ''}
+     ${hasNotes ? `<label class="check"><input type="checkbox" data-character-notes="${notesKey}" ${showNotes ? 'checked' : ''}>${zh ? '配置说明' : 'Field notes'}</label>` : ''}
+     <div class="character-reset-actions">
+      <button type="button" id="${resetId}" class="text-button">${resetLabel ?? (zh ? '清空配置' : 'Reset settings')}</button>
+      ${resetAllLabel ? `<button type="button" id="${resetId}-all" class="text-button">${resetAllLabel}</button>` : ''}
+     </div>
+    </div>
+   </details>
+  </div>
  </div>
+ ${hasNotes ? `<p class="micro import-status" data-notes-error data-language="${language}" data-import-problem role="status">${error}</p>` : ''}
  ${importId && automatic ? characterUpdateStatus(page, language) : ''}
  ${statusId ? `<p class="micro import-status" id="${statusId}" role="status"${automatic ? ' aria-atomic="false" aria-relevant="additions"' : ''}></p>` : ''}
  <div class="character-build-fields">${content}</div>
@@ -374,6 +393,19 @@ function belongsToImportPage(event) {
 }
 document.addEventListener('change', (event) => {
   const el = event.target;
+  if (el.dataset?.characterNotes) {
+    const status = el.closest('.character-build').querySelector('[data-notes-error]');
+    try {
+      localStorage.setItem(el.dataset.characterNotes, String(el.checked));
+      status.textContent = '';
+    } catch {
+      status.textContent =
+        status.dataset.language === 'zh'
+          ? '配置说明设置保存失败。'
+          : 'Could not save the field notes setting.';
+    }
+    return;
+  }
   if (el.dataset?.characterUpdate) {
     const updater = updaters.get(el.dataset.characterPage);
     updater?.configure({ [el.dataset.characterUpdate]: el.checked });
@@ -385,7 +417,8 @@ document.addEventListener('change', (event) => {
   }
 });
 document.addEventListener('input', (event) => {
-  if (!activeImportPage || event.target.dataset?.characterUpdate) return;
+  if (!activeImportPage || event.target.dataset?.characterUpdate || event.target.dataset?.characterNotes)
+    return;
   const section = document.getElementById(`${activeImportPage}-section`);
   if (section?.contains(event.target)) {
     drafts.add(activeImportPage);
@@ -401,3 +434,23 @@ document.addEventListener('click', (event) => {
     updaters.get(activeImportPage)?.invalidate();
   }
 });
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const settings = document.querySelector('.character-settings[open]');
+  if (!settings) return;
+  settings.open = false;
+  settings.querySelector('summary').focus();
+});
+document.addEventListener(
+  'click',
+  (event) => {
+    const settings = document.querySelector('.character-settings[open]');
+    if (
+      settings &&
+      (!settings.contains(event.target) || event.target.closest('.character-reset-actions button'))
+    )
+      settings.open = false;
+  },
+  true,
+);

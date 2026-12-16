@@ -95,7 +95,7 @@ test('mastery controls import and apply plans atomically, preserving valid setti
     assert.match(optimizer.innerHTML, /<summary id="mastery-optimizer-title">计算最优分配方案<\/summary>/);
     assert.match(host.innerHTML, /<aside\b[^>]*\bid="mastery-character-panel"/);
     assert.match(host.innerHTML, /class="character-build-heading"/);
-    assert.match(host.innerHTML, /导入游戏角色/);
+    assert.match(host.innerHTML, /导入/);
     assert.match(
       host.innerHTML,
       /class="mastery-rank-controls"><input[^>]+data-mastery-field="target"[^>]*><button data-mastery-action="plus"[^>]*>\+1<\/button><button data-mastery-action="minus"[^>]*>−1<\/button><button data-mastery-action="max"[^>]*>MAX<\/button>/,

@@ -217,11 +217,12 @@ try {
             await checkEnhanceLayout(width === 1280);
           }
         }
-        await character.locator('.character-build-heading h2').click();
+        await character.locator('.character-settings summary').click();
         assert.equal(
           await character.locator(route === 'combat' ? '#reset' : `#${route}-reset`).isVisible(),
           true,
         );
+        await character.locator('.character-settings summary').click();
       };
       const prices = priceDefaults();
       prices.preferences.autoImport = false;
@@ -337,6 +338,7 @@ try {
       assert.deepEqual(await bonuses(), ['+8.2%', '+7.0%', '—']);
       await page.locator('[data-enhance-field="lectern"]').fill('');
       assert.deepEqual(await bonuses(), ['+8.2%', '—', '—']);
+      await page.locator('#enhance-character-panel .character-settings summary').click();
       await page.locator('#enhance-reset').click();
       assert.deepEqual(await bonuses(), ['0%', '0%', '0%']);
       assert.equal(
@@ -424,6 +426,7 @@ try {
       await shard.blur();
       const beforeRoleReset = roleFields(await readEnhancement());
       const globalPrices = await page.evaluate(() => localStorage.getItem('dvi-item-prices-v1'));
+      await page.locator('#enhance-character-panel .character-settings summary').click();
       await page.locator('#enhance-reset').click();
       assert.deepEqual(roleFields(await readEnhancement()), {
         role: resetDefaults.role,
@@ -587,6 +590,7 @@ try {
           const monster = await enemy.locator('option').nth(1).getAttribute('value');
           await enemy.selectOption(monster);
           page.once('dialog', (dialog) => dialog.accept());
+          await page.locator('#combat-character-panel .character-settings summary').click();
           await page.locator('#reset').click();
           assert.equal(await hours.inputValue(), '3');
           assert.equal(await hot.inputValue(), 'off');

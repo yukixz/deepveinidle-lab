@@ -6,6 +6,9 @@ const compactSidebar = '(max-width: 1000px)';
 const sections = ['combat', 'gather', 'craft', 'enhance', 'mastery', 'dungeon', 'boss-feed', 'forecast'];
 const friendLinks = [{ name: 'DVIconomy', url: 'https://dviconomy.pages.dev/', icon: dviconomyImage }];
 const icons = {
+  import: 'M12 2v11m-4-4 4 4 4-4M6 7H5L2 14v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5l-3-7h-1M2 14h5l2 3h6l2-3h5',
+  settings:
+    'M10.5 1.5h3l.6 2.6 2 .8 2.3-1.4 2.1 2.1-1.4 2.3.8 2 2.6.6v3l-2.6.6-.8 2 1.4 2.3-2.1 2.1-2.3-1.4-2 .8-.6 2.6h-3l-.6-2.6-2-.8-2.3 1.4-2.1-2.1 1.4-2.3-.8-2-2.6-.6v-3l2.6-.6.8-2-1.4-2.3 2.1-2.1 2.3 1.4 2-.8ZM15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 1 1 7.5 0Z',
   combat:
     'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M13.5 9.5 20 3h1v3l-6.5 6.5M5 14l5 5m-2.5-2.5L4 20m-1-1 2 2',
   gather: 'm4 20 9-9M3 19l2 2m4-13 7 7m-4-10a12 12 0 0 1 9 9m-9-9-3 3m12 6-3 3-2-2',

@@ -68,6 +68,7 @@ try {
       await tax.fill('4.5');
       await page.reload();
       assert.equal(await tax.inputValue(), '4.5');
+      await page.locator('#enhance-character-panel .character-settings summary').click();
       await page.locator('#enhance-reset').click();
       assert.equal(await tax.inputValue(), '4.5');
       await tax.fill('90');
@@ -159,6 +160,7 @@ try {
       await page.reload();
       await waitForFee(page, q95 / 0.875);
       assert.equal(await profit.inputValue(), '12.5');
+      await page.locator('#enhance-character-panel .character-settings summary').click();
       await page.locator('#enhance-reset').click();
       assert.equal(await profit.inputValue(), '12.5');
       await profit.fill('100');

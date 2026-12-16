@@ -239,23 +239,3 @@
   padding: 7px 8px;
   vertical-align: top;
 }
-
-.character-update-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 6px 12px;
-  min-width: 0;
-}
-.character-update-options .check > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.character-update-options input[type='checkbox'] {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  min-height: 0;
-  padding: 0;
-  margin: 1px 0 0;
-}

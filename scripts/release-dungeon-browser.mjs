@@ -484,6 +484,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   assert.equal(await field('build.brews.hunter').inputValue(), '4');
   assert.equal(await field('build.blessing').inputValue(), '1');
   assert.equal(await field('dust').inputValue(), 'sunder');
+  await page.locator('#dungeon-character-panel .character-settings summary').click();
   await page.locator('#dungeon-reset').click();
   assert.equal(await worldRarity.inputValue(), '50.25');
   assert.equal(await field('build.levels.fishing').inputValue(), '1');
@@ -1199,6 +1200,7 @@ export async function verifyDungeonPartyImport(page, base) {
   await button.click();
   await status.getByText('Update the Lab Assistant and refresh the game and the Lab.').waitFor();
   assert.equal(await saved(), imported);
+  await page.locator('#dungeon-character-panel .character-settings summary').click();
   await page.locator('#dungeon-reset').click();
   assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(), [
     'Fighter 1',
@@ -1212,6 +1214,7 @@ export async function verifyDungeonPartyImport(page, base) {
     await page.locator('[data-dungeon-member="3"]').getAttribute('data-dungeon-review-pending'),
     '',
   );
+  await page.locator('#dungeon-character-panel .character-settings summary').click();
   await page.locator('#dungeon-reset-all').click();
   const defaultNames = ['Fighter 1', 'Fighter 2', 'Fighter 3', 'Skiller 1', 'Skiller 2'];
   assert.deepEqual(await page.locator('[data-dungeon-member]').allTextContents(), defaultNames);

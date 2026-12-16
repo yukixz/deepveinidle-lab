@@ -358,6 +358,7 @@ try {
   await page.locator('#craft-search').fill('no-such-item');
   assert.equal(await page.locator('.empty-results').getAttribute('colspan'), '8');
   await page.evaluate(() => (window.holdCraft = false));
+  await page.locator('#craft-character-panel .character-settings summary').click();
   await page.locator('#craft-reset').click();
   await ready();
   assert.deepEqual((await saved()).build, {

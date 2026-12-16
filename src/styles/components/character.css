@@ -11,8 +11,9 @@
   padding: 12px 16px;
 }
 .character-build-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
   margin-bottom: 6px;
@@ -23,29 +24,88 @@
   color: inherit;
   letter-spacing: normal;
 }
-.character-reset-actions {
-  display: flex;
-  gap: 4px 12px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
 .character-import-tools {
   display: flex;
   align-items: center;
-  gap: 12px;
+  margin-left: auto;
+  gap: 8px;
 }
-.character-build .character-import-action {
+.character-settings {
+  position: relative;
+}
+.character-import-action,
+.character-settings summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: var(--font-sm);
   min-height: 32px;
-  padding-block: 4px;
+  padding: 4px 8px;
+}
+.character-import-tools svg {
+  width: 16px;
+  height: 16px;
+}
+.character-settings summary {
+  cursor: pointer;
+  color: var(--teal);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.character-settings summary::-webkit-details-marker {
+  display: none;
+}
+.character-settings[open] summary,
+.character-settings summary:hover {
+  border-color: var(--teal);
+}
+.character-settings:has([data-character-update]:checked) summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.character-settings-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  width: max-content;
+  min-width: 156px;
+  padding: 6px 12px;
+  box-shadow: 0 6px 18px #0005;
+}
+.character-reset-actions {
+  display: grid;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.character-settings-panel .check,
+.character-reset-actions button {
+  min-height: 32px;
+  margin: 0;
+  text-align: left;
+  font-size: var(--font-xs);
+  cursor: pointer;
+}
+.character-build:has([data-character-notes]:not(:checked)) :is(.gear-stats, .character-field-grid .micro) {
+  display: none;
 }
 .character-build .character-import-action:disabled {
   opacity: 0.65;
 }
-.character-build .character-update-options .check {
+.character-settings-panel .check {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+.character-settings-panel input[type='checkbox'] {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  padding: 0;
   margin: 0;
-  font-size: var(--font-xs);
-  white-space: nowrap;
 }
 .character-build > .import-status {
   margin: 0 0 6px;
@@ -502,18 +562,6 @@
   }
 }
 @container character-build (width <= 650px) {
-  .character-build-heading {
-    grid-template-columns: minmax(min-content, 1fr) auto;
-  }
-  .character-import-tools {
-    grid-column: 1/-1;
-    grid-row: 2;
-    justify-self: end;
-  }
-  .character-build-reset {
-    grid-column: 2;
-    grid-row: 1;
-  }
   .character-build .character-skills {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
   }

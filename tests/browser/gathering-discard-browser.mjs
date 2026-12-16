@@ -155,6 +155,7 @@ try {
   await page.locator('#gather-other').evaluate((el) => (el.open = true));
   await checkbox().check();
   await completed();
+  await page.locator('#gather-character-panel .character-settings summary').click();
   await page.locator('#gather-reset').click();
   await completed();
   assert.equal(await checkbox().isChecked(), false);

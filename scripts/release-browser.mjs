@@ -609,9 +609,9 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
                       tools:
                         !!build.querySelector('.character-import-tools .character-import-action') &&
                         !!build.querySelector('.character-import-tools [data-character-update="config"]'),
-                      resetOnRight:
+                      settingsOnRight:
                         Math.abs(
-                          rect(build.querySelector('.character-build-reset')).right -
+                          rect(build.querySelector('.character-settings summary')).right -
                             rect(build.querySelector('.character-build-heading')).right,
                         ) < 1,
                       equipment: build.querySelectorAll('.character-equipment .gear-row').length,
@@ -655,7 +655,7 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
                 build.aligned &&
                 build.ordered &&
                 build.tools &&
-                build.resetOnRight &&
+                build.settingsOnRight &&
                 build.pairs,
               `${id} ${language} ${width}: character or settings layout ${JSON.stringify(build)}`,
             );
