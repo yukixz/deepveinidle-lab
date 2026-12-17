@@ -225,6 +225,16 @@
 .craft-table td {
   vertical-align: middle;
 }
+#craft-results .work-upgrade-button {
+  max-width: 30vw;
+  white-space: normal;
+}
+#craft-results .craft-table .enemy-name {
+  width: max-content;
+  max-width: 36vw;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 #craft-results .craft-table td:first-child .reward-detail > div {
   max-width: min(230px, 42vw);
   white-space: normal;
