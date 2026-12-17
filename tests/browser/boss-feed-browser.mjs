@@ -187,6 +187,7 @@ try {
   const fuelRows = find('fuel-ranking').locator('tbody tr');
   const uncommonCoal = fuelRows.and(page.locator('[data-boss-fuel-item="1005"]'));
   assert.equal(await fuelRows.count(), 5);
+  assert.equal(await fuelRows.locator('th .game-icon').count(), 5);
   assert.equal(await find('fuel-pagination').isVisible(), false);
   assert.equal(await find('box-basis').textContent(), '每100箱');
   assert.equal(
@@ -375,6 +376,7 @@ try {
   await find('category').selectOption('bars');
   await find('strategy').selectOption('craft');
   await find('eligible').uncheck();
+  assert.equal(await rows.locator('.boss-expand .game-icon').count(), await rows.count());
   await find('search').fill('test reset');
   await find('supply').fill('321');
   await toggle('quality', '2');

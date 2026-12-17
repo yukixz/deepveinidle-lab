@@ -733,3 +733,19 @@ td.column-highlight {
   color: var(--gold);
   font-weight: 700;
 }
+
+.inline-icon {
+  display: inline-block;
+  position: relative;
+  vertical-align: middle;
+  width: var(--icon-size);
+  height: 0;
+  margin-right: 4px;
+  pointer-events: none;
+}
+.inline-icon .game-icon {
+  position: absolute;
+  top: calc(var(--icon-size) / -2);
+  width: var(--icon-size);
+  height: var(--icon-size);
+}

@@ -76,6 +76,9 @@ try {
       }
       assert.deepEqual(await selected(page), { skills: ['all'], kinds: ['all'] });
       assert.equal(await rows(page).count(), 48);
+      assert.equal(await page.locator('.hot-current h2 .game-icon').count(), 1);
+      assert.equal(await rows(page).locator('td:nth-child(2) .game-icon').count(), 48);
+      assert.equal(await page.locator('.forecast-options .game-icon').count(), 0);
       await button(page, 'skill', 'mining').click();
       await button(page, 'skill', 'fishing').click();
       await button(page, 'kind', 'rarity').focus();

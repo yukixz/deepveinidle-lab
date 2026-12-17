@@ -1,3 +1,4 @@
+import { itemIcon } from '../../components/game-icon.js';
 import { bossText, escape } from './boss-feed-copy.js';
 import { compactNumber } from '../../utils/number-format.js';
 
@@ -75,7 +76,7 @@ export function renderBossFuelRanking(host, { boss, language, rows, page }) {
     .slice(start, start + pageSize)
     .map(
       (row) => `<tr data-boss-fuel-item="${row.itemId}">
-    <th scope="row">${escape(named(row.name, row.englishName))} <span class="boss-rarity" data-rarity="${row.quality}">${rarity(row.quality)}</span></th>
+    <th scope="row">${itemIcon(row.itemId, 20)}${escape(named(row.name, row.englishName))} <span class="boss-rarity" data-rarity="${row.quality}">${rarity(row.quality)}</span></th>
     <td class="column-highlight">${compact(row.hourlyCost, number)}</td><td>${number(row.supply)}</td>
   </tr>`,
     )
@@ -235,7 +236,7 @@ export function renderBossResults(host, { boss, language, rows, settings, sort, 
         }[row.status];
         return `<tr data-boss-feed-row="${row.key}">
       <th scope="row"><button type="button" class="text-button boss-expand" data-expand="${row.key}" aria-expanded="${open}"${open ? ` aria-controls="boss-feed-detail-${row.key}"` : ''}><span aria-hidden="true">${open ? '▾' : '▸'}</span>
-        <span><strong>${escape(name(row))}</strong> ${quality(row)}${marker ? `<small class="death-note" title="${escape(reasonText(row))}">${marker}</small>` : ''}</span></button></th>
+        <span><strong>${itemIcon(row.itemId, 20)}${escape(name(row))}</strong> ${quality(row)}${marker ? `<small class="death-note" title="${escape(reasonText(row))}">${marker}</small>` : ''}</span></button></th>
       <td>${escape(feedingSkill(row))}</td><td>${kindLabel(row)}</td><td>${number(row.quantity)}</td>
       <td class="column-highlight">${compactValue(row.totalGold)}</td><td>${time(row.totalSeconds)}</td>
       ${boss.skills.map((key) => `<td>${compactValue(row.xpBySkill[key])}</td>`).join('')}

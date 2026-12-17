@@ -1,3 +1,4 @@
+import { itemIcon } from '../src/components/game-icon.js';
 import { moduleBody } from './helpers/module-body.mjs';
 import { escapeHtml as esc } from '../src/utils/html.js';
 import { bindDialogBackdrop } from '../src/components/dialog-backdrop.js';
@@ -69,6 +70,7 @@ function harness(requestMarket, priceInputs = []) {
     subscriber;
   const ctx = vm.createContext({
     esc,
+    itemIcon,
     bindDialogBackdrop,
     saveError: null,
     marketErrors,

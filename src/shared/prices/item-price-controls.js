@@ -1,3 +1,4 @@
+import { itemIcon } from '../../components/game-icon.js';
 import { escapeHtml as esc } from '../../utils/html.js';
 import { bindDialogBackdrop } from '../../components/dialog-backdrop.js';
 import { focusSidebarTool } from '../../components/sidebar.js';
@@ -160,7 +161,7 @@ function row(id) {
     bid: text('买单', 'Bid'),
     vendor: text('商人价', 'Vendor price'),
   }[p?.source];
-  return `<tr><td><input type="checkbox" data-price-select="${id}" aria-label="${esc(text('选择 ', 'Select ') + name + ' · ' + rarity()[t] + ' +' + enhance)}" ${selected.has(id) ? 'checked' : ''}></td><td><strong>${esc(name)}·${rarity()[t]}${enhance ? ' +' + enhance : ''}</strong><small>${id}</small></td><td><input type="number" min="0" max="${Number.MAX_SAFE_INTEGER}" step="any" data-price-value="${id}" aria-label="${esc(name + ' ' + text('单价', 'unit price'))}" value="${p?.price ?? ''}" placeholder="${text('未定价', 'Unpriced')}"><small>${source ?? '—'}</small></td><td><input type="checkbox" data-price-lock="${id}" aria-label="${esc(text('锁定 ', 'Lock ') + name)}" ${p?.locked ? 'checked' : ''}></td><td>${item.vendorPrice === null ? '—' : number(item.vendorPrice)}</td><td>${quoteText(q?.ask)}</td><td>${quantityText(item, 'sellQuantity')}</td><td>${quoteText(q?.bid)}</td><td>${quantityText(item, 'buyQuantity')}</td><td>${quoteText(q?.avg7d)}</td><td>${quoteText(q?.avg30d)}</td></tr>`;
+  return `<tr><td><input type="checkbox" data-price-select="${id}" aria-label="${esc(text('选择 ', 'Select ') + name + ' · ' + rarity()[t] + ' +' + enhance)}" ${selected.has(id) ? 'checked' : ''}></td><td><strong>${itemIcon(game.withRarity(base.id, t), 20)}${esc(name)}·${rarity()[t]}${enhance ? ' +' + enhance : ''}</strong><small>${id}</small></td><td><input type="number" min="0" max="${Number.MAX_SAFE_INTEGER}" step="any" data-price-value="${id}" aria-label="${esc(name + ' ' + text('单价', 'unit price'))}" value="${p?.price ?? ''}" placeholder="${text('未定价', 'Unpriced')}"><small>${source ?? '—'}</small></td><td><input type="checkbox" data-price-lock="${id}" aria-label="${esc(text('锁定 ', 'Lock ') + name)}" ${p?.locked ? 'checked' : ''}></td><td>${item.vendorPrice === null ? '—' : number(item.vendorPrice)}</td><td>${quoteText(q?.ask)}</td><td>${quantityText(item, 'sellQuantity')}</td><td>${quoteText(q?.bid)}</td><td>${quantityText(item, 'buyQuantity')}</td><td>${quoteText(q?.avg7d)}</td><td>${quoteText(q?.avg30d)}</td></tr>`;
 }
 function refreshDialog() {
   if (!dialog?.open || editing) return;

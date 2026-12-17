@@ -65,7 +65,7 @@
 .hot-current p {
   margin: 0;
 }
-.hot-current h2 span {
+.hot-current h2 > span {
   margin-left: 12px;
   font-size: var(--font-sm);
 }
@@ -197,12 +197,14 @@
   .forecast-schedule th {
     padding: 12px 10px;
   }
-  .forecast-schedule td:first-child,
-  .forecast-schedule th:first-child {
-    padding-left: 18px;
-  }
-  .hot-current h2 span {
+  .hot-current h2 > span {
     display: block;
     margin: 8px 0 0;
+  }
+  .forecast-schedule :is(th, td):first-child {
+    padding-inline: 10px 6px;
+  }
+  .forecast-schedule :is(th, td):nth-child(2) {
+    padding-inline: 6px;
   }
 }

@@ -1,3 +1,4 @@
+import { inlineIcon } from '../../components/game-icon.js';
 import { pageHeading } from '../../components/page-heading.js';
 import { forecast, hotSkills, matchesHot, tickTime } from '../../shared/forecast/hot-forecast.js';
 import {
@@ -180,7 +181,7 @@ export function renderForecast(nextLanguage, esc) {
       result = forecast(now, filters.skills, filters.kinds);
     expiry = tickTime(result.current.until);
     currentHot = result.current;
-    panel.innerHTML = `${heading}<section class="panel forecast-panel forecast-schedule"><div class="hot-current"><div><span class="eyebrow">${text('current')}</span><h2>${skillName(result.current.skill)} <span>${bonus(result.current)}</span></h2><p class="muted">${windowText(result.current)}</p></div><div class="hot-countdown"><span>${text('next')}</span><strong id="forecast-countdown">${countdown(now)}</strong></div></div>${filterControls}${result.impossible ? `<p class="forecast-empty">${text('empty')}</p>` : `<div class="table-scroll"><table><thead><tr><th>${text('time')}</th><th>${text('skill')}</th><th>${text('kind')}</th></tr></thead><tbody>${result.entries.map((hot) => `<tr data-skill="${esc(hot.skill)}"><td>${windowText(hot)}</td><td>${skillName(hot.skill)}</td><td>${bonus(hot)}</td></tr>`).join('')}</tbody></table></div>`}</section>`;
+    panel.innerHTML = `${heading}<section class="panel forecast-panel forecast-schedule"><div class="hot-current"><div><span class="eyebrow">${text('current')}</span><h2>${inlineIcon(result.current.skill, 20)}${skillName(result.current.skill)} <span>${bonus(result.current)}</span></h2><p class="muted">${windowText(result.current)}</p></div><div class="hot-countdown"><span>${text('next')}</span><strong id="forecast-countdown">${countdown(now)}</strong></div></div>${filterControls}${result.impossible ? `<p class="forecast-empty">${text('empty')}</p>` : `<div class="table-scroll"><table><thead><tr><th>${text('time')}</th><th>${text('skill')}</th><th>${text('kind')}</th></tr></thead><tbody>${result.entries.map((hot) => `<tr data-skill="${esc(hot.skill)}"><td>${windowText(hot)}</td><td>${inlineIcon(hot.skill, 16)}${skillName(hot.skill)}</td><td>${bonus(hot)}</td></tr>`).join('')}</tbody></table></div>`}</section>`;
   } catch (error) {
     expiry = 0;
     panel.innerHTML = `${heading}<section class="panel forecast-panel forecast-schedule">${filterControls}<p role="alert" class="forecast-empty">${esc(text('error') + (copy[language][error.message] ?? error.message))}</p></section>`;

@@ -123,6 +123,7 @@ try {
       await page.locator('#price-search').blur();
       const keyRow = page.locator('tr').filter({ has: page.locator('[data-price-value="909"]') });
       assert.equal(await keyRow.count(), 1);
+      assert.equal(await keyRow.locator('td:nth-child(2) .game-icon').count(), 1);
       assert.equal(await keyRow.locator('td').nth(4).textContent(), '—');
       await page.locator('#price-import').click();
       await page.locator('#price-status[role="alert"]').waitFor();
