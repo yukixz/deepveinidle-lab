@@ -320,7 +320,8 @@ try {
         assert.equal(await page.locator('[data-enhance-field="target"]').getAttribute('max'), '40');
         assert.equal(await page.locator('[data-enhance-field="essencePrice"]').inputValue(), '500');
         assert.equal(await page.locator('[data-enhance-field="corePrice"]').inputValue(), '15000000');
-        assert.equal(await page.locator('[data-enhance-field="useCore"]').isChecked(), true);
+        const coreFrom = page.locator('[data-enhance-field="coreFrom"]');
+        assert.equal(await coreFrom.inputValue(), String(high.coreFrom));
         assert.equal(await page.locator('.enhance-table tbody tr').count(), 5);
         assert.match(await page.locator('#enhance-results').textContent(), /零保底|zero pity/);
         await page.waitForFunction(() =>
@@ -330,7 +331,7 @@ try {
           (await page.locator('#enhance-q95 strong').textContent()).replaceAll(',', ''),
         );
         assert.ok(highCost > 90e9 && highCost < 91e9);
-        await page.locator('[data-enhance-field="useCore"]').uncheck();
+        await coreFrom.fill('');
         assert.equal(
           await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).useCore, enhancementStorageKey),
           false,
