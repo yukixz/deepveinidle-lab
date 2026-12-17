@@ -14,7 +14,11 @@ assert.ok(
 const directory = await fs.mkdtemp(path.join(scratch, 'dvi-extraction-'));
 try {
   for (const sub of ['scripts', 'vendor', 'src']) await fs.mkdir(path.join(directory, sub));
-  for (const file of ['scripts/extract.mjs', 'scripts/dungeon-observation.mjs'])
+  for (const file of [
+    'scripts/extract.mjs',
+    'scripts/extract-snapshot.mjs',
+    'scripts/dungeon-observation.mjs',
+  ])
     await fs.copyFile(file, path.join(directory, file));
   const snapshot = 'vendor/game-original.js';
   const { dungeonWorker } = JSON.parse(await fs.readFile('vendor/manifest.json', 'utf8'));

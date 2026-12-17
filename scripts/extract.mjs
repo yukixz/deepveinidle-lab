@@ -1,7 +1,6 @@
 import fs from 'node:fs';
-import crypto from 'node:crypto';
+import { hash, extractSnapshot } from './extract-snapshot.mjs';
 import { parse } from 'acorn';
-import { analyze } from 'eslint-scope';
 import { instrumentDungeonWorker } from './dungeon-observation.mjs';
 
 // Reviewed symbol mappings for the exact public bundles identified by SHA-256.
@@ -337,125 +336,6 @@ const current = {
     },
   },
 };
-
-const hash = (s) => crypto.createHash('sha256').update(s).digest('hex');
-
-function extractSnapshot(snapshot, sourceInfo, exportsMap, exportGroups = {}) {
-  const source = fs.readFileSync(snapshot, 'utf8');
-  if (hash(source) !== sourceInfo.sha256)
-    throw Error(
-      'Unreviewed upstream snapshot: review source metadata, export mappings and signatures before extraction',
-    );
-  const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'module', ranges: true });
-  const declarations = new Map();
-  for (const node of ast.body) {
-    if (node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration')
-      declarations.set(node.id.name, {
-        name: node.id.name,
-        start: node.start,
-        end: node.end,
-        text: source.slice(node.start, node.end),
-      });
-    if (node.type === 'VariableDeclaration')
-      for (const d of node.declarations) {
-        // Keep destructuring together, so dependent constants retain original initialization.
-        const ids = [];
-        const walk = (n) => {
-          if (!n) return;
-          if (n.type === 'Identifier') ids.push(n.name);
-          else if (n.type === 'ObjectPattern') n.properties.forEach((p) => walk(p.value));
-          else if (n.type === 'ArrayPattern') n.elements.forEach(walk);
-        };
-        walk(d.id);
-        const entry = {
-          name: ids.join(','),
-          start: d.start,
-          end: d.end,
-          text: node.kind + ' ' + source.slice(d.start, d.end) + ';',
-        };
-        ids.forEach((id) => declarations.set(id, entry));
-      }
-  }
-  const selected = new Set();
-  const allowed = new Set([
-    'WeakSet',
-    'WeakMap',
-    'Uint8Array',
-    'Uint16Array',
-    'Uint32Array',
-    'Int16Array',
-    'Int32Array',
-    'Float64Array',
-    'Math',
-    'Map',
-    'Set',
-    'Number',
-    'Object',
-    'Array',
-    'String',
-    'Error',
-    'Date',
-    'Boolean',
-    'Infinity',
-    'NaN',
-    'undefined',
-    'JSON',
-    'RegExp',
-    'parseInt',
-    'parseFloat',
-  ]);
-  function collect(name) {
-    const d = declarations.get(name);
-    if (!d) throw Error('Missing declaration ' + name);
-    if (selected.has(d)) return;
-    selected.add(d);
-    const a = parse(d.text, { ecmaVersion: 'latest', sourceType: 'module', ranges: true });
-    const refs = analyze(a, { ecmaVersion: 2024, sourceType: 'module' }).globalScope.through.map(
-      (r) => r.identifier.name,
-    );
-    for (const dep of new Set(refs))
-      if (declarations.has(dep)) collect(dep);
-      else if (!allowed.has(dep) && !(name === 'Dhe' && dep === 'globalThis'))
-        throw Error(`Unexpected external dependency ${dep} in ${name}`);
-  }
-  Object.values(exportsMap).forEach(collect);
-  for (const group of Object.values(exportGroups)) Object.values(group).forEach(collect);
-  const ordered = [...selected].sort((a, b) => a.start - b.start);
-  const workTimeSource = {
-    sourceVersion: sourceInfo.changelogVersion,
-    sourceUrl: sourceInfo.sourceUrl,
-    sha256: sourceInfo.sha256,
-  };
-  const groupedCode = Object.entries(exportGroups)
-    .map(([name, group]) => {
-      const members = Object.entries(group).map(([key, symbol]) => `  ${key}: ${symbol}`);
-      if (name === 'bossWorkTimeGame')
-        members.push(`  source: Object.freeze(${JSON.stringify(workTimeSource)})`);
-      return `export const ${name} = Object.freeze({\n${members.join(',\n')}\n});\n`;
-    })
-    .join('');
-  const moduleCode =
-    '// GENERATED from reviewed vendor snapshots. Do not edit.\n' +
-    ordered.map((d) => d.text).join('\n') +
-    '\nexport { ' +
-    Object.entries(exportsMap)
-      .map(([alias, name]) => `${name} as ${alias}`)
-      .join(', ') +
-    ' };\n' +
-    groupedCode;
-  const manifest = JSON.stringify(
-    {
-      ...sourceInfo,
-      exports: exportsMap,
-      exportGroups,
-      declarations: ordered.map(({ name, start, end, text }) => ({ name, start, end, sha256: hash(text) })),
-      overrides: [],
-    },
-    null,
-    2,
-  );
-  return { moduleCode, manifest, count: ordered.length };
-}
 
 const dungeonWorker = {
   path: 'vendor/depthssim.worker-B32ATE3V.js',
