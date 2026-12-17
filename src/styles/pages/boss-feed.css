@@ -90,7 +90,8 @@
   gap: 8px 12px;
   min-width: 0;
 }
-.boss-filter-row .check {
+.boss-filter-row .check,
+.boss-fuel-ranking .check {
   margin: 0;
 }
 .boss-inline-field {
@@ -115,7 +116,15 @@
   overflow: hidden;
 }
 .boss-fuel-ranking .enemies-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding-bottom: 12px;
+}
+.boss-fuel-ranking .enemies-heading h2 {
+  margin: 0;
 }
 .boss-fuel-ranking table {
   min-width: 0;

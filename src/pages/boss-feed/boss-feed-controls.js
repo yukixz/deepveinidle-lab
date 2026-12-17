@@ -114,6 +114,7 @@ const bossSettings = Object.fromEntries(
       {
         fire: value?.fire !== false,
         chargeCraftTime: value?.chargeCraftTime !== false,
+        fuelInStock: value?.fuelInStock !== false,
         filters: normalizeFilters(value?.filters, entry),
       },
     ];
@@ -169,7 +170,7 @@ function paintFuelRanking() {
   fuelPage = renderBossFuelRanking(find('fuel-ranking'), {
     boss,
     language,
-    rows: fuelRanking.rows,
+    rows: settings().fuelInStock ? fuelRanking.rows.filter((row) => row.supply > 0) : fuelRanking.rows,
     page: fuelPage,
   });
 }
@@ -356,6 +357,7 @@ function paintComparisonSettings() {
 function paintBossSettings() {
   const { named } = bossText(language);
   find('boss-badge').textContent = named(boss.label, boss.name);
+  find('fuel-in-stock').checked = settings().fuelInStock;
   for (const button of find('picker').querySelectorAll('button')) {
     const selected = Number(button.value) === boss.id;
     button.setAttribute('aria-pressed', String(selected));
@@ -474,6 +476,12 @@ function wireControls(resetPrices) {
     resultPage = Number(button.value);
     paintResults();
   };
+  find('fuel-in-stock').onchange = (event) => {
+    settings().fuelInStock = event.target.checked;
+    save();
+    fuelPage = 1;
+    paintFuelRanking();
+  };
   find('fuel-pagination').onclick = (event) => {
     const button = event.target.closest('button');
     if (!button) return;
@@ -581,7 +589,10 @@ export function renderBossFeed(nextLanguage) {
       )}</p>
     </section>
     <section class="panel enemies boss-fuel-ranking" id="boss-feed-fuel-ranking" aria-labelledby="boss-feed-fuel-title">
-      <div class="enemies-heading"><h2 id="boss-feed-fuel-title"></h2></div>
+      <div class="enemies-heading">
+        <h2 id="boss-feed-fuel-title"></h2>
+        <label class="check"><input id="boss-feed-fuel-in-stock" type="checkbox"><span>${t('只看有货', 'In stock only')}</span></label>
+      </div>
       <div class="table-scroll" tabindex="0" role="region" aria-labelledby="boss-feed-fuel-title">
         <table>
           <thead><tr><th scope="col">${t('燃料', 'Fuel')}</th>

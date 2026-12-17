@@ -70,6 +70,11 @@ export function renderBossFuelRanking(host, { boss, language, rows, page }) {
   const [chinese, english] = fireNames[boss.key];
   host.querySelector('h2').textContent = t(`${chinese}燃料性价比`, `${english} Fuel Cost`);
   const { currentPage, start } = renderPagination(host, 'boss-feed-fuel', rows.length, page, t);
+  if (!rows.length) {
+    host.querySelector('tbody').innerHTML =
+      `<tr><td colspan="3" class="empty-results">${t('没有符合当前设置的燃料。', 'No fuels match these settings.')}</td></tr>`;
+    return currentPage;
+  }
   host.querySelector('tbody').innerHTML = rows
     .slice(start, start + pageSize)
     .map(
