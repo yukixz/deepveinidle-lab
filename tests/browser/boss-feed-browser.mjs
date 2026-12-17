@@ -322,6 +322,11 @@ try {
   assert.deepEqual(await uncommonCoal.locator('td').allTextContents(), ['384.62K', '81']);
   await find('search').fill('meteoric');
   await row('1008:buy').waitFor();
+  assert.deepEqual((await rowKeys()).slice(0, 2), ['1008:buy', '1044:craft']);
+  assert.match(await coin('8:buy').textContent(), /⚠\s*0/);
+  await goldSort.press('Enter');
+  assert.deepEqual((await rowKeys()).slice(0, 2), ['1044:craft', '1008:buy']);
+  await goldSort.press('Space');
   const preserved = await page.evaluate(async () => {
     const original = document.querySelector('[data-boss-feed-row="1008:buy"]');
     const { setPrice } = await import('/src/shared/prices/price-service.js');
@@ -331,11 +336,6 @@ try {
   });
   assert.equal(preserved, true);
   const importedCost = await coin('1008:buy').textContent();
-  assert.deepEqual((await rowKeys()).slice(0, 2), ['1008:buy', '1044:craft']);
-  assert.match(await coin('8:buy').textContent(), /⚠\s*0/);
-  await goldSort.press('Enter');
-  assert.deepEqual((await rowKeys()).slice(0, 2), ['1044:craft', '1008:buy']);
-  await goldSort.press('Space');
   assert.notEqual(importedCost, '—');
   await openPriceSettings(page, 'boss-feed');
   await page.click('[data-page-prices="boss-feed"] [data-open-global-prices]');
@@ -356,25 +356,25 @@ try {
   assert.equal(requests, 1);
 
   const materialSource = find('prices-panel').getByLabel('材料', { exact: true });
+  const consumableSource = find('prices-panel').getByLabel('消耗品', { exact: true });
+  const missing = find('prices-panel').getByLabel('缺价时', { exact: true });
   assert.equal(await materialSource.inputValue(), 'avg7d');
   assert.deepEqual(
     await materialSource.locator('option').evaluateAll((rows) => rows.map((row) => row.value)),
     ['avg7d', 'sellPrice', 'buyPrice', 'vendorPrice', 'none'],
   );
   await materialSource.selectOption('none');
+  await consumableSource.selectOption('sellPrice');
+  await missing.selectOption('vendorPrice');
   await page.waitForFunction(
     () => document.querySelector('[data-boss-feed-row="1008:buy"] .column-highlight')?.textContent === '0',
   );
-  const consumableSource = find('prices-panel').getByLabel('消耗品', { exact: true });
-  const missing = find('prices-panel').getByLabel('缺价时', { exact: true });
   assert.equal(
     await page.evaluate(() => JSON.parse(localStorage.getItem('dvi-page-prices-boss-feed')).materials),
     'none',
   );
   await find('prices-title').press('Escape');
   assert.ok(await materialSource.isHidden());
-  await consumableSource.selectOption('sellPrice');
-  await missing.selectOption('vendorPrice');
   await bossButton(1).click();
   await find('fire').uncheck();
   await find('search').fill('other boss');
@@ -415,6 +415,8 @@ try {
   assert.deepEqual(await pressed('quality'), ['0', '1']);
   await page.locator('th[aria-sort="ascending"] [data-boss-feed-sort="totalGold"]').waitFor();
   assert.equal(await materialSource.inputValue(), 'avg7d');
+  assert.equal(await consumableSource.inputValue(), 'avg7d');
+  assert.equal(await missing.inputValue(), 'warn');
   assert.equal(
     await page.evaluate(() => JSON.parse(localStorage.getItem('dvi-page-prices-boss-feed')).materials),
     'avg7d',
@@ -425,8 +427,6 @@ try {
   assert.equal(await materialSource.inputValue(), 'avg7d');
   assert.deepEqual(await state(), beforeReset);
   assert.equal(await page.evaluate((key) => localStorage.getItem(key), priceStorageKey), pricesBeforeReset);
-  assert.equal(await consumableSource.inputValue(), 'avg7d');
-  assert.equal(await missing.inputValue(), 'warn');
   await find('prices-title').press('Escape');
   await page.waitForFunction(
     (value) =>
@@ -476,16 +476,6 @@ try {
   await elixirSelect.selectOption('-1');
   await potionCost.filter({ hasText: /^0$/ }).waitFor();
   assert.equal(await coin('2044:craft').textContent(), costWithoutPotion);
-  await potionPanel.locator('summary').click();
-  await bossButton(1).focus();
-  await page.keyboard.press('Enter');
-  assert.equal(await selectedBoss(), '1');
-  assert.equal(await find('boss-badge').textContent(), '海妖');
-  await textIs('#boss-feed-fuel-title', '鱼饵大桶燃料性价比');
-  assert.equal(await fuelRows.count(), 10);
-  const firstFuel = await fuelRows.first().getAttribute('data-boss-fuel-item');
-  await find('fuel-next-page').click();
-  assert.equal(await find('fuel-page-label').textContent(), '第 2 / 4 页');
   const swift = potionPanel.getByLabel('疾行药剂');
   const swiftPrice = details.getByRole('row').filter({ hasText: '疾行药剂' }).locator('td').nth(1);
   await openPriceSettings(page, 'boss-feed');
@@ -505,6 +495,16 @@ try {
   await swiftPrice.filter({ hasText: '5.00K' }).waitFor();
   await find('prices-title').press('Escape');
   await swift.selectOption('-1');
+  await potionPanel.locator('summary').click();
+  await bossButton(1).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await selectedBoss(), '1');
+  assert.equal(await find('boss-badge').textContent(), '海妖');
+  await textIs('#boss-feed-fuel-title', '鱼饵大桶燃料性价比');
+  assert.equal(await fuelRows.count(), 10);
+  const firstFuel = await fuelRows.first().getAttribute('data-boss-fuel-item');
+  await find('fuel-next-page').click();
+  assert.equal(await find('fuel-page-label').textContent(), '第 2 / 4 页');
   assert.notEqual(await fuelRows.first().getAttribute('data-boss-fuel-item'), firstFuel);
   assert.equal(
     await find('character-masteries').getByRole('spinbutton', { name: '制作速度' }).inputValue(),

@@ -106,24 +106,24 @@ export function visibleBossRows(rows, filters, sort) {
       const a = sortValue(left),
         b = sortValue(right);
       if (Number.isFinite(a) !== Number.isFinite(b)) return Number.isFinite(a) ? -1 : 1;
+      if (sort.key === 'totalGold' && left.missingMaterialPrice !== right.missingMaterialPrice)
+        return left.missingMaterialPrice ? 1 : -1;
       if (Number.isFinite(a) && a !== b) return sort.ascending ? a - b : b - a;
       return left.itemId - right.itemId || left.kind.localeCompare(right.kind);
     });
 }
 
-      if (sort.key === 'totalGold' && left.missingMaterialPrice !== right.missingMaterialPrice)
-        return left.missingMaterialPrice ? 1 : -1;
 export function renderBossResults(host, { boss, language, rows, settings, sort, expanded, error, page }) {
   const { text: t, skill, rarity, named, number } = bossText(language);
   const compactValue = (value) => compact(value, number);
+  const warning = t('缺价物品按 0 估值', 'Unpriced items are valued at zero');
+  const priceText = (value, missing) =>
+    (missing ? `<span title="${warning}" aria-label="${warning}">⚠</span> ` : '') + compactValue(value);
   const time = (value, exact = false) => {
     if (!Number.isFinite(value)) return '—';
     if (value < 60) return t(`${number(value)} 秒`, `${number(value)} s`);
     const seconds = Math.round(value);
     if (!exact && value < 3600) return t(`${Math.round(value / 60)} 分`, `${Math.round(value / 60)} min`);
-  const warning = t('缺价物品按 0 估值', 'Unpriced items are valued at zero');
-  const priceText = (value, missing) =>
-    (missing ? `<span title="${warning}" aria-label="${warning}">⚠</span> ` : '') + compactValue(value);
     const hours = Math.floor(seconds / 3600),
       minutes = Math.floor(seconds / 60) % 60;
     return [
@@ -177,17 +177,17 @@ export function renderBossResults(host, { boss, language, rows, settings, sort, 
     ];
     const notes = [
       reasonText(row),
-      row.essenceCategory
-        ? t(
-            `按${categoryLabel(row.essenceCategory, t)}栏持续投喂估算。`,
-            `Estimated for continuous feeding at the ${categoryLabel(row.essenceCategory, t)} station.`,
-          )
       row.missingPrice
         ? t(
             '采购明细中标有 ⚠ 的物品缺价，按 0 估值。',
             'Items marked ⚠ have no price and are valued at zero.',
           )
         : '',
+      row.essenceCategory
+        ? t(
+            `按${categoryLabel(row.essenceCategory, t)}栏持续投喂估算。`,
+            `Estimated for continuous feeding at the ${categoryLabel(row.essenceCategory, t)} station.`,
+          )
         : '',
       row.note === 'regularRecipe'
         ? t(
