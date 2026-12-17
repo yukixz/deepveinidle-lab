@@ -1,3 +1,4 @@
+import { gameIcon } from '../../components/game-icon.js';
 import { bonusPercentageField } from '../../components/percentage-field.js';
 import { searchImage } from '../../core/images.js';
 import { startWorkerTask } from '../../core/worker-task.js';
@@ -11,7 +12,6 @@ import {
   characterOutfitBlock,
   characterLoadout,
   characterSkills,
-  workSkillIcon,
   characterRarityOptions,
 } from '../../components/character-build.js';
 import { bindResultSettings, pageValuation, resultSettings } from '../../shared/prices/page-prices.js';
@@ -396,7 +396,7 @@ function recipeRow(recipe) {
   ]
     .map(([label, value]) => detailLine(label, value))
     .join('');
-  const lead = `<tr><td class="column-highlight">${detail(`${key}-recipe`, `<span class="enemy-name"><span><strong>${esc(name(job.name))} · ${rarities()[tier]}</strong><small>${text('所需等级', 'Level')} ${job.levelReq}${locked ? `<span class="craft-level-warning">${errorText('levelTooLow')}</span>` : ''}</small></span></span>`, recipeInfo)}</td>`;
+  const lead = `<tr><td class="column-highlight">${detail(`${key}-recipe`, `<span class="enemy-name">${gameIcon(`item-${game.withRarity(job.output.itemId, tier)}`)}<span><strong>${esc(name(job.name))} · ${rarities()[tier]}</strong><small>${text('所需等级', 'Level')} ${job.levelReq}${locked ? `<span class="craft-level-warning">${errorText('levelTooLow')}</span>` : ''}</small></span></span>`, recipeInfo)}</td>`;
 
   try {
     const valuation = recipeValuation();
@@ -667,7 +667,7 @@ function characterPanel() {
   const skills = characterSkills(
     text('技能与等级', 'Skills and levels'),
     craftingSkills.map((k) => ({
-      button: `<button type="button" data-craft-skill="${k}" aria-pressed="${state.skill === k}" class="${state.skill === k ? 'selected' : ''}">${workSkillIcon(k)}${skillName(k)}</button>`,
+      button: `<button type="button" data-craft-skill="${k}" aria-pressed="${state.skill === k}" class="${state.skill === k ? 'selected' : ''}">${gameIcon(k)}${skillName(k)}</button>`,
       field: field(`levels.${k}`, skillName(k), state.levels[k], 1, game.maxLevel),
     })),
     { work: true },

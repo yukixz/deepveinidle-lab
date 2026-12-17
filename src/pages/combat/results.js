@@ -1,3 +1,4 @@
+import { gameIcon } from '../../components/game-icon.js';
 import { escapeHtml as esc } from '../../utils/html.js';
 
 import { configuredCombatDropBonus } from '../../shared/combat/combat-expectation.js';
@@ -183,7 +184,7 @@ export function combatResults({
       ['enemyDamage', monster.enemyMax ?? '—'],
       ['enemyChance', monster.enemyChance === null ? '—' : (monster.enemyChance * 100).toFixed(2) + '%'],
     ];
-    return `<details id="enemy-level-${esc(monster.key)}" class="reward-detail level-detail"${open ? ' open' : ''}><summary><span class="enemy-name"><span><strong>${esc(name(monster.name))}</strong><small>${esc(t('level'))} ${monster.level}</small></span></span></summary><div>${fields.map(([label, value]) => `<div class="loot-line"><span>${esc(t(label))}</span><span>${esc(value)}</span></div>`).join('')}</div></details>`;
+    return `<details id="enemy-level-${esc(monster.key)}" class="reward-detail level-detail"${open ? ' open' : ''}><summary><span class="enemy-name">${gameIcon(`enemy-${monster.id}`)}<span><strong>${esc(name(monster.name))}</strong><small>${esc(t('level'))} ${monster.level}</small></span></span></summary><div>${fields.map(([label, value]) => `<div class="loot-line"><span>${esc(t(label))}</span><span>${esc(value)}</span></div>`).join('')}</div></details>`;
   }
   function valuedResult(result) {
     try {

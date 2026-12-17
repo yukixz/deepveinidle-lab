@@ -1,3 +1,4 @@
+import { gameIcon } from '../../components/game-icon.js';
 import { escapeHtml as esc } from '../../utils/html.js';
 
 import {
@@ -91,14 +92,14 @@ export function combatCharacter({ language, state, t, name, saveOK }) {
   function combatCharacterPanel(controls) {
     const section = characterGroup;
     const level = (skill) => number(`levels.${skill}`, t(skill), state.levels[skill], game.maxLevel, 1);
-    const styleOptions = ['melee', 'ranged', 'magic'].map((skill, i) => ({
-      button: `<button type="button" data-preset="${skill}" aria-pressed="${state.style === skill}" class="${state.style === skill ? 'selected' : ''}"><span aria-hidden="true">${['⚔', '➶', '✧'][i]}</span>${t(skill)}</button>`,
+    const styleOptions = ['melee', 'ranged', 'magic'].map((skill) => ({
+      button: `<button type="button" data-preset="${skill}" aria-pressed="${state.style === skill}" class="${state.style === skill ? 'selected' : ''}">${gameIcon(skill)}${t(skill)}</button>`,
       field: level(skill),
     }));
     const skills = characterSkills(language === 'zh' ? '战斗风格与等级' : 'Combat styles and levels', [
       ...styleOptions,
       ...['defence', 'hitpoints'].map((skill) => ({
-        button: `<button type="button" disabled>${t(skill)}</button>`,
+        button: `<button type="button" disabled>${gameIcon(skill)}${t(skill)}</button>`,
         field: level(skill),
       })),
     ]);

@@ -1,3 +1,4 @@
+import { gameIcon } from '../../components/game-icon.js';
 import { bonusPercent, formatCardNumber } from '../../utils/number-format.js';
 
 import * as game from '../../upstream.js';
@@ -330,7 +331,7 @@ export function memberPanel({
     const levels = characterSkills(
       text('技能与等级', 'Skills and levels'),
       skillList.map((skill) => ({
-        button: `<button type="button" ${camp || !['melee', 'ranged', 'magic'].includes(skill) ? 'disabled' : `data-dungeon-style="${skill}" aria-pressed="${build.style === skill}" class="${build.style === skill ? 'selected' : ''}"`}>${esc(named(skill))}</button>`,
+        button: `<button type="button" ${camp || !['melee', 'ranged', 'magic'].includes(skill) ? 'disabled' : `data-dungeon-style="${skill}" aria-pressed="${build.style === skill}" class="${build.style === skill ? 'selected' : ''}"`}>${gameIcon(skill)}${esc(named(skill))}</button>`,
         field: levelField(skill, build.levels[skill]),
       })),
       { work: camp },

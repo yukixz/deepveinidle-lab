@@ -1,3 +1,4 @@
+import { gameIcon } from '../src/components/game-icon.js';
 import { moduleBody } from './helpers/module-body.mjs';
 import { escapeHtml as esc } from '../src/utils/html.js';
 import { createDetailsState } from '../src/components/details-state.js';
@@ -19,6 +20,7 @@ const source = fs.readFileSync(
 function page(language = 'zh') {
   const context = vm.createContext({
     esc,
+    gameIcon,
     createDetailsState,
     timingDetails,
     workUpgradeCell,
@@ -62,6 +64,8 @@ test('all five rarities appear independently, with XP and profit first and no qu
     const headers = vm.runInContext('headers()', p);
     assert.equal((headers.match(/<th /g) || []).length, 8);
     const row = vm.runInContext('recipeRow(visibleJobs()[0])', p);
+    assert.equal((row.match(/class="game-icon"/g) || []).length, 1);
+    assert.match(row.split('</td>')[0], /class="game-icon"/);
     assert.equal((row.match(/<td[ >]/g) || []).length, 8);
     assert.doesNotMatch(row, /<select/);
     assert.ok(

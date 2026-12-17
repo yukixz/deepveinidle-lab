@@ -53,6 +53,8 @@ export async function verifyDungeonChinese(page) {
     assert.deepEqual(untranslated, [], `Untranslated Chinese dungeon text: ${scenario}`);
   };
   await panel.locator('[data-dungeon-member="0"]').click();
+  const skillIcons = panel.locator('.character-skill button .game-icon[aria-hidden="true"]');
+  assert.equal(await skillIcons.count(), 5);
   const partyBuffs = panel.locator('#dungeon-party-buffs');
   const rarityLabel = partyBuffs.getByText('世界增益稀有发现', { exact: true });
   const xpNote = partyBuffs.getByText('暂不计入地牢经验及升级加成', { exact: false });
@@ -91,10 +93,12 @@ export async function verifyDungeonChinese(page) {
   await panel.locator('[data-dungeon-member="3"]').click();
   for (const path of ['quartermaster', 'carpenter', 'herbalist', 'thief', 'alchemist']) {
     await field('path').selectOption(path);
+    assert.equal(await skillIcons.count(), path === 'alchemist' ? 1 : 2);
     await assertChinese(path);
   }
   await field('path').selectOption('quartermaster');
   await panel.locator('[data-dungeon-member="4"]').click();
+  assert.equal(await skillIcons.count(), 2);
   await assertChinese('smith');
   for (const index of [0, 4]) {
     await panel.locator(`[data-dungeon-member="${index}"]`).click();

@@ -844,7 +844,7 @@ try {
       language === 'zh' ? ['钓鱼', '烹饪'] : ['Fishing', 'Cooking'],
     );
     assert.equal(await skills.locator('.character-skill-label.selected').count(), 2);
-    assert.equal(await skills.locator('svg').count(), 2);
+    assert.equal(await skills.locator('.character-skill-label .game-icon[aria-hidden="true"]').count(), 2);
     assert.equal(
       await skills.evaluate(
         (el) => el.nextElementSibling.getBoundingClientRect().top - el.getBoundingClientRect().bottom,

@@ -423,9 +423,17 @@ tr:last-child td {
 tbody tr:hover {
   background: #1c3036;
 }
+.game-icon {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
 .enemy-name {
   display: flex;
-  gap: 11px;
+  gap: 6px;
   align-items: center;
 }
 .enemy-name strong {

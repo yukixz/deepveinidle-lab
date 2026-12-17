@@ -176,9 +176,13 @@
   padding-inline: 3px;
   gap: 3px;
 }
-.character-skills.gather-skills svg {
-  width: 16px;
-  height: 16px;
+.character-skills button:has(.game-icon) {
+  gap: 3px;
+  padding-inline: 3px;
+}
+.character-skills .game-icon {
+  width: 20px;
+  height: 20px;
 }
 .character-skill {
   display: grid;

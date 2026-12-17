@@ -1,3 +1,4 @@
+import { gameIcon } from '../../components/game-icon.js';
 import {
   characterEquipmentOptions,
   characterLimits,
@@ -31,7 +32,6 @@ import {
   bindCharacterItem,
   characterGearRow,
   workGearLabel,
-  workSkillIcon,
   characterRarityOptions,
 } from '../../components/character-build.js';
 import { characterBonusNote } from '../../components/character-bonus-fields.js';
@@ -290,7 +290,7 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
   for (const key of boss.skills) {
     const pair = element('div', '', 'character-skill');
     const label = element('div', skill(key), 'character-skill-label selected');
-    label.insertAdjacentHTML('afterbegin', workSkillIcon(key));
+    label.insertAdjacentHTML('afterbegin', gameIcon(key));
     pair.append(
       label,
       numeric(
