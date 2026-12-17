@@ -433,6 +433,7 @@ export function renderEnhancement(nextLanguage) {
   const itemOptions = () =>
     enhanceableItems.map((x) => ({
       value: x.id,
+      icon: 'item-' + x.id,
       label: name(x.name),
       search: `${x.name} ${translatedName(x.name, 'zh')}`,
     }));

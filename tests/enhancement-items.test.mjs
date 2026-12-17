@@ -49,7 +49,9 @@ test('search selection commits only confirmed options and restores value on canc
     });
     const input = elements.get('item'),
       key = (key) => input.onkeydown({ key, preventDefault() {} });
+    assert.equal(input.title, 'One');
     input.onfocus();
+    assert.match(elements.get('item-list').innerHTML, /title="Two".*class="search-option-label">Two</);
     input.value = 'invalid';
     input.oninput();
     key('Enter');
@@ -62,6 +64,7 @@ test('search selection commits only confirmed options and restores value on canc
     key('Enter');
     assert.deepEqual(selections, [2]);
     assert.equal(input.value, 'Two');
+    assert.equal(input.title, 'Two');
     input.onfocus();
     input.value = 'One';
     input.oninput();

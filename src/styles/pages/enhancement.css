@@ -160,6 +160,7 @@
 }
 .search-select > input {
   width: 100%;
+  text-overflow: ellipsis;
 }
 .search-select-list {
   position: absolute;
@@ -177,7 +178,13 @@
 .search-select-option {
   padding: 9px 10px;
   cursor: pointer;
-  overflow-wrap: anywhere;
+}
+.search-option-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .search-select-option:hover,
 .search-select-option.active {

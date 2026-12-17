@@ -57,6 +57,12 @@ try {
       await page.waitForFunction(() =>
         /^[0-9,]+$/.test(document.querySelector('#enhance-fee-q95 strong')?.textContent ?? ''),
       );
+      const itemSearch = page.locator('#enhance-item-search');
+      await itemSearch.focus();
+      const options = page.locator('#enhance-item-search-list [role="option"]');
+      assert.ok((await options.count()) > 0);
+      assert.equal(await options.locator('.game-icon[aria-hidden="true"]').count(), await options.count());
+      await itemSearch.press('Escape');
       const tax = page.locator('[data-enhance-field="taxRate"]');
       assert.equal(await tax.inputValue(), '3');
       assert.equal(await page.locator('[data-enhance-field="profitRate"]').inputValue(), '10');

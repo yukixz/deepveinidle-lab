@@ -77,6 +77,7 @@ try {
         c.catalog.map((j) => `${translatedName(j.name, language)} · ${j.levelReq ?? j.level}`),
       );
       assert.equal(await input.getAttribute('aria-expanded'), 'true');
+      assert.equal(await list.locator('[role=option] .game-icon').count(), c.catalog.length);
       for (const query of [translatedName(c.item.name, 'zh'), c.item.name.toUpperCase()]) {
         await input.fill(query);
         assert.equal(await list.getByRole('option', { name: selected, exact: true }).count(), 1);
@@ -146,6 +147,7 @@ try {
             'desktop calculation options have equal widths',
           );
         }
+        assert.equal((await list.boundingBox()).width, (await input.boundingBox()).width);
         assert.ok(await list.evaluate((el) => el.clientHeight <= 260 && el.scrollHeight >= el.clientHeight));
         assert.ok(
           await list

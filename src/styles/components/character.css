@@ -257,7 +257,6 @@
 .character-build .character-item input[role='combobox'] {
   width: 100%;
   min-width: 0;
-  text-overflow: ellipsis;
   font-size: var(--font-xs);
 }
 .character-item .search-select-list {
@@ -595,4 +594,26 @@ aside.character-build select {
   .character-loadout .character-groups {
     align-items: start;
   }
+}
+
+.search-select .game-icon {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.search-select-option:has(> .game-icon) {
+  position: relative;
+  padding-left: 30px;
+}
+.character-item > .game-icon {
+  left: 3px;
+}
+.character-item input[aria-expanded='false']:has(+ .game-icon) {
+  text-indent: 18px;
+}
+.character-item input[aria-expanded='true'] + .game-icon {
+  display: none;
 }

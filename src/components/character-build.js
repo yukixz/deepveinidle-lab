@@ -1,7 +1,8 @@
 import { percentageField } from './percentage-field.js';
 import { escapeHtml as escapeCharacterText } from '../utils/html.js';
 export { escapeCharacterText };
-import { gear, itemSupportsRarity } from '../upstream.js';
+import { gameIcon } from './game-icon.js';
+import { gear, itemSupportsRarity, withRarity } from '../upstream.js';
 import { bindSearchSelect } from './search-select.js';
 import { foodThresholds } from '../shared/combat/model.js';
 import { translatedName } from '../core/i18n.js';
@@ -67,6 +68,8 @@ export function characterLoadout(skills, equipment, groups) {
   return `${skills}<div class="character-loadout">${equipment}<div class="character-groups">${groups}</div></div>`;
 }
 
+const itemIconKey = (id, tier) => (id ? 'item-' + withRarity(id, tier) : null);
+
 function itemSelector({ language, id, label, field, choices, value, tier, noteId, tiersFor }) {
   const esc = escapeCharacterText;
   const items = choices.map(([key, name]) => [
@@ -75,9 +78,11 @@ function itemSelector({ language, id, label, field, choices, value, tier, noteId
     tiersFor ? tiersFor(key) : key && itemSupportsRarity(key) ? [0, 1, 2, 3, 4] : [0],
   ]);
   const [, name, tiers] = items.find(([key]) => key === value);
+  const selectedTier = tiers.length > 1 ? tier : tiers[0];
   const title = tiers.length > 1 ? name + '·' + characterRarities(language)[tier] : name;
   return `<div class="search-select character-item">
- <input id="${id}" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-list" aria-label="${esc(label + ' · ' + title)}" title="${esc(title)}" ${noteId ? `aria-describedby="${noteId}"` : ''} ${field} data-item-id="${value}" data-tier="${tiers.length > 1 ? tier : tiers[0]}" data-items="${esc(JSON.stringify(items))}" placeholder="${language === 'zh' ? '搜索物品或稀有度' : 'Search item or rarity'}">
+ <input id="${id}" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-list" aria-label="${esc(label + ' · ' + title)}" title="${esc(title)}" ${noteId ? `aria-describedby="${noteId}"` : ''} ${field} data-item-id="${value}" data-tier="${selectedTier}" data-items="${esc(JSON.stringify(items))}" placeholder="${language === 'zh' ? '搜索物品或稀有度' : 'Search item or rarity'}">
+ ${gameIcon(itemIconKey(value, selectedTier))}
  <div id="${id}-list" class="search-select-list" role="listbox" aria-label="${esc(label)}" popover="manual" hidden></div><span id="${id}-status" role="status"></span></div>`;
 }
 
@@ -87,6 +92,7 @@ export function bindCharacterItem(input, language, change) {
     tiers.map((tier) => ({
       level: gear(itemId)?.levelReq ?? 0,
       itemId,
+      icon: itemIconKey(itemId, tier),
       tier,
       name,
       value: `${itemId}:${tier}`,

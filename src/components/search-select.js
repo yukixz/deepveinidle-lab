@@ -1,3 +1,4 @@
+import { gameIcon } from './game-icon.js';
 import { escapeHtml } from '../utils/html.js';
 
 export function filterSearchOptions(options, query) {
@@ -48,13 +49,14 @@ export function bindSearchSelect({
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
     input.value = selectedLabel();
+    if (!locateSelected) input.title = input.value;
     status.textContent = '';
   };
   const paint = () => {
     list.innerHTML = matches
       .map(
         (x, i) =>
-          `<div id="${id}-option-${i}" role="option" aria-selected="${i === active}" data-search-index="${i}" ${x.tier == null ? '' : `data-tier="${x.tier}" data-item-id="${x.itemId}"`} class="search-select-option${i === active ? ' active' : ''}">${escapeHtml(x.label)}</div>`,
+          `<div id="${id}-option-${i}" role="option" title="${escapeHtml(x.label)}" aria-selected="${i === active}" data-search-index="${i}" ${x.tier == null ? '' : `data-tier="${x.tier}" data-item-id="${x.itemId}"`} class="search-select-option${i === active ? ' active' : ''}">${gameIcon(x.icon)}<span class="search-option-label">${escapeHtml(x.label)}</span></div>`,
       )
       .join('');
     status.textContent = matches.length ? countText(matches.length) : emptyText;
@@ -92,10 +94,11 @@ export function bindSearchSelect({
     close();
     onSelect(value);
   };
-  input.value = selectedLabel();
+  close();
   const openAll = () => {
     if (opened) return;
     input.value = '';
+    if (!locateSelected) input.title = '';
     open('');
   };
   input.onfocus = locateSelected ? () => input.select() : openAll;

@@ -412,6 +412,9 @@ export function renderMasteryOptimizer(nextLanguage, nextMastery, options = {}) 
     id,
     options: catalog.map((item) => ({
       value: item.id,
+      icon: policy.crafting
+        ? 'item-' + item.output.itemId
+        : (policy.gathering ? 'gather-' : 'enemy-') + item.id,
       label: `${name(item.name)} · ${item.levelReq ?? item.level}`,
       search: `${translatedName(item.name, 'zh')} ${item.name}`,
     })),
