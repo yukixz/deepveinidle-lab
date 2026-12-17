@@ -146,6 +146,28 @@ test('recipe cost and value details show read-only prices', () => {
   assert.match(row, /60 · 普通 1\.25K<\/span><span>1<\/span>/);
 });
 
+test('craft profit charges potions separately from recipe inputs and scales the breakdown to a day', () => {
+  const p = page();
+  p.pageValuation = () => (id, group) => ({
+    price: { products: 100, materials: 10, consumables: 3 }[group],
+    fallback: false,
+  });
+  const row = vm.runInContext(
+    `state.simulationHours=2;
+     const recipe=visibleJobs()[0], result={completed:4,xp:16,items:{60:4},consumed:{20:4},potionItems:{225:2}};
+     rateCache.set(recipe.key,{signature:signature(recipe),result});
+     recipeRow(recipe)`,
+    p,
+  );
+  const values = vm.runInContext('valuedRate(result, recipeValuation())', p);
+  assert.equal(values.cost, 46);
+  assert.equal(values.profit, 354);
+  assert.match(row, /-profit"><summary>4\.25K<\/summary>/);
+  assert.match(row, /消耗品\/天<\/span><span>72<\/span>/);
+  assert.match(row, /225 · 普通 3<\/span><span>24<\/span>/);
+  assert.match(row, /-cost"><summary>10<\/summary>/);
+});
+
 test('upgrades stay in the eight-column table without extra recipe notes and display daily simulation results', () => {
   for (const lang of ['zh', 'en']) {
     const p = page(lang);

@@ -100,10 +100,13 @@ try {
         refreshSeconds: 60,
         items: {
           5: { lowestSell: 770, avg7d: 770, sellQty: 1000000 },
+          225: { lowestSell: null, avg7d: 5000, sellQty: 0 },
           1005: { lowestSell: 750, avg7d: requests === 2 ? 650 : 500, sellQty: requests === 2 ? 91 : 81 },
           1008: { lowestSell: 630, highestBuy: 420, avg7d: 500, sellQty: 20 },
+          2005: { lowestSell: requests === 2 ? null : 1200, avg7d: null, sellQty: requests === 2 ? 0 : 7 },
           2008: { lowestSell: 8500, avg7d: requests === 2 ? 9600 : 8500, sellQty: 42000 },
           2044: { lowestSell: 16000, highestBuy: 15000, avg7d: 15500, sellQty: 20 },
+          3005: { lowestSell: null, avg7d: 4200, sellQty: 0 },
         },
       },
     });
@@ -185,7 +188,11 @@ try {
     'boss-feed-comparison',
   );
   const fuelRows = find('fuel-ranking').locator('tbody tr');
+  const inStock = find('fuel-in-stock');
   const uncommonCoal = fuelRows.and(page.locator('[data-boss-fuel-item="1005"]'));
+  assert.equal(await inStock.isChecked(), true);
+  assert.ok(await fuelRows.locator('.empty-results').isVisible());
+  await inStock.uncheck();
   assert.equal(await fuelRows.count(), 5);
   assert.equal(await fuelRows.locator('th .game-icon').count(), 5);
   assert.equal(await find('fuel-pagination').isVisible(), false);
@@ -315,14 +322,23 @@ try {
     new Set(await rows.locator('td:nth-child(2)').allTextContents()),
     new Set(['采矿', '锻造']),
   );
-  await page.locator('[data-boss-feed-sort="totalGold"]').click();
+  const goldSort = page.locator('[data-boss-feed-sort="totalGold"]');
+  await goldSort.click();
 
   await updateMarket();
   await textIs('[data-boss-fuel-item="1005"] .column-highlight', '384.62K');
   assert.equal(await fuelRows.first().getAttribute('data-boss-fuel-item'), '1005');
   assert.deepEqual(await uncommonCoal.locator('td').allTextContents(), ['384.62K', '81']);
+  await inStock.press('Space');
+  assert.deepEqual(await fuelRows.locator('td:last-child').allTextContents(), ['81', '1,000,000', '7']);
+  assert.equal(await fuelRows.last().locator('.column-highlight').textContent(), '—');
   await find('search').fill('meteoric');
   await row('1008:buy').waitFor();
+  assert.deepEqual((await rowKeys()).slice(0, 2), ['1008:buy', '1044:craft']);
+  assert.match(await coin('8:buy').textContent(), /⚠\s*0/);
+  await goldSort.press('Enter');
+  assert.deepEqual((await rowKeys()).slice(0, 2), ['1044:craft', '1008:buy']);
+  await goldSort.press('Space');
   const preserved = await page.evaluate(async () => {
     const original = document.querySelector('[data-boss-feed-row="1008:buy"]');
     const { setPrice } = await import('/src/shared/prices/price-service.js');
@@ -352,12 +368,16 @@ try {
   assert.equal(requests, 1);
 
   const materialSource = find('prices-panel').getByLabel('材料', { exact: true });
+  const consumableSource = find('prices-panel').getByLabel('消耗品', { exact: true });
+  const missing = find('prices-panel').getByLabel('缺价时', { exact: true });
   assert.equal(await materialSource.inputValue(), 'avg7d');
   assert.deepEqual(
     await materialSource.locator('option').evaluateAll((rows) => rows.map((row) => row.value)),
     ['avg7d', 'sellPrice', 'buyPrice', 'vendorPrice', 'none'],
   );
   await materialSource.selectOption('none');
+  await consumableSource.selectOption('sellPrice');
+  await missing.selectOption('vendorPrice');
   await page.waitForFunction(
     () => document.querySelector('[data-boss-feed-row="1008:buy"] .column-highlight')?.textContent === '0',
   );
@@ -386,6 +406,7 @@ try {
   const beforeReset = await state();
   const pricesBeforeReset = await page.evaluate((key) => localStorage.getItem(key), priceStorageKey);
   await find('feeding-defaults').click();
+  assert.equal(await inStock.isChecked(), true);
   assert.equal(await find('daily-profit').inputValue(), '0');
   assert.equal(await find('fire').isChecked(), true);
   assert.equal(await find('charge-craft-time').isChecked(), true);
@@ -408,6 +429,8 @@ try {
   assert.deepEqual(await pressed('quality'), ['0', '1']);
   await page.locator('th[aria-sort="ascending"] [data-boss-feed-sort="totalGold"]').waitFor();
   assert.equal(await materialSource.inputValue(), 'avg7d');
+  assert.equal(await consumableSource.inputValue(), 'avg7d');
+  assert.equal(await missing.inputValue(), 'warn');
   assert.equal(
     await page.evaluate(() => JSON.parse(localStorage.getItem('dvi-page-prices-boss-feed')).materials),
     'avg7d',
@@ -467,17 +490,43 @@ try {
   await elixirSelect.selectOption('-1');
   await potionCost.filter({ hasText: /^0$/ }).waitFor();
   assert.equal(await coin('2044:craft').textContent(), costWithoutPotion);
+  const swift = potionPanel.getByLabel('疾行药剂');
+  const swiftPrice = details.getByRole('row').filter({ hasText: '疾行药剂' }).locator('td').nth(1);
+  await openPriceSettings(page, 'boss-feed');
+  await materialSource.selectOption('sellPrice');
+  await find('prices-title').press('Escape');
+  await swift.selectOption('0');
+  await swiftPrice.filter({ hasText: '5.00K' }).waitFor();
+  await openPriceSettings(page, 'boss-feed');
+  await consumableSource.selectOption('sellPrice');
+  await swiftPrice.filter({ hasText: /⚠\s*0/ }).waitFor();
+  const craftGold = coin('2044:craft');
+  assert.match(await craftGold.textContent(), /⚠\s*[1-9]/);
+  await missing.selectOption('none');
+  await swiftPrice.filter({ hasText: /^0$/ }).waitFor();
+  assert.equal(await craftGold.textContent(), costWithoutPotion);
+  await find('prices-defaults').click();
+  await swiftPrice.filter({ hasText: '5.00K' }).waitFor();
+  await find('prices-title').press('Escape');
+  await swift.selectOption('-1');
   await potionPanel.locator('summary').click();
   await bossButton(1).focus();
   await page.keyboard.press('Enter');
   assert.equal(await selectedBoss(), '1');
   assert.equal(await find('boss-badge').textContent(), '海妖');
   await textIs('#boss-feed-fuel-title', '鱼饵大桶燃料性价比');
+  assert.equal(await inStock.isChecked(), true);
+  await inStock.uncheck();
   assert.equal(await fuelRows.count(), 10);
   const firstFuel = await fuelRows.first().getAttribute('data-boss-fuel-item');
   await find('fuel-next-page').click();
   assert.equal(await find('fuel-page-label').textContent(), '第 2 / 4 页');
   assert.notEqual(await fuelRows.first().getAttribute('data-boss-fuel-item'), firstFuel);
+  await inStock.check();
+  assert.equal(await find('fuel-pagination').isVisible(), false);
+  assert.ok(await fuelRows.locator('.empty-results').isVisible());
+  await inStock.uncheck();
+  assert.equal(await find('fuel-page-label').textContent(), '第 1 / 4 页');
   assert.equal(
     await find('character-masteries').getByRole('spinbutton', { name: '制作速度' }).inputValue(),
     '12',
@@ -500,6 +549,7 @@ try {
   assert.equal(requests, 2);
   await textIs('[data-boss-fuel-item="1005"] .column-highlight', '500.00K');
   assert.deepEqual(await uncommonCoal.locator('td').allTextContents(), ['500.00K', '91']);
+  assert.equal(await fuelRows.count(), 2);
   await page.waitForFunction(
     (previous) =>
       document.querySelector('[data-boss-feed-row="2044:craft"] .column-highlight')?.textContent !== previous,
@@ -529,6 +579,7 @@ try {
 
   await page.reload();
   await find('comparison').waitFor();
+  assert.equal(await inStock.isChecked(), true);
   assert.equal(await find('daily-profit').inputValue(), '12.5');
   assert.equal(await find('strategy').inputValue(), 'craft');
   assert.equal(await find('supply').inputValue(), '20');
@@ -583,6 +634,7 @@ try {
   await auto.uncheck();
   await page.reload();
   await find('comparison').waitFor();
+  assert.equal(await inStock.isChecked(), false);
   assert.equal(await find('character').locator('input').first().inputValue(), '1');
   const fieldsHaveNotes = await find('character')
     .locator('.gear-row input,.gear-row select,.character-field-grid [aria-describedby]')
@@ -662,6 +714,8 @@ try {
         await find('fuel-title').textContent(),
         language === 'zh' ? '鱼饵大桶燃料性价比' : 'Chum Barrel Fuel Cost',
       );
+      const stockLabel = language === 'zh' ? '只看有货' : 'In stock only';
+      assert.ok(await find('fuel-ranking').getByRole('checkbox', { name: stockLabel }).isVisible());
       assert.equal(await find('box-basis').textContent(), language === 'zh' ? '每100箱' : 'Per 100 chests');
       const methodNote = find('method-note');
       assert.equal(
@@ -833,6 +887,9 @@ try {
       await find('comparison')
         .locator('.boss-filters')
         .screenshot({ path: `${directory}/${language}-${width}-filters.png` });
+      await find('fuel-ranking')
+        .locator('.enemies-heading')
+        .screenshot({ path: `${directory}/${language}-${width}-fuel.png` });
     }
   for (const language of ['zh', 'en']) {
     await page.setViewportSize({ width: 740, height: 950 });

@@ -71,6 +71,7 @@ import {
   craftingPerks,
   recipeKey,
   craftingMaterials,
+  safeAdd,
   priceItems,
   craftingJobStats,
   craftingStats,
@@ -242,7 +243,7 @@ const detailLine = (label, value) =>
 function detail(id, summary, body) {
   return `<details class="reward-detail" id="craft-${id}"><summary>${summary}</summary><div>${body}</div></details>`;
 }
-function itemLines(items, priceFor) {
+function itemLines(items, priceFor, factor = 1) {
   return (
     Object.entries(items)
       .map(([key, quantity]) => {
@@ -251,7 +252,7 @@ function itemLines(items, priceFor) {
         const unitPrice = game.isPet(id)
           ? ''
           : ` ${warn(fallback ? [id] : [])}${formatUnitPrice(price, language)}`;
-        return `<div class="gather-item"><span>${esc(itemLabel(id))}${unitPrice}</span><span>${format(quantity)}</span></div>`;
+        return `<div class="gather-item"><span>${esc(itemLabel(id))}${unitPrice}</span><span>${format(quantity * factor)}</span></div>`;
       })
       .join('') || text('无', 'None')
   );
@@ -277,8 +278,8 @@ function rateFor(recipe) {
 }
 function methodNote() {
   return text(
-    '制造次数、耗时、移动、回仓、经验及材料消耗来自<strong class="simulation-caveat">原始模拟</strong>；普通制造产物按指定稀有度计算，烹饪产物与稀有掉落为基于本次模拟机会的<strong class="simulation-caveat">数学期望</strong>，活动礼盒仍按原始模拟统计；利润结合产物期望、实际材料消耗及物品价格推算，不扣药水成本与市场手续费。装备升级按原始工位路线计时。',
-    'Craft counts, elapsed time, movement, banking, XP and material consumption come from the <strong class="simulation-caveat">original simulation</strong>; ordinary products use the selected rarity, while cooking products and rare drops are <strong class="simulation-caveat">mathematical expectations</strong> based on opportunities in this run. Event boxes still use simulated counts. Profit uses expected products, actual material consumption and item prices, excluding potion costs and market fees. Gear upgrades follow the original station route.',
+    '制造次数、耗时、移动、回仓、经验及材料消耗来自<strong class="simulation-caveat">原始模拟</strong>。普通制造产物按指定稀有度计算，烹饪产物与稀有掉落为基于本次模拟机会的<strong class="simulation-caveat">数学期望</strong>，活动礼盒仍按原始模拟统计。利润从产物估值中扣除实际材料消耗和药水费用，每种启用的药水每小时计 1 瓶，忽略市场手续费。装备升级按原始工位路线计时。',
+    'Craft counts, elapsed time, movement, banking, XP and material consumption come from the <strong class="simulation-caveat">original simulation</strong>. Ordinary products use the selected rarity, while cooking products and rare drops are <strong class="simulation-caveat">mathematical expectations</strong> based on opportunities in this run. Event boxes still use simulated counts. Profit deducts the cost of materials used and one bottle of each active potion per hour. Market fees are excluded. Gear upgrades follow the original station route.',
   );
 }
 function rarityFilters() {
@@ -318,21 +319,27 @@ function recipeValuation() {
   const prices = getSnapshot(),
     price = pageValuation('craft', prices);
   const materials = (id) => price(id, 'materials'),
+    consumables = (id) => price(id, 'consumables'),
     products = (id) => price(id, 'products');
   return {
     materials,
+    consumables,
     products,
-    cost: (items) => priceItems(items, prices, { priceFor: materials }),
+    cost: (items, priceFor = materials) => priceItems(items, prices, { priceFor }),
     value: (items, expected = false) => priceItems(items, prices, { expected, priceFor: products }),
   };
 }
 function valuedRate(result, valuation) {
   const output = valuation.value(result.items, true),
-    consumed = valuation.cost(result.consumed);
+    consumed = valuation.cost(result.consumed),
+    potions = valuation.cost(result.potionItems ?? {}, valuation.consumables),
+    cost = consumed.value + potions.value;
+  if (cost > Number.MAX_SAFE_INTEGER) throw Error('priceOverflow');
   return {
-    cost: consumed.value,
-    profit: output.value - consumed.value,
-    missing: [...output.missing, ...consumed.missing],
+    cost,
+    potionCost: potions.value,
+    profit: output.value - cost,
+    missing: [...output.missing, ...consumed.missing, ...potions.missing],
   };
 }
 function sortedJobs() {
@@ -427,10 +434,22 @@ function recipeRow(recipe) {
         : r?.error
           ? errorText(r.error)
           : text('计算中…', 'Calculating…');
-    const { profit, missing } = r ? valuedRate(r, valuation) : {};
+    let profitCell = label;
+    if (r && !r.error) {
+      const { profit, missing, potionCost } = valuedRate(r, valuation);
+      profitCell = warn(missing) + formatResult(profit * factor);
+      if (Object.keys(r.potionItems ?? {}).length) {
+        profitCell = detail(
+          `${key}-profit`,
+          profitCell,
+          detailLine(text('消耗品/天', 'Consumables/day'), formatResult(potionCost * factor)) +
+            itemLines(r.potionItems, valuation.consumables, factor),
+        );
+      }
+    }
     return (
       lead +
-      `<td class="column-highlight">${r && !r.error ? detail(`${key}-xp`, formatResult(r.xp * factor), detailLine(text('平均单次经验', 'Average XP per action'), r.completed > 0 ? formatOneDecimal(r.xp / r.completed, language) : '—')) : label}</td><td class="column-highlight">${r && !r.error ? warn(missing) + formatResult(profit * factor) : label}</td><td>${r && !r.error ? (r.elapsedTicks > 0 ? detail(`${key}-timing`, formatOneDecimal((r.extraTicks / r.elapsedTicks) * 100, language) + '%', timingDetails(r, language, text('制造耗时', 'Crafting time')) + detailLine(text('初始仓库', 'Starting depot'), r.homeBank) + detailLine(text('回仓次数', 'Deposits'), format(r.deposits ?? 0))) : '—') : label}</td><td>${r && !r.error ? detail(`${key}-completed`, format(r.completed * factor), workInfo) : label}</td>` +
+      `<td class="column-highlight">${r && !r.error ? detail(`${key}-xp`, formatResult(r.xp * factor), detailLine(text('平均单次经验', 'Average XP per action'), r.completed > 0 ? formatOneDecimal(r.xp / r.completed, language) : '—')) : label}</td><td class="column-highlight">${profitCell}</td><td>${r && !r.error ? (r.elapsedTicks > 0 ? detail(`${key}-timing`, formatOneDecimal((r.extraTicks / r.elapsedTicks) * 100, language) + '%', timingDetails(r, language, text('制造耗时', 'Crafting time')) + detailLine(text('初始仓库', 'Starting depot'), r.homeBank) + detailLine(text('回仓次数', 'Deposits'), format(r.deposits ?? 0))) : '—') : label}</td><td>${r && !r.error ? detail(`${key}-completed`, format(r.completed * factor), workInfo) : label}</td>` +
       unitValues +
       workUpgradeCell(key, text, !locked && r && !r.error) +
       '</tr>'
@@ -486,6 +505,9 @@ function renderResults({ keepToolbar = false } = {}) {
     const { job, tier } = recipe,
       result = rateFor(recipe).result,
       values = valuedRate(result, recipeValuation());
+    const materials = { ...result.consumed };
+    for (const [id, quantity] of Object.entries(result.potionItems))
+      materials[id] = safeAdd(materials[id] ?? 0, quantity);
     openWorkUpgrade(button, {
       page: 'craft',
       language,
@@ -493,7 +515,7 @@ function renderResults({ keepToolbar = false } = {}) {
       level: state.levels[job.skill],
       xp: state.workXp[job.skill],
       result: { ...result, ...values },
-      materials: result.consumed,
+      materials,
       itemLabel,
       missingPrices: values.missing.length,
     });

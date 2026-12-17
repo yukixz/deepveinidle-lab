@@ -11,6 +11,7 @@ import {
   valueRoutes,
 } from '../src/pages/boss-feed/boss-feed-model.js';
 import { batchQuantity } from '../src/pages/boss-feed/boss-feed-economics.js';
+import { visibleBossRows } from '../src/pages/boss-feed/boss-feed-results.js';
 import {
   importLabCharacter,
   normalizeCharacter,
@@ -35,6 +36,7 @@ const priceState = {
       2008: { lowestSell: 8500, avg7d: 8500, sellQty: 42_000 },
       4008: { lowestSell: null },
       2044: { lowestSell: 16_000, avg7d: 16_000, sellQty: 20 },
+      225: { lowestSell: null, avg7d: 4465 },
     },
   }).quotes,
   prices: {
@@ -129,7 +131,8 @@ test('uses locked prices or seven-day averages independently of market quantitie
   assert.equal(free.materialGold, 0);
   assert.equal(free.supply, null);
   const unpriced = find(rows, 4008, 'buy');
-  assert.equal(unpriced.materialGold, null);
+  assert.equal(unpriced.materialGold, 0);
+  assert.equal(unpriced.missingMaterialPrice, true);
   assert.equal(unpriced.supply, 0);
   const bar = find(rows, 2044, 'craft');
   assert.equal(bar.supply, 42_000);
@@ -147,9 +150,21 @@ test('material source reprices direct purchases and recipe inputs without changi
   assert.ok(Number.isFinite(find(vendor, 5, 'buy').materials[0].unitPrice));
   assert.equal(find(ask, 1008, 'buy').materials[0].unitPrice, 1);
   assert.equal(find(free, 1008, 'buy').materialGold, 0);
-  assert.equal(find(bid, 2044, 'craft').materialGold, null);
+  const bar = find(bid, 2044, 'craft');
+  assert.equal(bar.missingMaterialPrice, true);
+  assert.equal(bar.materialGold, bar.materials.find((item) => item.id === 5).quantity * 700);
   assert.equal(find(ask, 2044, 'craft').supply, find(original, 2044, 'craft').supply);
   assert.equal(find(free, 2044, 'craft').totalSeconds, find(original, 2044, 'craft').totalSeconds);
+});
+
+test('gold sorting keeps missing materials after priced routes, including locked zero prices', () => {
+  const rows = compare({ dailyProfit: 0 });
+  const ores = [4008, 1008, 3008].map((id) => find(rows, id, 'buy'));
+  const filters = { search: '', qualities: ['1', '3', '4'], strategy: 'buy', minimumSupply: null };
+  const sorted = (ascending) =>
+    visibleBossRows(ores, filters, { key: 'totalGold', ascending }).map((row) => row.itemId);
+  assert.deepEqual(sorted(true), [3008, 1008, 4008]);
+  assert.deepEqual(sorted(false), [1008, 3008, 4008]);
 });
 
 test('boss contribution settles in whole chests and leaves progress below the next threshold', () => {
@@ -180,16 +195,16 @@ test('uses the Lab upstream provenance and both work-time estimates', async () =
 });
 
 test('revalues existing route estimates with current quotes and time charges', () => {
-  const { routes, materialIds } = estimateRoutes({ bossId: 0, config: character });
-  const quotes = refreshRouteQuotes(materialIds, priceSnapshot);
+  const { routes, quoteItems } = estimateRoutes({ bossId: 0, config: character });
+  const quotes = refreshRouteQuotes(quoteItems, priceSnapshot);
   const repriced = {
     getItem(id) {
       const item = priceSnapshot.getItem(id);
       return id === 1008 ? { ...item, price: 500, sellQuantity: 31 } : item;
     },
   };
-  const currentQuotes = refreshRouteQuotes(materialIds, repriced, quotes);
-  assert.equal(refreshRouteQuotes(materialIds, { getItem: repriced.getItem }, currentQuotes), currentQuotes);
+  const currentQuotes = refreshRouteQuotes(quoteItems, repriced, quotes);
+  assert.equal(refreshRouteQuotes(quoteItems, { getItem: repriced.getItem }, currentQuotes), currentQuotes);
   const rows = valueRoutes(routes, currentQuotes, { dailyProfit: 86400, chargeCraftTime: false });
   const ore = find(rows, 1008, 'buy');
   assert.equal(ore.supply, 31);
@@ -279,7 +294,8 @@ test('Bosskeeper effects stack and tonic doses enter purchase cost', () => {
   });
   const boosted = find(compare({ config, priceSnapshot: pricedTonic }), 1008, 'buy');
   assert.ok(Math.abs(boosted.points / base.points - 1.4) < 1e-12);
-  assert.equal(noQuote.materialGold, null);
+  assert.equal(noQuote.materialGold, noQuote.quantity);
+  assert.ok(noQuote.materials.find((item) => item.id === 990).fallback);
   const tonic = boosted.materials.find((item) => item.id === 990);
   assert.equal(tonic.quantity, Math.ceil((boosted.feedWorkSecondsPerItem * boosted.quantity) / 3600));
   assert.ok(tonic.quantity < Math.ceil(boosted.feedSeconds / 3600));
@@ -321,16 +337,31 @@ test('enabled ordinary potions are priced by quality over the full route', () =>
   }
 });
 
-test('an unpriced enabled potion leaves both its subtotal and the route cost unknown', () => {
-  const config = { ...character, brews: { elixir: 1 } };
-  const base = find(compare(), 1008, 'buy');
-  const unpriced = find(compare({ config }), 1008, 'buy');
-  const free = find(compare({ config, materialSource: 'none' }), 1008, 'buy');
-  assert.equal(base.potionGold, 0);
-  assert.equal(unpriced.potionGold, null);
-  assert.equal(unpriced.totalGold, null);
-  assert.equal(unpriced.supply, base.supply);
+test('Blight prices the same potion separately for feeding and character use', () => {
+  const config = { ...character, brews: { swift: 0 } };
+  const row = find(compare({ config, bossId: 3, materialSource: 'sellPrice' }), 225, 'buy');
+  const [feed, potion] = row.materials;
+  assert.equal(feed.unitPrice, 0);
+  assert.equal(feed.fallback, true);
+  assert.equal(potion.unitPrice, 4465);
+  assert.equal(row.potionGold, potion.quantity * 4465);
+  assert.equal(row.materialGold, row.potionGold);
+  assert.equal(row.supply, 0);
+});
+
+test('missing ask prices use the selected policy without losing other costs or changing supply', () => {
+  const config = { ...character, brews: { swift: 0 } };
+  const ore = (missing) => find(compare({ config, consumableSource: 'sellPrice', missing }), 2008, 'buy');
+  const warned = ore('warn');
+  assert.equal(warned.potionGold, 0);
+  assert.ok(warned.materials.find((item) => item.potion).fallback);
+  assert.equal(warned.totalGold, warned.quantity * 8500 + warned.opportunityGold);
+  assert.equal(warned.supply, 42_000);
+  const vendor = ore('vendorPrice');
+  assert.equal(vendor.potionGold, (vendor.totalSeconds / 3600) * priceSnapshot.getItem(225).vendorPrice);
+  const free = ore('none');
   assert.equal(free.potionGold, 0);
+  assert.equal(free.materials.find((item) => item.potion).fallback, false);
 });
 
 test('imports active Bosskeeper tonic, earring and Packmaster coat without dropping enhancements', () => {

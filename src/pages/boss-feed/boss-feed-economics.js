@@ -1,5 +1,4 @@
 import { validItemId } from '../../shared/prices/item-prices.js';
-import { selectedUnitPrice } from '../../shared/prices/page-prices.js';
 
 const known = (value) => Number.isFinite(value) && value >= 0;
 
@@ -9,12 +8,10 @@ export function batchQuantity(threshold, points) {
   return { quantity, chests: Math.floor((quantity * points) / threshold + 1e-9) };
 }
 
-export function quote(priceSnapshot, itemId, materialSource) {
-  const row = priceSnapshot && validItemId(itemId) ? priceSnapshot.getItem(itemId) : null;
-  return {
-    unitPrice: row ? selectedUnitPrice(priceSnapshot, itemId, materialSource) : null,
-    sellQty: marketSellQuantity(row),
-  };
+export function quote(priceSnapshot, { id, potion }, priceFor) {
+  if (!priceSnapshot || !validItemId(id)) return { unitPrice: null, fallback: false, sellQty: null };
+  const { price, fallback } = priceFor(id, potion ? 'consumables' : 'materials');
+  return { unitPrice: price, fallback, sellQty: marketSellQuantity(priceSnapshot.getItem(id)) };
 }
 
 export function marketSellQuantity(row) {
