@@ -1,6 +1,7 @@
 import { createWorkTimeEngine } from '../../../vendor/work-time/index.js';
 import * as game from '../../upstream.js';
 import { translatedName } from '../../core/i18n.js';
+import { pageValuation } from '../../shared/prices/page-prices.js';
 import { createCharacterContext } from './boss-feed-character.js';
 import {
   batchQuantity,
@@ -255,11 +256,14 @@ function rowFor(baseRow, production) {
   };
 }
 
+// 枯萎之花可接收角色正在使用的同品质药剂，两种用途独立取价。
+const quoteKey = (item) => (item.potion ? `potion:${item.id}` : item.id);
+
 export function estimateRoutes({ bossId, config, settings = {} }) {
   const routes = [],
-    materialIds = new Set();
+    quoteItems = new Map();
   const boss = bossList.find((entry) => entry.id === Number(bossId));
-  if (!boss) return { routes, materialIds };
+  if (!boss) return { routes, quoteItems };
   const options = { fire: true, strategy: 'both', skills: boss.skills, ...settings };
   const character = createCharacterContext(config);
   for (const category of boss.classes) {
@@ -311,26 +315,35 @@ export function estimateRoutes({ bossId, config, settings = {} }) {
         route.feedSeconds === null ? null : Math.ceil((route.feedWorkSecondsPerItem * route.quantity) / 3600);
       route.materials.push({ ...material(game.bosskeeperTonicId, tonicDoses), potion: true });
     }
-    for (const { id } of route.materials) materialIds.add(id);
+    for (const item of route.materials) quoteItems.set(quoteKey(item), item);
   }
-  return { routes, materialIds };
+  return { routes, quoteItems };
 }
 
-export function refreshRouteQuotes(materialIds, priceSnapshot, previousQuotes, materialSource = 'avg7d') {
+export function refreshRouteQuotes(
+  quoteItems,
+  priceSnapshot,
+  previousQuotes,
+  { materials = 'avg7d', consumables = 'avg7d', missing = 'warn' } = {},
+) {
+  const priceFor = pageValuation('boss-feed', priceSnapshot, { materials, consumables, missing });
   const quotes = new Map();
-  let unchanged = previousQuotes?.size === materialIds.size;
-  for (const id of materialIds) {
-    const latest = quote(priceSnapshot, id, materialSource);
-    quotes.set(id, latest);
-    const previous = previousQuotes?.get(id);
-    unchanged &&= previous?.unitPrice === latest.unitPrice && previous?.sellQty === latest.sellQty;
+  let unchanged = previousQuotes?.size === quoteItems.size;
+  for (const [key, item] of quoteItems) {
+    const latest = quote(priceSnapshot, item, priceFor);
+    quotes.set(key, latest);
+    const previous = previousQuotes?.get(key);
+    unchanged &&=
+      previous?.unitPrice === latest.unitPrice &&
+      previous.fallback === latest.fallback &&
+      previous.sellQty === latest.sellQty;
   }
   return unchanged ? previousQuotes : quotes;
 }
 
 export function valueRoutes(routes, quotes, { dailyProfit = 0, chargeCraftTime = true } = {}) {
   return routes.map((route) => {
-    const materials = route.materials.map((row) => ({ ...row, ...quotes.get(row.id) }));
+    const materials = route.materials.map((row) => ({ ...row, ...quotes.get(quoteKey(row)) }));
     const materialGold = materials.length ? procurementGold(materials) : null;
     const potionGold = procurementGold(materials.filter((row) => row.potion));
     const { supply, limitingIds } =
@@ -352,10 +365,11 @@ export function valueRoutes(routes, quotes, { dailyProfit = 0, chargeCraftTime =
       ...route,
       ...costs,
       materials,
+      missingMaterialPrice: materials.some((item) => !item.potion && item.fallback),
+      missingPrice: materials.some((item) => item.fallback),
       materialGold,
       potionGold,
       supply,
-      reason: route.reason ?? (materialGold === null ? 'missingPrice' : null),
     };
   });
 }
@@ -363,10 +377,16 @@ export function valueRoutes(routes, quotes, { dailyProfit = 0, chargeCraftTime =
 export function calculateRows({
   priceSnapshot = null,
   dailyProfit = 0,
-  materialSource = 'avg7d',
+  materialSource,
+  consumableSource,
+  missing,
   ...options
 }) {
-  const { routes, materialIds } = estimateRoutes(options);
-  const quotes = refreshRouteQuotes(materialIds, priceSnapshot, undefined, materialSource);
+  const { routes, quoteItems } = estimateRoutes(options);
+  const quotes = refreshRouteQuotes(quoteItems, priceSnapshot, undefined, {
+    materials: materialSource,
+    consumables: consumableSource,
+    missing,
+  });
   return valueRoutes(routes, quotes, { dailyProfit, chargeCraftTime: options.settings?.chargeCraftTime });
 }

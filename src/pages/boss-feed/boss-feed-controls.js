@@ -183,11 +183,16 @@ function calculate(forcePaint = false) {
     if (estimate?.boss !== boss || estimate.config !== config || estimate.fire !== fire) {
       estimate = { boss, config, fire, ...estimateRoutes({ bossId: boss.id, config, settings: { fire } }) };
     }
-    const materialSource = pagePriceSettings('boss-feed').values.materials;
-    if (estimate.snapshot !== snapshot || estimate.materialSource !== materialSource) {
-      estimate.quotes = refreshRouteQuotes(estimate.materialIds, snapshot, estimate.quotes, materialSource);
+    const prices = pagePriceSettings('boss-feed').values;
+    if (
+      estimate.snapshot !== snapshot ||
+      estimate.prices.materials !== prices.materials ||
+      estimate.prices.consumables !== prices.consumables ||
+      estimate.prices.missing !== prices.missing
+    ) {
+      estimate.quotes = refreshRouteQuotes(estimate.quoteItems, snapshot, estimate.quotes, prices);
       estimate.snapshot = snapshot;
-      estimate.materialSource = materialSource;
+      estimate.prices = { ...prices };
     }
     if (
       valuation?.estimate !== estimate ||

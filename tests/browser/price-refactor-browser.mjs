@@ -257,7 +257,8 @@ try {
         for (const available of [799, 800]) {
           await workspace.evaluate((element, available) => {
             const { paddingLeft, paddingRight } = getComputedStyle(element);
-            element.style.width = `calc(${available}px + ${paddingLeft} + ${paddingRight})`;
+            const gutter = element.offsetWidth - element.clientWidth;
+            element.style.width = `calc(${available + gutter}px + ${paddingLeft} + ${paddingRight})`;
           }, available);
           assert.ok(Math.abs((await enhanceLayout.boundingBox()).width - available) < 1);
           await checkEnhanceLayout(available === 800);
@@ -448,7 +449,7 @@ try {
         gather: { products: 'avg7d', consumables: 'avg7d', missing: 'warn' },
         craft: { products: 'avg7d', materials: 'avg7d', missing: 'warn' },
         enhance: { materials: 'sellPrice' },
-        'boss-feed': { materials: 'avg7d' },
+        'boss-feed': { materials: 'avg7d', consumables: 'avg7d', missing: 'warn' },
       };
       for (const [route, expected] of Object.entries(groups)) {
         await clickMenu(page, `#${route}-nav`);
@@ -527,7 +528,7 @@ try {
             `${route} ${language}: item price row alignment`,
           );
         }
-        if ((route === 'combat' || route === 'enhance') && width === 390)
+        if (['combat', 'craft', 'enhance', 'boss-feed'].includes(route) && width === 390)
           await config.screenshot({
             path: path.join(directory, `price-options-${route}-${language}-${width}.png`),
           });
@@ -571,10 +572,13 @@ try {
           route,
         );
         await config.locator('select').first().selectOption('none');
+        const consumables = config.locator('[data-page-price="consumables"]');
+        if (expected.consumables) await consumables.selectOption('sellPrice');
         if (expected.missing) await config.locator('[data-page-price="missing"]').selectOption('vendorPrice');
         await page.reload();
         await openPriceSettings(page, route);
         assert.equal(await config.locator('select').first().inputValue(), 'none');
+        if (expected.consumables) assert.equal(await consumables.inputValue(), 'sellPrice');
         if (expected.missing)
           assert.equal(await config.locator('[data-page-price="missing"]').inputValue(), 'vendorPrice');
         assert.equal(requests, 1);

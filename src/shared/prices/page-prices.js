@@ -15,16 +15,16 @@ const groups = {
     keys: ['开箱钥匙', 'Chest keys'],
   },
   enhance: { materials: ['材料与底装', 'Materials and base item'] },
-  'boss-feed': { materials: ['材料', 'Materials'] },
+  'boss-feed': { materials: ['材料', 'Materials'], consumables: ['消耗品', 'Consumables'] },
 };
 const sourceLabels = {
-  avg7d: ['成交价（7天）', '7-day trade average'],
+  avg7d: ['成交价（7天）', '7-day average'],
   sellPrice: ['卖单', 'Ask'],
   buyPrice: ['买单', 'Bid'],
   vendorPrice: ['商人价', 'Vendor price'],
   none: ['无价值', 'No value'],
 };
-const missingPricePages = new Set(['combat', 'gather', 'craft', 'dungeon']);
+const missingPricePages = new Set(['combat', 'gather', 'craft', 'dungeon', 'boss-feed']);
 const missingLabels = {
   warn: ['提示', 'Warn'],
   vendorPrice: sourceLabels.vendorPrice,
@@ -80,8 +80,7 @@ export function pageIncomeUnitPrice(page, snapshot, id) {
   );
 }
 
-export function pageValuation(page, snapshot) {
-  const { values } = pagePriceSettings(page);
+export function pageValuation(page, snapshot, values = pagePriceSettings(page).values) {
   return (id, group) => {
     id = Number(id);
     const price = selectedUnitPrice(snapshot, id, sourceFor(page, values, id, group));

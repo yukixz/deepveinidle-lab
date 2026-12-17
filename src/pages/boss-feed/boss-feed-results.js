@@ -40,7 +40,6 @@ const reasons = {
   craftQuantity: ['缺少目标制造数量', 'Missing target quantity'],
   ineligibleItem: ['该首领无法接收此物品', 'This boss does not accept this item'],
   feedTime: ['投喂耗时缺失', 'Feeding time unavailable'],
-  missingPrice: ['部分采购物品未定价', 'Some purchase items are unpriced'],
 };
 export const categoryLabel = (key, t) => (categories[key] ? t(...categories[key]) : key);
 
@@ -112,6 +111,8 @@ export function visibleBossRows(rows, filters, sort) {
     });
 }
 
+      if (sort.key === 'totalGold' && left.missingMaterialPrice !== right.missingMaterialPrice)
+        return left.missingMaterialPrice ? 1 : -1;
 export function renderBossResults(host, { boss, language, rows, settings, sort, expanded, error, page }) {
   const { text: t, skill, rarity, named, number } = bossText(language);
   const compactValue = (value) => compact(value, number);
@@ -120,6 +121,9 @@ export function renderBossResults(host, { boss, language, rows, settings, sort, 
     if (value < 60) return t(`${number(value)} 秒`, `${number(value)} s`);
     const seconds = Math.round(value);
     if (!exact && value < 3600) return t(`${Math.round(value / 60)} 分`, `${Math.round(value / 60)} min`);
+  const warning = t('缺价物品按 0 估值', 'Unpriced items are valued at zero');
+  const priceText = (value, missing) =>
+    (missing ? `<span title="${warning}" aria-label="${warning}">⚠</span> ` : '') + compactValue(value);
     const hours = Math.floor(seconds / 3600),
       minutes = Math.floor(seconds / 60) % 60;
     return [
@@ -152,7 +156,7 @@ export function renderBossResults(host, { boss, language, rows, settings, sort, 
   function materials(row) {
     if (!row.materials.length) return `<p>${t('暂无采购明细。', 'No purchase details available.')}</p>`;
     return `<table class="boss-materials"><thead><tr><th scope="col">${t('采购物品', 'Purchase item')}</th><th scope="col">${t('用量', 'Quantity')}</th><th scope="col">${t('有效单价', 'Effective unit price')}</th><th scope="col">${t('卖单量', 'Quantity for sale')}</th></tr></thead>
-      <tbody>${row.materials.map((item) => `<tr><th scope="row">${escape(name(item))} ${quality(item)}${item.limiting ? `<small class="death-note">${t('限制供应', 'Limits supply')}</small>` : ''}</th><td>${number(item.quantity)}</td><td>${compactValue(item.unitPrice)}</td><td>${number(item.sellQty)}</td></tr>`).join('')}</tbody></table>`;
+      <tbody>${row.materials.map((item) => `<tr><th scope="row">${escape(name(item))} ${quality(item)}${item.potion ? ` · ${t('消耗品', 'Consumable')}` : ''}${item.limiting ? `<small class="death-note">${t('限制供应', 'Limits supply')}</small>` : ''}</th><td>${number(item.quantity)}</td><td>${priceText(item.unitPrice, item.fallback)}</td><td>${number(item.sellQty)}</td></tr>`).join('')}</tbody></table>`;
   }
 
   function detail(row, columns) {
@@ -178,6 +182,12 @@ export function renderBossResults(host, { boss, language, rows, settings, sort, 
             `按${categoryLabel(row.essenceCategory, t)}栏持续投喂估算。`,
             `Estimated for continuous feeding at the ${categoryLabel(row.essenceCategory, t)} station.`,
           )
+      row.missingPrice
+        ? t(
+            '采购明细中标有 ⚠ 的物品缺价，按 0 估值。',
+            'Items marked ⚠ have no price and are valued at zero.',
+          )
+        : '',
         : '',
       row.note === 'regularRecipe'
         ? t(
@@ -237,7 +247,7 @@ export function renderBossResults(host, { boss, language, rows, settings, sort, 
       <th scope="row"><button type="button" class="text-button boss-expand" data-expand="${row.key}" aria-expanded="${open}"${open ? ` aria-controls="boss-feed-detail-${row.key}"` : ''}><span aria-hidden="true">${open ? '▾' : '▸'}</span>
         <span><strong>${escape(name(row))}</strong> ${quality(row)}${marker ? `<small class="death-note" title="${escape(reasonText(row))}">${marker}</small>` : ''}</span></button></th>
       <td>${escape(feedingSkill(row))}</td><td>${kindLabel(row)}</td><td>${number(row.quantity)}</td>
-      <td class="column-highlight">${compactValue(row.totalGold)}</td><td>${time(row.totalSeconds)}</td>
+      <td class="column-highlight">${priceText(row.totalGold, row.missingPrice)}</td><td>${time(row.totalSeconds)}</td>
       ${boss.skills.map((key) => `<td>${compactValue(row.xpBySkill[key])}</td>`).join('')}
       </tr>${open ? detail(row, columns.length) : ''}`;
       })

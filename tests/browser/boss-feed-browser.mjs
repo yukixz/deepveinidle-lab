@@ -100,6 +100,7 @@ try {
         refreshSeconds: 60,
         items: {
           5: { lowestSell: 770, avg7d: 770, sellQty: 1000000 },
+          225: { lowestSell: null, avg7d: 5000, sellQty: 0 },
           1005: { lowestSell: 750, avg7d: requests === 2 ? 650 : 500, sellQty: requests === 2 ? 91 : 81 },
           1008: { lowestSell: 630, highestBuy: 420, avg7d: 500, sellQty: 20 },
           2008: { lowestSell: 8500, avg7d: requests === 2 ? 9600 : 8500, sellQty: 42000 },
@@ -312,7 +313,8 @@ try {
     new Set(await rows.locator('td:nth-child(2)').allTextContents()),
     new Set(['采矿', '锻造']),
   );
-  await page.locator('[data-boss-feed-sort="totalGold"]').click();
+  const goldSort = page.locator('[data-boss-feed-sort="totalGold"]');
+  await goldSort.click();
 
   await updateMarket();
   await textIs('[data-boss-fuel-item="1005"] .column-highlight', '384.62K');
@@ -329,6 +331,11 @@ try {
   });
   assert.equal(preserved, true);
   const importedCost = await coin('1008:buy').textContent();
+  assert.deepEqual((await rowKeys()).slice(0, 2), ['1008:buy', '1044:craft']);
+  assert.match(await coin('8:buy').textContent(), /⚠\s*0/);
+  await goldSort.press('Enter');
+  assert.deepEqual((await rowKeys()).slice(0, 2), ['1044:craft', '1008:buy']);
+  await goldSort.press('Space');
   assert.notEqual(importedCost, '—');
   await openPriceSettings(page, 'boss-feed');
   await page.click('[data-page-prices="boss-feed"] [data-open-global-prices]');
@@ -358,12 +365,16 @@ try {
   await page.waitForFunction(
     () => document.querySelector('[data-boss-feed-row="1008:buy"] .column-highlight')?.textContent === '0',
   );
+  const consumableSource = find('prices-panel').getByLabel('消耗品', { exact: true });
+  const missing = find('prices-panel').getByLabel('缺价时', { exact: true });
   assert.equal(
     await page.evaluate(() => JSON.parse(localStorage.getItem('dvi-page-prices-boss-feed')).materials),
     'none',
   );
   await find('prices-title').press('Escape');
   assert.ok(await materialSource.isHidden());
+  await consumableSource.selectOption('sellPrice');
+  await missing.selectOption('vendorPrice');
   await bossButton(1).click();
   await find('fire').uncheck();
   await find('search').fill('other boss');
@@ -414,6 +425,8 @@ try {
   assert.equal(await materialSource.inputValue(), 'avg7d');
   assert.deepEqual(await state(), beforeReset);
   assert.equal(await page.evaluate((key) => localStorage.getItem(key), priceStorageKey), pricesBeforeReset);
+  assert.equal(await consumableSource.inputValue(), 'avg7d');
+  assert.equal(await missing.inputValue(), 'warn');
   await find('prices-title').press('Escape');
   await page.waitForFunction(
     (value) =>
@@ -473,6 +486,25 @@ try {
   const firstFuel = await fuelRows.first().getAttribute('data-boss-fuel-item');
   await find('fuel-next-page').click();
   assert.equal(await find('fuel-page-label').textContent(), '第 2 / 4 页');
+  const swift = potionPanel.getByLabel('疾行药剂');
+  const swiftPrice = details.getByRole('row').filter({ hasText: '疾行药剂' }).locator('td').nth(1);
+  await openPriceSettings(page, 'boss-feed');
+  await materialSource.selectOption('sellPrice');
+  await find('prices-title').press('Escape');
+  await swift.selectOption('0');
+  await swiftPrice.filter({ hasText: '5.00K' }).waitFor();
+  await openPriceSettings(page, 'boss-feed');
+  await consumableSource.selectOption('sellPrice');
+  await swiftPrice.filter({ hasText: /⚠\s*0/ }).waitFor();
+  const craftGold = coin('2044:craft');
+  assert.match(await craftGold.textContent(), /⚠\s*[1-9]/);
+  await missing.selectOption('none');
+  await swiftPrice.filter({ hasText: /^0$/ }).waitFor();
+  assert.equal(await craftGold.textContent(), costWithoutPotion);
+  await find('prices-defaults').click();
+  await swiftPrice.filter({ hasText: '5.00K' }).waitFor();
+  await find('prices-title').press('Escape');
+  await swift.selectOption('-1');
   assert.notEqual(await fuelRows.first().getAttribute('data-boss-fuel-item'), firstFuel);
   assert.equal(
     await find('character-masteries').getByRole('spinbutton', { name: '制作速度' }).inputValue(),
