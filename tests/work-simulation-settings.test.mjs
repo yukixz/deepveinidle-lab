@@ -69,11 +69,12 @@ test('craft: selected window controls actual ticks, while finite-route simulatio
   const job = craftingJobs.find((j) => j.skill === 'smithing' && !j.upgrade),
     state = { ...craftingDefaults(), hotSetting: 'off' };
   for (const hours of [1, 2, 48]) {
-    const s = { ...state, simulationHours: hours },
+    const s = { ...state, simulationHours: hours, brews: { swift: 0, elixir: 2 }, blessing: true },
       ticks = simulationTicks(hours);
     const rate = simulateCraftingWindow(s, job, 0, { seed: 7 });
     const reference = simulateCrafting(s, job, 0, ticks, { seed: 7, maxTicks: ticks });
     assert.equal(rate.elapsedTicks, ticks);
+    assert.deepEqual(rate.potionItems, { 225: hours, 2223: hours });
     assert.equal(rate.complete, true);
     assert.equal(rate.error, null);
     for (const key of ['completed', 'xp', 'items', 'consumed', 'endLevel'])

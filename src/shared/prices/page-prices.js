@@ -8,7 +8,11 @@ const groups = {
     monsterRare: ['怪物的稀有掉落', 'Monster rare drops'],
   },
   gather: { products: ['产物', 'Products'], consumables: ['消耗品', 'Consumables'] },
-  craft: { products: ['产物', 'Products'], materials: ['材料', 'Materials'] },
+  craft: {
+    products: ['产物', 'Products'],
+    materials: ['材料', 'Materials'],
+    consumables: ['消耗品', 'Consumables'],
+  },
   dungeon: {
     drops: ['掉落', 'Drops'],
     consumables: ['消耗品', 'Consumables'],

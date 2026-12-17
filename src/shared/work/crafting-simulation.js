@@ -4,6 +4,7 @@ import {
   normalizeCrafting,
   craftingPlayer,
   craftingMaterials,
+  craftingPotions,
   recipeKey,
   validQuantity,
   safeAdd,
@@ -175,8 +176,14 @@ export function simulateCrafting(raw, job, tier, count, { onProgress = () => {},
 
 // A completed time window is valid even though an unlimited count is unfinished.
 export function simulateCraftingWindow(raw, job, tier, options = {}) {
-  const ticks = simulationTicks(normalizeCrafting(raw).simulationHours);
+  const { brews, simulationHours } = normalizeCrafting(raw);
+  const ticks = simulationTicks(simulationHours);
   const result = simulateCrafting(raw, job, tier, ticks, { ...options, maxTicks: ticks, timeWindow: true });
+  result.potionItems = Object.fromEntries(
+    craftingPotions
+      .filter(({ kind }) => brews[kind] >= 0)
+      .map(({ itemId, kind }) => [game.withRarity(itemId, brews[kind]), simulationHours]),
+  );
   if (result.error === 'timeLimit') {
     result.error = null;
     result.complete = true;

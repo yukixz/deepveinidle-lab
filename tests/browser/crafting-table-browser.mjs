@@ -37,8 +37,10 @@ try {
   browser = await chromium.launch({ headless: true, executablePath: await browserPath() });
   const prices = priceDefaults();
   prices.preferences.autoImport = false;
+  prices.quotes[1225] = { avg7d: { value: 5000, capturedAt: Date.now() } };
   const build = craftingDefaults();
   build.simulationHours = 1;
+  build.brews.swift = 1;
   build.hotSetting = 'off';
   build.levels.cooking = 20;
   build.workXp.cooking = levelXp(20) + 5;
@@ -141,16 +143,22 @@ try {
   assert.equal(await currentLevel.inputValue(), '20');
   assert.equal(await currentXp.inputValue(), String(levelXp(20) + 5));
   assert.equal(await targetLevel.inputValue(), '25');
+  const actions = Math.ceil(((levelXp(25) - levelXp(20) - 5) * result.completed) / result.xp);
+  assert.equal(await upgradeCount.innerText(), actions.toLocaleString('zh-CN'));
   assert.equal(
-    await upgradeCount.innerText(),
-    Math.ceil(((levelXp(25) - levelXp(20) - 5) * result.completed) / result.xp).toLocaleString('zh-CN'),
+    await upgrade.locator('[data-upgrade-value="cost"]').innerText(),
+    ((5000 / result.completed) * actions).toLocaleString('zh-CN', { maximumFractionDigits: 2 }),
   );
   assert.equal(await targetLevel.getAttribute('type'), 'number');
   const materials = upgrade.locator('[data-upgrade-materials]');
   assert.deepEqual(await materials.locator('dt').allTextContents(), [
     `${translatedItemName(20, 'zh')} · 普通`,
+    `${translatedItemName(1225, 'zh')} · 罕见`,
   ]);
-  assert.equal(await materials.locator('dd').innerText(), await upgradeCount.innerText());
+  assert.deepEqual(await materials.locator('dd').allTextContents(), [
+    actions.toLocaleString('zh-CN'),
+    Math.ceil(actions / result.completed).toLocaleString('zh-CN'),
+  ]);
   assert.doesNotMatch(await upgrade.innerText(), /按本轮模拟平均值估算，耗时包含移动、回仓等开销/);
   const targetXp = upgrade.locator('[data-upgrade-target-xp]');
   for (const invalid of ['', '20', '21.5', String(maxLevel + 1)]) {
@@ -166,7 +174,7 @@ try {
   await targetLevel.press('ArrowUp');
   assert.equal(await targetLevel.inputValue(), '22');
   assert.equal(await targetXp.inputValue(), levelXp(22).toLocaleString('zh-CN'));
-  assert.equal(await materials.locator('dd').innerText(), await upgradeCount.innerText());
+  assert.equal(await materials.locator('dd').first().innerText(), await upgradeCount.innerText());
   await currentXp.fill('0');
   assert.equal(await currentXp.getAttribute('aria-invalid'), 'true');
   assert.equal(await upgradeCount.innerText(), '—');
@@ -183,6 +191,9 @@ try {
   );
   await row('61:0').locator('td').nth(3).locator('summary').click();
   await row('61:0').locator('td').nth(4).locator('summary').click();
+  const profit = page.locator('[id="craft-61:0-profit"]');
+  await profit.locator('summary').press('Enter');
+  assert.match(await profit.locator('summary').innerText(), /-120\.00K/);
   await page.locator('[data-craft-sort="xp"]').click();
   assert.equal(await page.locator('[id="craft-61:0-timing"]').getAttribute('open'), '');
   for (const width of [1440, 390, 320])
@@ -191,6 +202,7 @@ try {
       await selectLanguage(page, language);
       await ready();
       assert.equal(await page.locator('.craft-table th').count(), 8);
+      assert.match(await profit.locator('.gather-item').innerText(), /5\.00K\s*24$/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.ok(
         await page.locator('.craft-toolbar').evaluate((toolbar) => {
@@ -274,9 +286,15 @@ try {
   await materialSource.selectOption('none');
   assert.doesNotMatch(await cost.locator('.gather-item').innerText(), /1\.25K/);
   await materialSource.selectOption('avg7d');
+  const consumableSource = page.locator('[data-page-prices="craft"] [data-page-price="consumables"]');
+  await consumableSource.selectOption('none');
+  assert.equal(await profit.getAttribute('open'), '');
+  const materialOnly = compactNumber(-1250 * result.completed * 24);
+  assert.ok((await profit.locator('summary').innerText()).endsWith(materialOnly));
   assert.match(await cost.locator('.gather-item').innerText(), /1\.25K/);
   assert.equal(await cost.getAttribute('open'), '');
   assert.equal(await page.evaluate(() => window.runs.length), count);
+  await page.locator('[data-craft-field="brews.swift"]').selectOption('-1');
   await page.locator('[data-craft-skill="crafting"]').click();
   await page.selectOption('#craft-group', 'Fireworks');
   await ready();

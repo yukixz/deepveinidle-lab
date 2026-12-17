@@ -447,7 +447,7 @@ try {
       const groups = {
         combat: { drops: 'avg7d', consumables: 'avg7d', monsterRare: 'vendorPrice', missing: 'warn' },
         gather: { products: 'avg7d', consumables: 'avg7d', missing: 'warn' },
-        craft: { products: 'avg7d', materials: 'avg7d', missing: 'warn' },
+        craft: { products: 'avg7d', materials: 'avg7d', consumables: 'avg7d', missing: 'warn' },
         enhance: { materials: 'sellPrice' },
         'boss-feed': { materials: 'avg7d', consumables: 'avg7d', missing: 'warn' },
       };
