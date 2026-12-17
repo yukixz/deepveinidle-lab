@@ -314,6 +314,12 @@ try {
                 equalTracks(groupGrid) &&
                 [...groupGrid.querySelectorAll('.character-field-grid')].every(equalTracks),
               groupColumns: tracks(groupGrid).length,
+              combinedPotions: [...potions.querySelectorAll('select.character-rarity')].every(
+                (control) =>
+                  control.offsetHeight === 28 &&
+                  near(rect(control).width, rect(control.parentElement).width) &&
+                  [...control.options].every((choice) => choice.textContent.includes('·')),
+              ),
               potionColumns: tracks(potions).length,
               potionWidth: rect(potions).width,
               foodRow:
@@ -429,6 +435,7 @@ try {
             matchingFieldSizes: true,
             matchingFieldLabels: true,
             inlineFields: true,
+            combinedPotions: true,
             equalColumns: true,
             foodRow: true,
             bonusRows: true,

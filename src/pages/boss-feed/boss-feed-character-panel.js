@@ -32,14 +32,14 @@ import {
   bindCharacterItem,
   characterGearRow,
   workGearLabel,
-  characterRarityOptions,
+  consumableSelect,
 } from '../../components/character-build.js';
 import { characterBonusNote } from '../../components/character-bonus-fields.js';
 
 const { bossFeedRules, item, potions } = game;
 const potionOptions = potionKinds
   .filter((kind) => kind !== 'bosskeeper')
-  .map((kind) => [kind, item(potions.find((potion) => potion.kind === kind).itemId).name]);
+  .map((kind) => [kind, potions.find((potion) => potion.kind === kind).itemId]);
 
 export function renderBossAttributes(host, config, boss, language) {
   const { text: t, skill } = bossText(language);
@@ -176,21 +176,24 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
     return label;
   }
 
-  function selectInput(values, current, update) {
-    const input = element('select');
-    input.className = 'character-rarity';
-    for (const [value, label] of values) {
-      const option = element('option', label);
-      option.value = value;
-      input.append(option);
-    }
-    input.value = current;
-    input.addEventListener('change', () => update(Number(input.value)));
-    return input;
-  }
-
-  function select(name, values, current, update, className) {
-    return labeled(name, selectInput(values, current, update), className);
+  function brewSelect(kind, itemId, choices) {
+    const template = element('template');
+    template.innerHTML = consumableSelect({
+      language,
+      name: translatedName(item(itemId).name, language),
+      itemId,
+      value: state.brews[kind],
+      choices,
+    });
+    const label = template.content.firstElementChild;
+    const input = label.querySelector('select');
+    input.addEventListener('change', () => {
+      // This panel keeps its controls mounted while other pages redraw after selection.
+      const current = label.querySelector('.consumable-current');
+      if (current) current.lastElementChild.textContent = '·' + input.selectedOptions[0].dataset.status;
+      edit((next) => (next.brews[kind] = Number(input.value)));
+    });
+    return label;
   }
 
   function gearField(slot, toolSkill) {
@@ -335,26 +338,19 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
     'potions',
     t('药水', 'Potions'),
     [
-      ...potionOptions.map(([kind, name]) =>
+      ...potionOptions.map(([kind, itemId]) =>
         withNote(
-          select(
-            translatedName(name, language),
-            characterRarityOptions(language, t('未启用', 'Inactive')),
-            state.brews[kind],
-            (value) => edit((next) => (next.brews[kind] = value)),
-            'potion',
-          ),
+          brewSelect(kind, itemId),
           () =>
             potionEffectNote(kind, state.brews[kind], language) +
             (kind === 'gatherer' ? t(' · 适用于采集品投喂', ' · Applies to feeding gathered items') : ''),
         ),
       ),
       withNote(
-        checkbox(
-          translatedName(item(game.bosskeeperTonicId).name, language),
-          state.brews.bosskeeper === 0,
-          (enabled) => edit((next) => (next.brews.bosskeeper = enabled ? 0 : -1)),
-        ),
+        brewSelect('bosskeeper', game.bosskeeperTonicId, [
+          [-1, t('未启用', 'Inactive')],
+          [0, t('启用', 'Enabled')],
+        ]),
         () =>
           t('启用时投喂贡献', 'Feeding contribution when enabled') +
           ' ' +

@@ -8,7 +8,7 @@ import {
   characterOutfitBlock,
   characterLoadout,
   characterSkills,
-  characterRarityOptions,
+  consumableSelect,
 } from '../../components/character-build.js';
 import * as game from '../../upstream.js';
 
@@ -141,7 +141,7 @@ export function combatCharacter({ language, state, t, name, saveOK }) {
       `<div class="character-field-grid character-potions">${combatPotions
         .map(
           ({ kind, itemId }) => `
-  <div><label class="potion"><span>${esc(name(game.item(itemId).name))}</span><select class="character-rarity" data-path="brews.${kind}">${options(characterRarityOptions(language, t('off')), state.brews[kind])}</select></label>
+  <div>${consumableSelect({ language, name: name(game.item(itemId).name), itemId, value: state.brews[kind], field: `data-path="brews.${kind}"` })}
   <p class="micro">${esc(potionEffectNote(kind, state.brews[kind], language))}</p></div>`,
         )
         .join('')}</div>`,

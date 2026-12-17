@@ -12,7 +12,7 @@ import {
   characterOutfitBlock,
   characterLoadout,
   characterSkills,
-  characterRarityOptions,
+  consumableSelect,
 } from '../../components/character-build.js';
 import { bindResultSettings, pageValuation, resultSettings } from '../../shared/prices/page-prices.js';
 import { timingDetails } from '../../components/activity-timing.js';
@@ -107,7 +107,7 @@ const options = (arr, value) =>
     )
     .join('');
 const select = (key, label, choices, value = state[key]) =>
-  `<label class="potion"><span>${esc(label)}</span><select ${key.startsWith('brews.') ? 'class="character-rarity"' : ''} data-gather-field="${key}" aria-label="${esc(label)}">${options(choices, value)}</select></label>`;
+  `<label class="potion"><span>${esc(label)}</span><select data-gather-field="${key}" aria-label="${esc(label)}">${options(choices, value)}</select></label>`;
 const field = (key, label, value, min = 0, max = Number.MAX_SAFE_INTEGER, step = 1) =>
   `<label class="number-field"><span>${esc(label)}</span><input data-gather-field="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(label)}"></label>`;
 // The 0.1 spinner step must not reject captured or manually entered fractions.
@@ -507,7 +507,7 @@ function characterPanel() {
     `<div class="character-field-grid character-potions">${gatheringPotions
       .map(
         ({ kind, itemId }) => `<div>
-  ${select(`brews.${kind}`, name(game.item(itemId).name), characterRarityOptions(language, text('未启用', 'Inactive')), state.brews[kind])}
+  ${consumableSelect({ language, name: name(game.item(itemId).name), itemId, value: state.brews[kind], field: `data-gather-field="brews.${kind}"` })}
   <p class="micro">${esc(potionEffectNote(kind, state.brews[kind], language))}</p></div>`,
       )
       .join('')}</div>`,

@@ -327,22 +327,22 @@ aside.character-build select {
 .character-build :is(.compact-food-select, .mastery-mode-select) > select option {
   color: #dde6e7;
 }
-.potion:has(.character-rarity option[value='1']:checked),
+:is(.potion, .consumable):has(.character-rarity option[value='1']:checked),
 .gear-row:has(.character-item input[data-tier='1']),
 .character-item [data-tier='1'] {
   --selected-rarity: #8fd47e;
 }
-.potion:has(.character-rarity option[value='2']:checked),
+:is(.potion, .consumable):has(.character-rarity option[value='2']:checked),
 .gear-row:has(.character-item input[data-tier='2']),
 .character-item [data-tier='2'] {
   --selected-rarity: #86b8ee;
 }
-.potion:has(.character-rarity option[value='3']:checked),
+:is(.potion, .consumable):has(.character-rarity option[value='3']:checked),
 .gear-row:has(.character-item input[data-tier='3']),
 .character-item [data-tier='3'] {
   --selected-rarity: #cfa5f0;
 }
-.potion:has(.character-rarity option[value='4']:checked),
+:is(.potion, .consumable):has(.character-rarity option[value='4']:checked),
 .gear-row:has(.character-item input[data-tier='4']),
 .character-item [data-tier='4'] {
   --selected-rarity: #ecc46a;
@@ -616,4 +616,93 @@ aside.character-build select {
 }
 .character-item input[aria-expanded='true'] + .game-icon {
   display: none;
+}
+
+/* The closed control occupies the original single row. */
+.character-field-grid .consumable {
+  display: block;
+  position: relative;
+  min-width: 0;
+  margin: 0;
+}
+.character-build .consumable select {
+  display: block;
+  height: 28px;
+  min-height: 28px;
+  padding: 3px 6px;
+  text-overflow: ellipsis;
+}
+.consumable .game-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+}
+.consumable selectedcontent,
+.consumable-current {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.consumable-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Native pickers keep plain-text options. Only the closed caption is overlaid. */
+.consumable:not(.rich-select) select {
+  color: transparent;
+}
+.consumable select option {
+  color: #dde6e7;
+}
+.character-field-grid .consumable-current {
+  position: absolute;
+  inset: 0 7px;
+  pointer-events: none;
+  color: var(--selected-rarity, #dde6e7);
+}
+.consumable select:disabled + .consumable-current {
+  opacity: 0.4;
+}
+/* Unselected dust uses the common pouch silhouette without a type colour. */
+.consumable option[value=''] .game-icon,
+.consumable select:has(option[value='']:checked) selectedcontent .game-icon,
+.consumable select:has(option[value='']:checked) + .consumable-current .game-icon {
+  filter: grayscale(1);
+}
+@supports (appearance: base-select) {
+  aside.character-build .rich-select select,
+  aside.character-build .rich-select select::picker(select) {
+    appearance: base-select;
+  }
+  .character-build .rich-select select {
+    display: flex;
+    align-items: center;
+    padding-inline: 6px;
+  }
+  .consumable select::picker-icon,
+  .consumable option::checkmark {
+    display: none;
+  }
+  .consumable select::picker(select) {
+    background: #18272d;
+    border: 1px solid #526970;
+    border-radius: 6px;
+    color: #dde6e7;
+    max-width: calc(100vw - 16px);
+  }
+  .consumable select > button {
+    all: unset;
+    width: 100%;
+    min-width: 0;
+  }
+  .consumable option {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    gap: 0;
+    padding: 7px 8px;
+  }
+  .consumable option:is(:checked, :hover, :focus) {
+    background: #294a40;
+  }
 }

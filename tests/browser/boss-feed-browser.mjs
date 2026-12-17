@@ -303,10 +303,12 @@ try {
   await find('category').selectOption('');
   const potionPanel = find('character-potions');
   await potionPanel.evaluate((el) => (el.open = true));
-  const tonic = potionPanel.locator('input[type="checkbox"]');
-  await tonic.check();
+  const tonic = potionPanel.locator('select:not(.character-rarity)');
+  assert.deepEqual(await tonic.locator('option').allTextContents(), ['饲首者补剂·未启用', '饲首者补剂·启用']);
+  await tonic.selectOption('0');
   assert.equal((await state()).character.brews.bosskeeper, 0);
-  await tonic.uncheck();
+  await tonic.selectOption('-1');
+  assert.equal((await state()).character.brews.bosskeeper, -1);
   await potionPanel.locator('summary').click();
   await find('search').fill('meteoric');
   assert.deepEqual(
@@ -1021,7 +1023,9 @@ try {
     await page.locator(`#${section}-potions`).evaluate((node) => {
       node.open = true;
     });
+    assert.equal(await potionField.evaluate((el) => el.offsetHeight), 28);
     await potionField.selectOption('1');
+    assert.match(await potionField.locator('option:checked').textContent(), /·Uncommon$/);
     assert.equal(
       await potionField.locator('xpath=../following-sibling::p[1]').textContent(),
       section === 'gather' ? 'Rarity and rare finds +32%' : 'All XP +13%',
@@ -1162,6 +1166,7 @@ try {
   await dungeonField('dust').selectOption('drowse');
   assert.match(await fieldNote(dungeonField('dust')), /攻击间隔 \+5(?:\.0)?%/);
   await dungeonField('zonePotion.1').selectOption('1');
+  assert.match(await dungeonField('zonePotion.1').locator('option:checked').textContent(), /·启用$/);
   assert.match(await fieldNote(dungeonField('zonePotion.1')), /恢复 10% 最大生命值/);
   assert.match(await fieldNote(dungeonField('zonePotion.2')), /命中倍率 ×1\.1/);
   assert.match(await fieldNote(dungeonField('zonePotion.3')), /基础减伤 10%/);

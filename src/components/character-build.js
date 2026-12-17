@@ -19,6 +19,27 @@ export function characterRarityOptions(language, inactive, tiers = [4, 3, 2, 1, 
   return choices;
 }
 
+// Each choice keeps its original stored value. Dust also supplies a different name and icon per choice.
+export function consumableSelect({ language, name, itemId, value, field = '', disabled = false, choices }) {
+  const inactive = language === 'zh' ? '未启用' : 'Inactive';
+  const entries = choices ?? characterRarityOptions(language, inactive);
+  const esc = escapeCharacterText;
+  const rich = globalThis.HTMLSelectedContentElement && globalThis.CSS?.supports('appearance: base-select');
+  let current = '';
+  const options = entries.map(([key, status, label = name, id = itemId]) => {
+    const selected = String(value) === String(key);
+    const caption = `${gameIcon(id ? 'item-' + id : null)}<span class="consumable-name" title="${esc(label)}">${esc(label)}</span><span>·${esc(status)}</span>`;
+    if (selected) current = caption;
+    return `<option value="${esc(key)}" data-status="${esc(status)}" ${selected ? 'selected' : ''}>${rich ? caption : esc(label + '·' + status)}</option>`;
+  });
+  return `<label class="consumable${rich ? ' rich-select' : ''}">
+    <select ${field} aria-label="${esc(name)}" ${choices ? '' : 'class="character-rarity"'} ${disabled ? 'disabled' : ''}>
+      ${rich ? '<button type="button"><selectedcontent></selectedcontent></button>' : ''}${options.join('')}
+    </select>
+    ${rich ? '' : `<span class="consumable-current" aria-hidden="true">${current}</span>`}
+  </label>`;
+}
+
 const workGearNames = {
   pickaxe: 'Pickaxe',
   rod: 'Fishing rod',

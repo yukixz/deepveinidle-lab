@@ -10,7 +10,7 @@ import {
   characterLoadout,
   characterSkills,
   escapeCharacterText as esc,
-  characterRarityOptions,
+  consumableSelect,
 } from '../../components/character-build.js';
 
 import {
@@ -219,7 +219,7 @@ export function memberPanel({
     const brews = (camp ? campBrews : dungeonBrews)
       .map(({ kind, itemId }) => {
         const tier = member.build.brews[kind];
-        return `<div>${select(`build.brews.${kind}`, itemName(itemId), characterRarityOptions(language, inactive), tier)}
+        return `<div>${consumableSelect({ language, name: itemName(itemId), itemId, value: tier, field: `data-dungeon-field="build.brews.${kind}"` })}
   <p class="micro">${esc(potionEffectNote(kind, tier, language))}</p></div>`;
       })
       .join('');
@@ -248,13 +248,20 @@ export function memberPanel({
   }
 
   function suppliesGroup(member) {
+    const inactive = text('未启用', 'Inactive'),
+      enabled = text('启用', 'Enabled');
     const dust = characterFieldWithNote(
-      select(
-        'dust',
-        text('粉尘', 'Dust'),
-        [['', empty()], ...Object.entries(game.dungeonDust).map(([key, id]) => [key, itemName(id)])],
-        member.dust ?? '',
-      ),
+      consumableSelect({
+        language,
+        field: 'data-dungeon-field="dust"',
+        name: text('粉尘', 'Dust'),
+        value: member.dust ?? '',
+        itemId: game.dungeonDust[member.dust] ?? game.dungeonDust.sunder,
+        choices: [
+          ['', inactive, text('粉尘', 'Dust'), game.dungeonDust.sunder],
+          ...Object.entries(game.dungeonDust).map(([key, id]) => [key, enabled, itemName(id), id]),
+        ],
+      }),
       dungeonDustNote(member.dust, language),
     );
     const label = text('地牢补给', 'Dungeon supplies');
@@ -263,35 +270,36 @@ export function memberPanel({
       tier = member.supply[zone.id];
     const player = dungeonSupplyPlayer(member);
     const item = game.dungeonSupplyItem(player, zone.id);
-    const inactive = text('未启用', 'Inactive'),
-      enabled = text('启用', 'Enabled');
     return group(
       'supplies',
       label,
       grid(
         characterFieldWithNote(
-          select(
-            `supply.${zone.id}`,
-            item ? itemName(item) : text('招牌技补给', 'Signature supply'),
-            characterRarityOptions(language, empty()),
-            tier,
-            !item,
-          ),
+          consumableSelect({
+            language,
+            field: `data-dungeon-field="supply.${zone.id}"`,
+            name: item ? itemName(item) : text('招牌技补给', 'Signature supply'),
+            itemId: item,
+            value: item ? tier : -1,
+            disabled: !item,
+          }),
           dungeonSignatureNote(game.dungeonSignature(player), item ? tier : -1, language),
         ) +
           dust +
           game.dungeonZones
             .map(({ id, potion }) =>
               characterFieldWithNote(
-                select(
-                  `zonePotion.${id}`,
-                  itemName(potion),
-                  [
+                consumableSelect({
+                  language,
+                  field: `data-dungeon-field="zonePotion.${id}"`,
+                  name: itemName(potion),
+                  itemId: potion,
+                  value: Number(member.zonePotion[id]),
+                  choices: [
                     [0, inactive],
                     [1, enabled],
                   ],
-                  Number(member.zonePotion[id]),
-                ),
+                }),
                 dungeonZonePotionNote(id, language),
               ),
             )
