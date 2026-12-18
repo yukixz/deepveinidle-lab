@@ -146,18 +146,18 @@ export async function verifyDungeonEmptyResults(page, language) {
       ? [
           '通关率',
           '平均通关时间',
-          '每小时通关次数',
-          '每人每小时宝箱',
-          '每人每小时遗物',
+          '每天通关次数',
+          '每人每天宝箱',
+          '每人每天遗物',
           '每人每次宝箱',
           '每人每次遗物',
         ]
       : [
           'Clear chance',
           'Average clear time',
-          'Clears per hour',
-          'Chests per player per hour',
-          'Relics per player per hour',
+          'Clears per day',
+          'Chests per player per day',
+          'Relics per player per day',
           'Chests per player per run',
           'Relics per player per run',
         ],
@@ -551,7 +551,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   assert.match(await status.textContent(), /Stopped.*2 \/ 10/);
   assert.equal(await cards.count(), 7);
   await cards.getByText('No clears', { exact: true }).waitFor();
-  assert.equal(await cards.filter({ hasText: 'Clears per hour' }).locator('strong').textContent(), '0.0');
+  assert.equal(await cards.filter({ hasText: 'Clears per day' }).locator('strong').textContent(), '0.0');
   assert.match(await cards.first().locator('strong').textContent(), /^0% \(±\d+ pp\)$/);
   await worldRarity.fill('62');
   await page.locator('#dungeon-outcome').getByText('These results use the previous configuration.').waitFor();
@@ -640,9 +640,9 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   await cards.getByText('2 min 0 s', { exact: true }).waitFor();
   assert.deepEqual((await cards.locator('strong').allTextContents()).slice(1), [
     '2 min 0 s',
-    '0.6',
-    '1.5',
-    '6.0',
+    '14.4',
+    '36.0',
+    '144.0',
     '0.50',
     '2.00',
   ]);

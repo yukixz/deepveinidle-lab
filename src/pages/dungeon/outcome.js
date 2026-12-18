@@ -86,7 +86,7 @@ export function outcomeView({
     }));
     const relics = session?.observation?.relics;
     const relicsPer = tally?.seats > 0 && relics !== undefined ? relics / tally.seats : null;
-    const cycleHours = (tally?.cycleTicks * game.tickMs) / 3600000;
+    const cycleDays = (tally?.cycleTicks * game.tickMs) / 86400000;
     const uncertainty = summary && formatCardNumber(summary.plus, language, 0);
     const clearChance = summary
       ? formatPercent(tally.cleared / tally.runs, language) +
@@ -97,9 +97,9 @@ export function outcomeView({
   <div class="stats dungeon-stats">
    ${stat(text('通关率', 'Clear chance'), clearChance, true)}
    ${stat(text('平均通关时间', 'Average clear time'), summary ? (summary.clearTicks === null ? text('未通关', 'No clears') : formatDungeonTime(summary.clearTicks, language)) : '—')}
-   ${stat(text('每小时通关次数', 'Clears per hour'), summary && cycleHours > 0 ? formatCardNumber(tally.cleared / cycleHours, language, 1) : '—')}
-   ${stat(text('每人每小时宝箱', 'Chests per player per hour'), summary ? formatCardNumber(summary.chestsPerHour, language, 1) : '—')}
-   ${stat(text('每人每小时遗物', 'Relics per player per hour'), relicsPer === null || !(cycleHours > 0) ? '—' : formatCardNumber((relicsPer * tally.runs) / cycleHours, language, 1))}
+   ${stat(text('每天通关次数', 'Clears per day'), summary && cycleDays > 0 ? formatCardNumber(tally.cleared / cycleDays, language, 1) : '—')}
+   ${stat(text('每人每天宝箱', 'Chests per player per day'), summary ? formatCardNumber(summary.chestsPerHour * 24, language, 1) : '—')}
+   ${stat(text('每人每天遗物', 'Relics per player per day'), relicsPer === null || !(cycleDays > 0) ? '—' : formatCardNumber((relicsPer * tally.runs) / cycleDays, language, 1))}
    ${stat(text('每人每次宝箱', 'Chests per player per run'), summary ? formatCardNumber(summary.chestsPer, language, 2) : '—')}
    ${stat(text('每人每次遗物', 'Relics per player per run'), relicsPer === null ? '—' : formatCardNumber(relicsPer, language, 2))}
   </div>

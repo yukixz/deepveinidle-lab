@@ -443,16 +443,16 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
             );
             for (const [label, value] of language === 'zh'
               ? [
-                  ['每小时通关次数', '0.0'],
-                  ['每人每小时宝箱', '0.0'],
+                  ['每天通关次数', '0.0'],
+                  ['每人每天宝箱', '0.0'],
                   ['每人每次遗物', '0.00'],
-                  ['每人每小时遗物', '0.0'],
+                  ['每人每天遗物', '0.0'],
                 ]
               : [
-                  ['Clears per hour', '0.0'],
-                  ['Chests per player per hour', '0.0'],
+                  ['Clears per day', '0.0'],
+                  ['Chests per player per day', '0.0'],
                   ['Relics per player per run', '0.00'],
-                  ['Relics per player per hour', '0.0'],
+                  ['Relics per player per day', '0.0'],
                 ]) {
               assert.equal(await cards.filter({ hasText: label }).locator('strong').textContent(), value);
             }
