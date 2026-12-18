@@ -431,16 +431,6 @@ tbody tr:hover {
   image-rendering: pixelated;
   pointer-events: none;
 }
-.enemy-name {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.enemy-name strong {
-  color: inherit;
-  font-size: var(--font-sm);
-  font-weight: 600;
-}
 .item-rarity {
   font-weight: 400;
   font-size: var(--font-xs);

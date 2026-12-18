@@ -140,11 +140,6 @@
   }
 }
 
-.enemies td:first-child .enemy-name {
-  display: inline-flex;
-  vertical-align: middle;
-}
-
 .brand {
   flex-shrink: 0;
 }
@@ -225,6 +220,17 @@
 }
 .task-table :is(th, td):last-child {
   padding-right: var(--task-inset);
+}
+.task-table .enemy-name {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: 6px;
+  align-items: center;
+}
+.task-table .enemy-name strong {
+  color: inherit;
+  font-size: var(--font-sm);
+  font-weight: 600;
 }
 .task-table .sort-header {
   gap: 2px;
