@@ -164,7 +164,7 @@ export function characterFoodSelection({
 
 export function characterFoodThreshold(language, attribute, value, disabled = false, label) {
   const zh = language === 'zh';
-  label ??= zh ? '自动进食阈值' : 'Auto-eat threshold';
+  label ??= zh ? '进食阈值' : 'Auto-eat threshold';
   const [min, next] = foodThresholds,
     max = foodThresholds.at(-1),
     step = next - min;

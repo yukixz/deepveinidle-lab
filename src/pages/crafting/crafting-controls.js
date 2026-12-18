@@ -744,10 +744,7 @@ function characterPanel() {
     'perks',
     text('特权', 'Perks'),
     `<div class="character-field-grid">${craftingPerks
-      .map((p) => {
-        const label = name(p.name) + (p.id === 'hands' ? text('（烹饪）', ' (Cooking)') : '');
-        return characterBonusField('craft', `perks.${p.id}`, label, state.perks[p.id], language);
-      })
+      .map((p) => characterBonusField('craft', `perks.${p.id}`, name(p.name), state.perks[p.id], language))
       .join('')}</div>`,
   );
   const other = section(

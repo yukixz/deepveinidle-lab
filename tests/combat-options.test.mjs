@@ -100,7 +100,7 @@ test('settings lists expose combat options and omit ineffective manual controls 
     const html = controls.food + controls.other + controls.simulation;
     const labels =
       language === 'zh'
-        ? ['自动进食阈值', '公会经验', '世界增益经验', '世界增益稀有发现']
+        ? ['进食阈值', '公会经验', '世界增益经验', '世界增益稀有发现']
         : ['Auto-eat threshold', 'Guild XP', 'World buff XP', 'World buff rare finds'];
     for (const label of labels) {
       assert.ok(html.includes(`<span>${label}</span><span class="percentage-input">`));
