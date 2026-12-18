@@ -1,6 +1,6 @@
 {
   "name": "deep-vein-idle-simulator",
-  "version": "1.22.22",
+  "version": "1.22.23",
   "private": true,
   "type": "module",
   "scripts": {
