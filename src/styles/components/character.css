@@ -155,16 +155,14 @@ aside.character-build :is(.character-build-fields label, .gear-name) {
   padding-top: 8px;
 }
 .character-build .character-skills {
-  --combat-skill-row-width: 490px;
-  --character-skill-gap: 7px;
-  --character-skill-pair-width: calc((var(--combat-skill-row-width) - 2 * var(--character-skill-gap)) / 3);
+  --character-skill-pair-width: 166px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(0, var(--character-skill-pair-width)));
   width: 100%;
-  gap: var(--character-skill-gap);
+  gap: 7px;
 }
 .character-skill :is(button, .character-skill-label) {
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   height: 41px;
   white-space: nowrap;
 }
@@ -543,7 +541,7 @@ aside.character-build select {
 }
 @container character-build (width <= 650px) {
   .character-build .character-skills {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--character-skill-pair-width)), 1fr));
   }
 }
 @media (max-width: 650px) {

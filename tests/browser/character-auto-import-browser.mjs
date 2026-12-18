@@ -139,10 +139,12 @@ try {
   const focus = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
   const stock = () => page.evaluate(() => JSON.parse(localStorage.getItem('dvi-crafting-config-v1')));
   const combatButtonSizes = new Map();
+  const skillPairWidth = 166;
+  const skillGap = 7;
   const extraSections =
     '#perk-settings,#other-settings,#gather-perks,#gather-other,#craft-perks,#craft-other';
   const perkLimits = Object.fromEntries(game.perks.map(({ id, ranks }) => [id, ranks]));
-  for (const width of [1816, 1751, 1750, 1366, 1001, 1000, 800, 741, 740, 650, 481, 480, 390, 350, 320])
+  for (const width of [1816, 1751, 1750, 1366, 1001, 1000, 800, 741, 740, 650, 481, 480, 390, 360, 350, 320])
     for (const language of ['zh', 'en'])
       for (const p of ['combat', 'gather', 'craft']) {
         await page.setViewportSize({ width, height: 768 });
@@ -268,11 +270,9 @@ try {
                 height: rect(button).height,
               })),
               buttonLabelsFit: buttons.every((button) => {
-                const text = [...button.childNodes].find(
-                  (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
-                );
+                if (getComputedStyle(button).fontSize !== '14px') return false;
                 const range = document.createRange();
-                range.selectNodeContents(text);
+                range.selectNodeContents(button);
                 const label = range.getBoundingClientRect(),
                   bounds = rect(button);
                 return label.left >= bounds.left && label.right <= bounds.right;
@@ -496,13 +496,7 @@ try {
               buttonsDisabled: [false, false, false, true, true],
               editableLevels: true,
               rowCount: Math.ceil(
-                5 /
-                  Math.max(
-                    1,
-                    Math.floor(
-                      (loadout.available + 7) / (loadout.available <= 650 ? 159 : (490 - 14) / 3 + 7),
-                    ),
-                  ),
+                5 / Math.max(1, Math.floor((loadout.available + skillGap) / (skillPairWidth + skillGap))),
               ),
               adjacent: true,
             },
