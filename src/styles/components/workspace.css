@@ -214,15 +214,66 @@
 .craft-table td {
   vertical-align: middle;
 }
-#craft-results .work-upgrade-button {
-  max-width: 30vw;
-  white-space: normal;
+.task-table {
+  --task-inset: 22px;
 }
-#craft-results .craft-table .enemy-name {
-  width: max-content;
-  max-width: 36vw;
-  white-space: normal;
-  overflow-wrap: anywhere;
+.task-table :is(th, td) {
+  padding-inline: 5px;
+}
+.task-table :is(th, td):first-child {
+  padding-left: var(--task-inset);
+}
+.task-table :is(th, td):last-child {
+  padding-right: var(--task-inset);
+}
+.task-table .sort-header {
+  gap: 2px;
+}
+.task-table .work-upgrade-button {
+  padding-inline: 6px;
+  font-size: var(--font-xs);
+}
+@media (min-width: 741px) {
+  .task-table .task-status,
+  .task-table .work-upgrade-button {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .task-table .work-upgrade-button {
+    min-width: 5.25em;
+  }
+  .craft-table .enemy-name {
+    width: max-content;
+    max-width: 36vw;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 740px) {
+  .task-table {
+    --task-inset: 15px;
+    min-width: 0;
+    font-size: var(--font-xs);
+  }
+  .task-table .enemy-name {
+    width: max-content;
+    max-width: 40vw;
+    gap: 4px;
+  }
+  .craft-table .enemy-name > span:not(.game-icon) {
+    display: contents;
+  }
+  .task-table .enemy-name strong {
+    overflow-x: auto;
+    font-size: inherit;
+  }
+  .task-table .item-rarity {
+    margin-left: 0;
+  }
+  .task-table .enemy-name .game-icon {
+    width: 20px;
+    height: 20px;
+  }
 }
 /* Keep editable detail prices at the standard control height. */
 #craft-results table input[type='number'] {

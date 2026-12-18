@@ -235,6 +235,47 @@ try {
         const status = page.locator(root + ' .simulation-progress');
         await status.waitFor({ state: 'visible' });
         await page.waitForFunction(() => !!window.activeSimulation);
+        const table = page.locator(root + ' .task-table');
+        const edges = await table.evaluate((el) => {
+          const cells = el.rows[0].cells;
+          const heading = el.closest('section').querySelector('.enemies-heading');
+          return {
+            singleLine: [...el.querySelectorAll('thead th, thead .sort-header')].every(
+              (header) => getComputedStyle(header).whiteSpace === 'nowrap',
+            ),
+            left: getComputedStyle(cells[0]).paddingLeft,
+            right: getComputedStyle(cells[cells.length - 1]).paddingRight,
+            inset: getComputedStyle(heading).paddingLeft,
+            overflow: el.parentElement.scrollWidth - el.parentElement.clientWidth,
+          };
+        });
+        assert.ok(edges.singleLine);
+        assert.equal(edges.left, edges.inset);
+        assert.equal(edges.right, edges.inset);
+        if (width === 1440) assert.equal(edges.overflow, 0);
+        if (width <= 390) {
+          const layout = await table.evaluate((el) => {
+            const scroll = el.parentElement;
+            const cells = el.rows[0].cells;
+            const name = el.querySelector('.enemy-name strong');
+            const action = el.querySelector('.work-upgrade-button');
+            const icon = el.querySelector('.enemy-name .game-icon');
+            return {
+              visible: [...cells].filter(
+                (cell) => cell.offsetLeft - cells[0].offsetLeft + cell.offsetWidth <= scroll.clientWidth,
+              ).length,
+              name: getComputedStyle(name).whiteSpace,
+              action: getComputedStyle(action).whiteSpace,
+              icon: icon.offsetWidth,
+              fits: cells[0].offsetWidth + cells[cells.length - 1].offsetWidth <= scroll.clientWidth,
+            };
+          });
+          assert.ok(layout.visible >= (width === 390 && language === 'zh' ? 4 : 2), JSON.stringify(layout));
+          assert.equal(layout.name, 'nowrap');
+          assert.equal(layout.action, 'nowrap');
+          assert.equal(layout.icon, 20);
+          assert.ok(layout.fits);
+        }
         const rerun = page.locator(
           section === 'combat' ? '#rerun-combat' : section === 'gather' ? '#gather-rerun' : '#craft-rerun',
         );

@@ -348,7 +348,7 @@ function renderResults({ tableOnly = false } = {}) {
     let cells;
     if (locked || !r) {
       const label = locked
-        ? text('等级不足', 'Level too low')
+        ? `<span class="task-status">${text('等级不足', 'Level too low')}</span>`
         : error
           ? esc(errorText(error))
           : current?.error
@@ -400,7 +400,7 @@ function renderResults({ tableOnly = false } = {}) {
     ]
       .map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`)
       .join('')}</div>`;
-  host.innerHTML = `<div class="table-scroll"><table class="gather-table"><thead><tr>${headers()}</tr></thead><tbody>${rowsHtml}</tbody></table></div><p class="table-note">${text(state.discardGathered ? '初始背包为空，仓库无限，满包丢弃当前任务产物，必要时仍回仓；药水和祝福全程生效。模拟从配置等级的最低经验开始，未保留实际库存、队列、建设进度、增益到期或账号随机种子。' : '初始背包为空，仓库无限，满包回仓；药水和祝福全程生效。模拟从配置等级的最低经验开始，未保留实际库存、队列、建设进度、增益到期或账号随机种子。', state.discardGathered ? 'Starts with an empty pack and unlimited storage; drops current task products when full and banks if still needed. Potions and blessing stay active. The simulation starts at the minimum XP for the configured level. Actual inventory, queues, construction, buff expiry and account seeds are not preserved.' : 'Starts with an empty pack and unlimited storage; banks when full. Potions and blessing stay active. The simulation starts at the minimum XP for the configured level. Actual inventory, queues, construction, buff expiry and account seeds are not preserved.')} <strong class="simulation-caveat">${text('结果可能与游戏内预测及实际情况不同，单次模拟不代表长期随机期望。', 'Results may differ from in-game predictions and gameplay; one simulation is not a long-run random expectation.')}</strong> ${text('按全局设置价格估价；未设置价格使用商人价；每种启用药剂按每小时 1 个计费，祝福不计费。', 'Uses configured prices; unset prices use vendor prices. Each enabled potion costs one item per hour; blessing has no cost.')}<br>${methodNote()}</p>`;
+  host.innerHTML = `<div class="table-scroll"><table class="gather-table task-table"><thead><tr>${headers()}</tr></thead><tbody>${rowsHtml}</tbody></table></div><p class="table-note">${text(state.discardGathered ? '初始背包为空，仓库无限，满包丢弃当前任务产物，必要时仍回仓；药水和祝福全程生效。模拟从配置等级的最低经验开始，未保留实际库存、队列、建设进度、增益到期或账号随机种子。' : '初始背包为空，仓库无限，满包回仓；药水和祝福全程生效。模拟从配置等级的最低经验开始，未保留实际库存、队列、建设进度、增益到期或账号随机种子。', state.discardGathered ? 'Starts with an empty pack and unlimited storage; drops current task products when full and banks if still needed. Potions and blessing stay active. The simulation starts at the minimum XP for the configured level. Actual inventory, queues, construction, buff expiry and account seeds are not preserved.' : 'Starts with an empty pack and unlimited storage; banks when full. Potions and blessing stay active. The simulation starts at the minimum XP for the configured level. Actual inventory, queues, construction, buff expiry and account seeds are not preserved.')} <strong class="simulation-caveat">${text('结果可能与游戏内预测及实际情况不同，单次模拟不代表长期随机期望。', 'Results may differ from in-game predictions and gameplay; one simulation is not a long-run random expectation.')}</strong> ${text('按全局设置价格估价；未设置价格使用商人价；每种启用药剂按每小时 1 个计费，祝福不计费。', 'Uses configured prices; unset prices use vendor prices. Each enabled potion costs one item per hour; blessing has no cost.')}<br>${methodNote()}</p>`;
   host.querySelectorAll('[data-gather-sort]').forEach(
     (el) =>
       (el.onclick = () => {

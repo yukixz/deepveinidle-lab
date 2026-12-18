@@ -422,7 +422,7 @@ function recipeRow(recipe) {
         );
     const unitValues = `<td>${detail(`${key}-cost`, warn(cost.missing) + formatResult(cost.value), itemLines(materials, valuation.materials))}</td><td>${detail(`${key}-value`, warn(value.missing) + formatResult(value.value), itemLines(products, valuation.products))}</td>`;
     const label = locked
-      ? errorText('levelTooLow')
+      ? `<span class="task-status">${errorText('levelTooLow')}</span>`
       : entry?.error
         ? errorText(entry.error)
         : r?.error
@@ -489,7 +489,7 @@ function renderResults({ keepToolbar = false } = {}) {
       .join('')}</div>`;
   replaceResults(
     host,
-    `<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类', 'Recipe group')}">${options([['', text('全部分类', 'All groups')], ...groups.map((g) => [g, name(g)])], group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="${searchImage}" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）', 'Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方', 'Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length ? jobs.map(recipeRow).join('') : `<tr><td colspan="8" class="empty-results">${text('没有匹配的配方', 'No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,
+    `<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类', 'Recipe group')}">${options([['', text('全部分类', 'All groups')], ...groups.map((g) => [g, name(g)])], group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="${searchImage}" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）', 'Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方', 'Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table task-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length ? jobs.map(recipeRow).join('') : `<tr><td colspan="8" class="empty-results">${text('没有匹配的配方', 'No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,
     keepToolbar,
   );
   host.onclick = (event) => {
