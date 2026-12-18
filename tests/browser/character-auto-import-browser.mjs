@@ -320,11 +320,15 @@ try {
                   '.character-build-fields :is(label, select, option, input, .compact-select-label, .consumable-current)',
                 ),
               ].every((field) => {
-                const size = field.matches('label') ? 12 : innerWidth <= 480 ? 16 : 14;
+                const size = innerWidth <= 480 && !field.matches('label') ? 16 : 14;
                 return getComputedStyle(field).fontSize === size + 'px';
               }),
               matchingFieldLabels:
-                labels.length > 0 && labels.every((label) => labelStyle(label) === referenceLabelStyle),
+                labels.length > 0 &&
+                labels.every(
+                  (label) =>
+                    labelStyle(label) === referenceLabelStyle && getComputedStyle(label).fontSize === '14px',
+                ),
               inlineFields: [
                 ...groupGrid.querySelectorAll('.character-field-grid :is(.number-field,.potion,.check)'),
               ].every(inlineField),

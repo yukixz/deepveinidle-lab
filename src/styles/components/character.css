@@ -139,6 +139,9 @@
 .character-build-fields label {
   font-size: var(--font-xs);
 }
+aside.character-build :is(.character-build-fields label, .gear-name) {
+  font-size: var(--font-sm);
+}
 .character-build-fields .number-field {
   gap: 2px;
 }
