@@ -516,6 +516,10 @@ try {
             `${p} ${viewport}: stacked layout ${JSON.stringify(loadout)}`,
           );
         }
+        if (width <= 650) {
+          const expectedWidth = loadout.available >= 260 ? (loadout.available - 8) / 2 : loadout.available;
+          assert.ok(Math.abs(loadout.groupWidth - expectedWidth) < 1, `${p} ${viewport}: group width`);
+        }
         const extraLayouts = await panel.evaluate((element, extraSections) => {
           const bounds = (node) => node.getBoundingClientRect();
           const mastery = element.querySelector('.character-bonus-field label');

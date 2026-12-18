@@ -553,6 +553,12 @@ aside.character-build select {
   .character-groups {
     grid-template-columns: minmax(0, 1fr);
   }
+  @container character-build (min-width: 260px) {
+    .character-loadout .character-groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 8px;
+    }
+  }
   .character-build .gear-name input {
     height: 32px;
     min-height: 32px;
