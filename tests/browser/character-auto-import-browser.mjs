@@ -139,12 +139,13 @@ try {
   const focus = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
   const stock = () => page.evaluate(() => JSON.parse(localStorage.getItem('dvi-crafting-config-v1')));
   const combatButtonSizes = new Map();
-  const skillPairWidth = 166;
   const skillGap = 7;
   const extraSections =
     '#perk-settings,#other-settings,#gather-perks,#gather-other,#craft-perks,#craft-other';
   const perkLimits = Object.fromEntries(game.perks.map(({ id, ranks }) => [id, ranks]));
-  for (const width of [1816, 1751, 1750, 1366, 1001, 1000, 800, 741, 740, 650, 481, 480, 390, 360, 350, 320])
+  for (const width of [
+    1816, 1751, 1750, 1366, 1001, 1000, 800, 741, 740, 650, 481, 480, 390, 370, 360, 350, 320,
+  ])
     for (const language of ['zh', 'en'])
       for (const p of ['combat', 'gather', 'craft']) {
         await page.setViewportSize({ width, height: 768 });
@@ -487,6 +488,8 @@ try {
           assert.equal(await panel.locator('#combat-food-fed-note').textContent(), damage);
           assert.equal(await panel.locator('#combat-food-rooted-note').textContent(), protection);
         }
+        const skillPairWidth = loadout.available < 339 ? 158 : 166;
+        if (width === 370 && p === 'combat') assert.equal(combatLevels.rowCount, 3);
         const viewport = `${language} ${width}`;
         if (p === 'combat')
           assert.deepEqual(

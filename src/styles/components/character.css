@@ -539,6 +539,15 @@ aside.character-build select {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
   align-items: start;
 }
+@container character-build (323px <= width < 339px) {
+  .character-build .character-skills {
+    --character-skill-pair-width: 158px;
+  }
+  .character-skills .game-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
 @container character-build (width <= 650px) {
   .character-build .character-skills {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--character-skill-pair-width)), 1fr));
