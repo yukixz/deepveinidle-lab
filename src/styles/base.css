@@ -336,7 +336,7 @@ label .percentage-input input[type='number'] {
   color: #9cb0b5;
 }
 .stat strong {
-  font-size: var(--font-2xl);
+  font-size: var(--font-xl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #e4eded;
@@ -547,9 +547,6 @@ footer a:hover {
   }
   .gear-stats {
     grid-column: 1/-1;
-  }
-  .stat strong {
-    font-size: var(--font-xl);
   }
   table {
     min-width: 710px;

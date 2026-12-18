@@ -143,9 +143,6 @@
   .dungeon-stats .stat {
     padding-inline: 8px;
   }
-  .dungeon-stats .stat strong {
-    font-size: var(--font-xl);
-  }
 }
 #dungeon-outcome .table-note {
   padding-inline: 0;

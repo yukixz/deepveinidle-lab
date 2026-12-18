@@ -78,7 +78,7 @@
 }
 .hot-countdown strong {
   color: var(--gold);
-  font-size: var(--font-2xl);
+  font-size: var(--font-xl);
   font-variant-numeric: tabular-nums;
 }
 .forecast-heading-details {
@@ -97,9 +97,6 @@
   font-size: inherit;
 }
 @media (max-width: 740px) {
-  .hot-countdown strong {
-    font-size: var(--font-xl);
-  }
   .forecast-heading-details {
     flex-basis: 100%;
     justify-content: flex-start;
