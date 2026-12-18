@@ -49,7 +49,6 @@ export function manualControls(state, { language, options, esc, name }) {
         ),
       )
       .join('')}</div>`,
-    false,
   );
   const hot = `<label class="potion"><span>${label('热门加成', 'Hot bonuses')}</span><select data-path="manual.hotSetting" aria-label="${label('热门加成', 'Hot bonuses')}">${options(
     [
@@ -71,7 +70,6 @@ export function manualControls(state, { language, options, esc, name }) {
   ${characterFieldWithNote(check('blessing', '矿脉祝福', 'Vein Blessing'), label('经验 +5% · 稀有度 +10% · 无限仓库', 'XP +5% · Rarity +10% · Unlimited storage'))}
   ${characterFieldWithNote(check('ironman', '铁人模式', 'Ironman'), label('不掉落坐骑', 'No mount drops'))}
  </div>`,
-      false,
     );
 
   const duration = simulationHoursField(language, m.simulationHours, 'data-path', 'manual.simulationHours');

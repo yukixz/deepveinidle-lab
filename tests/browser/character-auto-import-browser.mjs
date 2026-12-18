@@ -171,24 +171,18 @@ try {
         assert.ok(await notes.isChecked());
         assert.ok(await effect.isVisible());
         const extra = panel.locator(extraSections);
-        assert.deepEqual(await extra.evaluateAll((groups) => groups.map((group) => group.open)), [
-          false,
-          false,
-        ]);
+        const closedGroups = panel.locator('details.config-detail:not([open])');
+        assert.equal(await closedGroups.count(), 0);
         if (width === 1366 && language === 'zh') {
           for (const summary of await extra.locator('summary').all()) await summary.press('Enter');
           await selectLanguage(page, 'en');
           assert.deepEqual(await extra.evaluateAll((groups) => groups.map((group) => group.open)), [
-            true,
-            true,
+            false,
+            false,
           ]);
           await selectLanguage(page, 'zh');
-        } else
-          await extra.evaluateAll((groups) =>
-            groups.forEach((group) => {
-              group.open = true;
-            }),
-          );
+          for (const summary of await extra.locator('summary').all()) await summary.press('Enter');
+        }
         const layout = await panel.evaluate(
           (element, { extraSections, perkLimits }) => {
             const rect = (el) => el.getBoundingClientRect();
@@ -573,15 +567,7 @@ try {
             await panel.locator('[data-path="brews.nourish"]').selectOption('4');
             assert.equal(await note.textContent(), '基础恢复 4 点生命值 · 实际恢复 8 点生命值');
             await page.reload();
-            assert.deepEqual(await extra.evaluateAll((groups) => groups.map((group) => group.open)), [
-              false,
-              false,
-            ]);
-            await extra.evaluateAll((groups) =>
-              groups.forEach((group) => {
-                group.open = true;
-              }),
-            );
+            assert.equal(await closedGroups.count(), 0);
             assert.equal(await food.getAttribute('data-item-id'), '170');
             assert.equal(await food.getAttribute('data-tier'), '1');
             assert.equal(await note.textContent(), '基础恢复 4 点生命值 · 实际恢复 8 点生命值');
@@ -650,10 +636,7 @@ try {
             await input.blur();
           }
           await page.reload();
-          assert.deepEqual(await extra.evaluateAll((groups) => groups.map((group) => group.open)), [
-            false,
-            false,
-          ]);
+          assert.equal(await closedGroups.count(), 0);
           await selectLanguage(page, 'en');
           assert.equal(await panel.locator(`#${p}-bonus-perks-pockets`).textContent(), 'Pack slots +3');
           await selectLanguage(page, 'zh');
@@ -662,7 +645,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await selectLanguage(page, 'zh');
   result.cases.push(
-    'single-column layout, result header settings, 1064px wide controls threshold, and Perks and Other collapsed by default with state preserved across language changes',
+    'single-column layout, result header settings, 1064px wide controls threshold, and all character groups expanded by default with state preserved across language changes',
   );
   for (const p of ['combat', 'gather', 'enhance', 'mastery', 'craft']) {
     await page.goto(`http://127.0.0.1:${port}/${p === 'combat' ? 'combat' : p}`);

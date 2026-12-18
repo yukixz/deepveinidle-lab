@@ -118,7 +118,7 @@ const validNumberInput = (el) =>
     : el.checkValidity();
 const check = (key, label) =>
   `<label class="check"><span>${esc(label)}</span><input type="checkbox" data-gather-field="${key}" ${state[key] ? 'checked' : ''}></label>`;
-const section = (id, label, html, open = false) => characterGroup(`gather-${id}`, label, html, open);
+const section = (id, label, html) => characterGroup(`gather-${id}`, label, html);
 const format = (value, digits = 1) =>
   value.toLocaleString(language === 'zh' ? 'zh-CN' : 'en', {
     minimumFractionDigits: digits,
@@ -499,7 +499,6 @@ function characterPanel() {
       language,
     ),
   )}`,
-    true,
   );
   const potions = section(
     'potions',
@@ -511,7 +510,6 @@ function characterPanel() {
   <p class="micro">${esc(potionEffectNote(kind, state.brews[kind], language))}</p></div>`,
       )
       .join('')}</div>`,
-    true,
   );
   const home = section(
     'home',
@@ -519,7 +517,6 @@ function characterPanel() {
     `<div class="character-field-grid">${gatheringRooms
       .map((r) => characterBonusField('gather', `house.${r.id}`, name(r.name), state.house[r.id], language))
       .join('')}</div>`,
-    true,
   );
   const masteries = section(
     'masteries',
@@ -529,7 +526,6 @@ function characterPanel() {
         characterBonusField('gather', `masteries.${m.id}`, name(m.name), state.masteries[m.id], language),
       )
       .join('')}</div>`,
-    true,
   );
   const perks = section(
     'perks',

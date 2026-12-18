@@ -648,7 +648,7 @@ const field = (path, label, value, min = 0, max = Number.MAX_SAFE_INTEGER, step 
   `<label class="number-field"><span>${esc(label)}</span><input type="number" data-craft-field="${path}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(label)}"></label>`;
 const select = (path, label, values, value) =>
   `<label class="potion"><span>${esc(label)}</span><select data-craft-field="${path}" aria-label="${esc(label)}">${options(values, value)}</select></label>`;
-const section = (id, label, html, open = false) => characterGroup(`craft-${id}`, label, html, open);
+const section = (id, label, html) => characterGroup(`craft-${id}`, label, html);
 function gearRow(slot) {
   const value = state.gear[slot],
     { id, tier, plus } = value;
@@ -712,7 +712,6 @@ function characterPanel() {
       language,
     ),
   )}`,
-    true,
   );
   const potions = section(
     'potions',
@@ -724,7 +723,6 @@ function characterPanel() {
   <p class="micro">${esc(potionEffectNote(kind, state.brews[kind], language))}</p></div>`,
       )
       .join('')}</div>`,
-    true,
   );
   const home = section(
     'home',
@@ -732,7 +730,6 @@ function characterPanel() {
     `<div class="character-field-grid">${craftingRooms
       .map((r) => characterBonusField('craft', `house.${r.id}`, name(r.name), state.house[r.id], language))
       .join('')}</div>`,
-    true,
   );
   const masteries = section(
     'masteries',
@@ -742,7 +739,6 @@ function characterPanel() {
         characterBonusField('craft', `masteries.${m.id}`, name(m.name), state.masteries[m.id], language),
       )
       .join('')}</div>`,
-    true,
   );
   const perks = section(
     'perks',

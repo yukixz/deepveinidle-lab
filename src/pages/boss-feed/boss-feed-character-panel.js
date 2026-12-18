@@ -277,7 +277,7 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
   function section(id, title, controls, className = 'character-field-grid') {
     const detail = element('details', '', 'config-detail');
     detail.id = `boss-feed-character-${id}`;
-    detail.open = open.get(detail.id) ?? (id !== 'perks' && id !== 'other');
+    detail.open = open.get(detail.id) ?? true;
     const group = element('div', '', className);
     group.append(...controls);
     detail.append(element('summary', title), group);

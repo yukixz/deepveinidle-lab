@@ -645,9 +645,7 @@ try {
     );
   assert.equal(fieldsHaveNotes, true);
   const perks = find('character-perks');
-  assert.equal(await perks.getAttribute('open'), null);
-  assert.equal(await find('character-other').getAttribute('open'), null);
-  await perks.locator('summary').click();
+  assert.equal(await page.locator('#boss-feed-character-panel details.config-detail:not([open])').count(), 0);
   assert.deepEqual(await perks.locator('.micro').allTextContents(), ['背包容量 +0 格', '采集与制造速度 +0%']);
   const perkRows = await perks
     .locator('.number-field')
@@ -668,7 +666,6 @@ try {
     await input.fill('0');
   }
   await perks.locator('summary').click();
-  await find('character-other').locator('summary').click();
   const worldXp = find('character-other').getByRole('spinbutton', { name: '世界增益经验 (%)', exact: true });
   assert.equal(await worldXp.getAttribute('aria-describedby'), null);
   await find('character-other').locator('summary').click();
