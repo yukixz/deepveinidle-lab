@@ -314,7 +314,7 @@ const previousCopies = [
   'src/assets/lab.svg',
   'src/assets/search.svg',
   'src/assets/appreciation.jpg',
-  'src/assets/dviconomy.png',
+  'src/assets/dviconomy.svg',
 ];
 export async function distributionFiles(root, { beforeRebuild = false } = {}) {
   const names = await filesIn(root);
