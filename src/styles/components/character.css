@@ -329,21 +329,25 @@ aside.character-build select {
 }
 :is(.potion, .consumable):has(.character-rarity option[value='1']:checked),
 .gear-row:has(.character-item input[data-tier='1']),
+.character-rarity option[value='1'],
 .character-item [data-tier='1'] {
   --selected-rarity: #8fd47e;
 }
 :is(.potion, .consumable):has(.character-rarity option[value='2']:checked),
 .gear-row:has(.character-item input[data-tier='2']),
+.character-rarity option[value='2'],
 .character-item [data-tier='2'] {
   --selected-rarity: #86b8ee;
 }
 :is(.potion, .consumable):has(.character-rarity option[value='3']:checked),
 .gear-row:has(.character-item input[data-tier='3']),
+.character-rarity option[value='3'],
 .character-item [data-tier='3'] {
   --selected-rarity: #cfa5f0;
 }
 :is(.potion, .consumable):has(.character-rarity option[value='4']:checked),
 .gear-row:has(.character-item input[data-tier='4']),
+.character-rarity option[value='4'],
 .character-item [data-tier='4'] {
   --selected-rarity: #ecc46a;
 }
@@ -351,11 +355,19 @@ aside.character-build select {
 .character-item .search-select-option[data-tier],
 .gear-row .gear-number :is(span, input),
 .character-rarity,
+.consumable.rich-select select,
 .character-rarity + .compact-select-label {
   color: var(--selected-rarity, #dde6e7);
 }
-.character-rarity option {
-  color: #dde6e7;
+.character-rarity option,
+.consumable select option {
+  --selected-rarity: #dde6e7;
+  color: var(--selected-rarity);
+}
+/* Every consumable starts with Inactive, including dust and zone potions. */
+.consumable:has(option:first-of-type:checked),
+.consumable select option:first-of-type {
+  --selected-rarity: var(--muted);
 }
 @container character-food-control (width < 90px) {
   .compact-food-select > select:has(+ .compact-select-label) {
@@ -650,9 +662,6 @@ aside.character-build select {
 /* Native pickers keep plain-text options. Only the closed caption is overlaid. */
 .consumable:not(.rich-select) select {
   color: transparent;
-}
-.consumable select option {
-  color: #dde6e7;
 }
 .character-field-grid .consumable-current {
   position: absolute;
