@@ -159,6 +159,18 @@ try {
         }
         const notes = panel.locator('[data-character-notes]');
         const summary = panel.locator('.character-settings summary');
+        const gearGroups = panel.locator('.character-gear-groups > details');
+        assert.deepEqual(await gearGroups.locator('summary').allTextContents(), [
+          ...(p === 'combat' ? [] : [language === 'zh' ? '工具' : 'Tools']),
+          language === 'zh' ? '装备' : 'Equipment',
+        ]);
+        if (p !== 'combat' && width === 390) {
+          const summary = gearGroups.first().locator('summary');
+          await summary.press('Enter');
+          assert.equal(await gearGroups.first().locator('.gear-row').first().isVisible(), false);
+          assert.equal(await gearGroups.last().locator('.gear-row').first().isVisible(), true);
+          await summary.press('Enter');
+        }
         const effect = panel.locator('.gear-stats').first();
         if (width === 1816 && language === 'zh') {
           assert.equal(await notes.isChecked(), false);
@@ -212,7 +224,9 @@ try {
                 (input.type === 'checkbox' || near(label.width, control.width))
               );
             };
-            const gear = element.querySelector('.character-equipment');
+            const gear = element.querySelector(
+              '.character-gear-groups > details:last-child .character-equipment',
+            );
             const groupGrid = element.querySelector('.character-groups');
             const equipment = rect(gear.parentElement),
               groups = rect(groupGrid);
@@ -227,13 +241,13 @@ try {
               const { color, fontSize, fontFamily, fontWeight, lineHeight } = getComputedStyle(label);
               return [color, fontSize, fontFamily, fontWeight, lineHeight].join('|');
             };
-            const referenceLabelStyle = labelStyle(document.querySelector('.character-food-choice label'));
+            const referenceLabelStyle = labelStyle(element.querySelector('.gear-name > span'));
             const foodChoice = element.querySelector('.character-food-choice');
             const foodRow = foodChoice ? [...foodChoice.children].map(rect) : null;
             const foodNote = element.querySelector('#combat-food-healing');
             const foodPerTrip = element.querySelector('[data-path="manual.foodPerTrip"]');
             const eatAt = element.querySelector('[data-path="eatAt"]');
-            const foodBuffs = [...element.querySelectorAll('.character-food-fields .check')];
+            const foodBuffs = [...element.querySelectorAll('#food-settings .check')];
             const selectStyle = (select) => {
               const { fontSize, height, paddingLeft, paddingTop } = getComputedStyle(select);
               return [fontSize, height, paddingLeft, paddingTop].join('|');
@@ -305,9 +319,9 @@ try {
                 ...groupGrid.querySelectorAll('.character-field-grid :is(.number-field,.potion,.check)'),
               ].every(inlineField),
               equalColumns:
-                equalTracks(groupGrid) &&
+                equalTracks(groupGrid.parentElement) &&
                 [...groupGrid.querySelectorAll('.character-field-grid')].every(equalTracks),
-              groupColumns: tracks(groupGrid).length,
+              groupColumns: tracks(groupGrid.parentElement).length,
               combinedPotions: [...potions.querySelectorAll('select.character-rarity')].every(
                 (control) =>
                   control.offsetHeight === 28 &&
@@ -315,20 +329,14 @@ try {
                   [...control.options].every((choice) => choice.textContent.includes('·')),
               ),
               potionColumns: tracks(potions).length,
-              potionWidth: rect(potions).width,
               foodRow:
                 foodRow === null ||
-                (foodRow.length === 2 &&
-                  foodRow.every(
-                    (field, index) =>
-                      field.bottom > foodRow[0].top &&
-                      field.top < foodRow[0].bottom &&
-                      (index === 0 || field.left >= foodRow[index - 1].right),
-                  ) &&
-                  foodRow[1].left === rect(foodPerTrip).left &&
-                  foodRow[1].right > rect(foodPerTrip).right &&
-                  foodRow[1].right === rect(eatAt).right &&
-                  near(foodRow[1].width, 3 * foodRow[0].width + 8) &&
+                (foodRow.length === 1 &&
+                  near(foodRow[0].width, rect(foodChoice).width) &&
+                  foodChoice.querySelector('input').hasAttribute('aria-label') &&
+                  rect(foodPerTrip).bottom <= rect(eatAt).top &&
+                  foodRow[0].right === rect(foodPerTrip).right &&
+                  foodRow[0].right === rect(eatAt).right &&
                   foodBuffs.length === 2 &&
                   foodBuffs.every((buff, index) => {
                     const note = buff.nextElementSibling;
@@ -360,7 +368,7 @@ try {
                   input.getAttribute('aria-describedby') === note.id
                 );
               }),
-              gearRows: [...gear.children].every((row) => {
+              gearRows: [...element.querySelectorAll('.character-equipment > .gear-row')].every((row) => {
                 const label = rect(row.querySelector('.gear-name span')),
                   item = rect(row.querySelector('.gear-name input'));
                 const enhance = rect(row.querySelector('.enhance'));
@@ -385,6 +393,8 @@ try {
                 beside: groups.left >= equipment.right && Math.abs(groups.top - equipment.top) < 1,
                 below: groups.top >= equipment.bottom && Math.abs(groups.left - equipment.left) < 1,
                 equipmentWidth: equipment.width,
+                groupWidth: rect(groupGrid.firstElementChild).width,
+                toolWidth: gear.parentElement.previousElementSibling?.getBoundingClientRect().width,
                 available,
                 nameWidth: rect(gear.querySelector('.gear-name input')).width,
                 equipmentColumns: getComputedStyle(gear).gridTemplateColumns.split(' ').length,
@@ -404,16 +414,8 @@ try {
           },
           { extraSections, perkLimits },
         );
-        const {
-          buttonSizes,
-          loadout,
-          combatLevels,
-          groupColumns,
-          potionColumns,
-          potionWidth,
-          simulationLayout,
-          ...rest
-        } = layout;
+        const { buttonSizes, loadout, combatLevels, groupColumns, potionColumns, simulationLayout, ...rest } =
+          layout;
         assert.deepEqual(
           rest,
           {
@@ -439,12 +441,11 @@ try {
           },
           `${p} ${language} ${width}`,
         );
-        const wide = loadout.available >= 1064;
-        assert.equal(
-          groupColumns,
-          wide ? 2 : width <= 650 ? 1 : Math.max(1, Math.floor((loadout.available + 14) / 294)),
-        );
-        assert.equal(potionColumns, potionWidth < 260 ? 1 : 2);
+        const wide = width > 650 && loadout.available >= 650;
+        const columns = wide ? 2 * Math.min(8, Math.floor((loadout.available + 8) / 134)) : 1;
+        assert.equal(groupColumns, columns);
+        assert.equal(potionColumns, 1);
+        assert.equal(loadout.equipmentColumns, 1);
         assert.ok(
           simulationLayout.ordered && simulationLayout.aligned && !simulationLayout.split,
           `${p} ${language} ${width}: single-column panels`,
@@ -501,13 +502,14 @@ try {
           `${p} ${viewport}: skill button sizes ${JSON.stringify(buttonSizes)}`,
         );
         if (wide) {
+          const track = (loadout.available + 8) / columns;
+          assert.ok(Math.abs(loadout.groupWidth + 8 - 2 * track) < 1);
           assert.ok(
-            loadout.beside &&
-              loadout.equipmentWidth <= loadout.available / 2 &&
-              loadout.equipmentColumns === 2,
+            loadout.beside && Math.abs(loadout.equipmentWidth + 8 - (p === 'combat' ? 4 : 3) * track) < 1,
             `${p} ${language}: wide layout ${JSON.stringify(loadout)}`,
           );
           assert.ok(loadout.nameWidth >= 100);
+          if (p !== 'combat') assert.ok(Math.abs(loadout.toolWidth - loadout.equipmentWidth) < 1);
         } else {
           assert.ok(
             loadout.below && Math.abs(loadout.equipmentWidth - loadout.available) < 1,
@@ -546,7 +548,7 @@ try {
         assert.deepEqual(
           extraLayouts,
           [3, p === 'gather' ? 3 : 2].map((notes) => ({
-            columns: 2,
+            columns: 1,
             fields: true,
             notes,
             notesMatch: true,
@@ -645,7 +647,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await selectLanguage(page, 'zh');
   result.cases.push(
-    'single-column layout, result header settings, 1064px wide controls threshold, and all character groups expanded by default with state preserved across language changes',
+    'single-column layout, result header settings, 16-column character layout, and all character groups expanded by default with state preserved across language changes',
   );
   for (const p of ['combat', 'gather', 'enhance', 'mastery', 'craft']) {
     await page.goto(`http://127.0.0.1:${port}/${p === 'combat' ? 'combat' : p}`);

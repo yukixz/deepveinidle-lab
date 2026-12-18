@@ -28,7 +28,7 @@ export const dungeonRooms = game.rooms.filter(({ bonus }) => bonus.kind === 'dmg
 export const fighterPerks = game.perks.filter(({ id }) => ['pockets', 'meals'].includes(id));
 export const dungeonPaths = game.enabledDungeonPaths;
 export const campSkills = [...new Set(dungeonPaths.flatMap((path) => campSkillTypes(path)))];
-const campEquipment = ['amulet', 'earring', ...workEquipmentSlots];
+export const campEquipment = ['amulet', 'earring', ...workEquipmentSlots];
 export const allCampSlots = [...new Set(campSkills.map(game.dungeonToolSlot)), ...campEquipment];
 export const campMasteryIds = ['craft', 'rare'];
 const campPerkIds = ['quick', 'pockets'];

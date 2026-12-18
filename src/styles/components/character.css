@@ -111,6 +111,7 @@
   margin: 0 0 6px;
 }
 .character-build-fields,
+.character-gear-groups,
 .character-loadout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -206,8 +207,8 @@
 }
 .character-equipment {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-  gap: 4px 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
 }
 .character-outfit-effect {
   margin: 8px 0 0;
@@ -240,8 +241,7 @@
 .character-build :is(.gear-name, .gear-relic-progress, .character-field-grid label) {
   color: inherit;
 }
-.character-build .gear-name .character-item,
-.character-food-choice .character-item {
+.character-build .gear-name .character-item {
   grid-column: 2 / span 3;
   grid-row: 1;
 }
@@ -449,6 +449,7 @@ aside.character-build select {
 .character-groups.compact-character-groups {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
 }
+.character-loadout .character-field-grid,
 .compact-character-groups .character-field-grid {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -535,41 +536,9 @@ aside.character-build select {
     display: inline;
   }
 }
-.character-food-fields {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: 4px;
-}
-.character-food-fields
-  :is(.character-food-selection, .character-food-choice, .character-food-buff, .potion, .check) {
-  display: grid;
-  grid-template-columns: subgrid;
-}
-.character-food-fields :is(.character-food-selection, .character-food-choice, .micro) {
-  grid-column: 1/-1;
-}
-:is(.character-food-selection, .character-food-buff) {
-  row-gap: 0;
-}
-.character-food-choice {
-  align-items: center;
-}
-
-.dungeon-food-selection {
-  grid-column: 1/-1;
-}
-#dungeon-member .character-field-grid > div:has([data-dungeon-field^='supply.']) {
-  grid-column: 1/-1;
-}
-.character-food-fields :is(.character-food-buff, .potion, .check) {
-  grid-column: span 2;
-}
-.character-groups > details:has(> .character-potions) {
-  container: character-potion-group / inline-size;
-}
-@container character-potion-group (width < 260px) {
-  .character-potions {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.character-loadout .character-groups {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  align-items: start;
 }
 @container character-build (width <= 650px) {
   .character-build .character-skills {
@@ -580,7 +549,7 @@ aside.character-build select {
   .character-build {
     padding: 10px;
   }
-  .character-equipment,
+  .character-loadout .character-groups,
   .character-groups {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -593,18 +562,42 @@ aside.character-build select {
     min-height: 30px;
   }
 }
-@container character-build (min-width:1064px) {
-  .character-loadout {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
-    align-items: start;
+@media (width > 650px) {
+  @container character-build (min-width: 650px) {
+    .character-loadout {
+      /* Add tracks in pairs so each ordinary group always spans two. */
+      grid-template-columns: repeat(auto-fill, minmax(59px, 1fr) minmax(59px, 1fr));
+      column-gap: 8px;
+      align-items: start;
+    }
+    .character-gear-groups {
+      grid-column: span 4;
+    }
+    .character-gear-groups:has(> details + details) {
+      grid-column: span 6;
+      grid-template-columns: subgrid;
+      column-gap: inherit;
+      align-items: start;
+    }
+    .character-gear-groups > details:not(:only-child) {
+      grid-column: span 3;
+    }
+    .character-loadout .character-groups {
+      grid-column: 5/-1;
+      grid-template-columns: subgrid;
+      column-gap: inherit;
+    }
+    .character-gear-groups:has(> details + details) + .character-groups {
+      grid-column-start: 7;
+    }
+    .character-loadout .character-groups > details {
+      grid-column: span 2;
+    }
   }
-  .character-equipment,
-  .character-loadout .character-groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .character-loadout .character-groups {
-    align-items: start;
+  @container character-build (min-width: 1064px) {
+    .character-loadout {
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+    }
   }
 }
 

@@ -10,6 +10,7 @@ import {
   bindCharacterItem,
   characterGroup,
   characterOutfitBlock,
+  characterGearRows,
   characterLoadout,
   characterSkills,
   consumableSelect,
@@ -58,6 +59,7 @@ import {
   normalizeGathering,
   gatheringSkills,
   gatheringSlots,
+  toolSlots,
   slotItems,
   gatheringGear,
   gatheringPotions,
@@ -481,11 +483,16 @@ function characterPanel() {
     })),
     { work: true },
   );
+  const toolSlotsForPage = Object.values(toolSlots);
+  const tools = section('tools', text('工具', 'Tools'), characterGearRows(toolSlotsForPage, gearRow));
   const equipment = section(
     'equipment',
-    text('工具与装备', 'Tools & equipment'),
+    text('装备', 'Equipment'),
     `
-  <div class="character-equipment">${gatheringSlots.map(gearRow).join('')}</div>
+  ${characterGearRows(
+    gatheringSlots.filter((slot) => !toolSlotsForPage.includes(slot)),
+    gearRow,
+  )}
   ${characterOutfitBlock(
     outfitEffectsNote(
       [
@@ -551,7 +558,7 @@ function characterPanel() {
     importId: 'gather-import',
     statusId: 'gather-import-status',
     content: `
-  ${characterLoadout(skills, equipment, potions + masteries + home + perks + other)}
+  ${characterLoadout(skills, tools + equipment, potions + masteries + home + perks + other)}
   <p class="save-note"${saveOK ? '' : ' data-import-problem'}>${saveOK ? text('● 采集配置独立保存在此浏览器', '● Gathering settings saved separately in this browser') : characterStorageFailureText(language)}</p>`,
   });
 }

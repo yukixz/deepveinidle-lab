@@ -294,6 +294,16 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+#check-fields .character-food-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 4px;
+}
+#check-fields .character-food-choice {
+  display: grid;
+  grid-column: 1/-1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
 #check-fields .character-field-grid > div:has([data-rule$='.supply']) {
   grid-column: 1/-1;
 }

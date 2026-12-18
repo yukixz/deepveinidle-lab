@@ -88,6 +88,7 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
   let state = config;
   const open = new Map([...host.querySelectorAll('details')].map((node) => [node.id, node.open]));
   const fields = document.createDocumentFragment();
+  const gearGroups = element('div', '', 'character-gear-groups');
   const loadout = element('div', '', 'character-loadout');
   const groups = element('div', '', 'character-groups');
   const notes = [];
@@ -281,7 +282,7 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
     const group = element('div', '', className);
     group.append(...controls);
     detail.append(element('summary', title), group);
-    (id === 'equipment' ? loadout : groups).append(detail);
+    (className === 'character-equipment' ? gearGroups : groups).append(detail);
     return detail;
   }
 
@@ -307,13 +308,16 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
     skillGroup.append(pair);
   }
   levels.append(skillGroup);
+  section(
+    'tools',
+    t('工具', 'Tools'),
+    boss.skills.map((key) => gearField(toolSlots[key], key)),
+    'character-equipment',
+  );
   const equipment = section(
     'equipment',
-    t('工具与装备', 'Tools & equipment'),
-    [
-      ...boss.skills.map((key) => gearField(toolSlots[key], key)),
-      ...sharedEquipmentSlots.map((slot) => gearField(slot)),
-    ],
+    t('装备', 'Equipment'),
+    sharedEquipmentSlots.map((slot) => gearField(slot)),
     'character-equipment',
   );
   equipment.append(
@@ -332,7 +336,7 @@ export function renderCharacterPanel(host, { config, boss, language, onChange })
       'character-outfit-effect',
     ),
   );
-  loadout.append(groups);
+  loadout.append(gearGroups, groups);
   fields.append(levels, loadout);
   section(
     'potions',

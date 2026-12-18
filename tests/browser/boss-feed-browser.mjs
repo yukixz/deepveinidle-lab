@@ -650,7 +650,7 @@ try {
   const perkRows = await perks
     .locator('.number-field')
     .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().top));
-  assert.equal(perkRows[1], perkRows[0]);
+  assert.ok(perkRows[1] > perkRows[0]);
   for (const [name, note] of [
     ['大口袋', '背包容量 +2 格'],
     ['快手', '采集与制造速度 +1.0%'],
@@ -910,10 +910,14 @@ try {
       7,
     );
     assert.deepEqual(
+      await find('character-tools').locator('.gear-name > span').allTextContents(),
+      language === 'zh' ? ['鱼竿', '平底锅'] : ['Fishing rod', 'Pan'],
+    );
+    assert.deepEqual(
       await find('character-equipment').locator('.gear-name > span').allTextContents(),
       language === 'zh'
-        ? ['鱼竿', '平底锅', '坐骑', '副手', '头部', '胸部', '护腿', '耳环']
-        : ['Fishing rod', 'Pan', 'Mount', 'Off-hand', 'Head', 'Body', 'Legs', 'Earring'],
+        ? ['坐骑', '副手', '头部', '胸部', '护腿', '耳环']
+        : ['Mount', 'Off-hand', 'Head', 'Body', 'Legs', 'Earring'],
     );
     assert.deepEqual(
       await find('character-home').locator('.micro').allTextContents(),
@@ -925,8 +929,9 @@ try {
         ? ['经验获取', '采集速度', '制作速度', '移动速度']
         : ['XP gain', 'Gather speed', 'Craft speed', 'Move speed'],
     );
+    await checkGearLayout(find('character-tools'));
     await checkGearLayout(find('character-equipment'));
-    assert.equal(await find('character-equipment').locator('[role=combobox]').count(), 8);
+    assert.equal(await find('character-equipment').locator('[role=combobox]').count(), 6);
   }
   await bossButton(3).click();
   await find('character-equipment').evaluate((el) => (el.open = true));
@@ -1182,12 +1187,11 @@ try {
     await showCharacterNotes();
     const layout = await page.locator('#dungeon-food').evaluate((food) => {
       const row = food.closest('.character-food-selection');
-      const label = row.querySelector('label');
       const note = row.querySelector('.micro');
-      const [l, f, n] = [label, food, note].map((node) => node.getBoundingClientRect());
+      const [r, f, n] = [row, food, note].map((node) => node.getBoundingClientRect());
       return {
-        aligned: l.right <= f.left && f.width > l.width * 3,
-        noteBelow: n.top >= f.bottom && n.left <= l.left && n.right >= f.right,
+        aligned: !row.querySelector('label') && food.hasAttribute('aria-label') && r.width === f.width,
+        noteBelow: n.top >= f.bottom && n.left <= f.left && n.right >= f.right,
       };
     });
     assert.deepEqual(layout, { aligned: true, noteBelow: true });
@@ -1243,11 +1247,13 @@ try {
       const grid = cell.parentElement.getBoundingClientRect();
       return {
         fullRow: signature.width === grid.width && signature.bottom <= dust.top,
-        twoColumns:
-          dust.top === ward.top && dust.left < ward.left && balm.top === tonic.top && balm.left < tonic.left,
+        singleColumn: [dust, ward, balm, tonic].every(
+          (item, index, items) =>
+            item.width === grid.width && (!index || item.top >= items[index - 1].bottom),
+        ),
       };
     });
-    assert.deepEqual(supplies, { fullRow: true, twoColumns: true }, `Dungeon supplies at ${width}px`);
+    assert.deepEqual(supplies, { fullRow: true, singleColumn: true }, `Dungeon supplies at ${width}px`);
   }
   await page.setViewportSize({ width: 390, height: 950 });
   await page.locator('[data-dungeon-member="0"]').click();
@@ -1261,7 +1267,7 @@ try {
   await checkAmuletLuck(campEquipment, 'data-dungeon-gear');
   const campOutfit = campEquipment.locator('.character-outfit-effect');
   await page.locator('[data-dungeon-field="path"]').selectOption('smith');
-  await chooseItem(dungeonGear('pickaxe.id'), 84, 4);
+  await chooseItem(page.locator('#dungeon-member-4-tools [data-dungeon-gear="gear.pickaxe.id"]'), 84, 4);
   assert.match(await gearNote(dungeonGear('pickaxe.id')), /幸运 \+500%/);
   await chooseItem(dungeonGear('shield.id'), '720');
   assert.match(await gearNote(dungeonGear('shield.id')), /采矿速度 \+/);

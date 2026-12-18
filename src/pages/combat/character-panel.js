@@ -4,6 +4,7 @@ import { escapeHtml as esc } from '../../utils/html.js';
 import {
   characterFoodSelection,
   characterGearRow,
+  characterGearRows,
   characterGroup,
   characterOutfitBlock,
   characterLoadout,
@@ -106,14 +107,13 @@ export function combatCharacter({ language, state, t, name, saveOK }) {
     const equipment = section(
       'equipment-settings',
       t('equipment'),
-      `
-  <div class="character-equipment">${slots.map(equipRow).join('')}</div>${characterOutfitBlock()}`,
+      characterGearRows(slots, equipRow) + characterOutfitBlock(),
     );
     const food = section(
       'food-settings',
       t('food'),
       `
-  <div class="character-field-grid character-food-fields">
+  <div class="character-field-grid">
    ${characterFoodSelection({
      language,
      attribute: 'data-path',
@@ -127,7 +127,7 @@ export function combatCharacter({ language, state, t, name, saveOK }) {
    ${controls.food}
    ${['fed', 'rooted']
      .map(
-       (key) => `<div class="character-food-buff">
+       (key) => `<div>
     <label class="check"><span>${t(key)}</span><input type="checkbox" data-path="${key}" aria-describedby="combat-food-${key}-note" ${state[key] ? 'checked' : ''}></label>
     <p class="micro" id="combat-food-${key}-note">${t(key + 'Effect')}</p>
    </div>`,

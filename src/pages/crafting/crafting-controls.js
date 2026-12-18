@@ -10,6 +10,7 @@ import {
   bindCharacterItem,
   characterGroup,
   characterOutfitBlock,
+  characterGearRows,
   characterLoadout,
   characterSkills,
   consumableSelect,
@@ -694,11 +695,16 @@ function characterPanel() {
     })),
     { work: true },
   );
+  const toolSlotsForPage = Object.values(craftingToolSlots);
+  const tools = section('tools', text('工具', 'Tools'), characterGearRows(toolSlotsForPage, gearRow));
   const equipment = section(
     'equipment',
-    text('工具与装备', 'Tools & equipment'),
+    text('装备', 'Equipment'),
     `
-  <div class="character-equipment">${craftingSlots.map(gearRow).join('')}</div>
+  ${characterGearRows(
+    craftingSlots.filter((slot) => !toolSlotsForPage.includes(slot)),
+    gearRow,
+  )}
   ${characterOutfitBlock(
     outfitEffectsNote(
       [
@@ -762,7 +768,7 @@ function characterPanel() {
     importId: 'craft-import',
     statusId: 'craft-import-status',
     content: `
-  ${characterLoadout(skills, equipment, potions + masteries + home + perks + other)}
+  ${characterLoadout(skills, tools + equipment, potions + masteries + home + perks + other)}
   <p id="craft-save" class="save-note"></p>${storageBlocked ? `<button id="craft-reset-storage" class="text-button">${text('重置制造存档', 'Reset crafting storage')}</button>` : ''}`,
   });
 }

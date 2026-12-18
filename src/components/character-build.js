@@ -85,8 +85,12 @@ export function characterSkills(label, entries, { work = false } = {}) {
  </div></div>`;
 }
 
+export function characterGearRows(slots, renderRow) {
+  return `<div class="character-equipment">${slots.map(renderRow).join('')}</div>`;
+}
+
 export function characterLoadout(skills, equipment, groups) {
-  return `${skills}<div class="character-loadout">${equipment}<div class="character-groups">${groups}</div></div>`;
+  return `${skills}<div class="character-loadout"><div class="character-gear-groups">${equipment}</div><div class="character-groups">${groups}</div></div>`;
 }
 
 const itemIconKey = (id, tier) => (id ? 'item-' + withRarity(id, tier) : null);
@@ -155,7 +159,6 @@ export function characterFoodSelection({
   const esc = escapeCharacterText;
   return `<div class="character-food-selection">
   <div class="character-food-choice">
-   <label for="${id}">${esc(label)}</label>
    ${itemSelector({ language, id, label, choices, value, tier, noteId, field: `${attribute}="food.id"` })}
   </div>
   <p class="micro" id="${noteId}">${esc(note)}</p>

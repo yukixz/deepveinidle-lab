@@ -29,15 +29,15 @@ try {
       assert.equal(await panel.locator('#check-fields > details[open]').count(), 3);
       const compareColumns = async () => {
         const counts = await page
-          .locator('#dungeon-member .character-groups, #check-fields .character-groups')
+          .locator('#check-fields .character-groups')
           .evaluateAll((els) => els.map((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length));
         const contentWidth = await panel
           .locator('#check-fields')
           .evaluate((el) => el.getBoundingClientRect().width);
         const expected = contentWidth >= 1064 ? 5 : counts[0];
-        assert.deepEqual(counts.slice(1), Array(3).fill(expected));
+        assert.deepEqual(counts, Array(3).fill(expected));
         assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth));
-        return counts[1];
+        return counts[0];
       };
       if (width === 1200) {
         for (const viewport of [650, 651, 740, 741, 1000, 1001, 1366, 1440, 1920]) {
@@ -65,9 +65,7 @@ try {
       const columns = await compareColumns();
       assert.ok(width === 390 ? columns === 1 : columns > 1);
       const foodFonts = await page
-        .locator(
-          '#dungeon-member .character-food-choice > label, #check-fields .character-food-choice > label',
-        )
+        .locator('#dungeon-member .character-food-choice input, #check-fields .character-food-choice > label')
         .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontSize));
       assert.deepEqual(foodFonts, Array(4).fill('12px'));
       assert.ok(await tier.isDisabled());

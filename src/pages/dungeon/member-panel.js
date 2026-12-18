@@ -7,6 +7,7 @@ import {
   characterFoodThreshold,
   characterGearRow,
   characterOutfitBlock,
+  characterGearRows,
   characterLoadout,
   characterSkills,
   escapeCharacterText as esc,
@@ -47,7 +48,7 @@ import {
   campGearChoices,
   campRooms,
   campSkillTypes,
-  campSlots,
+  campEquipment,
   dungeonBrews,
   dungeonFoodBuffs,
   dungeonFoodKeepFreeLimit,
@@ -174,7 +175,7 @@ export function memberPanel({
       note: dungeonFoodNote(member, language),
     });
     const fields =
-      `<div class="character-field-grid character-food-fields dungeon-food-selection">${food}</div>` +
+      food +
       (camp
         ? ''
         : characterFoodThreshold(
@@ -202,7 +203,7 @@ export function memberPanel({
                 ? dungeonFedNote(member, language)
                 : text('受到伤害 −20%。', 'Damage taken −20%.');
             const noteId = `dungeon-food-${key}-note`;
-            return `<div class="character-food-buff"><label class="check"><span>${label}</span>
+            return `<div><label class="check"><span>${label}</span>
    <input type="checkbox" data-dungeon-field="build.${key}" aria-describedby="${noteId}" ${member.build[key] ? 'checked' : ''}></label>
    <p class="micro" id="${noteId}">${note}</p></div>`;
           })
@@ -344,10 +345,18 @@ export function memberPanel({
       })),
       { work: camp },
     );
+    const renderGear = (slot) => gearRow(member, slot);
+    const tools = camp
+      ? group(
+          'tools',
+          text('工具', 'Tools'),
+          characterGearRows(skillList.map(game.dungeonToolSlot), renderGear),
+        )
+      : '';
     const equipment = group(
       'equipment',
-      camp ? text('工具与装备', 'Tools & equipment') : text('装备', 'Equipment'),
-      `<div class="character-equipment">${(camp ? campSlots(member.path) : slots).map((slot) => gearRow(member, slot)).join('')}</div>
+      text('装备', 'Equipment'),
+      `${characterGearRows(camp ? campEquipment : slots, renderGear)}
    ${characterOutfitBlock(memberOutfitNote(member))}`,
     );
     const masteries = camp
@@ -371,7 +380,7 @@ export function memberPanel({
       bonusGroup('masteries', text('精通', 'Masteries'), masteries, build.masteries) +
       bonusGroup('house', text('家园', 'Home'), camp ? campRooms(member.path) : dungeonRooms, build.house) +
       group('perks', text('特权', 'Perks'), grid(perkFields));
-    return roleControls(member) + characterLoadout(levels, equipment, groups);
+    return roleControls(member) + characterLoadout(levels, tools + equipment, groups);
   }
 
   return { memberFields, dungeonSupplyPlayer, gearNote, memberOutfitNote };
