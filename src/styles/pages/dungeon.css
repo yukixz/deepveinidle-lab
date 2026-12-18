@@ -93,7 +93,6 @@
 .dungeon-simulation-fields input {
   width: 100%;
   min-width: 0;
-  font-size: var(--font-sm);
 }
 .dungeon-simulation-fields .micro {
   margin: 4px 0 0;
@@ -263,6 +262,15 @@
   #dungeon-zone-picker {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  :is(.dungeon-cost-table, .dungeon-profit-table) .empty-results {
+    text-align: left;
+  }
+  :is(.dungeon-profit-table, .dungeon-cost-table) :is(th, td) {
+    padding-inline: 5px;
+  }
+}
+
+@media (max-width: 480px) {
   #dungeon-zone-picker button {
     padding-inline: 4px;
     gap: 4px;
@@ -270,12 +278,6 @@
   #dungeon-zone-picker svg {
     width: 16px;
     height: 16px;
-  }
-  :is(.dungeon-cost-table, .dungeon-profit-table) .empty-results {
-    text-align: left;
-  }
-  :is(.dungeon-profit-table, .dungeon-cost-table) :is(th, td) {
-    padding-inline: 5px;
   }
 }
 

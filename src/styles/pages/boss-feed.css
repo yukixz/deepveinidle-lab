@@ -172,6 +172,8 @@
   .boss-filter-row .craft-search-filters select {
     max-width: 100%;
   }
+}
+@media (max-width: 480px) {
   .boss-pagination {
     font-size: var(--font-xs);
     gap: 4px;

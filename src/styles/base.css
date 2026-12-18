@@ -9,7 +9,21 @@ button,
 input,
 select {
   font: inherit;
+}
+button,
+input,
+select,
+.compact-select-label,
+.consumable-current {
   font-size: var(--font-sm);
+}
+@media (max-width: 480px) {
+  input,
+  select,
+  .compact-select-label,
+  .consumable-current {
+    font-size: var(--font-md);
+  }
 }
 button,
 select {
@@ -164,7 +178,6 @@ sup {
   margin-top: 18px;
 }
 .config h2 {
-  font-size: var(--font-md);
   color: #c4d0d2;
   margin-bottom: 13px;
   letter-spacing: 0.5px;
@@ -178,7 +191,6 @@ sup {
 }
 .number-field input {
   width: 100%;
-  font-size: var(--font-sm);
 }
 .percentage-input {
   position: relative;
@@ -236,7 +248,6 @@ label .percentage-input input[type='number'] {
   height: 29px;
   padding: 3px 4px;
   background: transparent;
-  font-size: var(--font-sm);
 }
 .gear-stats {
   display: block;
@@ -282,7 +293,6 @@ label .percentage-input input[type='number'] {
 }
 .potion select {
   width: 120px;
-  font-size: var(--font-sm);
 }
 .save-note {
   font-size: var(--font-xs);
@@ -300,8 +310,10 @@ label .percentage-input input[type='number'] {
   letter-spacing: 2px;
   color: #859da1;
 }
-.result-heading :is(h1, h2) {
+.result-heading h1 {
   font-size: var(--font-xl);
+}
+.result-heading :is(h1, h2) {
   font-weight: 700;
   margin: 7px 0 0;
 }
@@ -373,7 +385,6 @@ label .percentage-input input[type='number'] {
   gap: 8px;
 }
 .toolbar select {
-  font-size: var(--font-sm);
   flex-shrink: 0;
 }
 .search-wrap {
@@ -384,7 +395,6 @@ label .percentage-input input[type='number'] {
 .search-wrap input {
   display: block;
   width: 100%;
-  font-size: var(--font-sm);
   padding-left: 32px;
 }
 .table-scroll {
@@ -480,7 +490,7 @@ footer a:hover {
   background: #332d24;
   border-radius: 8px;
   margin-bottom: 18px;
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   color: #e1be84;
 }
 .issue-box p {
@@ -519,17 +529,18 @@ footer a:hover {
     padding: 14px;
   }
 }
-@media (max-width: 740px) {
+@media (max-width: 480px) {
   .brand {
     min-height: 32px;
     padding-left: 45px;
-    font-size: var(--font-xs);
     letter-spacing: 1px;
   }
   .brand-icon {
     width: 32px;
     height: 32px;
   }
+}
+@media (max-width: 740px) {
   .config,
   .results {
     width: 100%;
@@ -598,7 +609,7 @@ footer a:hover {
   display: block;
   white-space: normal;
   color: #e3aa79;
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   margin-top: 5px;
 }
 .table-scroll th:first-child,
@@ -720,11 +731,13 @@ td.column-highlight {
   display: none;
 }
 .import-warning {
+  font-size: var(--font-sm);
   white-space: pre-line;
 }
 [data-import-problem],
 .script-dialog-status [data-import-problem] {
   color: var(--gold);
+  font-size: var(--font-sm);
   font-weight: 700;
 }
 

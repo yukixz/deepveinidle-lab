@@ -31,10 +31,6 @@
   gap: 6px;
   margin: 15px 0;
 }
-.price-filters select,
-.price-filters input {
-  font-size: var(--font-sm);
-}
 .price-list small {
   display: block;
   font-size: var(--font-xs);

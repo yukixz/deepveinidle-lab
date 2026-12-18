@@ -15,7 +15,6 @@
 :is(#simulation-settings, #gather-simulation, #craft-settings) > label > input[type='number'],
 :is(#simulation-settings, #gather-simulation, #craft-settings) > label > select {
   width: 120px;
-  font-size: var(--font-sm);
 }
 :is(#simulation-settings, #gather-simulation, #craft-settings) > label > input[type='checkbox'] {
   justify-self: end;

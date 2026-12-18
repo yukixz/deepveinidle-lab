@@ -142,7 +142,7 @@ try {
   const extraSections =
     '#perk-settings,#other-settings,#gather-perks,#gather-other,#craft-perks,#craft-other';
   const perkLimits = Object.fromEntries(game.perks.map(({ id, ranks }) => [id, ranks]));
-  for (const width of [1816, 1751, 1750, 1366, 1001, 1000, 800, 741, 740, 650, 390, 350, 320])
+  for (const width of [1816, 1751, 1750, 1366, 1001, 1000, 800, 741, 740, 650, 481, 480, 390, 350, 320])
     for (const language of ['zh', 'en'])
       for (const p of ['combat', 'gather', 'craft']) {
         await page.setViewportSize({ width, height: 768 });
@@ -233,6 +233,7 @@ try {
             const build = element.closest('.character-build'),
               panel = rect(build);
             const results = build.parentElement.querySelector('.enemies');
+            const taskCells = results.querySelectorAll('.task-table td');
             const simulation = results.querySelector('[id$="-simulation-panel"]');
             const stats = rect(build.parentElement.querySelector('.stats')),
               table = rect(build.parentElement.querySelector('.enemies'));
@@ -308,11 +309,20 @@ try {
               ).length,
               home: home.open,
               homeNotes: home.querySelectorAll('.character-bonus-note').length,
+              taskFonts:
+                taskCells.length > 0 &&
+                [
+                  ...taskCells,
+                  ...results.querySelectorAll('.task-table :is(.enemy-name strong, .work-upgrade-button)'),
+                ].every((el) => getComputedStyle(el).fontSize === '14px'),
               matchingFieldSizes: [
                 ...element.querySelectorAll(
-                  '.character-build-fields :is(label, select, option, input, .compact-select-label)',
+                  '.character-build-fields :is(label, select, option, input, .compact-select-label, .consumable-current)',
                 ),
-              ].every((field) => getComputedStyle(field).fontSize === '12px'),
+              ].every((field) => {
+                const size = field.matches('label') ? 12 : innerWidth <= 480 ? 16 : 14;
+                return getComputedStyle(field).fontSize === size + 'px';
+              }),
               matchingFieldLabels:
                 labels.length > 0 && labels.every((label) => labelStyle(label) === referenceLabelStyle),
               inlineFields: [
@@ -324,7 +334,7 @@ try {
               groupColumns: tracks(groupGrid.parentElement).length,
               combinedPotions: [...potions.querySelectorAll('select.character-rarity')].every(
                 (control) =>
-                  control.offsetHeight === 28 &&
+                  control.offsetHeight === (innerWidth <= 480 ? 32 : 28) &&
                   near(rect(control).width, rect(control.parentElement).width) &&
                   [...control.options].every((choice) => choice.textContent.includes('·')),
               ),
@@ -428,6 +438,7 @@ try {
             depotSelectors: 0,
             home: true,
             homeNotes: p === 'combat' ? 6 : 5,
+            taskFonts: true,
             matchingFieldSizes: true,
             matchingFieldLabels: true,
             inlineFields: true,

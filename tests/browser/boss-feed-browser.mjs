@@ -1082,7 +1082,10 @@ try {
     await page.locator(`#${section}-potions`).evaluate((node) => {
       node.open = true;
     });
-    assert.equal(await potionField.evaluate((el) => el.offsetHeight), 28);
+    assert.equal(
+      await potionField.evaluate((el) => el.offsetHeight),
+      page.viewportSize().width <= 480 ? 32 : 28,
+    );
     await potionField.selectOption('1');
     assert.match(await potionField.locator('option:checked').textContent(), /·Uncommon$/);
     assert.equal(

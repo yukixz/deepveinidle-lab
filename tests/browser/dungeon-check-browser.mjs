@@ -64,10 +64,16 @@ try {
       }
       const columns = await compareColumns();
       assert.ok(width === 390 ? columns === 1 : columns > 1);
-      const foodFonts = await page
-        .locator('#dungeon-member .character-food-choice input, #check-fields .character-food-choice > label')
-        .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontSize));
-      assert.deepEqual(foodFonts, Array(4).fill('12px'));
+      const foodInput = page.locator('#dungeon-member .character-food-choice input');
+      const foodLabels = page.locator('#check-fields .character-food-choice > label');
+      assert.equal(
+        await foodInput.evaluate((el) => getComputedStyle(el).fontSize),
+        width <= 480 ? '16px' : '14px',
+      );
+      assert.deepEqual(
+        await foodLabels.evaluateAll((els) => els.map((el) => getComputedStyle(el).fontSize)),
+        Array(3).fill('12px'),
+      );
       assert.ok(await tier.isDisabled());
       const food = panel.locator('[data-rule="back.food.id"]');
       await food.selectOption({ index: 1 });

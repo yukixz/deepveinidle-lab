@@ -93,9 +93,6 @@
   color: var(--muted);
   font-size: var(--font-xs);
 }
-.forecast-notification button {
-  font-size: inherit;
-}
 @media (max-width: 740px) {
   .forecast-heading-details {
     flex-basis: 100%;

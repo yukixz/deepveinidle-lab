@@ -98,7 +98,6 @@
     padding-bottom: 24px;
   }
   .gear-row {
-    --gear-control-height: 32px;
     grid-template-columns: minmax(0, 1fr);
     row-gap: 4px;
     margin-bottom: 12px;
@@ -106,7 +105,10 @@
   .gear-name > span {
     margin-bottom: 4px;
   }
+}
+@media (max-width: 480px) {
   .gear-row .enhance input {
+    --gear-control-height: 32px;
     min-width: 0;
     width: 100%;
     height: var(--gear-control-height);
@@ -237,7 +239,6 @@
 }
 .task-table .work-upgrade-button {
   padding-inline: 6px;
-  font-size: var(--font-xs);
 }
 @media (min-width: 741px) {
   .task-table .task-status,
@@ -259,11 +260,10 @@
   .task-table {
     --task-inset: 15px;
     min-width: 0;
-    font-size: var(--font-xs);
   }
   .task-table .enemy-name {
     width: max-content;
-    max-width: 40vw;
+    max-width: 36vw;
     gap: 4px;
   }
   .craft-table .enemy-name > span:not(.game-icon) {
@@ -271,11 +271,12 @@
   }
   .task-table .enemy-name strong {
     overflow-x: auto;
-    font-size: inherit;
   }
   .task-table .item-rarity {
     margin-left: 0;
   }
+}
+@media (max-width: 480px) {
   .task-table .enemy-name .game-icon {
     width: 20px;
     height: 20px;
