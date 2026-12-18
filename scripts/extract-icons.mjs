@@ -11,11 +11,11 @@ import { gatheringJobs, gatheringSkills } from '../src/shared/work/gathering-mod
 
 const source = JSON.parse(fs.readFileSync('vendor/manifest.json', 'utf8'));
 const { moduleCode } = extractSnapshot('vendor/game-original.js', source, {
-  skill: 'Sa',
-  combat: 'FK',
-  monster: 'dKo',
-  route: 'Kqe',
-  item: 'ko',
+  skill: 'va',
+  combat: 'ZK',
+  monster: 'u7o',
+  route: 'S6e',
+  item: 'xo',
 });
 const art = await import('data:text/javascript;base64,' + Buffer.from(moduleCode).toString('base64'));
 const icons = new Map(),

@@ -46,7 +46,7 @@ test('gathering retains all five fragment qualities and applies the Keyfinder mu
   for (const id of fragmentIds) {
     const ordinary = base.rareItems[id] / base.completed,
       equipped = ring.rareItems[id] / ring.completed;
-    assert.ok(ordinary > 0 && Math.abs(equipped / ordinary - 2.62) < 1e-10);
+    assert.ok(ordinary > 0 && Math.abs(equipped / ordinary - 3.15) < 1e-10);
     assert.equal(ring.collectionItems[id], ring.rareItems[id]);
   }
 });

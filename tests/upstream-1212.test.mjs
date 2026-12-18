@@ -39,7 +39,7 @@ const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} != ${b}`);
 
 test('The shared reviewed build applies live features and initializes synthetic account state', () => {
   const manifest = JSON.parse(fs.readFileSync('vendor/manifest.json'));
-  assert.equal(manifest.changelogVersion, '1.0.1237');
+  assert.equal(manifest.changelogVersion, '1.0.1238');
   assert.deepEqual(manifest.overrides, []);
   assert.deepEqual(game.features, {
     enhanceRedesign: true,

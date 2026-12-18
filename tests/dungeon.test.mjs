@@ -121,14 +121,14 @@ test('shared dungeon world rarity uses the native camp rarity calculation for bo
   assert.equal(window.rarityMult, 1.5025);
   assert.equal(window.xpMult, 1);
 
-  const nativeContext = 'pH(e.members,wH,e.level';
-  const nativeEntry = 'BD(l,r,o,s),l.run.seed=kH(i);';
-  const observedEntry = 'l.run.seed=batchSeed===0?nativeSeed:Z(nativeSeed,batchSeed,gH);';
+  const nativeContext = 'AH(e.members,OH,e.level';
+  const nativeEntry = 'VD(l,r,o,s),l.run.seed=RH(i);';
+  const observedEntry = 'l.run.seed=batchSeed===0?nativeSeed:Z(nativeSeed,batchSeed,MH);';
   assert.ok(
     original.includes(nativeContext) && original.includes(nativeEntry) && observed.includes(observedEntry),
   );
   const nativeWithWindow = original
-    .replace(nativeContext, 'pH(e.members,{...wH,windows:e.windows},e.level')
+    .replace(nativeContext, 'AH(e.members,{...OH,windows:e.windows},e.level')
     .replace(nativeEntry, nativeEntry + 'checkCamp(l.members);');
   const observedWithCheck = observed.replace(observedEntry, observedEntry + 'checkCamp(l.members);');
   const campStats = [];
@@ -253,7 +253,7 @@ test('native Worker receives five valid seats and reports deterministic wipes an
     }
   }
   assert.equal(completed.observation.consumables[game.dungeonZones[0].potion], 30);
-  assert.equal(completed.observation.consumables[game.dungeonDust.sunder], 100);
+  assert.equal(completed.observation.consumables[game.dungeonDust.sunder], 10);
   const fighters = full.members.slice(0, 3);
   for (const { p } of fighters) {
     const { attempts, hits } = completed.observation.members[p.id];
@@ -267,7 +267,7 @@ test('native Worker receives five valid seats and reports deterministic wipes an
   }
 
   const forceSaving = (source) =>
-    source.replace('c>0&&ie(sy^e.id^(e.run?.start??0),t.id,l.landed)<c', 'true');
+    source.replace('c>0&&ie(hy^e.id^(e.run?.start??0),t.id,l.landed)<c', 'true');
   assert.notEqual(forceSaving(observed), observed);
   const saved = await runWorker(full, forceSaving(observed));
   assert.deepEqual(
@@ -283,7 +283,7 @@ test('native Worker receives five valid seats and reports deterministic wipes an
   assert.ok(completed.observation.consumables[game.withRarity(67, 4)] > 0);
   assert.deepEqual(completed.observation.failures, []);
   assert.equal(completed.observation.relics, 10 * 5 * 12);
-  const stopAfterFirstLevel = 'Kb(l,n),e.foeHp=0;';
+  const stopAfterFirstLevel = 'Qb(l,n),e.foeHp=0;';
   assert.ok(observed.includes(stopAfterFirstLevel));
   const [partial] = await runWorker(
     { ...full, runs: 1 },
@@ -316,7 +316,7 @@ test('native Worker receives five valid seats and reports deterministic wipes an
   culling.runs = 1;
   culling.members[3].dust = 'culling';
   const { observation: cullingUse } = await compareWorkers(createDungeonJob(culling));
-  assert.equal(cullingUse.members[4].consumables[game.dungeonDust.culling], 10);
+  assert.equal(cullingUse.members[4].consumables[game.dungeonDust.culling], 1);
   assert.match(dungeonDustNote('culling', 'zh'), /≤ 8(?:\.0)?% 时斩杀/);
   assert.match(dungeonDustNote('blinding', 'en'), /25(?:\.0)?%.*stacks with Thief/);
   for (const id of [4, 5]) {
@@ -341,11 +341,11 @@ test('native Worker receives five valid seats and reports deterministic wipes an
 });
 
 test('original dungeon entry drinks all selected qualities and applies camp buffs and food rules', async () => {
-  const entry = 'BD(l,r,o,s),l.run.seed=kH(i);';
+  const entry = 'VD(l,r,o,s),l.run.seed=RH(i);';
   assert.ok(original.includes(entry));
   const instrumented = original.replace(
     entry,
-    entry + 'checkEntry(l,{campLift:Ja,save:UD,topUp:ry,countFood:$D,foodContext:Ht});',
+    entry + 'checkEntry(l,{campLift:Ja,save:nH,topUp:gy,countFood:rH,foodContext:Ht});',
   );
   const reported = new Set();
   for (let tier = 0; tier <= 4; tier++) {
@@ -416,10 +416,10 @@ test('dungeon food buffs start independently and use original party effects', as
     job.members.slice(0, 3).map(({ p }) => Object.keys(p.brews)),
     [['fed', 'rooted'], [], ['fed']],
   );
-  const entry = 'BD(l,r,o,s),l.run.seed=kH(i);';
+  const entry = 'VD(l,r,o,s),l.run.seed=RH(i);';
   assert.ok(original.includes(entry));
   let effects;
-  await runWorker(job, original.replace(entry, entry + 'readFoodBuffs(l,o,Xv,eS,$.wellFed);'), {
+  await runWorker(job, original.replace(entry, entry + 'readFoodBuffs(l,o,nS,sS,$.wellFed);'), {
     readFoodBuffs(party, tick, root, fed, multipliers) {
       effects = Array.from(party.members.slice(0, 3), ({ p, fed: tier }) => [
         fed(p, tick, multipliers[tier]),
@@ -442,7 +442,7 @@ test('the current Worker derives the Quartermaster earring effect from synthetic
   const equipped = createDungeonJob(state);
   state.members[3].build.gear.earring = { id: 0, tier: 0, plus: 0 };
   const bare = createDungeonJob(state);
-  const entry = 'BD(l,r,o,s),l.run.seed=kH(i);',
+  const entry = 'VD(l,r,o,s),l.run.seed=RH(i);',
     seen = [];
   assert.ok(original.includes(entry));
   const inspect = original.replace(entry, entry + 'readEar(l.members[3].camp);');
@@ -642,9 +642,9 @@ test('the Worker charges both camp members for transferred food even when the na
   const input = createDungeonJob(state);
   const full = await compareWorkers(input);
   // Use the same throwaway event list as passive eating for this transfer-heavy fixture.
-  const call = 'ry(e,A,o)';
+  const call = 'gy(e,A,o)';
   assert.ok(observed.includes(call));
-  const [report] = await runWorker(input, observed.replace(call, 'ry(e,A,[])'));
+  const [report] = await runWorker(input, observed.replace(call, 'gy(e,A,[])'));
   assert.deepEqual(report, full);
   const estimate = dungeonCostEstimate(report.tally, report.observation, state.members, () => ({
     price: 10,
@@ -664,7 +664,7 @@ test('the Worker charges both camp members for transferred food even when the na
 test('the original single-fight and total simulation limits report distinct failures', async () => {
   const input = createDungeonJob(normalizeDungeon({ runs: 10 }));
   for (const [from, to, reason] of [
-    ['const ja=2400,hu', 'const ja=0,hu', 'fightTimeout'],
+    ['const ja=2400,gu', 'const ja=0,gu', 'fightTimeout'],
     ['u<o+2e6', 'u<o+2', 'simulationLimit'],
   ]) {
     assert.ok(observed.includes(from));

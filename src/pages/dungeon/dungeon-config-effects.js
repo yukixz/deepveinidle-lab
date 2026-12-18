@@ -112,26 +112,30 @@ export function dungeonDustNote(dust, language) {
   switch (dust) {
     case 'sunder': {
       const value = bonusPercent(rules.dust.sunder, language);
-      return label(language, `本层敌人受伤 ${value}`, `Enemy damage taken ${value} this floor`);
+      return label(language, `整场敌人受伤 ${value}`, `Enemy damage taken ${value} throughout the run`);
     }
     case 'blinding': {
       const value = bonusPercent(-rules.dust.blinding, language);
       return label(
         language,
-        `本层敌人命中 ${value} · 与盗贼叠加`,
-        `Enemy accuracy ${value} this floor · stacks with Thief`,
+        `整场敌人命中 ${value} · 与盗贼叠加`,
+        `Enemy accuracy ${value} throughout the run · stacks with Thief`,
       );
     }
     case 'drowse': {
       const value = bonusPercent(rules.dust.drowse, language);
-      return label(language, `本层敌人攻击间隔 ${value}`, `Enemy attack interval ${value} this floor`);
+      return label(
+        language,
+        `整场敌人攻击间隔 ${value}`,
+        `Enemy attack interval ${value} throughout the run`,
+      );
     }
     case 'culling': {
       const value = formatPercent(rules.dust.culling, language);
       return label(
         language,
-        `本层敌人受击及招牌技结算后剩余生命 ≤ ${value} 时斩杀`,
-        `Execute enemies left at ≤ ${value} HP after the hit and its signature this floor`,
+        `整场敌人受击及招牌技结算后剩余生命 ≤ ${value} 时斩杀`,
+        `Execute enemies left at ≤ ${value} HP after the hit and its signature throughout the run`,
       );
     }
     default:

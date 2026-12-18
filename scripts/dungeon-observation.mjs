@@ -119,42 +119,42 @@ export function instrumentDungeonWorker(source){
   // Native swung fires once per attack, including misses (zero damage).
   ['swung:(f,m,h)=>i?.swung?.(f,m,h)',
    'swung:(f,m,h)=>{observe.swing(f,m);return i?.swung?.(f,m,h)}'],
-  ['if(!e.members.some(an)){rl(e,n,o,!1);return}',
-   'if(!e.members.some(an)){observe.fail("allFightersDown",a.level);rl(e,n,o,!1);return}'],
+  ['if(!e.members.some(ln)){rl(e,n,o,!1);return}',
+   'if(!e.members.some(ln)){observe.fail("allFightersDown",a.level);rl(e,n,o,!1);return}'],
   ['if(++a.fightTicks>ja){rl(e,n,o,!1);return}',
    'if(++a.fightTicks>ja){observe.fail("fightTimeout",a.level);rl(e,n,o,!1);return}'],
-  [',e.camp&&(z4()?!d.held:d.fought)&&pL(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;(a||u!==null&&e.over===null&&jt(u))&&r.fought++',
+  [',e.camp&&(J4()?!d.held:d.fought)&&RL(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;(a||u!==null&&e.over===null&&jt(u))&&r.fought++',
    `;
 // The native timer replaces the running list on expiry. Capture the list before it advances.
 const running=e.camp?.running;
-e.camp&&(z4()?!d.held:d.fought)&&pL(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;
+e.camp&&(J4()?!d.held:d.fought)&&RL(e.camp);const c=e.sigFx?.broken;d.fought&&c&&--c.left<=0&&(e.sigFx.broken=null);const u=e.run;
 if(a||u!==null&&e.over===null&&jt(u)){r.fought++;if(running?.length)observe.coverage(running);}`],
   ['A.p.hp<=0&&(A.down=!0,o.push({kind:"partyMemberDown",id:A.id}))',
    'A.p.hp<=0&&(A.down=!0,observe.down(a.level,A.id),o.push({kind:"partyMemberDown",id:A.id}))'],
-  ['e.members.some(an)||rl(e,n,o,!1)}function WD',
-   'e.members.some(an)||(observe.fail("allFightersDown",a.level),rl(e,n,o,!1))}function WD'],
+  ['e.members.some(ln)||rl(e,n,o,!1)}function eH',
+   'e.members.some(ln)||(observe.fail("allFightersDown",a.level),rl(e,n,o,!1))}function eH'],
   ['vr(e.p,t,n===null?1:n.heal,s,o);let a=!1',
    'vr(e.p,t,n===null?1:n.heal,s,o);observe.food(e.id,t,r,n===null?null:e.got);let a=!1'],
   // Passive eating can top up food through an event list local to the native tick.
-  ['po(l.p,d,1),_e(t.p,d,1),l.gave=',
-   'const qty=po(l.p,d,1);_e(t.p,d,1),observe.transferFood(l.id,d,qty),l.gave='],
-  ['delete e.depths.charged,Gd(e,Kn(o.level),"depthsFee");',
-   'delete e.depths.charged;const fee=Kn(o.level);if(Gd(e,fee,"depthsFee"))observe.entryFee(e.id,fee);'],
-  ['B4(e,i),zv(e,i,t),o.push(i)','B4(e,i),observe.drinkBrew(e.id,i),zv(e,i,t),o.push(i)'],
-  ['B4(e,s),e.brews[mo]=t+gr(H(s)).ticks','B4(e,s),observe.consume(e.id,s),e.brews[mo]=t+gr(H(s)).ticks'],
-  ['po(e,s.itemId,1),o|=s.bit','observe.consume(e.id,s.itemId,po(e,s.itemId,1)),o|=s.bit'],
-  ['c>0&&ie(sy^e.id^(e.run?.start??0),t.id,l.landed)<c||po(t.p,d,Ue.perFire),l.fired++',
-   'observe.signatureSupply(t.id,d,c>0&&ie(sy^e.id^(e.run?.start??0),t.id,l.landed)<c?0:po(t.p,d,Ue.perFire)),l.fired++'],
-  ['po(o.p,kn[n],1),t.push(n)','observe.consume(o.id,kn[n],po(o.p,kn[n],1)),t.push(n)'],
-  ['function bH(e,t,n,o,s,i){','function bH(e,t,n,o,s,i,batchSeed){'],
-  ['BD(l,r,o,s),l.run.seed=kH(i);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,ND(l,r,u,c);return l',
-   `BD(l,r,o,s);
-const nativeSeed=kH(i);
-l.run.seed=batchSeed===0?nativeSeed:Z(nativeSeed,batchSeed,gH);
+  ['wo(l.p,d,1),qe(t.p,d,1),l.gave=',
+   'const qty=wo(l.p,d,1);qe(t.p,d,1),observe.transferFood(l.id,d,qty),l.gave='],
+  ['delete e.depths.charged,zd(e,Zn(o.level),"depthsFee");',
+   'delete e.depths.charged;const fee=Zn(o.level);if(zd(e,fee,"depthsFee"))observe.entryFee(e.id,fee);'],
+  ['K4(e,i),Yv(e,i,t),o.push(i)','K4(e,i),observe.drinkBrew(e.id,i),Yv(e,i,t),o.push(i)'],
+  ['K4(e,s),e.brews[go]=t+gr(H(s)).ticks','K4(e,s),observe.consume(e.id,s),e.brews[go]=t+gr(H(s)).ticks'],
+  ['wo(e,s.itemId,1),o|=s.bit','observe.consume(e.id,s.itemId,wo(e,s.itemId,1)),o|=s.bit'],
+  ['c>0&&ie(hy^e.id^(e.run?.start??0),t.id,l.landed)<c||wo(t.p,d,Ue.perFire),l.fired++',
+   'observe.signatureSupply(t.id,d,c>0&&ie(hy^e.id^(e.run?.start??0),t.id,l.landed)<c?0:wo(t.p,d,Ue.perFire)),l.fired++'],
+  ['wo(o.p,yn[n],1),t.push(n)','observe.consume(o.id,yn[n],wo(o.p,yn[n],1)),t.push(n)'],
+  ['function _H(e,t,n,o,s,i){','function _H(e,t,n,o,s,i,batchSeed){'],
+  ['VD(l,r,o,s),l.run.seed=RH(i);const c=[];for(let u=o+1;l.over===null&&u<o+2e6;u++)c.length=0,JD(l,r,u,c);return l',
+   `VD(l,r,o,s);
+const nativeSeed=RH(i);
+l.run.seed=batchSeed===0?nativeSeed:Z(nativeSeed,batchSeed,MH);
 const c=[];
 let u=o+1;
 for(;l.over===null&&u<o+2e6;u++){
- c.length=0;ND(l,r,u,c);
+ c.length=0;JD(l,r,u,c);
  if(c.length)observe.events(c);
 }
 if(l.over===null){
@@ -165,28 +165,28 @@ if(l.over===null){
 // Match the native chest tally's cleared levels and reuse the repeat-clear relic reward.
 let relics=0;
 for(const member of l.members){
- for(let level=l.run.from??l.level;level<=(member.upTo??0);level++)relics+=c9(level);
+ for(let level=l.run.from??l.level;level<=(member.upTo??0);level++)relics+=y9(level);
 }
 observe.finish(l,(l.over?.tick??u-1)-o,relics);
 return l`],
-  ['function*pH(e,t,n,o,s,i){let r=fy();for(let a=0;a<i;a++){const l=bH(e,t,n,o,s,a);if(!l)return;r=yH(r,l),yield r}}',
-   `function*pH(e,t,n,o,s,i,report,batchSeed){
- let r=fy();
+  ['function*AH(e,t,n,o,s,i){let r=wy();for(let a=0;a<i;a++){const l=_H(e,t,n,o,s,a);if(!l)return;r=qH(r,l),yield r}}',
+   `function*AH(e,t,n,o,s,i,report,batchSeed){
+ let r=wy();
  for(let a=0;a<i;a++){
   observe=report;report.begin();
   let l;
-  try{l=bH(e,t,n,o,s,a,batchSeed);}finally{observe=null;}
+  try{l=_H(e,t,n,o,s,a,batchSeed);}finally{observe=null;}
   if(!l)return;
-  r=yH(r,l);yield r;
+  r=qH(r,l);yield r;
  }
 }`],
-  ['async function IH(e){let t=0;for(const n of pH(e.members,wH,e.level,e.tick,e.camp,e.runs)){if(e.job!==hi)return;t=n.runs,self.postMessage({job:e.job,tally:n,done:n.runs>=e.runs}),await new Promise(o=>setTimeout(o,0))}e.job===hi&&t===0&&self.postMessage({job:e.job,tally:fy(),done:!0})}',
-   `async function IH(e){
+  ['async function CH(e){let t=0;for(const n of AH(e.members,OH,e.level,e.tick,e.camp,e.runs)){if(e.job!==mi)return;t=n.runs,self.postMessage({job:e.job,tally:n,done:n.runs>=e.runs}),await new Promise(o=>setTimeout(o,0))}e.job===mi&&t===0&&self.postMessage({job:e.job,tally:wy(),done:!0})}',
+   `async function CH(e){
  const report=createDungeonObservation(e.members),largeBatch=e.runs>100;
- const context=e.windows?.length?{...wH,windows:e.windows}:wH;
+ const context=e.windows?.length?{...OH,windows:e.windows}:OH;
  let lastMessage=-Infinity,lastYield=Date.now(),lastTally=null;
- for(const tally of pH(e.members,context,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
-  if(e.job!==hi)return;
+ for(const tally of AH(e.members,context,e.level,e.tick,e.camp,e.runs,report,e.seed??0)){
+  if(e.job!==mi)return;
   lastTally=tally;
   const done=tally.runs>=e.runs,now=Date.now();
   if(!largeBatch||done||now-lastMessage>=100){
@@ -196,11 +196,11 @@ return l`],
   if(done)return;
   if(!largeBatch||now-lastYield>=16){
    await new Promise(resolve=>setTimeout(resolve,0));
-   if(e.job!==hi)return;
+   if(e.job!==mi)return;
    lastYield=Date.now();
   }
  }
- if(e.job===hi)self.postMessage({job:e.job,tally:lastTally??fy(),observation:lastTally?report.result():undefined,done:true});
+ if(e.job===mi)self.postMessage({job:e.job,tally:lastTally??wy(),observation:lastTally?report.result():undefined,done:true});
 }`]
  ];
  let worker=source;

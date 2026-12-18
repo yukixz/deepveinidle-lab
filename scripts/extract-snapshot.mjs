@@ -80,7 +80,7 @@ export function extractSnapshot(snapshot, sourceInfo, exportsMap, exportGroups =
     );
     for (const dep of new Set(refs))
       if (declarations.has(dep)) collect(dep);
-      else if (!allowed.has(dep) && !(name === 'Dhe' && dep === 'globalThis'))
+      else if (!allowed.has(dep) && !(name === 'Uce' && dep === 'globalThis'))
         throw Error(`Unexpected external dependency ${dep} in ${name}`);
   }
   Object.values(exportsMap).forEach(collect);

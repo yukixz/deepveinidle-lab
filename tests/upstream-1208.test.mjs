@@ -24,7 +24,7 @@ import { captureHarness, flushCapture } from './helpers/capture-harness.mjs';
 
 test('1208 exports live mastery and station caps rather than the legacy rank constant', () => {
   const manifest = JSON.parse(fs.readFileSync('vendor/manifest.json'));
-  assert.equal(manifest.changelogVersion, '1.0.1237');
+  assert.equal(manifest.changelogVersion, '1.0.1238');
   assert.deepEqual(manifest.overrides, []);
   assert.equal(game.masteryRankLimit, 200);
   assert.equal(game.houseLevelLimit, 50);
