@@ -200,23 +200,6 @@
 .boss-expand .death-note {
   margin: 3px 0 0;
 }
-.boss-rarity {
-  font-size: var(--font-xs);
-  color: #a5b8bc;
-  margin-left: 3px;
-}
-.boss-rarity[data-rarity='1'] {
-  color: #81c59b;
-}
-.boss-rarity[data-rarity='2'] {
-  color: #88bcf0;
-}
-.boss-rarity[data-rarity='3'] {
-  color: #c6a3e3;
-}
-.boss-rarity[data-rarity='4'] {
-  color: var(--gold);
-}
 .boss-feed-table .boss-detail-row > td {
   position: static;
   background: #132329;

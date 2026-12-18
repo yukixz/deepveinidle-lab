@@ -80,7 +80,7 @@ export function renderBossFuelRanking(host, { boss, language, rows, page }) {
     .slice(start, start + pageSize)
     .map(
       (row) => `<tr data-boss-fuel-item="${row.itemId}">
-    <th scope="row">${itemIcon(row.itemId, 20)}${escape(named(row.name, row.englishName))} <span class="boss-rarity" data-rarity="${row.quality}">${rarity(row.quality)}</span></th>
+    <th scope="row">${itemIcon(row.itemId, 20)}${escape(named(row.name, row.englishName))} <span class="item-rarity" data-rarity="${row.quality}">${rarity(row.quality)}</span></th>
     <td class="column-highlight">${compact(row.hourlyCost, number)}</td><td>${number(row.supply)}</td>
   </tr>`,
     )
@@ -157,7 +157,7 @@ export function renderBossResults(host, { boss, language, rows, settings, sort, 
   const feedingSkill = (row) => (row.skill === null ? t('任一栏', 'Any bar') : skill(row.skill));
   const kindLabel = (row) => (row.kind === 'craft' ? t('自制', 'Craft') : t('直购', 'Buy'));
   const quality = (row) =>
-    `<span class="boss-rarity" data-rarity="${row.quality}">${rarity(row.quality)}</span>`;
+    `<span class="item-rarity" data-rarity="${row.quality}">${rarity(row.quality)}</span>`;
 
   function materials(row) {
     if (!row.materials.length) return `<p>${t('暂无采购明细。', 'No purchase details available.')}</p>`;

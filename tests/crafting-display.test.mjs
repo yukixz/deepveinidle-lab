@@ -74,7 +74,9 @@ test('all five rarities appear independently, with XP and profit first and no qu
     );
     assert.match(
       row,
-      lang === 'zh' ? / · 普通<\/strong><small>所需等级 1/ : / · Normal<\/strong><small>Level 1/,
+      lang === 'zh'
+        ? /<\/strong> <span class="item-rarity" data-rarity="0">普通/
+        : /<\/strong> <span class="item-rarity" data-rarity="0">Normal/,
     );
     assert.match(headers, /data-craft-sort="levelReq"/);
   }
@@ -197,12 +199,12 @@ test('daily craft count rounds for display while sorting retains raw counts', ()
   assert.equal(vm.runInContext('rateFor(visibleJobs()[0]).result.completed', p), 241.6);
 });
 
-test('valuation errors preserve all eight cells, highlighted XP/profit and highlighted recipe name', () => {
+test('valuation errors preserve all eight cells, highlighted XP/profit and plain recipe name', () => {
   const p = page();
   vm.runInContext("priceItems=()=>{throw Error('priceOverflow')}", p);
   const row = vm.runInContext('recipeRow(visibleJobs()[0])', p);
   assert.equal((row.match(/<td[ >]/g) || []).length, 8);
-  assert.equal((row.match(/class="column-highlight"/g) || []).length, 3);
+  assert.equal((row.match(/class="column-highlight"/g) || []).length, 2);
 });
 
 test('XP details use unrounded run totals, include burnt attempts and handle zero completed actions', () => {

@@ -428,8 +428,10 @@ try {
       const upgradeRow = page
         .locator('.craft-table tbody tr')
         .filter({ has: page.locator('[id="craft-upgrade-271:4-recipe"]') });
-      await upgradeRow.locator('td').nth(0).locator('summary').click();
-      assert.match(await upgradeRow.locator('td').nth(0).innerText(), /1,900/);
+      const recipeName = upgradeRow.locator('td').first();
+      assert.equal(await recipeName.locator('details, small').count(), 0);
+      assert.equal(await recipeName.locator('.item-rarity[data-rarity="4"]').count(), 1);
+      assert.doesNotMatch(await recipeName.innerText(), /·/);
       const upgradeCost = upgradeRow.locator('td').nth(5);
       await upgradeCost.locator('summary').click();
       for (const id of [4114, 4252])

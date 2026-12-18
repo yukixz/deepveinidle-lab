@@ -63,11 +63,6 @@ export function combatResults({
       .join('');
   }
   function renderResults() {
-    const openLevels = new Set(
-      [...document.querySelectorAll('#rows details.level-detail[open]')].map(
-        (el) => el.closest('tr').dataset.enemy,
-      ),
-    );
     $('thead tr').innerHTML = enemyHeaders();
     const r = calculate(state),
       stats = r.stats;
@@ -116,7 +111,7 @@ export function combatResults({
       ? rows
           .map(
             (m) =>
-              `<tr data-enemy="${esc(m.key)}"><td class="column-highlight">${levelCell(m, openLevels.has(m.key))}</td>${combatResultCells(m)}</tr>`,
+              `<tr data-enemy="${esc(m.key)}"><td><span class="enemy-name">${gameIcon(`enemy-${m.id}`)}<strong>${esc(name(m.name))}</strong></span></td>${combatResultCells(m)}</tr>`,
           )
           .join('')
       : `<tr><td colspan="${enemyColumns.length}" class="empty-results">${t('emptyResults')}</td></tr>`;
@@ -175,16 +170,6 @@ export function combatResults({
     if (game.world.siteById.get(result.homeBank)?.look === 'depths-chest')
       return language === 'zh' ? '地牢储物箱' : 'Dungeon storage chest';
     return (language === 'zh' ? '仓库 ' : 'Depot ') + result.homeBank;
-  }
-  function levelCell(monster, open = false) {
-    const fields = [
-      ['health', monster.hp],
-      ['damage', monster.max],
-      ['chance', (monster.chance * 100).toFixed(2) + '%'],
-      ['enemyDamage', monster.enemyMax ?? '—'],
-      ['enemyChance', monster.enemyChance === null ? '—' : (monster.enemyChance * 100).toFixed(2) + '%'],
-    ];
-    return `<details id="enemy-level-${esc(monster.key)}" class="reward-detail level-detail"${open ? ' open' : ''}><summary><span class="enemy-name">${gameIcon(`enemy-${monster.id}`)}<span><strong>${esc(name(monster.name))}</strong><small>${esc(t('level'))} ${monster.level}</small></span></span></summary><div>${fields.map(([label, value]) => `<div class="loot-line"><span>${esc(t(label))}</span><span>${esc(value)}</span></div>`).join('')}</div></details>`;
   }
   function valuedResult(result) {
     try {

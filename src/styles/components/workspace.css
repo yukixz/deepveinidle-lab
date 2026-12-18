@@ -140,12 +140,6 @@
   }
 }
 
-.enemies td:first-child .reward-detail > div {
-  margin-left: 0;
-  margin-right: 0;
-  font-weight: 400;
-  color: var(--muted);
-}
 .enemies td:first-child .enemy-name {
   display: inline-flex;
   vertical-align: middle;
@@ -217,11 +211,6 @@
   margin-bottom: 0;
   flex-shrink: 0;
 }
-.craft-level-warning {
-  margin-left: 8px;
-  color: #e3aa79;
-  font-size: var(--font-xs);
-}
 .craft-table td {
   vertical-align: middle;
 }
@@ -232,11 +221,6 @@
 #craft-results .craft-table .enemy-name {
   width: max-content;
   max-width: 36vw;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-#craft-results .craft-table td:first-child .reward-detail > div {
-  max-width: min(230px, 42vw);
   white-space: normal;
   overflow-wrap: anywhere;
 }

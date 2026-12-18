@@ -441,16 +441,23 @@ tbody tr:hover {
   font-size: var(--font-sm);
   font-weight: 600;
 }
-.enemy-name small {
-  display: block;
+.item-rarity {
+  font-weight: 400;
   font-size: var(--font-xs);
-  color: #7b969d;
-  margin-top: 4px;
+  color: #a5b8bc;
+  margin-left: 3px;
 }
-.chance {
-  min-width: 82px;
-  font-size: var(--font-xs);
-  color: inherit;
+.item-rarity[data-rarity='1'] {
+  color: #81c59b;
+}
+.item-rarity[data-rarity='2'] {
+  color: #88bcf0;
+}
+.item-rarity[data-rarity='3'] {
+  color: #c6a3e3;
+}
+.item-rarity[data-rarity='4'] {
+  color: var(--gold);
 }
 .table-note {
   font-size: var(--font-xs);

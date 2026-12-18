@@ -213,25 +213,13 @@ try {
           await chooseItem(page.locator('[data-path="gear.mount.id"]'), '328');
           await page.locator('[data-path="brews.swift"]').selectOption('0');
           assert.equal(await cards.nth(8).locator('strong').textContent(), '134%');
-          const details = page.locator('#rows .level-detail');
-          const labels = {
-            zh: ['生命', '我方最大伤害', '我方命中率', '敌方最大伤害', '敌方命中率'],
-            en: ['Health', 'Player max hit', 'Player hit chance', 'Enemy max hit', 'Enemy hit chance'],
-          };
-          await details.locator('summary').click();
-          assert.equal(await details.getAttribute('open'), '');
-          assert.deepEqual(
-            await details.locator('.loot-line span:first-child').allTextContents(),
-            labels[language],
-          );
-          const otherLanguage = language === 'zh' ? 'en' : 'zh';
-          await selectLanguage(page, otherLanguage);
-          assert.equal(await details.getAttribute('open'), '');
-          assert.deepEqual(
-            await details.locator('.loot-line span:first-child').allTextContents(),
-            labels[otherLanguage],
-          );
-          await selectLanguage(page, language);
+          for (const lang of [language === 'zh' ? 'en' : 'zh', language]) {
+            await selectLanguage(page, lang);
+            const cell = page.locator('#rows td:first-child').first();
+            assert.equal(await cell.locator('.enemy-name strong').count(), 1);
+            assert.equal(await cell.locator('details, small').count(), 0);
+            assert.equal(await cell.getAttribute('class'), null);
+          }
         }
         const root =
           section === 'combat'

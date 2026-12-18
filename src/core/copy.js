@@ -133,20 +133,6 @@ Object.assign(copy.en, {
     'This is an unofficial, player-created tool for information and community discussion. It does not represent the game’s official views or endorsement, and makes no claim of official authorization. The project author independently maintains the content and operation of this tool.',
 });
 Object.assign(copy.zh, {
-  health: '生命',
-  damage: '我方最大伤害',
-  chance: '我方命中率',
-  enemyDamage: '敌方最大伤害',
-  enemyChance: '敌方命中率',
-});
-Object.assign(copy.en, {
-  health: 'Health',
-  damage: 'Player max hit',
-  chance: 'Player hit chance',
-  enemyDamage: 'Enemy max hit',
-  enemyChance: 'Enemy hit chance',
-});
-Object.assign(copy.zh, {
   combatMethodNote:
     '击杀次数、攻击次数、额外耗时、经验及食物消耗来自<strong class="simulation-caveat">原始模拟</strong>；金币和各类掉落为基于本次模拟机会的<strong class="simulation-caveat">数学期望</strong>；食物成本按模拟消耗、药剂成本按所选时长计算，收入与利润结合物品价格推算。',
   movingShare: '额外耗时',

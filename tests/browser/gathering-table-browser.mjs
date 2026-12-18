@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
 import { browserPath } from '../../scripts/release-common.mjs';
 import { levelXp, itemTier } from '../../src/upstream.js';
 import { translatedItemName } from '../../src/core/i18n.js';
-import { gatheringDefaults } from '../../src/shared/work/gathering-model.js';
+import { gatheringDefaults, selectedGatheringJobs } from '../../src/shared/work/gathering-model.js';
 import { priceDefaults } from '../../src/shared/prices/item-prices.js';
 
 const directory = path.resolve(process.argv[2] ?? '.test-artifacts/gathering-table');
@@ -148,20 +148,20 @@ try {
           (row) =>
             [...row.cells]
               .flatMap((cell, i) => (cell.classList.contains('column-highlight') ? [i] : []))
-              .join(',') === '0,1,2,3',
+              .join(',') === '1,2,3',
         ),
       ),
   );
-  const levels = () =>
-    page
-      .locator('#gather-results .gather-table td:first-child small')
-      .allTextContents()
-      .then((values) => values.map((value) => Number(value.match(/\d+/)[0])));
-  assert.ok(
-    (await page.locator('#gather-results .gather-table td:first-child small').allTextContents()).every(
-      (label) => label.startsWith('等级 ') && !label.includes('所需'),
-    ),
+  const requirements = new Map(
+    selectedGatheringJobs(gatheringDefaults()).map((job) => [job.id, job.levelReq]),
   );
+  const names = page.locator('#gather-results .gather-table td:first-child .enemy-name');
+  const levels = async () => {
+    const ids = await names.evaluateAll((nodes) => nodes.map((node) => Number(node.id.split('-')[1])));
+    assert.ok(ids.length > 1 && ids.every((id) => requirements.has(id)));
+    return ids.map((id) => requirements.get(id));
+  };
+  assert.equal(await names.locator('small').count(), 0);
   let values = await levels();
   assert.deepEqual(
     values,
@@ -184,7 +184,7 @@ try {
   );
   assert.equal(await page.locator(`#${id}`).getAttribute('open'), '');
   results.cases.push(
-    '11-column order, name/level merge, default and ascending level sorting, highlighted data and locked rows',
+    '11-column order, plain task names, default and ascending level sorting, highlighted data and locked rows',
   );
   const runs = await page.evaluate(() => window.gatherRuns.length);
   assert.equal(await page.locator('#gather-period').count(), 0);
@@ -464,15 +464,8 @@ try {
   await page.locator('#gather-search').fill('');
   await page.locator('[data-gather-skill="thieving"]').click();
   await page.waitForFunction(() => window.gatherRuns.at(-1)?.done);
-  assert.equal(
-    await page
-      .locator('#gather-results .gather-table td:first-child details')
-      .last()
-      .locator('.loot-line')
-      .count(),
-    1,
-  );
-  results.cases.push('short-duration daily scaling, empty rows and thieving catch detail');
+  assert.equal(await page.locator('#gather-results td:first-child details').count(), 0);
+  results.cases.push('short-duration daily scaling, empty rows and plain thieving names');
   assert.deepEqual(results.errors, []);
   await context.close();
 } catch (error) {

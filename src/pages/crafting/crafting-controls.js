@@ -397,14 +397,7 @@ function headers() {
 function recipeRow(recipe) {
   const { job, tier, key } = recipe,
     locked = state.levels[job.skill] < job.levelReq;
-  const recipeInfo = [
-    [text('单次产量', 'Output per craft'), format(job.output.qty)],
-    [text('基础经验 / 次', 'Base XP / craft'), format(job.xp)],
-    ...(job.burn ? [[text('安全等级', 'No-burn level'), job.burn.safeAtLevel]] : []),
-  ]
-    .map(([label, value]) => detailLine(label, value))
-    .join('');
-  const lead = `<tr><td class="column-highlight">${detail(`${key}-recipe`, `<span class="enemy-name">${gameIcon(`item-${game.withRarity(job.output.itemId, tier)}`)}<span><strong>${esc(name(job.name))} · ${rarities()[tier]}</strong><small>${text('所需等级', 'Level')} ${job.levelReq}${locked ? `<span class="craft-level-warning">${errorText('levelTooLow')}</span>` : ''}</small></span></span>`, recipeInfo)}</td>`;
+  const lead = `<tr><td><span class="enemy-name" id="craft-${key}-recipe">${gameIcon(`item-${game.withRarity(job.output.itemId, tier)}`)}<span><strong>${esc(name(job.name))}</strong> <span class="item-rarity" data-rarity="${tier}">${rarities()[tier]}</span></span></span></td>`;
 
   try {
     const valuation = recipeValuation();
