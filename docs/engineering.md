@@ -44,7 +44,7 @@
 
 - `vendor/game-original.js` 保存公开快照，`vendor/manifest.json` 记录来源、摘要、声明位置和导出映射。`scripts/extract.mjs` 分析 AST 与作用域依赖，校验摘要和映射。`scripts/dungeon-observation.mjs` 生成种子派生、进度与明细记录。禁止手改 `src/upstream.js` 和 `src/dungeon-observed-worker.js`。
 - `scripts/build.mjs` 使用 Vite 构建模块依赖图并复制固定文件。图片在 `src/core/images.js`、模块 Worker 在调用文件内使用静态 `new URL(相对路径, import.meta.url)`，生产图片带哈希，Worker 源文件名以 `-worker.js` 结尾。
-- 本机服务与独立计算对照见[本地开发](development.md)，检查、打包、验收及证据管理见[发布流程](release.md)。
+- 本机服务与独立计算对照见[本地开发](development.md)，构建、部署与验收见[发布流程](release.md)。
 
 ## 样式
 

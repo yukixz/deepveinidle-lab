@@ -7,22 +7,15 @@ export async function verifyTargets(channel, exact, run = verify) {
   assert.ok(['preview', 'production'].includes(channel), 'Missing release channel');
   assert.match(exact ?? '', /^https:\/\/[a-f0-9]{8}\.dvi-lab\.pages\.dev$/, 'Missing exact deployment');
   const alias = channel === 'preview' ? 'https://preview.dvi-lab.pages.dev' : 'https://dvi-lab.pages.dev';
-  const root = process.cwd(),
-    base = path.join(root, '.test-artifacts', 'ci');
-  const targets = [
-    ['exact', exact],
-    ['channel', alias],
-  ];
+  const targets = [['channel', alias, 'smoke']];
+  if (channel === 'production') targets.unshift(['exact', exact, 'assets']);
   const results = await Promise.allSettled(
-    targets.map(async ([name, url]) =>
-      run(
-        root,
-        path.join(base, 'check'),
-        path.join(base, 'package'),
-        url,
-        path.join(base, 'verify-' + name),
-        { analytics: 'exclude', readiness: { timeoutMs: 60_000, intervalMs: 2000 } },
-      ),
+    targets.map(async ([name, url, mode]) =>
+      run(url, path.join('.test-artifacts', 'ci', 'verify-' + name), {
+        mode,
+        analytics: 'exclude',
+        readiness: { timeoutMs: 60000, intervalMs: 2000 },
+      }),
     ),
   );
   const failures = results.flatMap((r, i) =>

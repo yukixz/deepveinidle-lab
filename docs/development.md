@@ -18,7 +18,7 @@
 
 `pnpm format` 格式化手写 JS 与 CSS，`pnpm lint` 检查常见错误，`pnpm check` 串行执行静态规则、格式检查和全部单测。生成代码、原始资源、独立角色脚本及按函数原文生成 Worker 的提取逻辑保留原格式。
 
-安装依赖后用 `pnpm build` 在仓库根目录生成 `dist/`，然后用 `pnpm preview` 按项目路由在本机预览生产静态资源并模拟[发布缓存策略](release.md)。源码开发服务保持 `no-store`。两种本地服务默认都使用 4173 端口，同时运行时可用 `PORT=4174 pnpm preview`。预览不运行 Pages Functions。构建只覆盖通过白名单检查的已有产物目录；遇到未知文件先核对其来源。源码专项仍使用 `pnpm start`。部署使用[发布三阶段](release.md#三阶段操作)。
+安装依赖后用 `pnpm build` 在仓库根目录生成 `dist/`，然后用 `pnpm preview` 按项目路由在本机预览生产静态资源并模拟[发布缓存策略](release.md)。源码开发服务保持 `no-store`。两种本地服务默认都使用 4173 端口，同时运行时可用 `PORT=4174 pnpm preview`。预览不运行 Pages Functions。构建只覆盖通过白名单检查的已有产物目录；遇到未知文件先核对其来源。源码专项仍使用 `pnpm start`。部署使用[发布流程](release.md)。
 
 ### 变更验证范围
 
@@ -109,7 +109,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 - `node --test --test-reporter=tap tests/release-tools.test.mjs` 检查发布工具，HTTP 测试使用临时回环服务器。
 - `node scripts/native-audit.mjs` 执行全部页面的独立原始计算对照。
-- 固定版 playwright-core 使用本机浏览器，可用 `RELEASE_BROWSER` 指定路径。发布命令与证据规则见[发布流程](release.md)。
+- 固定版 playwright-core 使用本机浏览器，可用 `RELEASE_BROWSER` 指定路径。发布命令与诊断见[发布流程](release.md)。
 
 ## 官方市场价格与价格弹窗专项
 
@@ -156,7 +156,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 ## CI 发布开发
 
-工作流位于 `.github/workflows/`，共用安装及检查位于 `.github/actions/release-check/`，候选检查前执行 `pnpm lint` 与 `pnpm format:check`；发布约定与远端凭证配置见[发布流程](release.md#github-actions-双通道发布)。`node --test tests/ci-release.test.mjs tests/release-tools.test.mjs` 验证正式标签、版本防倒退及候选证据失效；完整候选使用 `pnpm release:check`。本地不能证明 GitHub 事件、Environment、Linux runner 或 Cloudflare 上传成功，须分别实跑并保留证据。
+用 `node --test tests/ci-*.test.mjs tests/release-*.test.mjs` 核对版本保护、双通道验收、资源、缓存和统计隔离。工作流见 `.github/workflows/`，实际远端事件、环境权限和上传需在授权发布时验证。
 
 统计隔离专项：`node tests/browser/release-analytics-browser.mjs .test-artifacts/analytics-isolation/result.json`，使用隔离 Chromium 和受控脚本响应，不访问真实统计服务；覆盖排除／真实模式、精确脚本匹配、版本与查询参数、其他脚本执行及错误保留，结果独立落盘。CI 在完整检查后执行该专项；线上验收边界见[发布流程](release.md#github-actions-双通道发布)。
 

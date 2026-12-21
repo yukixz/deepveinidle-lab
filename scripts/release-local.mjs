@@ -4,18 +4,18 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { readJson, distributionFiles, sameFiles, json } from './release-common.mjs';
+import { readJson, distributionFiles } from './release-common.mjs';
 import { verifyHttp } from './release-http.mjs';
 import { verifyBrowser } from './release-browser.mjs';
-const directory = process.argv[2];
-assert.ok(directory, 'Missing evidence directory');
+const directory = '.test-artifacts/ci/local';
+await fs.mkdir(directory, { recursive: true });
 const socket = net.createServer();
 socket.listen(0, '127.0.0.1');
 await once(socket, 'listening');
 const port = socket.address().port;
 await new Promise((resolve) => socket.close(resolve));
 const log = await fs.open(path.join(directory, 'server.log'), 'w');
-const dist = path.join(directory, 'dist');
+const dist = path.resolve('dist');
 const child = spawn(process.execPath, ['scripts/serve.mjs', dist], {
   env: { ...process.env, PORT: String(port) },
   stdio: ['ignore', log.fd, log.fd],
@@ -44,12 +44,9 @@ try {
   const base = `http://127.0.0.1:${port}`,
     version = (await readJson('package.json')).version;
   const files = await distributionFiles(dist);
-  sameFiles(files, (await readJson(path.join(directory, 'build.json'))).files);
   const http = await verifyHttp(base, dist, files);
-  await json(path.join(directory, 'local-http.json'), http);
   const browser = await verifyBrowser(base, version, directory, { files });
   const result = { http, browser };
-  await json(path.join(directory, 'local.json'), result);
   console.log(JSON.stringify(result));
 } finally {
   if (child.exitCode === null) child.kill('SIGTERM');

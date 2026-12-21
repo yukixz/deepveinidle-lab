@@ -3,31 +3,25 @@ import assert from 'node:assert/strict';
 import { verifyTargets } from '../scripts/ci-verify.mjs';
 import path from 'node:path';
 const exact = 'https://abcdef12.dvi-lab.pages.dev';
-test('CI checks both origins with separate evidence and shared input, even on failure', async () => {
+test('CI runs smoke on the alias and checks assets only on production exact URL', async () => {
   for (const channel of ['production', 'preview']) {
     const calls = [];
-    const result = verifyTargets(channel, exact, async (root, receipt, pkg, url, out, options) => {
-      calls.push({ receipt, pkg, url, out, options });
-      await Promise.resolve();
-      if (url === exact) throw Error('exact failure');
-      throw Error('alias failure');
+    const result = verifyTargets(channel, exact, async (url, out, options) => {
+      calls.push([url, path.basename(out), options.mode]);
+      assert.equal(options.analytics, 'exclude');
+      assert.deepEqual(options.readiness, { timeoutMs: 60000, intervalMs: 2000 });
+      throw Error(options.mode);
     });
-    assert.equal(calls.length, 2);
-    await assert.rejects(result, /exact: exact failure\nchannel: alias failure/);
-    assert.equal(calls[0].url, exact);
-    assert.equal(
-      calls[1].url,
-      channel === 'production' ? 'https://dvi-lab.pages.dev' : 'https://preview.dvi-lab.pages.dev',
-    );
-    assert.equal(calls[0].pkg, calls[1].pkg);
-    assert.equal(calls[0].receipt, calls[1].receipt);
-    assert.deepEqual(
-      calls.map((c) => path.basename(c.out)),
-      ['verify-exact', 'verify-channel'],
-    );
-    assert.ok(calls.every((c) => c.options.analytics === 'exclude'));
-    for (const { options } of calls)
-      assert.deepEqual(options.readiness, { timeoutMs: 60_000, intervalMs: 2000 });
+    const production = channel === 'production';
+    await assert.rejects(result, production ? /exact: assets\nchannel: smoke/ : /^Error: channel: smoke$/);
+    assert.deepEqual(calls, [
+      ...(production ? [[exact, 'verify-exact', 'assets']] : []),
+      [
+        production ? 'https://dvi-lab.pages.dev' : 'https://preview.dvi-lab.pages.dev',
+        'verify-channel',
+        'smoke',
+      ],
+    ]);
   }
 });
 test('CI never guesses an origin or channel', async () => {

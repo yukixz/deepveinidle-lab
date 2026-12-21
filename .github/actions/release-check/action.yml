@@ -1,16 +1,20 @@
 name: Release checks
-description: Install pinned tools and run the complete candidate checks
+description: Install pinned tools and check the current event
 runs:
   using: composite
   steps:
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       with:
         node-version: 24.13.0
-    - name: Install tools and browser
+    - name: Install dependencies
       shell: bash
       run: |
         npm install --global pnpm@10.11.0
         pnpm install --frozen-lockfile
+    - name: Install browser
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: |
         pnpm exec playwright-core install --with-deps chromium
         echo "RELEASE_BROWSER=$(node --input-type=module -e 'import {chromium} from "playwright-core"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
     - name: Install deployment CLI
@@ -19,14 +23,11 @@ runs:
       run: |
         npm install --prefix "$RUNNER_TEMP/dvi-tools" --no-package-lock --no-audit --no-fund wrangler@4.162.0
         echo "$RUNNER_TEMP/dvi-tools/node_modules/.bin" >> "$GITHUB_PATH"
-    - name: Check code conventions
+    - name: Basic checks and build
+      if: github.event_name != 'release'
       shell: bash
-      run: |
-        pnpm lint
-        pnpm format:check
-    - name: Check candidate
+      run: pnpm ci:check
+    - name: Production regression and build
+      if: github.event_name == 'release'
       shell: bash
-      run: pnpm release:check --out .test-artifacts/ci/check
-    - name: Verify analytics isolation
-      shell: bash
-      run: node tests/browser/release-analytics-browser.mjs .test-artifacts/ci/analytics-isolation.json
+      run: pnpm release:check

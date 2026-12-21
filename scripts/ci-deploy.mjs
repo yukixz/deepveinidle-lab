@@ -1,14 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {
-  assertReceipt,
-  checkedFiles,
-  distributionFiles,
-  readJson,
-  sameFiles,
-  json,
-  runLogged,
-} from './release-common.mjs';
+import { distributionFiles, readJson, json, runLogged } from './release-common.mjs';
 import { allowProduction, git, guardRelease, productionBaseline } from './ci-release-guard.mjs';
 
 const channel = process.argv[2];
@@ -25,13 +17,7 @@ async function api(url, token) {
   return response.json();
 }
 try {
-  const receipt = await assertReceipt(process.cwd(), `${directory}/check`),
-    manifest = await readJson(`${directory}/check/package.json`);
-  sameFiles(manifest.files, checkedFiles(receipt));
-  sameFiles(await distributionFiles(`${directory}/package`), manifest.files);
-  assert.equal(manifest.inputId, receipt.inputs.id);
-  record.version = receipt.version;
-  record.inputId = receipt.inputs.id;
+  record.version = (await readJson('package.json')).version;
   for (const name of [
     'CLOUDFLARE_API_TOKEN',
     'CLOUDFLARE_ACCOUNT_ID',
@@ -64,13 +50,14 @@ try {
       allowProduction(record.version, currentPackage.version, record.sha, current.sha);
       record.previousDeployment = current.id;
     }
+    await distributionFiles('dist');
     // This is the only mutation. Verification remains separate and receives no API token.
     const result = await runLogged(
       'wrangler',
       [
         'pages',
         'deploy',
-        `${directory}/package`,
+        'dist',
         '--project-name',
         'dvi-lab',
         '--branch',

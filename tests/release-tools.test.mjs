@@ -10,18 +10,14 @@ import {
   combatAliases,
   combatRedirectStatus,
   routes,
-  json,
-  inputs,
   distributionFiles,
   copiedFiles,
   filesIn,
   checkDocs,
-  tapSummary,
   runLogged,
-  freshDirectory,
   markdownAnchors,
 } from '../scripts/release-common.mjs';
-import { check, buildPackage, verify } from '../scripts/release.mjs';
+import { verify } from '../scripts/release.mjs';
 import {
   notFoundPaths,
   verifyHttp,
@@ -32,61 +28,16 @@ import {
 async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'dvi-release-test-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
-  for (const dir of [
-    'src',
-    'vendor',
-    'tests',
-    'scripts',
-    'docs',
-    'functions/api',
-    'migrations',
-    '.github/workflows',
-    '.test-artifacts/evidence',
-  ])
-    await fs.mkdir(path.join(root, dir), { recursive: true });
+  for (const dir of ['docs', 'src', '.test-artifacts']) await fs.mkdir(path.join(root, dir));
   for (const [name, text] of Object.entries({
-    'index.html':
-      '<!doctype html><html><body><div id="app">Loading</div><script type="module" src="/src/app.js"></script></body></html>',
     '404.html': '<!doctype html><html><body>Page not found</body></html>',
-    _redirects: [
-      ...combatAliases.map((route) => `${route} /combat ${combatRedirectStatus}`),
-      ...routes.map((route) => `${route} / 200`),
-    ].join('\n'),
-    'src/app.js': 'console.log("app");',
-    'vendor/game-original.js': '// source',
-    'package.json': JSON.stringify({ version: '9.0.0', devDependencies: {} }),
-    'pnpm-lock.yaml': 'lock',
-    '.gitattributes': 'vendor/game-original.js whitespace=-blank-at-eol',
-    '.gitignore': '.test-artifacts/',
     'README.md': '# Readme\n\n[Docs](docs/topic.md#内容)',
-    _headers: '/assets/*\n  Cache-Control: public, max-age=31536000, immutable',
     'DESIGN.md': '# Design',
     'AGENTS.md': '# Agents',
-    '.prettierignore': '',
-    '.prettierrc.json': '{}',
-    '.editorconfig': 'root = true',
-    'eslint.config.js': 'export default []',
     'docs/topic.md': '# 内容',
   }))
     await fs.writeFile(path.join(root, name), text);
-  await json(path.join(root, '_routes.json'), {
-    version: 1,
-    include: ['/api/usage', '/api/usage-stats', '/api/support', '/api/admin/support'],
-    exclude: [],
-  });
-  await fs.writeFile(path.join(root, 'functions/api/usage.js'), '// server handler');
-  await fs.writeFile(path.join(root, 'migrations/0001_usage_sessions.sql'), '-- migration');
-  const evidence = path.join(root, '.test-artifacts/evidence'),
-    receipt = {
-      status: 'passed',
-      version: '9.0.0',
-      inputs: await inputs(root),
-      steps: ['static', 'build', 'tests', 'native', 'extraction', 'local'].map((name) => ({
-        name,
-        status: 'passed',
-      })),
-    };
-  const dist = path.join(evidence, 'dist');
+  const dist = path.join(root, 'dist');
   for (const file of [...copiedFiles, 'index.html', 'assets/app-12345678.js']) {
     const target = path.join(dist, file);
     await fs.mkdir(path.dirname(target), { recursive: true });
@@ -98,18 +49,8 @@ async function fixture(t) {
     else if (file === '404.html') await fs.copyFile(path.join(root, file), target);
     else await fs.writeFile(target, file === 'assets/app-12345678.js' ? 'compiled' : file);
   }
-  receipt.steps[1].summary = { files: await distributionFiles(dist) };
-  await json(path.join(evidence, 'check.json'), receipt);
-  return { root, evidence, receipt };
+  return { root };
 }
-test('release TAP summary rejects failures, skipped/cancelled tests and incomplete output', () => {
-  const valid = '# tests 2\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
-  assert.equal(tapSummary(valid).tests, 2);
-  for (const key of ['fail', 'cancelled', 'skipped', 'todo'])
-    assert.throws(() => tapSummary(valid.replace('# ' + key + ' 0', '# ' + key + ' 1')));
-  assert.throws(() => tapSummary(valid.replace('# tests 2', '# tests 0')));
-  assert.throws(() => tapSummary('ok 1 - incomplete'));
-});
 test('logged checks preserve complete output, nonzero exit and bounded timeout', async (t) => {
   const { root } = await fixture(t),
     log = path.join(root, 'process.log');
@@ -137,88 +78,9 @@ test('documentation checks resolve Chinese/duplicate anchors and reject broken l
   await fs.writeFile(path.join(root, 'README.md'), '[missing](missing.md)');
   await assert.rejects(checkDocs(root), /ENOENT/);
 });
-test('package contains only application files, keeps manifest outside and refuses existing output', async (t) => {
-  const { root, evidence } = await fixture(t);
-  await fs.writeFile(path.join(root, '.test-artifacts', 'private.txt'), 'do not publish');
-  const out = path.join(root, '.test-artifacts/package');
-  const result = await buildPackage(root, evidence, out);
-  assert.deepEqual(await filesIn(out), await filesIn(path.join(evidence, 'dist')));
-  assert.ok(!result.files.some((f) => f.path === 'src/app.js' || f.path === 'vendor/game-original.js'));
-  assert.equal(result.version, '9.0.0');
-  await assert.rejects(buildPackage(root, evidence, out), /EEXIST/);
-  assert.equal(await fs.readFile(path.join(out, 'assets/app-12345678.js'), 'utf8'), 'compiled');
-  await assert.rejects(freshDirectory(root, root), /Output must|Repository output/);
-  await assert.rejects(freshDirectory(root, path.join(root, 'src/out')), /Repository output/);
-});
-test('only the verified build may be copied, without maps, sources or extra chunks', async (t) => {
-  const { root, evidence } = await fixture(t);
-  const dist = path.join(evidence, 'dist');
-  for (const name of [
-    'assets/app-12345678.js.map',
-    'src/app.js',
-    'vendor/game-original.js',
-    'assets/extra-12345678.js',
-  ]) {
-    const file = path.join(dist, name);
-    await fs.writeFile(file, 'unexpected');
-    await assert.rejects(
-      buildPackage(root, evidence, path.join(root, '.test-artifacts/package')),
-      /Not a production file|Package file list/,
-    );
-    await fs.unlink(file);
-  }
-  await fs.writeFile(path.join(dist, 'assets/app-12345678.js'), 'changed');
-  await assert.rejects(
-    buildPackage(root, evidence, path.join(root, '.test-artifacts/package')),
-    /Package file list/,
-  );
-});
-test('package evidence is invalidated by app/test/docs/lock changes and rejects incomplete receipts', async (t) => {
-  const { root, evidence, receipt } = await fixture(t);
-  for (const file of [
-    '404.html',
-    'src/app.js',
-    'tests/changed.test.mjs',
-    'docs/topic.md',
-    'pnpm-lock.yaml',
-    '.gitattributes',
-    '.github/workflows/ci.yml',
-    '_headers',
-    '_routes.json',
-    'functions/api/usage.js',
-    'migrations/0001_usage_sessions.sql',
-  ]) {
-    const original = await fs.readFile(path.join(root, file)).catch((e) => {
-      if (e.code === 'ENOENT') return null;
-      throw e;
-    });
-    await fs.writeFile(path.join(root, file), 'changed');
-    await assert.rejects(
-      buildPackage(root, evidence, path.join(root, '.test-artifacts/output')),
-      /inputs\/environment changed/,
-    );
-    if (original === null) await fs.unlink(path.join(root, file));
-    else await fs.writeFile(path.join(root, file), original);
-  }
-  await json(path.join(evidence, 'check.json'), { ...receipt, steps: receipt.steps.slice(1) });
-  await assert.rejects(
-    buildPackage(root, evidence, path.join(root, '.test-artifacts/output')),
-    /Incomplete check receipt/,
-  );
-});
-test('extra package files cannot pass verification', async (t) => {
-  const { root, evidence } = await fixture(t),
-    out = path.join(root, '.test-artifacts/package');
-  await buildPackage(root, evidence, out);
-  await fs.writeFile(path.join(out, 'secret.txt'), 'secret');
-  await assert.rejects(
-    verify(root, evidence, out, 'http://127.0.0.1:1', path.join(root, '.test-artifacts/verify')),
-    /Unexpected package files/,
-  );
-});
-test('linked application entries cannot be packaged', async (t) => {
-  const { root, evidence } = await fixture(t),
-    entry = path.join(evidence, 'dist/src/linked.js');
+test('linked files cannot be uploaded from dist', async (t) => {
+  const { root } = await fixture(t),
+    entry = path.join(root, 'dist/src/linked.js');
   try {
     await fs.symlink(path.join(root, 'README.md'), entry, 'file');
   } catch (error) {
@@ -232,7 +94,7 @@ test('linked application entries cannot be packaged', async (t) => {
       return entries;
     });
   }
-  await assert.rejects(distributionFiles(path.join(evidence, 'dist')), /Symbolic link/);
+  await assert.rejects(distributionFiles(path.join(root, 'dist')), /Symbolic link/);
 });
 async function servePackage(t, root, respond) {
   const server = http.createServer(async (req, res) => {
@@ -262,10 +124,10 @@ async function servePackage(t, root, respond) {
 }
 
 test('HTTP checks verify all routes, content and asset hashes and reject route/version-page substitution', async (t) => {
-  const { evidence } = await fixture(t);
-  const root = path.join(evidence, 'dist');
+  const { root } = await fixture(t);
+  const dist = path.join(root, 'dist');
   let mode = 'valid';
-  const base = await servePackage(t, root, (route, res) => {
+  const base = await servePackage(t, dist, (route, res) => {
     if (route === '/api/usage')
       return res.writeHead(mode === 'valid' ? 405 : 302, { Allow: 'POST', Location: '/combat' }).end();
     if (mode === 'unknown-fallback' && notFoundPaths.includes(route)) return res.end();
@@ -279,8 +141,8 @@ test('HTTP checks verify all routes, content and asset hashes and reject route/v
       if (mode === 'corrupt') return res.writeHead(200, { 'Cache-Control': assetCache }).end('wrong');
     }
   });
-  const manifest = await distributionFiles(root);
-  const result = await verifyHttp(base, root, manifest);
+  const manifest = await distributionFiles(dist);
+  const result = await verifyHttp(base, dist, manifest);
   assert.equal(result.routes, routes.length);
   assert.equal(result.assets, 3);
   assert.equal(result.notFound, notFoundPaths.length);
@@ -293,18 +155,42 @@ test('HTTP checks verify all routes, content and asset hashes and reject route/v
     ['html', /unexpected HTML content/],
   ]) {
     mode = value;
-    await assert.rejects(verifyHttp(base, root, manifest), error);
+    await assert.rejects(verifyHttp(base, dist, manifest), error);
   }
   await assert.rejects(verifyUsageRoute(base), /must be served by the Pages Function/);
 });
 
+test('exact origin checks assets without Functions, smoke checks Functions without downloading all assets', async (t) => {
+  const { root } = await fixture(t);
+  const dist = path.join(root, 'dist');
+  const out = path.join(root, 'verify');
+  const paths = [];
+  const base = await servePackage(t, dist, (route, res) => {
+    paths.push(route);
+    if (route.startsWith('/api/')) return res.writeHead(500).end();
+  });
+  await verify(base, out, { dist, mode: 'assets' });
+  assert.ok(paths.includes('/assets/app-12345678.js'));
+  assert.ok(!paths.some((route) => route.startsWith('/api/')));
+  paths.length = 0;
+  await assert.rejects(verify(base, out, { dist, mode: 'smoke' }), /must be served by the Pages Function/);
+  assert.ok(paths.includes('/api/usage'));
+  assert.ok(!paths.includes('/assets/app-12345678.js'));
+});
+test('manual verification requires a target and rejects unknown modes', async () => {
+  await assert.rejects(verify(undefined, 'unused'), /--url/);
+  await assert.rejects(
+    verify('https://example.com', 'unused', { mode: 'unknown' }),
+    /Unknown verification mode/,
+  );
+});
+
 async function serveCandidate(t, respond) {
-  const { root, evidence } = await fixture(t);
-  const pkg = path.join(root, '.test-artifacts/package');
-  await buildPackage(root, evidence, pkg);
+  const { root } = await fixture(t);
+  const dist = path.join(root, 'dist');
   const out = path.join(root, '.test-artifacts/verify');
-  const base = await servePackage(t, pkg, respond);
-  return { out, run: (readiness) => verify(root, evidence, pkg, base, out, { readiness }) };
+  const base = await servePackage(t, dist, respond);
+  return { out, run: (readiness) => verify(base, out, { dist, readiness }) };
 }
 
 test('CI waits for stale entry points and missing Functions, then enforces all normal checks', async (t) => {
@@ -336,7 +222,7 @@ test('CI records the affected route when deployment readiness expires', async (t
     if (route === '/api/usage') return res.writeHead(404).end();
   });
   await assert.rejects(run({ timeoutMs: 100, intervalMs: 200 }), /\/api\/usage.*404.*timed out/);
-  assert.match(await fs.readFile(path.join(out, 'verify.log'), 'utf8'), /\/api\/usage.*404/);
+  assert.match(await fs.readFile(path.join(out, 'verify.json'), 'utf8'), /\/api\/usage.*404/);
 });
 test('a stale entry must not mask a broken page in the same HTTP batch', async (t) => {
   const { run } = await serveCandidate(t, (route, res) => {
@@ -374,78 +260,10 @@ test('only known analytics injection and inter-tag whitespace are normalized', (
   );
 });
 
-test('check orchestration persists passed and failed receipts with full step logs', async (t) => {
-  const { root } = await fixture(t);
-  // Deliberately emit no stdout: durable result files, not console output, are the contract.
-  for (const [name, result] of Object.entries({
-    'release-static.mjs': { syntaxFiles: 1 },
-    'native-audit.mjs': { predictions: 1 },
-    'release-extraction.mjs': { unknownHashRejected: true },
-    'release-local.mjs': { browser: { cases: 28 } },
-  })) {
-    const destination = name === 'release-local.mjs' ? 'process.argv[2]+"/local.json"' : 'process.argv[2]';
-    await fs.writeFile(
-      path.join(root, 'scripts', name),
-      `import fs from "node:fs";fs.writeFileSync(${destination},${JSON.stringify(JSON.stringify(result))});`,
-    );
-  }
-  await fs.writeFile(
-    path.join(root, 'tests', 'sample.test.mjs'),
-    'import test from "node:test";import assert from "node:assert/strict";test("release fixture",()=>assert.equal(2+2,4));',
-  );
-  await fs.writeFile(
-    path.join(root, 'scripts/build.mjs'),
-    `
-    import fs from 'node:fs';
-    import path from 'node:path';
-    const evidence='.test-artifacts/evidence';
-    fs.cpSync(evidence+'/dist',path.join(path.dirname(process.argv[2]),'dist'),{recursive:true});
-    fs.writeFileSync(process.argv[2],JSON.stringify(JSON.parse(fs.readFileSync(evidence+'/check.json')).steps[1].summary));
-  `,
-  );
-  const good = path.join(root, '.test-artifacts/good');
-  const receipt = await check(root, good);
-  assert.equal(receipt.status, 'passed');
-  assert.equal(receipt.steps.length, 6);
-  assert.equal(receipt.steps[2].summary.tests, 1);
-  assert.equal(await fs.readFile(path.join(good, 'static.log'), 'utf8'), '');
-  assert.match(await fs.readFile(path.join(good, 'tests.log'), 'utf8'), /release fixture/);
-  await fs.writeFile(
-    path.join(root, 'scripts', 'native-audit.mjs'),
-    'console.error("native difference sentinel");process.exit(3);',
-  );
-  const bad = path.join(root, '.test-artifacts/bad');
-  await assert.rejects(check(root, bad), /native difference sentinel/);
-  const failure = JSON.parse(await fs.readFile(path.join(bad, 'check.json')));
-  assert.equal(failure.status, 'failed');
-  assert.equal(failure.steps.find((step) => step.status === 'failed').name, 'native');
-  assert.equal(failure.steps.find((step) => step.name === 'native').exitCode, 3);
-  assert.equal(failure.steps.length, 6);
-  await fs.writeFile(
-    path.join(root, 'scripts', 'native-audit.mjs'),
-    '// exit successfully but omit the required result file',
-  );
-  const missing = path.join(root, '.test-artifacts/missing');
-  await assert.rejects(check(root, missing), /ENOENT/);
-  const incomplete = JSON.parse(await fs.readFile(path.join(missing, 'check.json')));
-  assert.equal(incomplete.status, 'failed');
-  assert.equal(incomplete.steps.find((step) => step.name === 'native').status, 'failed');
-});
-test('verification refuses modified package bytes before contacting its target', async (t) => {
-  const { root, evidence } = await fixture(t),
-    out = path.join(root, '.test-artifacts/package');
-  await buildPackage(root, evidence, out);
-  await fs.writeFile(path.join(out, 'assets/app-12345678.js'), 'changed bytes');
-  await assert.rejects(
-    verify(root, evidence, out, 'http://127.0.0.1:1', path.join(root, '.test-artifacts/verify')),
-    /Package file list or content changed/,
-  );
-});
-
 test('hidden and unknown production files are refused', async (t) => {
-  const { evidence } = await fixture(t);
-  const dist = path.join(evidence, 'dist');
-  for (const name of ['src/.env', 'src/notes.md']) {
+  const { root } = await fixture(t);
+  const dist = path.join(root, 'dist');
+  for (const name of ['src/.env', 'src/notes.md', 'assets/app-12345678.js.map', 'src/app.js']) {
     const file = path.join(dist, name);
     await fs.writeFile(file, 'private');
     await assert.rejects(distributionFiles(dist), /Not a production file/);
@@ -467,18 +285,21 @@ test('symbolic source directories are refused', async (t) => {
       file === source ? { isSymbolicLink: () => true } : lstat(file, options),
     );
   }
-  await assert.rejects(inputs(root), /Symbolic directory/);
+  await assert.rejects(filesIn(root, 'src'), /Symbolic directory/);
 });
 
 test('local verification reports server startup failure without hanging or claiming success', async (t) => {
-  const { root, evidence } = await fixture(t),
+  const { root } = await fixture(t),
     script = path.resolve('scripts/release-local.mjs'),
     log = path.join(root, 'local-failure.log');
-  const result = await runLogged(process.execPath, [script, evidence], { cwd: root, log, timeout: 5000 });
+  const result = await runLogged(process.execPath, [script], { cwd: root, log, timeout: 5000 });
   assert.equal(result.timedOut, false);
   assert.notEqual(result.exitCode, 0);
   assert.match(await fs.readFile(log, 'utf8'), /Local server exited/);
-  assert.match(await fs.readFile(path.join(evidence, 'server.log'), 'utf8'), /Cannot find module/);
+  assert.match(
+    await fs.readFile(path.join(root, '.test-artifacts/ci/local/server.log'), 'utf8'),
+    /Cannot find module/,
+  );
 });
 
 test('only hashed assets use immutable caching', () => {

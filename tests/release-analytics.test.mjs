@@ -29,8 +29,5 @@ test('analytics defaults to live and rejects unknown modes without registering i
   };
   assert.deepEqual(await configureAnalytics(context), { mode: 'live', excludedRequests: [] });
   await assert.rejects(configureAnalytics(context, 'invalid'), /Analytics mode/);
-  await assert.rejects(
-    verify('/missing', '/missing', '/missing', 'https://example.com', '/missing', { analytics: 'invalid' }),
-    /Analytics mode/,
-  );
+  await assert.rejects(verify('https://example.com', '/missing', { analytics: 'invalid' }), /Analytics mode/);
 });

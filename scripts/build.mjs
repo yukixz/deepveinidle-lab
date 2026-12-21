@@ -3,7 +3,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { assetCache } from './cache-policy.mjs';
 import { build } from 'vite';
-import { distributionFiles, copiedFiles, sha256, json, filesIn } from './release-common.mjs';
+import { distributionFiles, copiedFiles, sha256, filesIn } from './release-common.mjs';
 
 // Build all module workers in the same graph, sharing the extracted engine with the app.
 function workerEntries(workers) {
@@ -49,21 +49,16 @@ assert.equal(
   (await fs.readFile('_headers', 'utf8')).trim().replaceAll('\r\n', '\n'),
   '/assets/*\n  Cache-Control: ' + assetCache,
 );
-const evidence = process.argv[2];
-if (evidence) assert.equal(path.basename(evidence), 'build.json', 'Expected a release build evidence path');
 const workers = new Set(
   (await filesIn(process.cwd(), 'src'))
     .filter((file) => file.endsWith('-worker.js'))
     .map((file) => path.resolve(file)),
 );
-const outDir = path.resolve(evidence ? path.join(path.dirname(evidence), 'dist') : 'dist');
-if (evidence) await fs.mkdir(outDir);
-else {
-  const existing = await fs.lstat(outDir).catch((error) => {
-    if (error.code !== 'ENOENT') throw error;
-  });
-  if (existing) await distributionFiles(outDir, { beforeRebuild: true });
-}
+const outDir = path.resolve('dist');
+const existing = await fs.lstat(outDir).catch((error) => {
+  if (error.code !== 'ENOENT') throw error;
+});
+if (existing) await distributionFiles(outDir, { beforeRebuild: true });
 await build({
   configFile: false,
   envDir: false,
@@ -71,7 +66,7 @@ await build({
   plugins: [workerEntries(workers)],
   build: {
     outDir,
-    emptyOutDir: !evidence,
+    emptyOutDir: true,
     sourcemap: false,
     assetsInlineLimit: 0,
     cssCodeSplit: false,
@@ -102,5 +97,5 @@ for (const image of await filesIn(process.cwd(), 'src/assets')) {
   );
 }
 const result = { files, bytes: files.reduce((total, file) => total + file.bytes, 0) };
-if (evidence) await json(evidence, result);
+
 console.log('Built', files.length, 'files,', result.bytes, 'bytes');
