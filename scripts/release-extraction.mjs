@@ -16,6 +16,7 @@ try {
   for (const sub of ['scripts', 'vendor', 'src']) await fs.mkdir(path.join(directory, sub));
   for (const file of [
     'scripts/extract.mjs',
+    'scripts/upstream-config.mjs',
     'scripts/extract-snapshot.mjs',
     'scripts/dungeon-observation.mjs',
   ])

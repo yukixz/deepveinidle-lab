@@ -4,7 +4,7 @@ import { parse } from 'acorn';
 import { analyze } from 'eslint-scope';
 export const hash = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
-export function extractSnapshot(snapshot, sourceInfo, exportsMap, exportGroups = {}) {
+export function extractSnapshot(snapshot, { sourceInfo, exportsMap, exportGroups = {}, globalThisSymbol }) {
   const source = fs.readFileSync(snapshot, 'utf8');
   if (hash(source) !== sourceInfo.sha256)
     throw Error(
@@ -80,7 +80,7 @@ export function extractSnapshot(snapshot, sourceInfo, exportsMap, exportGroups =
     );
     for (const dep of new Set(refs))
       if (declarations.has(dep)) collect(dep);
-      else if (!allowed.has(dep) && !(name === 'Uce' && dep === 'globalThis'))
+      else if (!allowed.has(dep) && !(name === globalThisSymbol && dep === 'globalThis'))
         throw Error(`Unexpected external dependency ${dep} in ${name}`);
   }
   Object.values(exportsMap).forEach(collect);

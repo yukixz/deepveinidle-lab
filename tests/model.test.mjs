@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { client, dungeonWorker } from '../scripts/upstream-config.mjs';
 import { createScenario } from '../src/shared/combat/simulation.js';
 import { combatOutfitEffectsNote } from '../src/shared/work/work-config-effects.js';
 import {
@@ -209,8 +210,23 @@ test('snapshot hash and every extracted original declaration match manifest', ()
     generated = fs.readFileSync('src/upstream.js', 'utf8'),
     manifest = JSON.parse(fs.readFileSync('vendor/manifest.json', 'utf8'));
   const hash = (x) => crypto.createHash('sha256').update(x).digest('hex');
+  const { declarations, dungeonWorker: worker, ...metadata } = manifest;
+  assert.deepEqual(metadata, {
+    ...client.sourceInfo,
+    exports: client.exportsMap,
+    exportGroups: client.exportGroups,
+    overrides: [],
+  });
+  const { observed, ...original } = worker;
+  assert.deepEqual(original, dungeonWorker);
+  assert.equal(hash(fs.readFileSync(original.path)), original.sha256);
+  assert.equal(hash(fs.readFileSync(observed.path)), observed.sha256);
   assert.equal(hash(source), manifest.sha256);
-  for (const d of manifest.declarations) {
+  // Check the leading changelog entry independently of the configured version.
+  const latest = source.match(/\[\{version:"([^"]+)",date:"[0-9-]+",title:"Deep Vein /);
+  assert.ok(latest, 'Missing client changelog');
+  assert.equal(latest[1], manifest.changelogVersion);
+  for (const d of declarations) {
     const text = source.slice(d.start, d.end);
     assert.ok(generated.includes(text), d.name);
     const candidates = [text, ...['const', 'let', 'var'].map((k) => k + ' ' + text + ';')];

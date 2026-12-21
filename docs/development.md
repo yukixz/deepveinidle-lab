@@ -123,7 +123,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 ## 上游版本适配专项
 
-运行 `node --test tests/upstream-*.test.mjs tests/enhancement.test.mjs tests/mastery.test.mjs`。重点检查等级上限与迁移、精通切页、护符、选仓、煤矿、书台、强化与升级编码、烟花、巨像、代币、商人售价及任务隔离。锁定食物和旧捕获由角色导入与捕获测试覆盖。独立对照通过 `scripts/native-questless.mjs` 分日维持空任务。
+运行 `node --test tests/upstream-*.test.mjs tests/enhancement.test.mjs tests/mastery.test.mjs`。重点检查等级上限与迁移、精通切页、护符、选仓、煤矿、书台、强化与升级编码、烟花、巨像、代币、商人售价及任务隔离。锁定食物和旧捕获由角色导入与捕获测试覆盖。独立对照通过 `scripts/native-questless.mjs` 分日维持空任务。[`native-audit.mjs`](../scripts/native-audit.mjs) 只从清单读取快照元数据，独立审阅其符号映射、依赖分析和环境访问特例，不从主提取器或自动匹配结果同步。
 
 | 浏览器命令 | 范围 |
 | --- | --- |
@@ -174,7 +174,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 ## 6.4 上游更新流程
 
 1. 将新客户端快照另存到工作目录，先按下文比对旧快照，再更新公开资源和该客户端引用的地牢模拟 Worker 及来源信息。
-2. 复核并更新提取器的来源、日期、版本、SHA-256、导出映射、数据和函数签名；快照摘要不匹配、未知依赖或签名不匹配时在生成前停止提取，不能猜测替代公式。
+2. 在 [上游配置](../scripts/upstream-config.mjs) 维护客户端来源、日期、版本、摘要、导出映射、环境变量访问特例、图集符号、地牢 Worker 来源与配置符号。单独复核地牢观测插桩及数据和函数签名；快照摘要不匹配、未知依赖或签名不匹配时在生成前停止提取，不能猜测替代公式。
 3. 重新生成原始代码子集与摘要清单，审阅差异。仅同步已核验的局部行为时，可保留基础快照并保存补充版本完整资源，按声明原样提取、显式绑定已审阅的原依赖；manifest 分别记录两份来源、摘要、声明范围和绑定关系，不把混合提取标记为全量升级。
 4. 同步 [设计索引](../DESIGN.md) 所指向的受影响规则、清单和边界，再调整适配层。
 5. 核验角色消息格式、全部导入消费者与角色捕获逻辑，保持桥接和数据协议兼容；协议变化时明确迁移或拒绝规则。通过源码一致性、计算回归、数据完整性和浏览器检查后，更新来源与版本。捕获范围见[角色导入协议](modules/character-import.md)。
