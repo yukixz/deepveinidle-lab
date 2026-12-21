@@ -207,7 +207,7 @@ try {
           path: path.join(output, `combat-1225-${language}-${width}.png`),
           fullPage: true,
         });
-        result.cases.push(`Combat 1.0.1238 ${language} ${width}`);
+        result.cases.push(`Combat ${game.bossWorkTimeGame.source.sourceVersion} ${language} ${width}`);
         await context.close();
         continue;
       }

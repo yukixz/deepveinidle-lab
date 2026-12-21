@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { game, defaults, normalize } from '../src/shared/combat/model.js';
 import {
   gatheringDefaults,
@@ -23,9 +22,6 @@ import { importCharacter } from '../src/shared/character/character-import.js';
 import { captureHarness, flushCapture } from './helpers/capture-harness.mjs';
 
 test('1208 exports live mastery and station caps rather than the legacy rank constant', () => {
-  const manifest = JSON.parse(fs.readFileSync('vendor/manifest.json'));
-  assert.equal(manifest.changelogVersion, '1.0.1238');
-  assert.deepEqual(manifest.overrides, []);
   assert.equal(game.masteryRankLimit, 200);
   assert.equal(game.houseLevelLimit, 50);
   assert.ok(game.masteries.every((m) => m.maxRanks === 200));

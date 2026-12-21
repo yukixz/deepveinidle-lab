@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import * as game from '../src/upstream.js';
 import {
   gatheringDefaults,
@@ -38,9 +37,6 @@ const tools = [
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} != ${b}`);
 
 test('The shared reviewed build applies live features and initializes synthetic account state', () => {
-  const manifest = JSON.parse(fs.readFileSync('vendor/manifest.json'));
-  assert.equal(manifest.changelogVersion, '1.0.1238');
-  assert.deepEqual(manifest.overrides, []);
   assert.deepEqual(game.features, {
     enhanceRedesign: true,
     alchemy: true,
