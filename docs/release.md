@@ -4,7 +4,7 @@
 
 ## GitHub Actions 双通道发布
 
-日常 `pull_request` 执行完整 `release:check`，不接收部署凭证；`main` push 完成完整检查与打包后通过 Wrangler `--branch preview` 发布至 `https://preview.dvi-lab.pages.dev`。正式 GitHub Release 的 `published` 事件发布生产，排除预发布版本，标签须为 `v${package.json.version}` 且为正式三段版本，提交须属于 `main` 历史。草稿、标签 push 和普通 main push 不发布生产。两个工作流均只部署检出的确定提交，不自动修改版本或回写源码。
+日常 `pull_request` 执行 `pnpm check`、静态发布校验及构建，不安装浏览器、不接收部署凭证；`main` push 完成完整检查与打包后通过 Wrangler `--branch preview` 发布至 `https://preview.dvi-lab.pages.dev`。正式 GitHub Release 的 `published` 事件发布生产，排除预发布版本，标签须为 `v${package.json.version}` 且为正式三段版本，提交须属于 `main` 历史。草稿、标签 push 和普通 main push 不发布生产。两个工作流均只部署检出的确定提交，不自动修改版本或回写源码。
 
 Preview 与生产 CI 的两次线上浏览器验收均显式传入 `--analytics exclude`，仅在隔离测试浏览器中用空脚本替代 `https://static.cloudflareinsights.com/beacon.min.js`（含版本路径及查询参数），不执行或验证其上报。线上 HTML、统计设置与应用代码不变；HTTP 资源／HTML 一致性检查照常执行，其他浏览器警告、异常及资源错误仍严格失败。JSON、报告和 Actions 摘要标明统计模式及实际替代次数；CI 成功不证明访问统计正常。手工 `release:verify` 默认 `--analytics live`，可显式选择模式，无效值拒绝执行。CI 另用受控浏览器专项验证：排除模式不执行统计脚本、正常模式仍执行、其他脚本及其错误不被吞掉。
 
