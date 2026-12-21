@@ -16,7 +16,7 @@ Preview 和生产使用独立并发组，运行中的部署不自动取消。Pre
 
 仓库管理员须创建 `preview`、`production` Environments，各配置 Secret `CLOUDFLARE_API_TOKEN` 和 Variable `CLOUDFLARE_ACCOUNT_ID`。在 Cloudflare API Tokens 创建 Custom Token，权限为 `Account → Cloudflare Pages → Edit`，Account Resources 选择 `Include → Specific account → Dazzy Ding`，Client IP 过滤留空；如设置到期日须到期前轮换 GitHub Secret。Token 限定目标 Cloudflare 账户，仅上传步骤接收；GitHub Environment 不提供 Cloudflare 通道级权限隔离。工作流 GitHub 权限为 `contents: read`，不自动改写 Release 或发布附件。Environment 分别限制 main 分支和 `v*` 标签；私有仓库的 Environment 功能受 GitHub 套餐限制，若账户不支持须先解决配置，不静默退回仓库级密钥。
 
-每轮日志、JSON、截图、包清单和报告通过 Actions artifact 保存 30 天，使用 `include-hidden-files` 收录 `.test-artifacts`；产物不含凭证或 node_modules。摘要记录候选、部署结果及证据入口。检查／打包失败不上传；上传后验收失败时站点可能已经更新，失败不等于自动回退。首期由管理员在 Cloudflare 回退上一成功部署，再对回退目标重新验收；常规 Release 工作流禁止作为降级入口。重跑重新检查，不复用过期证据。
+每轮日志、JSON、失败截图、包清单和报告通过 Actions artifact 保存 30 天，使用 `include-hidden-files` 收录 `.test-artifacts`；产物不含凭证或 node_modules。摘要记录候选、部署结果及证据入口。检查／打包失败不上传；上传后验收失败时站点可能已经更新，失败不等于自动回退。首期由管理员在 Cloudflare 回退上一成功部署，再对回退目标重新验收；常规 Release 工作流禁止作为降级入口。重跑重新检查，不复用过期证据。
 
 页面改动相关专项及必要人工截图审阅仍须在发布决策前完成并记录；基础自动检查不能代替。GitHub Release 发布代表启动生产发布，Actions 成功才表示生产验收通过。部署目标、验收结果与异常保存在 Actions 摘要和产物中。人工审阅结论附在发布审批或执行记录中，回退前核对实际部署。
 
@@ -60,9 +60,9 @@ pnpm release:verify --evidence .test-artifacts/release/candidate-check --package
 
 | 阶段 | 检查范围与结果 |
 | --- | --- |
-| `release:check` | 静态检查与 Vite 生产构建，完整测试、独立原始计算对照、隔离重复提取与未知摘要拒绝、源码语法／文档引用／版本／路由定义，以及本机有效路由、跳转、404、全部公开资源和十一页双语两视口的 44 组浏览器验收。保存 `check.json`、六项完整日志、HTTP／浏览器结果、截图与 `report.md`。 |
+| `release:check` | 静态检查与 Vite 生产构建，完整测试、独立原始计算对照、隔离重复提取与未知摘要拒绝、源码语法／文档引用／版本／路由定义，以及本机有效路由、跳转、404、全部公开资源和十一页双语两视口的 44 组浏览器验收。保存 `check.json`、六项完整日志、HTTP／浏览器结果、失败截图与 `report.md`。 |
 | `release:package` | 核对同轮通过证据与完整候选输入，复核检查目录内 `dist/` 的文件清单及 SHA-256，只复制已验收的字节到全新包目录，不重建。包清单保存在检查证据目录。 |
-| `release:verify` | 重新核对候选输入与包摘要，独立检查实际目标的有效路由、跳转、404、路径保留、全部生产资源与构建清单、逐文件一致性、HTML 入口与双语版本，以及 44 组布局、独立滚动／键盘／滚轮／页脚与普通战斗完成。保存带目标 URL 的 `verify.json`、截图与报告。 |
+| `release:verify` | 重新核对候选输入与包摘要，独立检查实际目标的有效路由、跳转、404、路径保留、全部生产资源与构建清单、逐文件一致性、HTML 入口与双语版本，以及 44 组布局、独立滚动／键盘／滚轮／页脚与普通战斗完成。保存带目标 URL 的 `verify.json`、失败截图与报告。 |
 
 独立计算验证须包含人工算例，不能再次调用同一函数生成预期值；完整对照已包含战斗子集，常规发布不叠加重跑。
 

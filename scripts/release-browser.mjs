@@ -94,7 +94,27 @@ async function verifyAdminAccess(context, base) {
   }
 }
 
-export async function verifyBrowser(base, version, directory, { analytics = 'live', files } = {}) {
+async function verifyCombat(page) {
+  assert.equal(await page.locator('#world-bosses').count(), 0);
+  await page.waitForFunction(
+    (count) =>
+      document.querySelectorAll('#rows tr[data-enemy]').length === count &&
+      document.querySelector('#simulation-status').hidden &&
+      !document.querySelector('#rows .pending'),
+    game.monsters.length,
+    { timeout: 180000 },
+  );
+  const failed = await page.locator('#rows').innerText();
+  assert.ok(!/Simulation failed|模拟失败/.test(failed), 'Combat row failed');
+  assert.equal(await page.locator('#rows tr[data-enemy]').count(), game.monsters.length);
+}
+
+export async function verifyBrowser(
+  base,
+  version,
+  directory,
+  { analytics = 'live', files, smoke = false } = {},
+) {
   analyticsMode(analytics);
   const executablePath = await browserPath(),
     browser = await chromium.launch({ headless: true, executablePath });
@@ -138,13 +158,22 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
     },
     { state, prices },
   );
-  const screenshots = path.join(directory, 'screenshots');
-  await fs.mkdir(screenshots, { recursive: true });
+  await fs.mkdir(directory, { recursive: true });
   const settle = () =>
     page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
   try {
+    if (smoke) {
+      await page.goto(new URL('/combat', base).href);
+      await page.locator('#combat-section').waitFor();
+      assert.equal(await page.locator('.beta').textContent(), version);
+      await verifyCombat(page);
+      await clickMenu(page, '#enhance-nav');
+      await page.locator('#enhance-section').waitFor();
+      assert.deepEqual(results.errors, [], 'Browser warnings/errors');
+      return { cases: 1, combatTargets: game.monsters.length, analytics: results.analytics };
+    }
     const routingPage = await context.newPage();
     await routingPage.setViewportSize({ width: 390, height: 900 });
     await routingPage.addInitScript(() => {
@@ -225,7 +254,6 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
           document.querySelector('[data-scroll-column="combat-information"]').scrollTop = 0;
         });
       }
-      await routingPage.screenshot({ path: path.join(screenshots, 'mobile-navigation-zh-390.png') });
       await menu.press('Enter');
       assert.equal(await drawer.isVisible(), true);
       await routingPage.waitForFunction(() => document.activeElement.id === 'sidebar-close');
@@ -244,10 +272,6 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
       assert.equal(await routingPage.locator('html').getAttribute('lang'), 'en');
       assert.equal(await mobileTitle.textContent(), 'Alice’s Lab');
       await routingPage.waitForFunction(() => document.activeElement.id === 'language');
-      await routingPage.screenshot({
-        path: path.join(screenshots, 'sidebar-drawer-en-390.png'),
-        animations: 'disabled',
-      });
       await routingPage.locator('#sidebar-close').click();
       await mobileNav.getByRole('button', { name: 'Game data import script Connected' }).waitFor();
       await menu.press('Enter');
@@ -356,7 +380,6 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
       await collapse.press('Enter');
       assert.equal(await sidebarWidth(), 64);
       assert.equal(await collapse.getAttribute('aria-expanded'), 'false');
-      await routingPage.screenshot({ path: path.join(screenshots, 'sidebar-collapsed-zh-1280.png') });
       await clickMenu(routingPage, '#forecast-nav');
       await selectLanguage(routingPage, 'en');
       assert.equal(await sidebarWidth(), 64);
@@ -762,31 +785,17 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
               'Language redraw lost scroll position',
             );
           }
-          const screenshot = `${id}-${language}-${width}.png`;
-          await page.screenshot({ path: path.join(screenshots, screenshot), fullPage: true });
           results.cases.push({
             page: id,
             language,
             width,
             status: 'passed',
             layout,
-            screenshot: 'screenshots/' + screenshot,
           });
           if (id === 'admin') await page.locator('#usage-lock').click();
         }
         await clickMenu(page, '#combat-nav');
-        assert.equal(await page.locator('#world-bosses').count(), 0);
-        await page.waitForFunction(
-          (count) =>
-            document.querySelectorAll('#rows tr[data-enemy]').length === count &&
-            document.querySelector('#simulation-status').hidden &&
-            !document.querySelector('#rows .pending'),
-          game.monsters.length,
-          { timeout: 180000 },
-        );
-        const failed = await page.locator('#rows').innerText();
-        assert.ok(!/Simulation failed|模拟失败/.test(failed), 'Combat row failed');
-        assert.equal(await page.locator('#rows tr[data-enemy]').count(), game.monsters.length);
+        await verifyCombat(page);
         results.combat.push({ language, width, targets: game.monsters.length, status: 'passed' });
       }
     const prices = files.find((f) => /^assets\/prices-[\w-]+\.js$/.test(f.path));
@@ -827,7 +836,7 @@ export async function verifyBrowser(base, version, directory, { analytics = 'liv
       .catch((e) => results.errors.push({ type: 'screenshot', message: e.message }));
     throw error;
   } finally {
-    await json(path.join(directory, 'browser.json'), results);
     await browser.close();
+    if (results.failure) await json(path.join(directory, 'browser.json'), results);
   }
 }
