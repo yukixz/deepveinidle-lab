@@ -1,14 +1,17 @@
-import { skills } from '../src/shared/combat/model.js';
-import { campSkills } from '../src/pages/dungeon/dungeon-model.js';
 import { chromium } from 'playwright-core';
 import { format, resolveConfig } from 'prettier';
 import { browserPath } from './release-common.mjs';
-import fs from 'node:fs';
 import { extractSnapshot, hash } from './extract-snapshot.mjs';
-import { bossWorkTimeGame, items, monsters } from '../src/upstream.js';
-import { craftingSkills } from '../src/shared/work/crafting-model.js';
-import { gatheringJobs, gatheringSkills } from '../src/shared/work/gathering-model.js';
 import { client, iconExports } from './upstream-config.mjs';
+import { recoverGenerated, writeGenerated } from './generated-files.mjs';
+
+recoverGenerated();
+// Load the restored snapshot only after recovery.
+const { skills } = await import('../src/shared/combat/model.js');
+const { campSkills } = await import('../src/pages/dungeon/dungeon-model.js');
+const { bossWorkTimeGame, items, monsters } = await import('../src/upstream.js');
+const { craftingSkills } = await import('../src/shared/work/crafting-model.js');
+const { gatheringJobs, gatheringSkills } = await import('../src/shared/work/gathering-model.js');
 
 if (bossWorkTimeGame.source.sha256 !== client.sourceInfo.sha256)
   throw Error('Stale upstream module; run pnpm extract before extracting icons');
@@ -79,5 +82,4 @@ export const iconIndex = ${JSON.stringify(index)};
 `,
   { ...(await resolveConfig(path)), filepath: path },
 );
-fs.writeFileSync('src/assets/game-icons.png', png);
-fs.writeFileSync(path, moduleText);
+writeGenerated('icons', { 'src/assets/game-icons.png': png, [path]: moduleText });

@@ -3,3 +3,5 @@ node_modules/
 .test-artifacts/
 .DS_Store
 dist/
+/.upstream-write/
+/.upstream-tmp-*/

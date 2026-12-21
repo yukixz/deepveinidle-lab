@@ -5,6 +5,9 @@ import { hash, extractSnapshot } from './extract-snapshot.mjs';
 import { parse } from 'acorn';
 import { instrumentDungeonWorker } from './dungeon-observation.mjs';
 import { client, dungeonWorker, dungeonConfigSymbols } from './upstream-config.mjs';
+import { recoverGenerated, writeGenerated } from './generated-files.mjs';
+
+recoverGenerated();
 
 const workerSource = fs.readFileSync(dungeonWorker.path, 'utf8');
 if (hash(workerSource) !== dungeonWorker.sha256) throw Error('Unreviewed dungeon Worker snapshot');
@@ -49,11 +52,13 @@ if (validation.status !== 0 || validation.stdout.trim() !== 'PASS')
     'Upstream validation failed: ' + (validation.stderr.trim() || validation.signal || 'no confirmation'),
   );
 
-fs.mkdirSync('src', { recursive: true });
-fs.writeFileSync('src/upstream.js', candidate);
-fs.writeFileSync(observed.path, observedWorker);
-fs.writeFileSync(
-  'vendor/manifest.json',
-  JSON.stringify({ ...JSON.parse(output.manifest), dungeonWorker: { ...dungeonWorker, observed } }, null, 2),
-);
+writeGenerated('client', {
+  'src/upstream.js': candidate,
+  [observed.path]: observedWorker,
+  'vendor/manifest.json': JSON.stringify(
+    { ...JSON.parse(output.manifest), dungeonWorker: { ...dungeonWorker, observed } },
+    null,
+    2,
+  ),
+});
 console.log(`Extracted ${output.count} original declarations into src/upstream.js.`);

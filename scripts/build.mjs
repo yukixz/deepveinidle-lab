@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { assetCache } from './cache-policy.mjs';
 import { build } from 'vite';
 import { distributionFiles, copiedFiles, sha256, filesIn } from './release-common.mjs';
+import { recoverGenerated } from './generated-files.mjs';
+
+recoverGenerated();
 
 // Build all module workers in the same graph, sharing the extracted engine with the app.
 function workerEntries(workers) {

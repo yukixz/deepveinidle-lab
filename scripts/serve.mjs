@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { combatAliases, combatRedirectStatus, routes } from './release-common.mjs';
 import { assetCache, entryCache } from './cache-policy.mjs';
+import { recoverGenerated } from './generated-files.mjs';
+
+recoverGenerated();
 
 const root = path.resolve(process.argv[2] ?? process.cwd()),
   port = Number(process.env.PORT || 4173);
