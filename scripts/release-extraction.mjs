@@ -17,6 +17,7 @@ try {
   for (const file of [
     'scripts/extract.mjs',
     'scripts/upstream-config.mjs',
+    'scripts/validate-upstream.mjs',
     'scripts/extract-snapshot.mjs',
     'scripts/dungeon-observation.mjs',
   ])
@@ -41,40 +42,44 @@ try {
       await fs.readFile(path.join(root, outputs[i])),
       `Generated output is stale: ${outputs[i]}`,
     );
+  function checkRejected(reason) {
+    const run = execute();
+    if (run.error) throw run.error;
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, reason);
+  }
+  async function checkUnchanged(label) {
+    for (const [i, file] of outputs.entries())
+      assert.deepEqual(await fs.readFile(path.join(directory, file)), initial[i], label + ': ' + file);
+  }
   const second = execute();
   assert.equal(second.status, 0, second.error ?? second.stderr);
-  for (let i = 0; i < outputs.length; i++)
-    assert.deepEqual(
-      await fs.readFile(path.join(directory, outputs[i])),
-      initial[i],
-      `Repeated extraction differs: ${outputs[i]}`,
-    );
+  await checkUnchanged('Repeated extraction differs');
+
   await fs.appendFile(path.join(directory, snapshot), '\n');
-  const rejected = execute();
-  assert.notEqual(rejected.status, 0);
-  assert.match(rejected.stderr, /Unreviewed upstream snapshot/);
-  for (let i = 0; i < outputs.length; i++)
-    assert.deepEqual(
-      await fs.readFile(path.join(directory, outputs[i])),
-      initial[i],
-      `Rejected input changed output: ${outputs[i]}`,
-    );
+  checkRejected(/Unreviewed upstream snapshot/);
+  await checkUnchanged('Rejected input changed output');
   await fs.copyFile(snapshot, path.join(directory, snapshot));
+
   await fs.appendFile(path.join(directory, dungeonWorker.path), '\n');
-  const rejectedWorker = execute();
-  assert.notEqual(rejectedWorker.status, 0);
-  assert.match(rejectedWorker.stderr, /Unreviewed dungeon Worker snapshot/);
-  for (let i = 0; i < outputs.length; i++)
-    assert.deepEqual(
-      await fs.readFile(path.join(directory, outputs[i])),
-      initial[i],
-      `Rejected Worker changed output: ${outputs[i]}`,
-    );
+  checkRejected(/Unreviewed dungeon Worker snapshot/);
+  await checkUnchanged('Rejected Worker changed output');
+  await fs.copyFile(dungeonWorker.path, path.join(directory, dungeonWorker.path));
+
+  // Both functions exist and accept a number. Only their meaning distinguishes them.
+  await fs.appendFile(
+    path.join(directory, 'scripts/upstream-config.mjs'),
+    '\nclient.exportsMap.levelXp = client.exportsMap.level;\n',
+  );
+  checkRejected(/Upstream validation failed: levelXp/);
+  await checkUnchanged('Rejected mapping changed output');
+
   const result = {
     repeatExtraction: true,
     currentOutputs: true,
     unknownHashRejected: true,
     unknownWorkerHashRejected: true,
+    wrongMappingRejected: true,
     rejectedOutputsPreserved: true,
   };
   if (process.argv[2]) await json(process.argv[2], result);

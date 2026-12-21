@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { checkClientVersion } from './validate-upstream.mjs';
 import { hash, extractSnapshot } from './extract-snapshot.mjs';
 import { parse } from 'acorn';
 import { instrumentDungeonWorker } from './dungeon-observation.mjs';
@@ -6,11 +8,8 @@ import { client, dungeonWorker, dungeonConfigSymbols } from './upstream-config.m
 
 const workerSource = fs.readFileSync(dungeonWorker.path, 'utf8');
 if (hash(workerSource) !== dungeonWorker.sha256) throw Error('Unreviewed dungeon Worker snapshot');
-if (
-  !fs
-    .readFileSync('vendor/game-original.js', 'utf8')
-    .includes('/assets/' + dungeonWorker.path.split('/').at(-1))
-)
+const source = fs.readFileSync('vendor/game-original.js', 'utf8');
+if (!source.includes('/assets/' + dungeonWorker.path.split('/').at(-1)))
   throw Error('Dungeon Worker does not match the client snapshot');
 const observedWorker = instrumentDungeonWorker(workerSource);
 const observed = { path: 'src/dungeon-observed-worker.js', sha256: hash(observedWorker) };
@@ -36,8 +35,22 @@ const dungeonConfigCode =
     .join(',\n') +
   '\n});\n';
 const output = extractSnapshot('vendor/game-original.js', client);
+checkClientVersion(source, client.sourceInfo.changelogVersion);
+parse(observedWorker, { ecmaVersion: 'latest', sourceType: 'module' });
+const candidate = output.moduleCode + dungeonConfigCode;
+const validation = spawnSync(process.execPath, ['scripts/validate-upstream.mjs'], {
+  input: candidate,
+  encoding: 'utf8',
+  timeout: 10000,
+});
+if (validation.error) throw validation.error;
+if (validation.status !== 0 || validation.stdout.trim() !== 'PASS')
+  throw Error(
+    'Upstream validation failed: ' + (validation.stderr.trim() || validation.signal || 'no confirmation'),
+  );
+
 fs.mkdirSync('src', { recursive: true });
-fs.writeFileSync('src/upstream.js', output.moduleCode + dungeonConfigCode);
+fs.writeFileSync('src/upstream.js', candidate);
 fs.writeFileSync(observed.path, observedWorker);
 fs.writeFileSync(
   'vendor/manifest.json',
