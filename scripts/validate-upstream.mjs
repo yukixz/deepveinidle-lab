@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export function checkClientVersion(source, version) {
+export function clientVersion(source) {
   const latest = source.match(/\[\{version:"([^"]+)",date:"[0-9-]+",title:"Deep Vein /);
   assert.ok(latest, 'Missing client changelog');
-  assert.equal(latest[1], version, 'Client changelog version mismatch');
+  return latest[1];
+}
+
+export function checkClientVersion(source, version) {
+  assert.equal(clientVersion(source), version, 'Client changelog version mismatch');
 }
 
 function catalog(name, rows, valid, key = 'id') {
