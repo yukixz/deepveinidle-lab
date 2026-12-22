@@ -188,7 +188,9 @@ try {
     await page.locator('#tips-tab').click();
     await page.locator('#tip-editor [name=nickname]').waitFor();
     assert.equal(
-      await page.locator('#tips-panel .usage-period, #tip-editor input[type=checkbox]').count(),
+      await page
+        .locator('#tips-panel > button, #tips-panel .usage-period, #tip-editor input[type=checkbox]')
+        .count(),
       0,
     );
     assert.equal(await page.locator('#usage-data .usage-period').count(), 3);

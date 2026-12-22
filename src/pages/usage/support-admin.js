@@ -10,10 +10,9 @@ export function mountSupportAdmin(host, language, token, unauthorized) {
   const anonymous = t('匿名', 'Anonymous'),
     save = t('保存', 'Save'),
     cancel = t('取消', 'Cancel');
-  host.innerHTML = `<p role="status"></p><button id="tips-refresh">${t('刷新记录', 'Refresh records')}</button><div id="tips-body"></div>`;
+  host.innerHTML = `<p role="status"></p><div id="tips-body"></div>`;
   const status = host.querySelector('[role=status]'),
-    body = host.querySelector('#tips-body'),
-    refresh = host.querySelector('#tips-refresh');
+    body = host.querySelector('#tips-body');
   let busy = false;
   async function request(method, payload) {
     const response = await fetch('/api/admin/support', {
@@ -33,7 +32,6 @@ export function mountSupportAdmin(host, language, token, unauthorized) {
     if (busy || !body.isConnected) return;
     busy = true;
     body.inert = true;
-    refresh.disabled = true;
     status.textContent = t('正在处理…', 'Working…');
     let saved = false;
     try {
@@ -51,19 +49,18 @@ export function mountSupportAdmin(host, language, token, unauthorized) {
         : '';
     } catch (error) {
       status.textContent = saved
-        ? t('已保存，刷新记录失败。请重新加载。', 'Saved. Refresh failed. Reload the records.')
+        ? t('已保存。请重新进入打赏管理查看记录。', 'Saved. Reopen Manage tips to view the records.')
         : method === 'GET'
-          ? t('无法读取记录，请重试。', 'Could not load records. Please retry.')
+          ? t('无法读取记录，请重新进入打赏管理。', 'Could not load records. Reopen Manage tips.')
           : error.message === '400'
             ? t('请检查昵称、金额及时间。', 'Check the name, amount and time.')
             : t(
-                '无法确认结果，请先刷新核对记录，避免重复录入。',
-                'Result unknown. Refresh and check the records before retrying.',
+                '无法确认结果，请重新进入打赏管理核对记录，避免重复录入。',
+                'Result unknown. Reopen Manage tips and check the records before retrying.',
               );
     } finally {
       busy = false;
       body.inert = false;
-      refresh.disabled = false;
     }
   }
   function render(rows) {
@@ -187,6 +184,5 @@ export function mountSupportAdmin(host, language, token, unauthorized) {
         });
     };
   }
-  refresh.onclick = () => void run();
   void run();
 }

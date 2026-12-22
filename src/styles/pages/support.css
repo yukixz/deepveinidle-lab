@@ -159,9 +159,6 @@
   border-color: var(--gold);
   background: #302d25;
 }
-#tips-refresh {
-  margin-bottom: 12px;
-}
 .tips-form {
   display: grid;
   gap: 14px;
