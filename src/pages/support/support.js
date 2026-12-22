@@ -9,6 +9,13 @@ const trophy =
 const icon = (path) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 
+function medalForRank(rank) {
+  if (rank === 1) return 'gold';
+  if (rank <= 5) return 'silver';
+  if (rank <= 10) return 'bronze';
+  return '';
+}
+
 export function mountSupport(host, language) {
   const t = (zh, en) => (language === 'zh' ? zh : en);
   const retry = t('重试', 'Retry');
@@ -79,8 +86,7 @@ export function mountSupport(host, language) {
             .map(({ nickname, cents }, i) => {
               const index = n + i;
               if (rows[index - 1]?.cents !== cents) rank = index + 1;
-              const medal = rank === 1 ? 'gold' : rank <= 5 ? 'silver' : rank <= 10 ? 'bronze' : '';
-              return `<li value="${rank}" data-medal="${medal}"><span>${rank}</span><b>${escapeHtml(nickname)}</b><strong>${formatYuan(cents)}</strong></li>`;
+              return `<li value="${rank}" data-medal="${medalForRank(rank)}"><span>${rank}</span><b>${escapeHtml(nickname)}</b><strong>${formatYuan(cents)}</strong></li>`;
             })
             .join(''),
         );

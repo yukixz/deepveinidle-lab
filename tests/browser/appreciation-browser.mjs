@@ -40,7 +40,22 @@ try {
       JSON.stringify({ version: 8, prices: {}, quotes: {}, preferences: { autoImport: false } }),
     ),
   );
-  let tieAtFifth = false;
+  async function checkRanks(expected, gold, silver, bronze) {
+    const ranks = page.locator('.support-ranks li span');
+    assert.deepEqual((await ranks.allTextContents()).map(Number), expected);
+    const colors = await ranks.evaluateAll((items) =>
+      items.map((el) => getComputedStyle(el).backgroundColor),
+    );
+    const palette = [...new Set(colors)];
+    assert.equal(palette.length, 4);
+    const counts = [gold, silver, bronze, expected.length - gold - silver - bronze];
+    assert.deepEqual(
+      colors,
+      counts.flatMap((count, i) => Array(count).fill(palette[i])),
+    );
+  }
+
+  let amounts = [13, 12, 12, 10, 9, 8, 7, 6, 5, 4, 4, 2];
   let mode = 'mock',
     requests = 0;
   page.setDefaultTimeout(10000);
@@ -53,9 +68,9 @@ try {
       if (mode === 'mock')
         return route.fulfill({
           json: {
-            rows: Array.from({ length: 12 }, (_, i) => ({
+            rows: amounts.map((amount, i) => ({
               nickname: i === 3 ? '<img src=x onerror=alert(1)>' : 'Adventurer ' + (i + 1),
-              cents: [13, 12, 12, 10, 9, tieAtFifth ? 9 : 8, 7, 6, 5, 4, 4, 2][i] * 100,
+              cents: amount * 100,
             })),
           },
         });
@@ -78,7 +93,6 @@ try {
   assert.deepEqual(await imageResponse.body(), await fs.readFile('src/assets/appreciation.jpg'));
   for (const width of [1920, 1441, 1280, 390, 320])
     for (const language of ['zh', 'en']) {
-      tieAtFifth = language === 'zh';
       await page.setViewportSize({ width, height: 900 });
       await selectLanguage(page, language);
       await openMenu(page);
@@ -129,28 +143,7 @@ try {
       await page.screenshot({ path: path.join(directory, language + '-' + width + '.png'), fullPage: true });
       await page.locator('#support-more').press('Enter');
       assert.equal(await page.locator('.support-ranks li').count(), 12);
-      const ranks = page.locator('.support-ranks li span');
-      assert.deepEqual((await ranks.allTextContents()).map(Number), [
-        1,
-        2,
-        2,
-        4,
-        5,
-        tieAtFifth ? 5 : 6,
-        7,
-        8,
-        9,
-        10,
-        10,
-        12,
-      ]);
-      const colors = await ranks.evaluateAll((items) =>
-        items.map((el) => getComputedStyle(el).backgroundColor),
-      );
-      const bronzeStart = tieAtFifth ? 6 : 5;
-      assert.equal(new Set([colors[0], colors[1], colors[bronzeStart], colors[11]]).size, 4);
-      assert.equal(new Set(colors.slice(1, bronzeStart)).size, 1);
-      assert.equal(new Set(colors.slice(bronzeStart, 11)).size, 1);
+      await checkRanks([1, 2, 2, 4, 5, 6, 7, 8, 9, 10, 10, 12], 1, 4, 6);
       if (width === 390 && language === 'zh') {
         const [download] = await Promise.all([
           page.waitForEvent('download'),
@@ -165,6 +158,11 @@ try {
       await page.locator('#forecast-section').waitFor();
       result.cases.push({ language, width });
     }
+  amounts = [12, 12, 10, 9, 8, 8, 6, 5, 4, 3, 2];
+  await page.goto(base + '/support');
+  await page.locator('#support-more').click();
+  await checkRanks([1, 1, 3, 4, 5, 5, 7, 8, 9, 10, 11], 2, 4, 4);
+  result.cases.push({ ties: [1, 5] });
   mode = 'error';
   await page.route('**/src/assets/appreciation.jpg', (route) => route.abort());
   await page.goto(base + '/support/');
