@@ -79,7 +79,8 @@ export function mountSupport(host, language) {
             .map(({ nickname, cents }, i) => {
               const index = n + i;
               if (rows[index - 1]?.cents !== cents) rank = index + 1;
-              return `<li value="${rank}"><span>${rank}</span><b>${escapeHtml(nickname)}</b><strong>${formatYuan(cents)}</strong></li>`;
+              const medal = rank === 1 ? 'gold' : rank <= 5 ? 'silver' : rank <= 10 ? 'bronze' : '';
+              return `<li value="${rank}" data-medal="${medal}"><span>${rank}</span><b>${escapeHtml(nickname)}</b><strong>${formatYuan(cents)}</strong></li>`;
             })
             .join(''),
         );

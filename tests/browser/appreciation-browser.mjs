@@ -40,6 +40,7 @@ try {
       JSON.stringify({ version: 8, prices: {}, quotes: {}, preferences: { autoImport: false } }),
     ),
   );
+  let tieAtFifth = false;
   let mode = 'mock',
     requests = 0;
   page.setDefaultTimeout(10000);
@@ -54,7 +55,7 @@ try {
           json: {
             rows: Array.from({ length: 12 }, (_, i) => ({
               nickname: i === 3 ? '<img src=x onerror=alert(1)>' : 'Adventurer ' + (i + 1),
-              cents: [13, 12, 12, 10, 9, 8, 7, 6, 5, 4, 4, 2][i] * 100,
+              cents: [13, 12, 12, 10, 9, tieAtFifth ? 9 : 8, 7, 6, 5, 4, 4, 2][i] * 100,
             })),
           },
         });
@@ -77,6 +78,7 @@ try {
   assert.deepEqual(await imageResponse.body(), await fs.readFile('src/assets/appreciation.jpg'));
   for (const width of [1920, 1441, 1280, 390, 320])
     for (const language of ['zh', 'en']) {
+      tieAtFifth = language === 'zh';
       await page.setViewportSize({ width, height: 900 });
       await selectLanguage(page, language);
       await openMenu(page);
@@ -128,12 +130,27 @@ try {
       await page.locator('#support-more').press('Enter');
       assert.equal(await page.locator('.support-ranks li').count(), 12);
       const ranks = page.locator('.support-ranks li span');
-      assert.deepEqual((await ranks.allTextContents()).map(Number), [1, 2, 2, 4, 5, 6, 7, 8, 9, 10, 10, 12]);
+      assert.deepEqual((await ranks.allTextContents()).map(Number), [
+        1,
+        2,
+        2,
+        4,
+        5,
+        tieAtFifth ? 5 : 6,
+        7,
+        8,
+        9,
+        10,
+        10,
+        12,
+      ]);
       const colors = await ranks.evaluateAll((items) =>
         items.map((el) => getComputedStyle(el).backgroundColor),
       );
-      assert.equal(colors[1], colors[2]);
-      assert.notEqual(colors[2], colors[3]);
+      const bronzeStart = tieAtFifth ? 6 : 5;
+      assert.equal(new Set([colors[0], colors[1], colors[bronzeStart], colors[11]]).size, 4);
+      assert.equal(new Set(colors.slice(1, bronzeStart)).size, 1);
+      assert.equal(new Set(colors.slice(bronzeStart, 11)).size, 1);
       if (width === 390 && language === 'zh') {
         const [download] = await Promise.all([
           page.waitForEvent('download'),

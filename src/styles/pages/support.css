@@ -106,16 +106,16 @@
   border-radius: 9px;
   font-size: var(--font-sm);
 }
-.support-ranks li[value='1'] {
+.support-ranks li[data-medal='gold'] {
   --medal: #efc77d;
   background: #e4b36c0f;
   border-color: #685639;
 }
-.support-ranks li[value='2'] {
+.support-ranks li[data-medal='silver'] {
   --medal: #c6d6df;
   background: #a1bac60c;
 }
-.support-ranks li[value='3'] {
+.support-ranks li[data-medal='bronze'] {
   --medal: #d99870;
   background: #bd745a0c;
 }
@@ -123,15 +123,15 @@
   display: grid;
   place-items: center;
   background: var(--medal, #25383e);
-  color: #b9cbd0;
+  color: #192328;
   width: 27px;
   height: 27px;
   border-radius: 50%;
   font-weight: 700;
   flex: none;
 }
-.support-ranks li:is([value='1'], [value='2'], [value='3']) span {
-  color: #192328;
+.support-ranks li[data-medal=''] span {
+  color: #b9cbd0;
 }
 .support-ranks b {
   font-weight: 500;
