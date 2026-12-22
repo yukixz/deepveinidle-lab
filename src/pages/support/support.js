@@ -69,16 +69,18 @@ export function mountSupport(host, language) {
       status.textContent = rows.length
         ? ''
         : t('暂无公开记录，感谢你的支持。', 'No public contributions yet. Thank you for your support.');
+      let rank = 0;
       function append() {
         const n = list.children.length;
         list.insertAdjacentHTML(
           'beforeend',
           rows
             .slice(n, n + 10)
-            .map(
-              ({ nickname, cents }, i) =>
-                `<li><span>${n + i + 1}</span><b>${escapeHtml(nickname)}</b><strong>${formatYuan(cents)}</strong></li>`,
-            )
+            .map(({ nickname, cents }, i) => {
+              const index = n + i;
+              if (rows[index - 1]?.cents !== cents) rank = index + 1;
+              return `<li value="${rank}"><span>${rank}</span><b>${escapeHtml(nickname)}</b><strong>${formatYuan(cents)}</strong></li>`;
+            })
             .join(''),
         );
         more.hidden = list.children.length >= rows.length;

@@ -106,16 +106,16 @@
   border-radius: 9px;
   font-size: var(--font-sm);
 }
-.support-ranks li:nth-child(1) {
+.support-ranks li[value='1'] {
   --medal: #efc77d;
   background: #e4b36c0f;
   border-color: #685639;
 }
-.support-ranks li:nth-child(2) {
+.support-ranks li[value='2'] {
   --medal: #c6d6df;
   background: #a1bac60c;
 }
-.support-ranks li:nth-child(3) {
+.support-ranks li[value='3'] {
   --medal: #d99870;
   background: #bd745a0c;
 }
@@ -130,7 +130,7 @@
   font-weight: 700;
   flex: none;
 }
-.support-ranks li:nth-child(-n + 3) span {
+.support-ranks li:is([value='1'], [value='2'], [value='3']) span {
   color: #192328;
 }
 .support-ranks b {

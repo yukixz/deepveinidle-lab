@@ -54,7 +54,7 @@ try {
           json: {
             rows: Array.from({ length: 12 }, (_, i) => ({
               nickname: i === 3 ? '<img src=x onerror=alert(1)>' : 'Adventurer ' + (i + 1),
-              cents: (13 - i) * 100,
+              cents: [13, 12, 12, 10, 9, 8, 7, 6, 5, 4, 4, 2][i] * 100,
             })),
           },
         });
@@ -127,6 +127,13 @@ try {
       await page.screenshot({ path: path.join(directory, language + '-' + width + '.png'), fullPage: true });
       await page.locator('#support-more').press('Enter');
       assert.equal(await page.locator('.support-ranks li').count(), 12);
+      const ranks = page.locator('.support-ranks li span');
+      assert.deepEqual((await ranks.allTextContents()).map(Number), [1, 2, 2, 4, 5, 6, 7, 8, 9, 10, 10, 12]);
+      const colors = await ranks.evaluateAll((items) =>
+        items.map((el) => getComputedStyle(el).backgroundColor),
+      );
+      assert.equal(colors[1], colors[2]);
+      assert.notEqual(colors[2], colors[3]);
       if (width === 390 && language === 'zh') {
         const [download] = await Promise.all([
           page.waitForEvent('download'),
