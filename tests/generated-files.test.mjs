@@ -111,11 +111,22 @@ test('interruption past the commit point keeps the complete new group', (t) => {
 });
 
 test('SIGKILL during replacement and again during recovery is recoverable', (t) => {
+  function assertKilled({ status, signal, stderr }) {
+    if (process.platform === 'win32') {
+      // Windows reports self-termination as an exit code instead of a signal.
+      assert.equal(signal, null);
+      assert.equal(status, 1, stderr);
+      assert.equal(stderr, '');
+    } else {
+      assert.equal(signal, 'SIGKILL');
+    }
+  }
+
   const { file, run, seed, check } = fixture(t);
   seed();
-  assert.equal(run({ kill: '1.new' }).signal, 'SIGKILL');
+  assertKilled(run({ kill: '1.new' }));
   assert.equal(fs.readFileSync(file(client[0]), 'utf8'), 'new ' + client[0]);
-  assert.equal(run({ recover: true, kill: '0.old' }).signal, 'SIGKILL');
+  assertKilled(run({ recover: true, kill: '0.old' }));
   const r = run({ recover: true });
   assert.equal(r.status, 0, r.stderr);
   check('old');
