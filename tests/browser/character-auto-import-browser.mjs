@@ -434,7 +434,7 @@ try {
         assert.deepEqual(
           rest,
           {
-            pairs: { combat: 5, gather: 4, craft: 5 }[p],
+            pairs: { combat: 5, gather: 4, craft: 6 }[p],
             aligned: true,
             buttonLabelsFit: true,
             importOrder: true,

@@ -682,7 +682,7 @@ export async function verifyBrowser(
                 build.pairs,
               `${id} ${language} ${width}: character or settings layout ${JSON.stringify(build)}`,
             );
-            assert.equal(build.equipment, { combat: 9, gather: 11, craft: 11, 'boss-feed': 8 }[id] ?? 0);
+            assert.equal(build.equipment, { combat: 9, gather: 11, craft: 12, 'boss-feed': 8 }[id] ?? 0);
           }
           if (configured && width > 740) {
             const right = page.locator(`[data-scroll-column="${id}-information"]`);

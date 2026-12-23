@@ -348,11 +348,12 @@ try {
         fletching: ['knife', 576, 725, 747],
         herblore: ['mortar', 712, 727, 750],
         crafting: ['needle', 719, 729, 753],
+        alchemy: ['flask', 774, 0, 0],
       }[job.skill];
       state.gear[slot] = { id, tier: 4, plus: 17 };
       state.gear.shield = { id: shield, tier: 4, plus: 17 };
       for (const [index, part] of ['helmet', 'body', 'legs'].entries())
-        state.gear[part] = { id: outfit + index, tier: 0, plus: 0 };
+        state.gear[part] = { id: outfit ? outfit + index : 0, tier: 0, plus: 0 };
       const actual = simulateCrafting(state, job, tier, 3, { seed: 314 });
       if (job.upgrade) {
         const { player, context, site } = createCraftingScenario(state, job, tier, 3, { seed: 314 });
@@ -379,6 +380,11 @@ try {
         const report = questlessOffline(native, scenario.player, scenario.context, START_TICK + 6000);
         assert.equal(actual.xp, scenario.player.skills[job.skill] - before);
         assert.deepEqual(actual.sampleItems, report.itemsGained);
+        if (job.skill === 'alchemy') {
+          assert.equal(actual.completed, 3);
+          assert.equal(actual.elapsedTicks, scenario.player.lastStop.tick - START_TICK - 1);
+          assert.equal(scenario.player.bank[game.withRarity(job.output.itemId, tier)], 3);
+        }
         craftingCount++;
       }
     }
@@ -471,7 +477,7 @@ try {
     `Enhancing: ${enhancementCases} item/rarity/level/mastery/plus cases matched independent native chance, pity, rollback, costs and XP; duration and pet chance matched.`,
   );
   console.log(
-    `Other pages: ${gatheringCount} gathering sites, ${craftingCount} ordinary recipe/quality cases, ${upgradeCount} upgrade/quality cases, ${costs} enhancement costs and 49 forecast slots matched independent native code.`,
+    `Other pages: ${gatheringCount} gathering sites, ${craftingCount} crafting recipe/quality cases, ${upgradeCount} upgrade/quality cases, ${costs} enhancement costs and 49 forecast slots matched independent native code.`,
   );
   console.log(
     `Native ${version} combat comparison: ${count}/${count} one-hour simulations matched independent offline reports; geometry, monsters and ${gearVariants} gear variants matched.`,
