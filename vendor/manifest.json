@@ -62,6 +62,11 @@
     "maxEnhancement": "hl",
     "potions": "vd",
     "recipes": "Ge",
+    "keyRecipes": "Q2",
+    "craftingLevel": "A2",
+    "craftingInputs": "aEo",
+    "craftingOutput": "sEo",
+    "keySpeedMultiplier": "HWo",
     "translations": "kR",
     "worldTranslations": "XGe",
     "uiTranslations": "fGe",
@@ -2757,6 +2762,12 @@
       "start": 97315,
       "end": 97523,
       "sha256": "0b881ba22fe17ec56544a49a190ed7b78b68418c166b533c1034fd8c890c48c0"
+    },
+    {
+      "name": "Q2",
+      "start": 97524,
+      "end": 97551,
+      "sha256": "9110b18fe15196c3081da647d6564cb9964661afc18ee5132c74f3c5c28828ab"
     },
     {
       "name": "ATo",
@@ -9303,6 +9314,18 @@
       "start": 574876,
       "end": 575039,
       "sha256": "a322dbbb32370b2841a1f1bc197bbf7677aa04787398c460642e846dcd75279e"
+    },
+    {
+      "name": "aEo",
+      "start": 575681,
+      "end": 575756,
+      "sha256": "a711dba658a0fd3a57c066b26c722f9de3360ffdbe7566f0cf60efb92c20ac0c"
+    },
+    {
+      "name": "sEo",
+      "start": 576144,
+      "end": 576208,
+      "sha256": "4d55c0e34f7717cfc10e01a6e03e838f91ebff42202a032f094dca6d1a8b5b8e"
     },
     {
       "name": "fpe",

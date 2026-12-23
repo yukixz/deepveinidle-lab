@@ -8,13 +8,14 @@ import { importWorkConfig, normalizeWorkXp } from './work-import.js';
 import { valuationPrice } from '../prices/item-prices.js';
 
 export const craftingStorageKey = 'dvi-crafting-config-v1';
-export const craftingSkills = ['cooking', 'smithing', 'fletching', 'herblore', 'crafting'];
+export const craftingSkills = ['cooking', 'smithing', 'fletching', 'herblore', 'crafting', 'alchemy'];
 export const craftingToolSlots = {
   cooking: 'pan',
   smithing: 'hammer',
   fletching: 'knife',
   herblore: 'mortar',
   crafting: 'needle',
+  alchemy: 'flask',
 };
 export const craftingSlots = [...Object.values(craftingToolSlots), 'mount', ...workEquipmentSlots, 'earring'];
 export function craftingSlotItems(slot) {
@@ -23,6 +24,7 @@ export function craftingSlotItems(slot) {
 }
 export const craftingJobs = [
   ...game.recipes.filter((r) => craftingSkills.includes(r.skill) && !r.retired),
+  ...game.keyRecipes,
   ...game.upgradeRecipes
     .filter((upgrade) => !upgrade.retired)
     .map((upgrade) => ({
@@ -44,7 +46,7 @@ export const craftingMasteries = game.masteries.filter((m) => ['craft', 'xp', 'm
 export const craftingPerks = game.perks.filter((p) => ['pockets', 'quick', 'hands'].includes(p.id));
 export const craftingTiers = (job) =>
   Array.from({ length: 5 }, (_, tier) => tier).filter(
-    (tier) => job.upgrade || game.recipeRarity(job, tier) === tier,
+    (tier) => job.upgrade || job.skill === 'alchemy' || game.recipeRarity(job, tier) === tier,
   );
 export const recipeKey = (jobId, tier) => `${jobId}:${tier}`;
 export const validQuantity = (value) => Number.isSafeInteger(value) && value >= 0;
@@ -108,7 +110,9 @@ export function craftingMaterials(job, tier, count) {
       items[i.itemId] = safeAdd(items[i.itemId] ?? 0, safeMultiply(i.qty, count));
     return items;
   }
-  return Object.fromEntries(game.recipeInputs(job, tier).map((i) => [i.itemId, safeMultiply(i.qty, count)]));
+  return Object.fromEntries(
+    game.craftingInputs(job, tier).map((i) => [i.itemId, safeMultiply(i.qty, count)]),
+  );
 }
 const money = (v) => {
   if (!Number.isFinite(v) || v < 0 || v > Number.MAX_SAFE_INTEGER) throw Error('priceOverflow');
@@ -170,7 +174,10 @@ export function craftingStats(raw) {
   const { state: s, player: p } = craftingPlayer(raw);
   return {
     level: s.levels[s.skill],
-    speedBonus: workSpeedModifiers(p, s.skill).combined - 1,
+    speedBonus:
+      (s.skill === 'alchemy'
+        ? game.workModifiers(p, s.skill).combined * game.keySpeedMultiplier(p)
+        : workSpeedModifiers(p, s.skill).combined) - 1,
     xpBonus: workXpBonus(p, s.skill, s.weeklyXp),
     moveSpeed: workStrideSpeed(p) / 1000,
     capacity: game.packCapacity(p),

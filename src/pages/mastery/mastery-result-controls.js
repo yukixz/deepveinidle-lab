@@ -192,6 +192,7 @@ function recordMarkup(record, slot) {
     smithing: text('锻造', 'Smithing'),
     fletching: text('制箭', 'Fletching'),
     herblore: name('Herblore'),
+    alchemy: name('Alchemy'),
     crafting: text('制作', 'Crafting'),
   };
   const levels = source

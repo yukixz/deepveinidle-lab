@@ -52,6 +52,7 @@ const workGearNames = {
   knife: 'Knife',
   mortar: 'Mortar',
   needle: 'Needle',
+  flask: 'Flask',
   mount: 'Mount',
   shield: 'Off-hand',
   helmet: 'Head',

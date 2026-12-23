@@ -31,10 +31,10 @@ function nativeResult(s, job, tier, count) {
   const report = questlessOffline(game, player, context, START_TICK + 60000);
   return { player, report, xp: player.skills[job.skill] - xp };
 }
-test('five crafting skills, normalization and independent tools', () => {
+test('six crafting skills, normalization and independent tools', () => {
   assert.deepEqual(
     craftingSkills.map((s) => craftingJobs.filter((j) => j.skill === s).length),
-    [8, 74, 43, 8, 85],
+    [8, 74, 43, 8, 85, 1],
   );
   const d = craftingDefaults();
   const s = normalizeCrafting({
@@ -61,11 +61,11 @@ test('quality mapping keeps non-quality ingredients unchanged and uses original 
   for (const input of game.recipeInputs(job, 4)) assert.equal(mapped[input.itemId], input.qty * 3);
   for (const j of craftingJobs.filter((j) => !j.upgrade))
     for (const tier of craftingTiers(j)) {
-      assert.equal(game.recipeOutput(j, tier), game.withRarity(j.output.itemId, tier));
-      assert.ok(game.item(game.recipeOutput(j, tier)));
+      assert.equal(game.craftingOutput(j, tier), game.withRarity(j.output.itemId, tier));
+      assert.ok(game.item(game.craftingOutput(j, tier)));
       assert.deepEqual(
         craftingMaterials(j, tier, 2),
-        Object.fromEntries(game.recipeInputs(j, tier).map((i) => [i.itemId, i.qty * 2])),
+        Object.fromEntries(game.craftingInputs(j, tier).map((i) => [i.itemId, i.qty * 2])),
       );
     }
 });
@@ -82,6 +82,7 @@ for (const skill of craftingSkills)
   test(`${skill}: count-limited engine matches independent original offline XP, products, burning and banking`, () => {
     const s = craftingDefaults();
     s.skill = skill;
+    if (skill === 'alchemy') s.levels.alchemy = 70;
     s.hotSetting = 'off';
     s.brews.elixir = 2;
     s.masteries.xp = 40;
@@ -197,6 +198,8 @@ test('current-time hot windows are mapped to the crafting skill and change no ma
 test('character import uses shared protocol and retains failures and independent settings', () => {
   const s = craftingDefaults();
   const p = craftingPlayer(s).player;
+  p.skills.alchemy = game.levelXp(90);
+  p.equipment.flask = game.withRarity(774, 2);
   p.skills.cooking = game.levelXp(40) + 7;
   p.equipment.pan = game.withRarity(360, 2);
   p.house.range = 8;
@@ -206,6 +209,8 @@ test('character import uses shared protocol and retains failures and independent
   p.homeBank = 2;
   const snapshot = { version: 2, capturedAt: Date.now(), player: p, worldTick: p.lastTick, worldBuffs: [] },
     result = importCrafting(s, snapshot);
+  assert.equal(result.state.levels.alchemy, 90);
+  assert.deepEqual(result.state.gear.flask, { id: 774, tier: 2, plus: 0 });
   assert.equal(result.state.levels.cooking, 40);
   assert.equal(result.state.gear.pan.id, 360);
   assert.equal(result.state.gear.pan.tier, 2);
@@ -260,4 +265,31 @@ test('starting work details use native recipe chances and deterministic upgrade 
       assert.equal(stats.seconds, game.tickMs / 1000 / stats.chance);
     }
   }
+});
+
+test('alchemy only offers keys with tier-specific unlocks, bank inputs and flask speed', () => {
+  const job = first('alchemy');
+  assert.deepEqual(craftingTiers(job), [0, 1, 2, 3, 4]);
+  const state = normalizeCrafting({ skill: 'alchemy', levels: { crafting: 75 }, hotSetting: 'off' });
+  assert.equal(state.levels.alchemy, 1);
+  assert.equal(state.gear.flask.id, 0);
+  for (const [tier, [level, id, qty]] of [
+    [50, 779, 600],
+    [60, 779, 1000],
+    [70, 778, 1000],
+    [80, 764, 2000],
+    [90, 764, 4000],
+  ].entries()) {
+    state.levels.alchemy = level - 1;
+    assert.throws(() => createCraftingScenario(state, job, tier, 1), /levelTooLow/);
+    state.levels.alchemy = level;
+    const r = simulateCrafting(state, job, tier, 2);
+    assert.deepEqual(r.consumed, { [game.withRarity(992, tier)]: 2, [id]: qty * 2 });
+    assert.equal(r.items[game.withRarity(909, tier)], 2);
+    assert.equal(r.deposits, 0);
+  }
+  const seconds = craftingJobStats(state, job).seconds;
+  state.gear.flask = { id: 774, tier: 2, plus: 0 };
+  assert.ok(craftingJobStats(state, job).seconds < seconds);
+  assert.ok(craftingStats(state).speedBonus > 0);
 });

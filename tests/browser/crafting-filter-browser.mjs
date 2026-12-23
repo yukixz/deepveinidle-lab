@@ -245,6 +245,19 @@ try {
       await page.screenshot({ path: path.join(directory, `${language}-${width}.png`) });
     }
   results.cases.push('Chinese/English desktop and 390px toolbar order, containment and layout');
+  await page.locator('[data-craft-skill="alchemy"]').click();
+  await settle();
+  assert.deepEqual(rateKeys(await last()), ['993:0']);
+  for (const tier of [1, 2, 3, 4]) await page.locator('[data-craft-rarity="' + tier + '"]').click();
+  await settle();
+  assert.equal(await page.locator('.craft-table tbody tr').count(), 5);
+  assert.equal(await page.locator('.craft-table tbody tr [id^="craft-993:"][id$="-recipe"]').count(), 5);
+  assert.equal(await page.locator('.craft-table [data-work-upgrade]:enabled').count(), 5);
+  await selectLanguage(page, 'zh');
+  await settle();
+  assert.equal(await group.locator('option[value="Keys"]').textContent(), '钥匙');
+  assert.match(await page.locator('.craft-table tbody').innerText(), /地牢钥匙/);
+  results.cases.push('alchemy shows only the five dungeon key tiers');
   assert.deepEqual(results.errors, []);
   await context.close();
 } catch (error) {

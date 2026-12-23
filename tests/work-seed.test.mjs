@@ -72,11 +72,12 @@ test('nearest gathering site uses the round seed', () => {
   );
 });
 
-test('crafting seeds reproduce all five skills and match original finite-route reports', () => {
+test('crafting seeds reproduce all six skills and match original finite-route reports', () => {
   for (const skill of crafting.craftingSkills) {
     const now = Date.UTC(2026, 9, 19),
       state = crafting.craftingDefaults();
     state.skill = skill;
+    if (skill === 'alchemy') state.levels.alchemy = 50;
     const job = crafting.craftingJobs.find((j) => j.skill === skill),
       outcomes = [];
     for (const seed of [123456789, 0xffffffff]) {

@@ -110,13 +110,14 @@ try {
 }
 
 const text = (zh, en) => (language === 'zh' ? zh : en);
-const name = (s) => translatedName(s, language);
+const name = (s) => (s === 'Keys' ? text('钥匙', 'Keys') : translatedName(s, language));
 const skillNames = {
   cooking: 'Cooking',
   smithing: 'Smithing',
   fletching: 'Fletching',
   herblore: 'Herblore',
   crafting: 'Crafting',
+  alchemy: 'Alchemy',
 };
 const skillName = (k) => name(skillNames[k]);
 const rarities = () =>
@@ -346,7 +347,7 @@ function valuedRate(result, valuation) {
 function sortedJobs() {
   const valuation = recipeValuation();
   const metric = (p) => {
-    if (sort === 'levelReq') return p.job.levelReq;
+    if (sort === 'levelReq') return game.craftingLevel(p.job, p.tier);
     try {
       const r = rateFor(p)?.result;
       return {
@@ -396,7 +397,7 @@ function headers() {
 }
 function recipeRow(recipe) {
   const { job, tier, key } = recipe,
-    locked = state.levels[job.skill] < job.levelReq;
+    locked = state.levels[job.skill] < game.craftingLevel(job, tier);
   const lead = `<tr><td><span class="enemy-name" id="craft-${key}-recipe">${gameIcon(`item-${game.withRarity(job.output.itemId, tier)}`)}<span><strong>${esc(name(job.name))}</strong> <span class="item-rarity" data-rarity="${tier}">${rarities()[tier]}</span></span></span></td>`;
 
   try {
@@ -565,7 +566,9 @@ function refreshTaskSelection() {
   renderResults();
 }
 function pendingRecipes() {
-  return selectedRateJobs().filter((p) => state.levels[p.job.skill] >= p.job.levelReq && !rateFor(p));
+  return selectedRateJobs().filter(
+    (p) => state.levels[p.job.skill] >= game.craftingLevel(p.job, p.tier) && !rateFor(p),
+  );
 }
 function schedule() {
   stopWorker();
@@ -646,19 +649,26 @@ const section = (id, label, html) => characterGroup(`craft-${id}`, label, html);
 function gearRow(slot) {
   const value = state.gear[slot],
     { id, tier, plus } = value;
-  const g = id ? gatheringGear(slot, game.encode(game.withRarity(id, tier), plus)) : null;
+  const encoded = id ? game.encode(game.withRarity(id, tier), plus) : null;
+  const g = id ? gatheringGear(slot, encoded) : null;
   const savingSkill = game.bossFeedRules.materialSavingSkill(id || null);
   const toolNote =
-    g &&
-    [
-      text(slot === 'mount' ? '移动速度' : '工具速度', slot === 'mount' ? 'Movement speed' : 'Tool speed') +
-        ' ' +
-        bonusPercent(g.bonus, language),
-      savingSkill &&
-        `${skillName(savingSkill)} · ${text('配方材料免耗概率', 'Recipe material saving chance')} ${formatPercent(game.materialSaveChance, language)}`,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    slot === 'flask' && g
+      ? text('钥匙制作速度 ', 'Key crafting speed ') +
+        bonusPercent(game.keySpeedMultiplier({ equipment: { flask: encoded } }) - 1, language)
+      : g &&
+        [
+          text(
+            slot === 'mount' ? '移动速度' : '工具速度',
+            slot === 'mount' ? 'Movement speed' : 'Tool speed',
+          ) +
+            ' ' +
+            bonusPercent(g.bonus, language),
+          savingSkill &&
+            `${skillName(savingSkill)} · ${text('配方材料免耗概率', 'Recipe material saving chance')} ${formatPercent(game.materialSaveChance, language)}`,
+        ]
+          .filter(Boolean)
+          .join(' · ');
   return workGearRow({
     language,
     attribute: 'data-craft-field',

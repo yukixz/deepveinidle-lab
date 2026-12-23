@@ -32,7 +32,7 @@ export function createCraftingScenario(
   )
     throw Error('invalidDuration');
   const { state: s, player: p } = craftingPlayer(raw, job);
-  if (s.levels[job.skill] < job.levelReq) throw Error('levelTooLow');
+  if (s.levels[job.skill] < game.craftingLevel(job, tier)) throw Error('levelTooLow');
   const scholarBonus = game.worldEarringBonus(p.equipment, 'scholar');
   const materials = craftingMaterials(job, tier, count),
     context = {

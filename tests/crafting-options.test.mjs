@@ -87,6 +87,7 @@ for (const skill of craftingSkills)
   test(`${skill}: full world XP and ironman match original offline work`, () => {
     const job = craftingJobs.find((j) => j.skill === skill && !j.upgrade),
       state = { ...craftingDefaults(), skill, weeklyXp: 35.25, hotSetting: 'off', ironman: true };
+    state.levels[skill] = job.levelReq;
     const options = { maxTicks: 6000, seed: 19 };
     const scenario = createCraftingScenario(state, job, 0, 20, options),
       initial = scenario.player.skills[skill];

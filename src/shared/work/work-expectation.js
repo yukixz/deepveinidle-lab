@@ -99,6 +99,6 @@ export function expectedWorkRewards(target, player, context, job, tick, before, 
 }
 
 export function expectedCraftProduct(items, job, tier, burn) {
-  addExpected(items, game.recipeOutput(job, tier), (1 - burn) * job.output.qty);
+  addExpected(items, game.craftingOutput(job, tier), (1 - burn) * job.output.qty);
   if (job.burn) addExpected(items, job.burn.itemId, burn);
 }

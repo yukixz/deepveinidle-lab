@@ -149,7 +149,7 @@ export function optimizerInput(raw) {
     if (!job) throw Error('invalidOptimizerRecipe');
     if (!craftingTiers(job).includes(raw.tier)) throw Error('invalidOptimizerTier');
     const crafting = optimizerScenario(raw.objective, { ...raw.crafting, skill: job.skill });
-    if (crafting.levels[job.skill] < job.levelReq) throw Error('levelTooLow');
+    if (crafting.levels[job.skill] < game.craftingLevel(job, raw.tier)) throw Error('levelTooLow');
     return {
       ...raw,
       allocationMode,

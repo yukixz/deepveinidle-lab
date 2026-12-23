@@ -33,7 +33,7 @@ test('Reviewed item and recipe catalogues retain the Moon box and filter ordinar
   assert.equal(game.canTradeItem(997), false);
   for (const id of [919, game.encodeRelics(game.encode(game.withRarity(919, 4), 15), 5)])
     assert.equal(game.canTradeItem(id), false);
-  assert.equal(craftingJobs.filter((j) => !j.upgrade).length, 191);
+  assert.equal(craftingJobs.filter((j) => !j.upgrade && j.skill !== 'alchemy').length, 191);
   assert.equal(game.upgradeRecipes.length, 80);
   assert.equal(craftingJobs.filter((j) => j.upgrade).length, 27);
 });
