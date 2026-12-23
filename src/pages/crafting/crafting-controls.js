@@ -44,6 +44,7 @@ import { getSnapshot, subscribe } from '../../shared/prices/price-service.js';
 import {
   bonusPercent,
   compactNumber,
+  formatDropQuantity,
   formatPercent,
   formatOneDecimal,
   formatUnitPrice,
@@ -245,7 +246,7 @@ const detailLine = (label, value) =>
 function detail(id, summary, body) {
   return `<details class="reward-detail" id="craft-${id}"><summary>${summary}</summary><div>${body}</div></details>`;
 }
-function itemLines(items, priceFor, factor = 1) {
+function itemLines(items, priceFor, factor = 1, quantityLabel = format) {
   return (
     Object.entries(items)
       .map(([key, quantity]) => {
@@ -254,7 +255,7 @@ function itemLines(items, priceFor, factor = 1) {
         const unitPrice = game.isPet(id)
           ? ''
           : ` ${warn(fallback ? [id] : [])}${formatUnitPrice(price, language)}`;
-        return `<div class="gather-item"><span>${esc(itemLabel(id))}${unitPrice}</span><span>${format(quantity * factor)}</span></div>`;
+        return `<div class="gather-item"><span>${esc(itemLabel(id))}${unitPrice}</span><span>${quantityLabel(quantity * factor)}</span></div>`;
       })
       .join('') || text('无', 'None')
   );
@@ -344,12 +345,23 @@ function valuedRate(result, valuation) {
     missing: [...output.missing, ...consumed.missing, ...potions.missing],
   };
 }
+function extraProducts(result, mainId, valuation) {
+  if (!result?.completed || result.error) return null;
+  const items = Object.fromEntries(
+    Object.entries(result.items).filter(([id, qty]) => Number(id) !== mainId && qty > 0),
+  );
+  if (!Object.keys(items).length) return null;
+  const { value, missing } = valuation.value(items, true);
+  return { items, value: value / result.completed, missing };
+}
 function sortedJobs() {
   const valuation = recipeValuation();
   const metric = (p) => {
     if (sort === 'levelReq') return game.craftingLevel(p.job, p.tier);
     try {
       const r = rateFor(p)?.result;
+      if (sort === 'extras')
+        return extraProducts(r, game.withRarity(p.job.output.itemId, p.tier), valuation)?.value;
       return {
         xp: r?.xp,
         completed: r?.completed,
@@ -387,6 +399,7 @@ function headers() {
       [text('制造次数', 'Crafts') + '/' + day, 'completed'],
       [text('单次材料成本', 'Material cost / craft'), 'materialValue'],
       [text('单次产物价值', 'Product value / craft'), 'outputValue'],
+      [text('额外产物', 'Extra products'), 'extras'],
     ]
       .map(
         ([label, key]) =>
@@ -430,8 +443,20 @@ function recipeRow(recipe) {
           ? errorText(r.error)
           : text('计算中…', 'Calculating…');
     let profitCell = label;
+    let extrasCell = label;
     if (r && !r.error) {
       const { profit, missing, potionCost } = valuedRate(r, valuation);
+      const extras = extraProducts(r, game.withRarity(job.output.itemId, tier), valuation);
+      extrasCell = extras
+        ? detail(
+            key + '-extras',
+            warn(extras.missing) + formatResult(extras.value),
+            detailLine(text('单次额外价值', 'Extra value / craft'), formatResult(extras.value)) +
+              itemLines(extras.items, valuation.products, 1 / r.completed, (n) =>
+                formatDropQuantity(n, language),
+              ),
+          )
+        : '—';
       profitCell = warn(missing) + formatResult(profit * factor);
       if (Object.keys(r.potionItems ?? {}).length) {
         profitCell = detail(
@@ -446,13 +471,22 @@ function recipeRow(recipe) {
       lead +
       `<td class="column-highlight">${r && !r.error ? detail(`${key}-xp`, formatResult(r.xp * factor), detailLine(text('平均单次经验', 'Average XP per action'), r.completed > 0 ? formatOneDecimal(r.xp / r.completed, language) : '—')) : label}</td><td class="column-highlight">${profitCell}</td><td>${r && !r.error ? (r.elapsedTicks > 0 ? detail(`${key}-timing`, formatOneDecimal((r.extraTicks / r.elapsedTicks) * 100, language) + '%', timingDetails(r, language, text('制造耗时', 'Crafting time')) + detailLine(text('初始仓库', 'Starting depot'), r.homeBank) + detailLine(text('回仓次数', 'Deposits'), format(r.deposits ?? 0))) : '—') : label}</td><td>${r && !r.error ? detail(`${key}-completed`, format(r.completed * factor), workInfo) : label}</td>` +
       unitValues +
+      `<td>${extrasCell}</td>` +
       workUpgradeCell(key, text, !locked && r && !r.error) +
       '</tr>'
     );
   } catch (error) {
     return (
       lead +
-      ['column-highlight', 'column-highlight', 'hourly-muted', 'hourly-muted', 'hourly-muted', 'hourly-muted']
+      [
+        'column-highlight',
+        'column-highlight',
+        'hourly-muted',
+        'hourly-muted',
+        'hourly-muted',
+        'hourly-muted',
+        'hourly-muted',
+      ]
         .map((style) => `<td class="${style}">${esc(errorText(error.message))}</td>`)
         .join('') +
       workUpgradeCell(key, text, false) +
@@ -490,7 +524,7 @@ function renderResults({ keepToolbar = false } = {}) {
       .join('')}</div>`;
   replaceResults(
     host,
-    `<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类', 'Recipe group')}">${options([['', text('全部分类', 'All groups')], ...groups.map((g) => [g, name(g)])], group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="${searchImage}" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）', 'Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方', 'Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table task-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length ? jobs.map(recipeRow).join('') : `<tr><td colspan="8" class="empty-results">${text('没有匹配的配方', 'No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,
+    `<div class="toolbar craft-toolbar"><select id="craft-group" aria-label="${text('配方分类', 'Recipe group')}">${options([['', text('全部分类', 'All groups')], ...groups.map((g) => [g, name(g)])], group)}</select>${rarityFilters()}<div class="search-wrap"><img class="search-icon" src="${searchImage}" alt="" width="14" height="14"><input id="craft-search" type="search" value="${esc(query)}" placeholder="${text('搜索配方名称（中 / 英）', 'Search recipes in English or Chinese')}" aria-label="${text('搜索制造配方', 'Search crafting recipes')}"></div></div><p id="craft-notice" class="table-note" role="status"></p><div class="table-scroll"><table class="gather-table craft-table task-table"><thead><tr>${headers()}</tr></thead><tbody>${jobs.length ? jobs.map(recipeRow).join('') : `<tr><td colspan="9" class="empty-results">${text('没有匹配的配方', 'No matching recipes')}</td></tr>`}</tbody></table></div><p id="craft-method-note" class="table-note">${methodNote()}</p>`,
     keepToolbar,
   );
   host.onclick = (event) => {

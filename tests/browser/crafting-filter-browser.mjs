@@ -47,6 +47,8 @@ try {
   for (const k in state.levels) state.levels[k] = 110;
   const prices = priceDefaults();
   prices.preferences.autoImport = false;
+  for (const id of [909, 328, 1328, 3328, 4328])
+    prices.quotes[id] = { avg7d: { value: 100000, capturedAt: Date.now() } };
   await context.addInitScript(
     ({ state, prices }) => {
       localStorage.setItem('dvi-item-prices-v1', JSON.stringify(prices));
@@ -257,6 +259,18 @@ try {
   await settle();
   assert.equal(await group.locator('option[value="Keys"]').textContent(), '钥匙');
   assert.match(await page.locator('.craft-table tbody').innerText(), /地牢钥匙/);
+  const extras = page.locator('[id="craft-993:0-extras"]');
+  await extras.locator('summary').click();
+  assert.doesNotMatch(await extras.innerText(), /地牢钥匙/);
+  const rareHorse = extras.locator('.gather-item').filter({ hasText: '马 · 稀有' });
+  assert.match(await rareHorse.innerText(), /⚠.*1\//s);
+  assert.equal(await extras.locator('.gather-item [aria-label="缺价"]').count(), 1);
+  await page.locator('[data-craft-sort="extras"]').click();
+  await settle();
+  assert.notEqual(
+    await page.locator('[data-craft-sort="extras"]').locator('..').getAttribute('aria-sort'),
+    'none',
+  );
   results.cases.push('alchemy shows only the five dungeon key tiers');
   assert.deepEqual(results.errors, []);
   await context.close();

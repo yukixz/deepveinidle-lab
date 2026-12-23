@@ -107,11 +107,11 @@ try {
       .count(),
     0,
   );
-  assert.equal(await page.locator('.craft-table th').count(), 8);
+  assert.equal(await page.locator('.craft-table th').count(), 9);
   assert.equal(
     await page
       .locator('.craft-table tbody tr')
-      .evaluateAll((rows) => rows.every((r) => r.cells.length === 8)),
+      .evaluateAll((rows) => rows.every((r) => r.cells.length === 9)),
     true,
   );
   const run = await page.evaluate(() => window.runs[0]);
@@ -129,7 +129,7 @@ try {
     }) + '%',
   );
   results.cases.push(
-    'published build loads; no removed controls; eight columns; real Worker daily XP and extra time',
+    'published build loads; no removed controls; nine columns; real Worker daily XP and extra time',
   );
   assert.equal(await page.locator('.craft-table th').last().innerText(), '操作');
   assert.ok((await page.locator('.craft-table [data-work-upgrade]:disabled').count()) > 0);
@@ -201,7 +201,7 @@ try {
       await page.setViewportSize({ width, height: 1000 });
       await selectLanguage(page, language);
       await ready();
-      assert.equal(await page.locator('.craft-table th').count(), 8);
+      assert.equal(await page.locator('.craft-table th').count(), 9);
       assert.match(await profit.locator('.gather-item').innerText(), /5\.00K\s*24$/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.ok(
@@ -369,12 +369,12 @@ try {
   assert.equal(
     await page
       .locator('.craft-table tbody tr')
-      .evaluateAll((rows) => rows.every((r) => r.cells.length === 8)),
+      .evaluateAll((rows) => rows.every((r) => r.cells.length === 9)),
     true,
   );
-  results.cases.push('pending and failed eight-column rows; progress preserves exact focused search node');
+  results.cases.push('pending and failed nine-column rows; progress preserves exact focused search node');
   await page.locator('#craft-search').fill('no-such-item');
-  assert.equal(await page.locator('.empty-results').getAttribute('colspan'), '8');
+  assert.equal(await page.locator('.empty-results').getAttribute('colspan'), '9');
   await page.evaluate(() => (window.holdCraft = false));
   await page.locator('#craft-character-panel .character-settings summary').click();
   await page.locator('#craft-reset').click();
