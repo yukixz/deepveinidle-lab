@@ -60,7 +60,7 @@
 .character-settings summary:hover {
   border-color: var(--teal);
 }
-.character-settings:has([data-character-update]:checked) summary::after {
+.character-import-tools:has([data-character-update]:checked) .character-import-action::after {
   content: '';
   width: 6px;
   height: 6px;

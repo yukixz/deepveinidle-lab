@@ -672,11 +672,23 @@ try {
       document.querySelector('#sidebar-script [data-connection-state="ready"]'),
     );
     await showSettings(p);
+    const checkDot = async (enabled) => {
+      const dots = await page
+        .locator('.character-build:visible .character-import-tools')
+        .evaluate((tools) =>
+          ['button', 'summary'].map(
+            (selector) => getComputedStyle(tools.querySelector(selector), '::after').content !== 'none',
+          ),
+        );
+      assert.deepEqual(dots, [enabled, false]);
+    };
+    await checkDot(false);
     assert.equal(await flag(p, 'config').isChecked(), false);
     assert.equal(await flag(p, 'inventory').count(), 0);
 
     const before = await page.evaluate(() => window.bridge.reads);
     await flag(p, 'config').check();
+    await checkDot(true);
     await wait(p);
     assert.equal(await page.evaluate(() => window.bridge.reads), before + 1);
     const settings = await page.evaluate(
@@ -730,6 +742,7 @@ try {
     if (p === 'gather' || p === 'combat') {
       await showSettings(p);
       await flag(p, 'config').uncheck();
+      await checkDot(false);
       const reads = await page.evaluate(() => window.bridge.reads);
       const rank =
         p === 'gather'

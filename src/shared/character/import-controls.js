@@ -153,7 +153,7 @@ export function characterBuildPanel(
         throw new Error('Invalid character notes preference');
       showNotes = saved === 'true';
     } catch {
-      error = zh ? '配置说明设置无法读取。' : 'Could not read the field notes setting.';
+      error = zh ? '说明显示设置无法读取。' : 'Could not read the field notes setting.';
     }
   }
   return `<aside id="${page}-character-panel" class="panel config character-build" aria-labelledby="${page}-character-title">
@@ -165,7 +165,7 @@ export function characterBuildPanel(
     <summary>${sidebarIcon('settings')}${zh ? '设置' : 'Settings'}</summary>
     <div class="panel character-settings-panel">
      ${automatic ? characterUpdateOptions(page, language) : ''}
-     ${hasNotes ? `<label class="check"><input type="checkbox" data-character-notes="${notesKey}" ${showNotes ? 'checked' : ''}>${zh ? '配置说明' : 'Field notes'}</label>` : ''}
+     ${hasNotes ? `<label class="check"><input type="checkbox" data-character-notes="${notesKey}" ${showNotes ? 'checked' : ''}>${zh ? '显示说明' : 'Show notes'}</label>` : ''}
      <div class="character-reset-actions">
       <button type="button" id="${resetId}" class="text-button">${resetLabel ?? (zh ? '清空配置' : 'Reset settings')}</button>
       ${resetAllLabel ? `<button type="button" id="${resetId}-all" class="text-button">${resetAllLabel}</button>` : ''}
@@ -330,11 +330,11 @@ function settingsText(language, error) {
   return error
     ? language === 'zh'
       ? error === 'load'
-        ? '自动更新设置无法读取，已停止自动更新。'
-        : '自动更新设置保存失败。'
+        ? '自动导入设置无法读取，已停止自动导入。'
+        : '自动导入设置保存失败。'
       : error === 'load'
-        ? 'Auto-update settings could not be read; automatic updates are disabled.'
-        : 'Auto-update settings could not be saved.'
+        ? 'Auto-import settings could not be read; automatic imports are disabled.'
+        : 'Auto-import settings could not be saved.'
     : '';
 }
 export function registerCharacterUpdates(page, adapter) {
@@ -372,8 +372,8 @@ export function setCharacterImportPage(page) {
 function characterUpdateOptions(page, language) {
   const updater = updaters.get(page);
   if (!updater) return '';
-  const fullLabel = language === 'zh' ? '自动更新角色配置' : 'Automatically update character configuration';
-  const label = language === 'zh' ? '自动更新' : 'Auto-update';
+  const fullLabel = language === 'zh' ? '自动导入角色配置' : 'Automatically import character configuration';
+  const label = language === 'zh' ? '自动导入' : 'Auto-import';
   return `<div class="character-update-options"><label class="check"><input type="checkbox" aria-label="${fullLabel}" data-character-update="config" data-character-page="${page}" ${updater.options.config ? 'checked' : ''}><span>${label}</span></label></div>`;
 }
 function characterUpdateStatus(page, language) {
@@ -401,7 +401,7 @@ document.addEventListener('change', (event) => {
     } catch {
       status.textContent =
         status.dataset.language === 'zh'
-          ? '配置说明设置保存失败。'
+          ? '说明显示设置保存失败。'
           : 'Could not save the field notes setting.';
     }
     return;
