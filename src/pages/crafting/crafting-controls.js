@@ -72,7 +72,6 @@ import {
   craftingMasteries,
   craftingPerks,
   recipeKey,
-  craftingMaterials,
   safeAdd,
   priceItems,
   craftingJobStats,
@@ -345,14 +344,23 @@ function valuedRate(result, valuation) {
     missing: [...output.missing, ...consumed.missing, ...potions.missing],
   };
 }
-function extraProducts(result, mainId, valuation) {
-  if (!result?.completed || result.error) return null;
-  const items = Object.fromEntries(
+function dailyBreakdown(result, job, tier, valuation) {
+  const factor = 24 / state.simulationHours;
+  const mainId = game.withRarity(job.output.itemId, tier);
+  const main = { [mainId]: result.items[mainId] ?? 0 };
+  const extras = Object.fromEntries(
     Object.entries(result.items).filter(([id, qty]) => Number(id) !== mainId && qty > 0),
   );
-  if (!Object.keys(items).length) return null;
-  const { value, missing } = valuation.value(items, true);
-  return { items, value: value / result.completed, missing };
+  function daily(items, priceFor, total) {
+    return { items, priceFor, value: total.value * factor, missing: total.missing };
+  }
+  return {
+    materialValue: daily(result.consumed, valuation.materials, valuation.cost(result.consumed)),
+    outputValue: daily(main, valuation.products, valuation.value(main, true)),
+    extras: Object.keys(extras).length
+      ? daily(extras, valuation.products, valuation.value(extras, true))
+      : null,
+  };
 }
 function sortedJobs() {
   const valuation = recipeValuation();
@@ -360,16 +368,14 @@ function sortedJobs() {
     if (sort === 'levelReq') return game.craftingLevel(p.job, p.tier);
     try {
       const r = rateFor(p)?.result;
-      if (sort === 'extras')
-        return extraProducts(r, game.withRarity(p.job.output.itemId, p.tier), valuation)?.value;
+      if (!r || r.error) return undefined;
+      if (['materialValue', 'outputValue', 'extras'].includes(sort))
+        return dailyBreakdown(r, p.job, p.tier, valuation)[sort]?.value;
       return {
         xp: r?.xp,
         completed: r?.completed,
         movingRatio: r?.elapsedTicks > 0 ? r.extraTicks / r.elapsedTicks : undefined,
-        materialValue: valuation.cost(craftingMaterials(p.job, p.tier, 1)).value,
-        outputValue: valuation.value({ [game.withRarity(p.job.output.itemId, p.tier)]: p.job.output.qty })
-          .value,
-        profit: r ? valuedRate(r, valuation).profit : undefined,
+        profit: valuedRate(r, valuation).profit,
       }[sort];
     } catch {
       return undefined;
@@ -397,9 +403,9 @@ function headers() {
       [text('利润', 'Profit') + '/' + day, 'profit'],
       [text('额外耗时', 'Extra time'), 'movingRatio'],
       [text('制造次数', 'Crafts') + '/' + day, 'completed'],
-      [text('单次材料成本', 'Material cost / craft'), 'materialValue'],
-      [text('单次产物价值', 'Product value / craft'), 'outputValue'],
-      [text('额外产物', 'Extra products'), 'extras'],
+      [text('材料成本', 'Material cost') + '/' + day, 'materialValue'],
+      [text('产物价值', 'Product value') + '/' + day, 'outputValue'],
+      [text('额外产物', 'Extra products') + '/' + day, 'extras'],
     ]
       .map(
         ([label, key]) =>
@@ -415,11 +421,7 @@ function recipeRow(recipe) {
 
   try {
     const valuation = recipeValuation();
-    const materials = craftingMaterials(job, tier, 1),
-      cost = valuation.cost(materials),
-      products = { [game.withRarity(job.output.itemId, tier)]: job.output.qty },
-      value = valuation.value(products),
-      entry = rateFor(recipe),
+    const entry = rateFor(recipe),
       r = entry?.result,
       factor = 24 / state.simulationHours;
     const preview = craftingJobStats(state, job),
@@ -434,7 +436,6 @@ function recipeRow(recipe) {
             ? text('固定耗时，无随机完成判定', 'Fixed duration; no random completion check')
             : formatOneDecimal(preview.chance * 100, language) + '%',
         );
-    const unitValues = `<td>${detail(`${key}-cost`, warn(cost.missing) + formatResult(cost.value), itemLines(materials, valuation.materials))}</td><td>${detail(`${key}-value`, warn(value.missing) + formatResult(value.value), itemLines(products, valuation.products))}</td>`;
     const label = locked
       ? `<span class="task-status">${errorText('levelTooLow')}</span>`
       : entry?.error
@@ -443,20 +444,21 @@ function recipeRow(recipe) {
           ? errorText(r.error)
           : text('计算中…', 'Calculating…');
     let profitCell = label;
-    let extrasCell = label;
+    let dailyCells = `<td>${label}</td>`.repeat(3);
     if (r && !r.error) {
       const { profit, missing, potionCost } = valuedRate(r, valuation);
-      const extras = extraProducts(r, game.withRarity(job.output.itemId, tier), valuation);
-      extrasCell = extras
-        ? detail(
-            key + '-extras',
-            warn(extras.missing) + formatResult(extras.value),
-            detailLine(text('单次额外价值', 'Extra value / craft'), formatResult(extras.value)) +
-              itemLines(extras.items, valuation.products, 1 / r.completed, (n) =>
-                formatDropQuantity(n, language),
-              ),
-          )
-        : '—';
+      const { materialValue, outputValue, extras } = dailyBreakdown(r, job, tier, valuation);
+      function dailyCell(id, entry) {
+        if (!entry) return '<td>—</td>';
+        const body = itemLines(entry.items, entry.priceFor, factor, (n) =>
+          n > 0 && n < 0.1 ? formatDropQuantity(n, language) : format(n, 2),
+        );
+        return (
+          '<td>' + detail(key + '-' + id, warn(entry.missing) + formatResult(entry.value), body) + '</td>'
+        );
+      }
+      dailyCells =
+        dailyCell('cost', materialValue) + dailyCell('value', outputValue) + dailyCell('extras', extras);
       profitCell = warn(missing) + formatResult(profit * factor);
       if (Object.keys(r.potionItems ?? {}).length) {
         profitCell = detail(
@@ -470,8 +472,7 @@ function recipeRow(recipe) {
     return (
       lead +
       `<td class="column-highlight">${r && !r.error ? detail(`${key}-xp`, formatResult(r.xp * factor), detailLine(text('平均单次经验', 'Average XP per action'), r.completed > 0 ? formatOneDecimal(r.xp / r.completed, language) : '—')) : label}</td><td class="column-highlight">${profitCell}</td><td>${r && !r.error ? (r.elapsedTicks > 0 ? detail(`${key}-timing`, formatOneDecimal((r.extraTicks / r.elapsedTicks) * 100, language) + '%', timingDetails(r, language, text('制造耗时', 'Crafting time')) + detailLine(text('初始仓库', 'Starting depot'), r.homeBank) + detailLine(text('回仓次数', 'Deposits'), format(r.deposits ?? 0))) : '—') : label}</td><td>${r && !r.error ? detail(`${key}-completed`, format(r.completed * factor), workInfo) : label}</td>` +
-      unitValues +
-      `<td>${extrasCell}</td>` +
+      dailyCells +
       workUpgradeCell(key, text, !locked && r && !r.error) +
       '</tr>'
     );

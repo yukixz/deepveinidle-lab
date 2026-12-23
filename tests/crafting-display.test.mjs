@@ -12,7 +12,12 @@ import * as game from '../src/upstream.js';
 import * as model from '../src/shared/work/crafting-model.js';
 import * as store from '../src/shared/work/crafting-store.js';
 import { valuationPrice } from '../src/shared/prices/item-prices.js';
-import { compactNumber, formatOneDecimal, formatUnitPrice } from '../src/utils/number-format.js';
+import {
+  compactNumber,
+  formatDropQuantity,
+  formatOneDecimal,
+  formatUnitPrice,
+} from '../src/utils/number-format.js';
 const source = fs.readFileSync(
   new URL('../src/pages/crafting/crafting-controls.js', import.meta.url),
   'utf8',
@@ -25,6 +30,7 @@ function page(language = 'zh') {
     timingDetails,
     workUpgradeCell,
     compactNumber,
+    formatDropQuantity,
     formatOneDecimal,
     formatUnitPrice,
     registerCharacterUpdates: () => ({ read() {} }),
@@ -62,15 +68,15 @@ test('all five rarities appear independently, with XP and profit first and no qu
       [0, 1, 2, 3, 4],
     );
     const headers = vm.runInContext('headers()', p);
-    assert.equal((headers.match(/<th /g) || []).length, 8);
+    assert.equal((headers.match(/<th /g) || []).length, 9);
     const row = vm.runInContext('recipeRow(visibleJobs()[0])', p);
     assert.equal((row.match(/class="game-icon"/g) || []).length, 1);
     assert.match(row.split('</td>')[0], /class="game-icon"/);
-    assert.equal((row.match(/<td[ >]/g) || []).length, 8);
+    assert.equal((row.match(/<td[ >]/g) || []).length, 9);
     assert.doesNotMatch(row, /<select/);
     assert.ok(
       headers.indexOf(lang === 'zh' ? '经验/天' : 'XP/day') <
-        headers.indexOf(lang === 'zh' ? '单次材料成本' : 'Material cost / craft'),
+        headers.indexOf(lang === 'zh' ? '材料成本/天' : 'Material cost/day'),
     );
     assert.match(
       row,
@@ -156,7 +162,7 @@ test('craft profit charges potions separately from recipe inputs and scales the 
   });
   const row = vm.runInContext(
     `state.simulationHours=2;
-     const recipe=visibleJobs()[0], result={completed:4,xp:16,items:{60:4},consumed:{20:4},potionItems:{225:2}};
+     const recipe=visibleJobs()[0], result={completed:4,xp:16,items:{60:3.5,70:0.5},consumed:{20:4},potionItems:{225:2}};
      rateCache.set(recipe.key,{signature:signature(recipe),result});
      recipeRow(recipe)`,
     p,
@@ -164,13 +170,18 @@ test('craft profit charges potions separately from recipe inputs and scales the 
   const values = vm.runInContext('valuedRate(result, recipeValuation())', p);
   assert.equal(values.cost, 46);
   assert.equal(values.profit, 354);
+  assert.match(row, /-value"><summary>4\.20K<\/summary>/);
+  assert.match(row, /-extras"><summary>600<\/summary>/);
+  assert.match(row, /70 · 普通 100<\/span><span>6<\/span>/);
+  assert.match(row, /60 · 普通 100<\/span><span>42<\/span>/);
+  assert.match(row, /20 · 普通 10<\/span><span>48<\/span>/);
   assert.match(row, /-profit"><summary>4\.25K<\/summary>/);
   assert.match(row, /消耗品\/天<\/span><span>72<\/span>/);
   assert.match(row, /225 · 普通 3<\/span><span>24<\/span>/);
-  assert.match(row, /-cost"><summary>10<\/summary>/);
+  assert.match(row, /-cost"><summary>480<\/summary>/);
 });
 
-test('upgrades stay in the eight-column table without extra recipe notes and display daily simulation results', () => {
+test('upgrades stay in the nine-column table without extra recipe notes and display daily simulation results', () => {
   for (const lang of ['zh', 'en']) {
     const p = page(lang);
     vm.runInContext("state.skill='smithing';query='Colossus blade';state.levels.smithing=99", p);
@@ -181,7 +192,7 @@ test('upgrades stay in the eight-column table without extra recipe notes and dis
       p,
     );
     const row = vm.runInContext('recipeRow(visibleJobs()[0])', p);
-    assert.equal((row.match(/<td[ >]/g) || []).length, 8);
+    assert.equal((row.match(/<td[ >]/g) || []).length, 9);
     assert.doesNotMatch(row, /即时升级 · 底装 \+0|Instant upgrade · base \+0|gear-stats/);
     assert.match(row, /<summary>22\.80K<\/summary>/);
     assert.match(row, lang === 'zh' ? /平均单次经验/ : /Average XP per action/);
@@ -199,11 +210,17 @@ test('daily craft count rounds for display while sorting retains raw counts', ()
   assert.equal(vm.runInContext('rateFor(visibleJobs()[0]).result.completed', p), 241.6);
 });
 
-test('valuation errors preserve all eight cells, highlighted XP/profit and plain recipe name', () => {
+test('valuation errors preserve all nine cells, highlighted XP/profit and plain recipe name', () => {
   const p = page();
-  vm.runInContext("priceItems=()=>{throw Error('priceOverflow')}", p);
+  vm.runInContext(
+    `const recipe=visibleJobs()[0];
+    rateCache.set(recipe.key,{signature:signature(recipe),result:{completed:1,items:{60:1},consumed:{20:1}}});
+    priceItems=()=>{throw Error('priceOverflow')}`,
+    p,
+  );
   const row = vm.runInContext('recipeRow(visibleJobs()[0])', p);
-  assert.equal((row.match(/<td[ >]/g) || []).length, 8);
+  assert.equal((row.match(/<td[ >]/g) || []).length, 9);
+  assert.match(row, /金额超出安全计算范围/);
   assert.equal((row.match(/class="column-highlight"/g) || []).length, 2);
 });
 
