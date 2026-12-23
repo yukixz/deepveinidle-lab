@@ -86,6 +86,7 @@ export function applySteadfast(player, job) {
 // Unlike workChance, the base skill modifiers do not read the task timer.
 export function workSpeedModifiers(player, skill) {
   const speed = game.workModifiers(player, skill);
+  if (skill === 'alchemy') return { ...speed, combined: speed.combined * game.keySpeedMultiplier(player) };
   const bonus = game.worldEarringBonus(player.equipment, 'steadfast');
   return { ...speed, combined: speed.combined * (1 + bonus) };
 }

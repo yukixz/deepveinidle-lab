@@ -2435,6 +2435,9 @@ export const bossFeedRules = Object.freeze({
 export const bossWorkTimeGame = Object.freeze({
   tickMs: wR,
   recipes: Ge,
+  crucibleRecipes: Q2,
+  crucibleLevelReq: A2,
+  crucibleEssence: sm,
   upgradeRecipes: ap,
   items: Gh,
   item: re,

@@ -762,8 +762,13 @@ test('XP goals search XP without prices and preserve budget floors in both modes
     }
 });
 
-import { craftingDefaults, craftingJobs, craftingTiers } from '../src/shared/work/crafting-model.js';
-import { simulateCraftingWindow } from '../src/shared/work/crafting-simulation.js';
+import {
+  craftingDefaults,
+  craftingJobs,
+  craftingTiers,
+  craftingPlayer,
+} from '../src/shared/work/crafting-model.js';
+import { simulateCrafting, simulateCraftingWindow } from '../src/shared/work/crafting-simulation.js';
 function xpInput(objective, points = 0) {
   if (objective === 'gatherXp') return { ...gatheringInput(objective, points), prices: {} };
   if (objective === 'combatXp') return { ...input(points), objective, prices: {} };
@@ -870,6 +875,34 @@ test('fast work search scores four goals deterministically without running a sim
   );
   assert.equal(combat.workMode, 'standard');
   assert.equal(combat.simulations, 7);
+});
+
+test('fast key crafting follows tier gates, native XP and flask speed without bank trips', () => {
+  const raw = { ...xpInput('craftXp'), recipeId: 993, workMode: 'fast' };
+  const score = () => optimizeMastery(raw).plans[0].stats.mean;
+  const job = craftingJobs.find((j) => j.id === raw.recipeId);
+  let workTicks;
+  for (const tier of craftingTiers(job)) {
+    raw.tier = tier;
+    const level = 50 + 10 * tier;
+    raw.crafting.levels.alchemy = level - 1;
+    assert.throws(() => optimizerInput(raw), /levelTooLow/);
+    raw.crafting.levels.alchemy = level;
+    const base = score();
+    assert.ok(base > 0);
+    const single = simulateCrafting(raw.crafting, job, tier, 1);
+    const chance = game.workChance(job, craftingPlayer(raw.crafting, job).player);
+    const ticks = base / (single.xp * chance);
+    workTicks ??= ticks;
+    assert.ok(Math.abs(ticks - workTicks) < 1e-6);
+    raw.crafting.perks.pockets = 5;
+    assert.equal(score(), base);
+    raw.crafting.perks.pockets = 0;
+    raw.crafting.gear.flask = { id: 774, tier: 2, plus: 0 };
+    const player = craftingPlayer(raw.crafting, job).player;
+    assert.ok(Math.abs(score() / base - game.keySpeedMultiplier(player)) < 1e-8);
+    raw.crafting.gear.flask = { id: 0, tier: 0, plus: 0 };
+  }
 });
 
 test('fast work uses gathering success and discard rules and native crafting quality and upgrade XP', () => {

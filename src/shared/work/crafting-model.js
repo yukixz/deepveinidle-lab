@@ -174,10 +174,7 @@ export function craftingStats(raw) {
   const { state: s, player: p } = craftingPlayer(raw);
   return {
     level: s.levels[s.skill],
-    speedBonus:
-      (s.skill === 'alchemy'
-        ? game.workModifiers(p, s.skill).combined * game.keySpeedMultiplier(p)
-        : workSpeedModifiers(p, s.skill).combined) - 1,
+    speedBonus: workSpeedModifiers(p, s.skill).combined - 1,
     xpBonus: workXpBonus(p, s.skill, s.weeklyXp),
     moveSpeed: workStrideSpeed(p) / 1000,
     capacity: game.packCapacity(p),

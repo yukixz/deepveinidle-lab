@@ -89,13 +89,13 @@ export function createMasteryWorkEstimator(input, { crafting, experience, collec
   const totalSeconds = (durationTicks ?? maxTicks) * tickSeconds;
   const tier = crafting ? input.tier : 0,
     raw = job.inputs?.length === 0;
-  const roundTrips = !discard && !job.upgrade && job.skill !== 'thieving';
+  const roundTrips = !discard && !job.upgrade && job.skill !== 'thieving' && job.skill !== 'alchemy';
   const countTask = { jobId: job.id, tier, siteId: site.id, count: 1 };
 
   return (ranks) => {
     const player = { ...initial, masteries: ranks };
     const speed = workSpeedModifiers(player, job.skill);
-    const overflow = job.upgrade ? 0 : game.workSpeedOverflow(job, player);
+    const overflow = job.upgrade || job.skill === 'alchemy' ? 0 : game.workSpeedOverflow(job, player);
     const equipped = player.equipment[toolSlots[job.skill]];
     const luck = (equipped == null ? 0 : game.toolLuck(equipped)) + game.equipmentLuck(player.equipment);
     const character = {
