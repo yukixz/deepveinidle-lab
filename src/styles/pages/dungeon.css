@@ -210,7 +210,7 @@
 }
 #dungeon-costs .dungeon-daily-amount {
   text-align: right;
-  color: var(--gold);
+  color: var(--accent);
   font-weight: 600;
 }
 .dungeon-cost-table tbody th {

@@ -132,8 +132,8 @@
   }
   .gear-mods .enhance input {
     display: block;
-    border: 1px solid #3a4c53;
-    background: #18272d;
+    border: 1px solid var(--control-border);
+    background: var(--control);
     padding: 4px 9px;
     padding-inline-start: 26px;
   }
@@ -154,10 +154,10 @@
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border: 1px solid #3a4c53;
+  border: 1px solid var(--control-border);
   border-radius: 6px;
-  background: #18272d;
-  color: #dde6e7;
+  background: var(--control);
+  color: var(--text);
 }
 .language-switch svg {
   width: 21px;
@@ -172,11 +172,11 @@
   opacity: 0;
 }
 .language-switch:hover {
-  border-color: var(--gold);
+  border-color: var(--accent);
   color: #fff;
 }
 .language-switch:focus-within {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--active);
   outline-offset: 2px;
 }
 
@@ -187,7 +187,7 @@
 }
 
 #price-import {
-  color: var(--gold);
+  color: var(--accent);
   font-weight: 600;
 }
 #price-import:disabled {

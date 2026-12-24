@@ -1,7 +1,7 @@
 :root {
   font-family: sans-serif;
-  color: #dbe4e5;
-  background: #101a1e;
+  color: var(--text);
+  background: var(--canvas);
   font-synthesis: none;
   color-scheme: dark;
   --font-xs: 12px;
@@ -9,8 +9,28 @@
   --font-md: 16px;
   --font-lg: 18px;
   --font-xl: 22px;
-  --muted: #84969b;
+  --canvas: #101a1e;
+  --panel: #17252b;
+  --sidebar: #142127;
+  --inset: #122127;
+  --control: #18272d;
+  --hover: #1e3036;
+  --highlight-bg: #302d25;
+  --active-bg: #223d38;
+  --selected-bg: #294a40;
   --line: #2b3b41;
-  --gold: #e4b36c;
-  --teal: #7dc9b3;
+  --control-border: #69858d;
+  --text: #dbe4e5;
+  --text-strong: #edf3f4;
+  --secondary: #a1b5b9;
+  --muted: #8fa5aa;
+  --accent: #e4b36c;
+  --active: #7dc9b3;
+  --success: #86d5a0;
+  --warning: #e9a36b;
+  --error: #f08085;
+  --rarity-uncommon: #8fd47e;
+  --rarity-rare: #86b8ee;
+  --rarity-epic: #cfa5f0;
+  --rarity-legendary: #ecc46a;
 }

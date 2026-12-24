@@ -10,7 +10,7 @@
 .support-page svg {
   width: 24px;
   height: 24px;
-  color: var(--gold);
+  color: var(--accent);
   flex: none;
 }
 .support-tag,
@@ -21,8 +21,8 @@
   padding: 5px 12px;
   border: 1px solid #675438;
   border-radius: 30px;
-  background: #302d25;
-  color: var(--gold);
+  background: var(--highlight-bg);
+  color: var(--accent);
   font-size: var(--font-xs);
   font-weight: 600;
 }
@@ -39,11 +39,11 @@
 .support-hero h1 span,
 .support-card strong,
 .tip-row strong {
-  color: var(--gold);
+  color: var(--accent);
 }
 .support-page p {
   margin: 6px 0 0;
-  color: #acbec2;
+  color: var(--secondary);
   font-size: var(--font-sm);
   line-height: 1.65;
 }
@@ -76,7 +76,7 @@
   margin: 22px auto 12px;
 }
 .support-download {
-  color: var(--teal);
+  color: var(--active);
   display: block;
   text-align: center;
   font-size: var(--font-sm);
@@ -155,9 +155,9 @@
   margin-bottom: 14px;
 }
 .admin-switch [aria-pressed='true'] {
-  color: var(--gold);
-  border-color: var(--gold);
-  background: #302d25;
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--highlight-bg);
 }
 .tips-form {
   display: grid;
@@ -188,7 +188,7 @@
 }
 .tips-groups summary {
   cursor: pointer;
-  color: var(--teal);
+  color: var(--active);
 }
 .tips-groups form {
   margin-top: 14px;
@@ -202,7 +202,7 @@
 }
 .tip-row small {
   display: block;
-  color: #a7b8bd;
+  color: var(--secondary);
   margin-top: 5px;
 }
 .tip-row strong {

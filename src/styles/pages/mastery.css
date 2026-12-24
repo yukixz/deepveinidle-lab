@@ -23,7 +23,7 @@
   overflow-wrap: anywhere;
 }
 .mastery-issue {
-  color: var(--gold);
+  color: var(--warning);
   margin: 0 0 16px;
   overflow-wrap: anywhere;
 }
@@ -40,10 +40,10 @@
   padding: 12px;
 }
 .mastery-card[data-has-target='true'] {
-  border-color: var(--gold);
+  border-color: var(--accent);
 }
 .mastery-card[data-active='true'] .mastery-card-heading h3 {
-  color: var(--gold);
+  color: var(--active);
 }
 .mastery-card-heading {
   display: flex;
@@ -81,7 +81,7 @@
   font-variant-numeric: tabular-nums;
 }
 .mastery-card[data-pending='true'] .mastery-card-cost strong {
-  color: var(--gold);
+  color: var(--accent);
 }
 .mastery-current {
   display: grid;
@@ -126,7 +126,7 @@
   margin: 0 0 4px;
 }
 .mastery-current-rank [data-mastery-delta] {
-  color: var(--gold);
+  color: var(--accent);
   white-space: nowrap;
 }
 .mastery-rank-controls {
@@ -167,7 +167,7 @@
 .mastery-card-footer .mastery-card-note {
   margin: 0 0 0 auto;
   text-align: right;
-  color: var(--gold);
+  color: var(--accent);
   font-size: var(--font-xs);
   line-height: 1.4;
   overflow-wrap: anywhere;

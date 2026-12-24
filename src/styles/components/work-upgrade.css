@@ -4,7 +4,7 @@
   white-space: nowrap;
 }
 .work-upgrade-task {
-  color: var(--gold);
+  color: var(--accent);
   font-weight: 700;
 }
 .work-upgrade-fields,
@@ -37,7 +37,7 @@
   color: var(--muted);
 }
 .work-upgrade-fields input[aria-invalid='true'] {
-  border-color: var(--gold);
+  border-color: var(--error);
 }
 .work-upgrade-dialog h3 {
   margin: 18px 0 0;
@@ -58,7 +58,7 @@
   overflow-wrap: anywhere;
 }
 .work-upgrade-status {
-  color: var(--gold);
+  color: var(--accent);
   font-size: var(--font-sm);
 }
 .work-upgrade-dialog h4 {

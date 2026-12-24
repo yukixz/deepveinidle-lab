@@ -18,7 +18,7 @@
   padding: 12px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  background: #142127;
+  background: var(--sidebar);
   border-right: 1px solid var(--line);
 }
 .app-sidebar .brand {
@@ -31,7 +31,7 @@
   gap: 4px 8px;
   padding: 3px 0 12px 46px;
   border-bottom: 1px solid var(--line);
-  background: #142127;
+  background: var(--sidebar);
   color: #f1e7d3;
   font-size: var(--font-md);
   font-weight: 700;
@@ -65,7 +65,7 @@
 }
 .section-nav a:hover,
 .sidebar-action:hover {
-  background: #1e3036;
+  background: var(--hover);
   color: #fff;
 }
 .sidebar-links {
@@ -76,7 +76,7 @@
 }
 #sidebar-links-title {
   padding-inline: 10px;
-  color: #a1b5b9;
+  color: var(--secondary);
   font-size: var(--font-xs);
 }
 .sidebar-status {
@@ -108,12 +108,12 @@
   min-height: 0;
   padding: 0;
   border: 0;
-  background: #142127;
-  color: #a1b5b9;
+  background: var(--sidebar);
+  color: var(--secondary);
 }
 .sidebar-collapse:hover {
-  background: #1e3036;
-  color: var(--gold);
+  background: var(--hover);
+  color: var(--accent);
 }
 .sidebar-collapse .sidebar-icon:last-child {
   display: none;
@@ -136,7 +136,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #a1b5b9;
+  color: var(--secondary);
   font-size: var(--font-xs);
 }
 #sidebar-script .script-indicator {
@@ -261,7 +261,7 @@ body:has(#sidebar-drawer[open]) {
     flex: none;
     padding: 0 18px;
     border-bottom: 1px solid var(--line);
-    background: #142127;
+    background: var(--sidebar);
   }
   .mobile-brand {
     display: flex;
@@ -295,7 +295,7 @@ body:has(#sidebar-drawer[open]) {
     color: #c6d6da;
   }
   .mobile-nav-button:hover {
-    background: #1e3036;
+    background: var(--hover);
     color: #fff;
   }
   .mobile-nav-button:focus-visible {
@@ -367,7 +367,7 @@ body:has(#sidebar-drawer[open]) {
 }
 .script-dialog-status p {
   margin: 6px 0 0;
-  color: #a1b5b9;
+  color: var(--secondary);
   font-size: var(--font-sm);
   line-height: 1.6;
 }
@@ -397,12 +397,12 @@ body:has(#sidebar-drawer[open]) {
 .section-nav a[aria-current='page'],
 .sidebar-action[aria-current='page'],
 .character-import-action {
-  color: var(--gold);
-  border-color: var(--gold);
-  background: #302d25;
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--highlight-bg);
 }
 :is(.section-nav a, .sidebar-action[href]):focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .forecast-section {

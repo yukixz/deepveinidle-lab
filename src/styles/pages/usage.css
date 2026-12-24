@@ -53,7 +53,7 @@
   font-variant-numeric: tabular-nums;
 }
 .usage-period dl div:first-child dd {
-  color: var(--gold);
+  color: var(--accent);
 }
 .usage-history table {
   min-width: 0;
@@ -62,7 +62,7 @@
 }
 .usage-history caption {
   text-align: left;
-  color: var(--gold);
+  color: var(--accent);
   padding: 8px 0;
 }
 .usage-history th:last-child,

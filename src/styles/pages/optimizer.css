@@ -76,7 +76,7 @@
   flex: 0 0 auto;
 }
 .optimizer-actions a {
-  color: var(--teal);
+  color: var(--active);
   font-size: var(--font-sm);
 }
 .mastery-saved-results {
@@ -95,11 +95,11 @@
   white-space: normal;
 }
 .plan-budget-shortage {
-  color: var(--gold);
+  color: var(--warning);
 }
 .saved-result-warning {
   font-size: var(--font-sm);
-  color: var(--gold);
+  color: var(--warning);
   line-height: 1.6;
 }
 #optimizer-status {
@@ -108,11 +108,11 @@
   font-size: var(--font-sm);
   line-height: 1.6;
 }
-#optimizer-status[data-kind='warning'],
-#optimizer-status[data-running='true'] {
-  color: var(--gold);
+#optimizer-status[data-kind='warning'] {
+  color: var(--warning);
 }
 #optimizer-status[data-running='true'] {
+  color: var(--active);
   font-weight: 600;
 }
 #optimizer-status:empty {

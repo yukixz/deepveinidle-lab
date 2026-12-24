@@ -3,8 +3,8 @@
   width: min(var(--dialog-width, 1100px), calc(100vw - 32px));
   max-height: 90vh;
   box-sizing: border-box;
-  background: #17252b;
-  color: #dbe4e5;
+  background: var(--panel);
+  color: var(--text);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 22px;
@@ -49,7 +49,7 @@
   flex-direction: column;
   gap: 5px;
   font-size: var(--font-xs);
-  color: #a1b1b5;
+  color: var(--secondary);
 }
 .price-filters input,
 .price-filters select {
@@ -65,7 +65,7 @@
   min-width: 740px;
 }
 .price-list th {
-  background: #122127;
+  background: var(--inset);
   padding-top: 8px;
   padding-bottom: 8px;
 }
@@ -151,23 +151,26 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  border: 1px solid #3a4c53;
+  border: 1px solid var(--control-border);
   border-radius: 6px;
-  background: #18272d;
+  background: var(--control);
 }
 .price-actions a.secondary:hover {
-  border-color: var(--gold);
+  border-color: var(--accent);
   color: #fff;
 }
 .price-actions a.secondary:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--active);
   outline-offset: 2px;
 }
 
 .item-prices-dialog .price-market-warning,
 .item-prices-dialog .price-filter-prompt {
-  color: var(--gold);
+  color: var(--warning);
   font-weight: 600;
+}
+.price-auto-notice:has([role='alert']) {
+  color: var(--error);
 }
 .price-auto-notice {
   position: fixed;
@@ -176,18 +179,18 @@
   z-index: 20;
   max-width: min(420px, calc(100vw - 32px));
   padding: 14px 16px;
-  background: #122127;
-  border: 1px solid var(--gold);
+  background: var(--inset);
+  border: 1px solid currentColor;
   border-radius: 8px;
   box-shadow: 0 6px 24px #0006;
-  color: var(--gold);
+  color: var(--success);
   font-size: var(--font-sm);
   line-height: 1.6;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 .price-auto-notice:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--active);
   outline-offset: 2px;
 }
 .item-prices-dialog #price-status:empty {

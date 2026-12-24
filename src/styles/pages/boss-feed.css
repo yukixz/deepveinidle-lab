@@ -74,7 +74,7 @@
   margin-inline-start: auto;
 }
 #boss-feed-box-basis {
-  color: var(--teal);
+  color: var(--active);
   font-size: var(--font-xs);
   white-space: nowrap;
 }
@@ -131,7 +131,7 @@
 }
 .boss-fuel-ranking th[scope='row'] {
   background: transparent;
-  color: #dbe4e5;
+  color: var(--text);
   font-size: var(--font-xs);
 }
 .boss-fuel-ranking :is(td, th):not(:first-child) {
@@ -185,7 +185,7 @@
   }
 }
 .boss-feed-table > tbody > tr > th[scope='row'] {
-  color: #dbe4e5;
+  color: var(--text);
   letter-spacing: normal;
 }
 .boss-feed-table > tbody > tr > td:nth-child(n + 4),

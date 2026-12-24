@@ -156,7 +156,7 @@
 .search-select > label {
   display: block;
   margin-bottom: 6px;
-  color: #a5b6bb;
+  color: var(--secondary);
 }
 .search-select > input {
   width: 100%;
@@ -170,8 +170,8 @@
   z-index: 10;
   max-height: 260px;
   overflow-y: auto;
-  background: #18272d;
-  border: 1px solid #526970;
+  background: var(--control);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   box-shadow: 0 6px 18px #0006;
 }
@@ -232,7 +232,7 @@
 }
 
 .simulation-caveat {
-  color: var(--gold);
+  color: var(--warning);
   font-weight: 600;
 }
 
@@ -249,8 +249,8 @@
   height: 20px;
 }
 .gather-skills .selected {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .gather-table th:not(:first-child),
 .gather-table td:not(:first-child) {

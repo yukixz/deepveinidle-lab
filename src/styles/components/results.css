@@ -41,9 +41,9 @@
   }
 }
 .result-settings-buttons [aria-expanded='true'] {
-  color: var(--gold);
-  border-color: var(--gold);
-  background: #302d25;
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--highlight-bg);
 }
 .result-panel-heading {
   position: relative;
@@ -61,7 +61,7 @@
   overscroll-behavior: contain;
   padding: 10px 14px;
   background: #1a2a31;
-  border-color: #435a62;
+  border-color: var(--control-border);
   box-shadow: 0 10px 26px #0007;
 }
 .result-settings-panel .settings-actions {

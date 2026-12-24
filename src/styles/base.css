@@ -32,10 +32,10 @@ select {
 button,
 input,
 select {
-  border: 1px solid #3a4c53;
+  border: 1px solid var(--control-border);
   border-radius: 6px;
-  background: #18272d;
-  color: #dde6e7;
+  background: var(--control);
+  color: var(--text);
   min-height: 36px;
 }
 input,
@@ -46,15 +46,19 @@ select {
 button {
   padding: 7px 12px;
 }
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
 button:hover {
-  border-color: var(--gold);
+  border-color: var(--accent);
   color: #fff;
 }
 input:focus,
 select:focus,
 button:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--active);
   outline-offset: 2px;
 }
 select:disabled,
@@ -81,7 +85,7 @@ input:disabled {
   color: inherit;
 }
 .brand-game {
-  color: #9aadae;
+  color: var(--secondary);
   font-size: var(--font-xs);
   font-weight: 400;
   letter-spacing: normal;
@@ -101,11 +105,11 @@ input:disabled {
 }
 .beta {
   font-size: var(--font-xs);
-  color: var(--gold);
+  color: var(--accent);
   letter-spacing: normal;
 }
 .panel {
-  background: #17252b;
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
@@ -141,7 +145,7 @@ sup {
   border: 0;
   background: none;
   padding: 0;
-  color: #a1b2b5;
+  color: var(--secondary);
   font-size: var(--font-sm);
   min-height: 24px;
 }
@@ -164,7 +168,7 @@ sup {
 }
 .presets span {
   font-size: var(--font-lg);
-  color: var(--gold);
+  color: var(--accent);
 }
 .micro {
   font-size: var(--font-xs);
@@ -187,7 +191,7 @@ sup {
   flex-direction: column;
   gap: 6px;
   font-size: var(--font-xs);
-  color: #a1b1b5;
+  color: var(--secondary);
 }
 .number-field input {
   width: 100%;
@@ -219,7 +223,7 @@ label .percentage-input input[type='number'] {
 .gear-name {
   display: block;
   font-size: var(--font-xs);
-  color: #94a8ad;
+  color: var(--muted);
 }
 .gear-name > span {
   display: block;
@@ -232,13 +236,13 @@ label .percentage-input input[type='number'] {
 .enhance {
   display: flex;
   align-items: center;
-  background: #18272d;
-  border: 1px solid #3a4c53;
+  background: var(--control);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
 }
 .enhance span {
   padding-left: 9px;
-  color: var(--gold);
+  color: var(--accent);
 }
 .enhance input {
   min-width: 0;
@@ -252,7 +256,7 @@ label .percentage-input input[type='number'] {
 .gear-stats {
   display: block;
   font-size: var(--font-xs);
-  color: #728e94;
+  color: var(--muted);
   margin-top: 4px;
 }
 .config-detail {
@@ -269,7 +273,7 @@ label .percentage-input input[type='number'] {
 .secondary {
   font-size: var(--font-sm);
   width: 100%;
-  color: var(--teal);
+  color: var(--active);
 }
 .check {
   display: flex;
@@ -281,7 +285,7 @@ label .percentage-input input[type='number'] {
 }
 .check input {
   min-height: auto;
-  accent-color: #80c5b0;
+  accent-color: var(--active);
 }
 .potion {
   display: flex;
@@ -296,7 +300,7 @@ label .percentage-input input[type='number'] {
 }
 .save-note {
   font-size: var(--font-xs);
-  color: #829997;
+  color: var(--muted);
   margin: 20px 0 0;
 }
 .result-heading {
@@ -308,7 +312,7 @@ label .percentage-input input[type='number'] {
 .eyebrow {
   font-size: var(--font-xs);
   letter-spacing: 2px;
-  color: #859da1;
+  color: var(--muted);
 }
 .result-heading h1 {
   font-size: var(--font-xl);
@@ -319,8 +323,8 @@ label .percentage-input input[type='number'] {
 }
 .style-badge,
 .character-outfit-effect {
-  color: var(--teal);
-  background: #223d38;
+  color: var(--active);
+  background: var(--active-bg);
   border: 1px solid #37574e;
 }
 .style-badge {
@@ -345,20 +349,20 @@ label .percentage-input input[type='number'] {
 }
 .stat span {
   font-size: var(--font-xs);
-  color: #9cb0b5;
+  color: var(--secondary);
 }
 .stat strong {
   font-size: var(--font-xl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: #e4eded;
+  color: var(--text-strong);
 }
 .stat strong small {
   font-size: var(--font-xs);
-  color: #8fa3a8;
+  color: var(--muted);
 }
 .stat.primary {
-  background: #302d25;
+  background: var(--highlight-bg);
   border-color: #63563d;
 }
 .stat.primary strong {
@@ -373,7 +377,7 @@ label .percentage-input input[type='number'] {
 .enemies-heading h2 span {
   font-size: var(--font-xs);
   font-weight: 400;
-  color: #9badaf;
+  color: var(--secondary);
   border: 1px solid #3a4b50;
   border-radius: 20px;
   margin-left: 8px;
@@ -409,10 +413,10 @@ table {
 }
 th {
   font-size: var(--font-xs);
-  color: #8fa5aa;
+  color: var(--muted);
   font-weight: 500;
   letter-spacing: 0.3px;
-  background: #122127;
+  background: var(--inset);
   padding: 13px 12px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -444,24 +448,24 @@ tbody tr:hover {
 .item-rarity {
   font-weight: 400;
   font-size: var(--font-xs);
-  color: #a5b8bc;
+  color: var(--secondary);
   margin-left: 3px;
 }
 .item-rarity[data-rarity='1'] {
-  color: #81c59b;
+  color: var(--rarity-uncommon);
 }
 .item-rarity[data-rarity='2'] {
-  color: #88bcf0;
+  color: var(--rarity-rare);
 }
 .item-rarity[data-rarity='3'] {
-  color: #c6a3e3;
+  color: var(--rarity-epic);
 }
 .item-rarity[data-rarity='4'] {
-  color: var(--gold);
+  color: var(--rarity-legendary);
 }
 .table-note {
   font-size: var(--font-xs);
-  color: #81969c;
+  color: var(--muted);
   line-height: 1.8;
   padding: 14px 22px;
   margin: 0;
@@ -473,11 +477,11 @@ footer {
   flex-wrap: wrap;
   gap: 10px;
   justify-content: space-between;
-  color: #607c83;
+  color: var(--muted);
   font-size: var(--font-xs);
 }
 footer a {
-  color: #8aa8ad;
+  color: var(--muted);
   margin-left: 12px;
   text-decoration: none;
 }
@@ -491,7 +495,7 @@ footer a:hover {
   border-radius: 8px;
   margin-bottom: 18px;
   font-size: var(--font-sm);
-  color: #e1be84;
+  color: var(--warning);
 }
 .issue-box p {
   margin: 5px 0 0;
@@ -576,17 +580,17 @@ footer a:hover {
 }
 
 .presets :is(button, .character-skill-label).selected {
-  background: #294a40;
-  border-color: var(--teal);
+  background: var(--selected-bg);
+  border-color: var(--active);
   color: #b8f1db;
-  box-shadow: inset 0 0 0 1px var(--teal);
+  box-shadow: inset 0 0 0 1px var(--active);
 }
 .active-skill {
-  color: var(--teal);
+  color: var(--active);
 }
 .active-skill input {
-  border-color: var(--teal);
-  background: #223d38;
+  border-color: var(--active);
+  background: var(--active-bg);
 }
 
 .reward-detail summary {
@@ -608,7 +612,7 @@ footer a:hover {
 .death-note {
   display: block;
   white-space: normal;
-  color: #e3aa79;
+  color: var(--warning);
   font-size: var(--font-sm);
   margin-top: 5px;
 }
@@ -616,12 +620,12 @@ footer a:hover {
 .table-scroll td:first-child {
   position: sticky;
   left: 0;
-  background: #17252b;
+  background: var(--panel);
   z-index: 1;
   box-shadow: 2px 0 5px #101a1e55;
 }
 .table-scroll th:first-child {
-  background: #122127;
+  background: var(--inset);
 }
 
 .search-icon {
@@ -641,7 +645,7 @@ footer a:hover {
 
 th.column-highlight,
 td.column-highlight {
-  color: var(--gold);
+  color: var(--accent);
   font-weight: 600;
 }
 .sort-header {
@@ -660,7 +664,7 @@ td.column-highlight {
   color: inherit;
 }
 .sort-header:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--active);
   outline-offset: 4px;
 }
 .sort-arrow {
@@ -692,7 +696,7 @@ td.column-highlight {
   color: #b8c8ca;
 }
 .footer-contact strong {
-  color: var(--gold);
+  color: var(--accent);
   font-weight: 600;
 }
 .footer-contact a {
@@ -736,7 +740,7 @@ td.column-highlight {
 }
 [data-import-problem],
 .script-dialog-status [data-import-problem] {
-  color: var(--gold);
+  color: var(--warning);
   font-size: var(--font-sm);
   font-weight: 700;
 }

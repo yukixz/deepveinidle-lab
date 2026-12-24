@@ -49,8 +49,8 @@
 }
 .character-settings summary {
   cursor: pointer;
-  color: var(--teal);
-  border: 1px solid var(--line);
+  color: var(--active);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
 }
 .character-settings summary::-webkit-details-marker {
@@ -58,14 +58,14 @@
 }
 .character-settings[open] summary,
 .character-settings summary:hover {
-  border-color: var(--teal);
+  border-color: var(--active);
 }
 .character-import-tools:has([data-character-update]:checked) .character-import-action::after {
   content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--teal);
+  background: var(--active);
 }
 .character-settings-panel {
   position: absolute;
@@ -170,10 +170,10 @@ aside.character-build :is(.character-build-fields label, .gear-name) {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #3a4c53;
+  border: 1px solid var(--control-border);
   border-radius: 6px;
-  background: #18272d;
-  color: #dde6e7;
+  background: var(--control);
+  color: var(--text);
 }
 .character-skills.gather-skills :is(button, .character-skill-label) {
   padding-inline: 3px;
@@ -204,8 +204,8 @@ aside.character-build :is(.character-build-fields label, .gear-name) {
   min-height: 36px;
 }
 .character-skill:has(.selected) input {
-  border-color: var(--teal);
-  background: #223d38;
+  border-color: var(--active);
+  background: var(--active-bg);
 }
 .character-equipment {
   display: grid;
@@ -270,11 +270,11 @@ aside.character-build :is(.character-build-fields label, .gear-name) {
 }
 .character-item .search-select-option {
   padding: 7px 8px;
-  --selected-rarity: #dde6e7;
+  --selected-rarity: var(--text);
   text-align: left;
 }
 .character-item .search-select-option.active {
-  outline: 1px solid #87c9bd;
+  outline: 1px solid var(--active);
   outline-offset: -1px;
 }
 .character-item [role='status'] {
@@ -308,7 +308,7 @@ aside.character-build select {
   padding-inline: 5px;
   z-index: 1;
   pointer-events: none;
-  color: #dde6e7;
+  color: var(--text);
   white-space: nowrap;
 }
 #dungeon-check .compact-select-label::after {
@@ -325,31 +325,31 @@ aside.character-build select {
   opacity: 0.4;
 }
 .character-build :is(.compact-food-select, .mastery-mode-select) > select option {
-  color: #dde6e7;
+  color: var(--text);
 }
 :is(.potion, .consumable):has(.character-rarity option[value='1']:checked),
 .gear-row:has(.character-item input[data-tier='1']),
 .character-rarity option[value='1'],
 .character-item [data-tier='1'] {
-  --selected-rarity: #8fd47e;
+  --selected-rarity: var(--rarity-uncommon);
 }
 :is(.potion, .consumable):has(.character-rarity option[value='2']:checked),
 .gear-row:has(.character-item input[data-tier='2']),
 .character-rarity option[value='2'],
 .character-item [data-tier='2'] {
-  --selected-rarity: #86b8ee;
+  --selected-rarity: var(--rarity-rare);
 }
 :is(.potion, .consumable):has(.character-rarity option[value='3']:checked),
 .gear-row:has(.character-item input[data-tier='3']),
 .character-rarity option[value='3'],
 .character-item [data-tier='3'] {
-  --selected-rarity: #cfa5f0;
+  --selected-rarity: var(--rarity-epic);
 }
 :is(.potion, .consumable):has(.character-rarity option[value='4']:checked),
 .gear-row:has(.character-item input[data-tier='4']),
 .character-rarity option[value='4'],
 .character-item [data-tier='4'] {
-  --selected-rarity: #ecc46a;
+  --selected-rarity: var(--rarity-legendary);
 }
 .character-build .character-item input[data-tier],
 .character-item .search-select-option[data-tier],
@@ -357,11 +357,11 @@ aside.character-build select {
 .character-rarity,
 .consumable.rich-select select,
 .character-rarity + .compact-select-label {
-  color: var(--selected-rarity, #dde6e7);
+  color: var(--selected-rarity, var(--text));
 }
 .character-rarity option,
 .consumable select option {
-  --selected-rarity: #dde6e7;
+  --selected-rarity: var(--text);
   color: var(--selected-rarity);
 }
 /* Every consumable starts with Inactive, including dust and zone potions. */
@@ -389,8 +389,8 @@ aside.character-build select {
   align-items: center;
   border-radius: 6px;
   position: static;
-  border: 1px solid #3a4c53;
-  background: #18272d;
+  border: 1px solid var(--control-border);
+  background: var(--control);
   min-width: 0;
 }
 .character-build .gear-row .gear-number span {
@@ -472,7 +472,7 @@ aside.character-build select {
   max-width: 100%;
 }
 .food-threshold:focus:invalid {
-  border-color: var(--gold);
+  border-color: var(--error);
 }
 .character-field-grid .check {
   min-height: var(--character-field-height);
@@ -679,7 +679,7 @@ aside.character-build select {
   position: absolute;
   inset: 0 7px;
   pointer-events: none;
-  color: var(--selected-rarity, #dde6e7);
+  color: var(--selected-rarity, var(--text));
 }
 .consumable select:disabled + .consumable-current {
   opacity: 0.4;
@@ -705,10 +705,10 @@ aside.character-build select {
     display: none;
   }
   .consumable select::picker(select) {
-    background: #18272d;
-    border: 1px solid #526970;
+    background: var(--control);
+    border: 1px solid var(--control-border);
     border-radius: 6px;
-    color: #dde6e7;
+    color: var(--text);
     max-width: calc(100vw - 16px);
   }
   .consumable select > button {
@@ -724,6 +724,6 @@ aside.character-build select {
     padding: 7px 8px;
   }
   .consumable option:is(:checked, :hover, :focus) {
-    background: #294a40;
+    background: var(--selected-bg);
   }
 }

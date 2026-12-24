@@ -30,7 +30,7 @@
   display: none;
 }
 [data-craft-field][aria-invalid='true'] {
-  border-color: #d47c69;
+  border-color: var(--error);
 }
 
 .craft-search-filters {
