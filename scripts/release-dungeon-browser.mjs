@@ -1120,7 +1120,7 @@ export async function verifyDungeonPartyImport(page, base) {
   assert.equal(await status.getAttribute('data-import-problem'), null);
   const warning = status.locator('.import-warning[data-import-problem]');
   assert.equal(await warning.count(), 1);
-  assert.equal(await warning.evaluate((el) => getComputedStyle(el).color), 'rgb(228, 179, 108)');
+  assert.equal(await warning.evaluate((el) => getComputedStyle(el).color), 'rgb(233, 163, 107)');
   const partial = await saved();
   const { members } = JSON.parse(partial);
   assert.equal(members[0].build.levels.melee, 1);
