@@ -162,8 +162,19 @@ test('focus reads the bridge without importing, retries unavailable snapshots, a
       else delete globalThis[key];
     });
   }
-  const requests = t.mock.method(globalThis, 'fetch', async () => ({ status: 204 }));
-  const snapshot = { version: 2, player: { id: 123456, name: 'Alice' } };
+  const uploaded = Promise.withResolvers();
+  let usageAttempts = 0;
+  const requests = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url === '/api/usage') return { status: ++usageAttempts === 1 ? 503 : 204 };
+    uploaded.resolve(options);
+    return { status: 503 };
+  });
+  t.mock.method(console, 'warn', () => {});
+  const snapshot = {
+    version: 2,
+    capturedAt: Date.now(),
+    player: { id: 123456, name: 'Alice', lastTick: 0, skills: {}, equipment: {}, tally: {} },
+  };
   const read = t.mock.fn(async () => ({ snapshot }));
   read.mock.mockImplementationOnce(async () => ({ snapshot: null }));
   const { startUsageReporting } = await import('../src/core/usage-statistics.js?focus');
@@ -173,8 +184,13 @@ test('focus reads the bridge without importing, retries unavailable snapshots, a
   assert.equal(requests.mock.callCount(), 0);
   await Promise.all([focus(), focus()]);
   assert.equal(read.mock.callCount(), 2);
-  assert.equal(requests.mock.callCount(), 1);
+  const options = await uploaded.promise;
+  assert.equal(options.credentials, 'omit');
+  assert.equal(options.headers['X-Snapshot-Version'], '1');
   assert.equal(requests.mock.calls[0].arguments[1].body, encoded(123456, 'Alice'));
   await focus();
-  assert.equal(read.mock.callCount(), 2);
+  await focus();
+  assert.equal(usageAttempts, 2);
+  assert.equal(requests.mock.callCount(), 3);
+  assert.equal(read.mock.callCount(), 3);
 });

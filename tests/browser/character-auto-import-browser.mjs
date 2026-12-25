@@ -1,3 +1,5 @@
+import { gunzipSync } from 'node:zlib';
+import { filterSnapshot } from '../../src/core/snapshot.js';
 import { chooseItem } from '../helpers/character-item.mjs';
 import assert from 'node:assert/strict';
 import { clickMenu, selectLanguage } from '../helpers/sidebar.mjs';
@@ -76,8 +78,10 @@ try {
   const prices = priceDefaults();
   prices.preferences.autoImport = false;
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  const usageRequests = [];
+  const usageRequests = [],
+    snapshotRequests = [];
   context.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/snapshot') snapshotRequests.push(request);
     if (new URL(request.url()).pathname === '/api/usage') usageRequests.push(request);
   });
   await context.addInitScript(
@@ -890,21 +894,29 @@ try {
   result.cases.push('shared mastery adjustments survive skill changes and reload');
   assert.equal(usageRequests.length, 0);
 
+  assert.equal(snapshotRequests.length, 0);
   const production = 'https://dvi-lab.pages.dev';
   await context.route(production + '/**', async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === '/api/usage') return route.fulfill({ status: 204 });
+    if (url.pathname === '/api/usage' || url.pathname === '/api/snapshot')
+      return route.fulfill({ status: 204 });
     const response = await context.request.get(`http://127.0.0.1:${port}${url.pathname}${url.search}`);
     await route.fulfill({ response });
   });
   const posted = () =>
-    page.waitForResponse(
-      (response) => response.url() === production + '/api/usage' && response.status() === 204,
+    Promise.all(
+      ['/api/usage', '/api/snapshot'].map((path) =>
+        page.waitForResponse((response) => response.url() === production + path && response.status() === 204),
+      ),
     );
   await Promise.all([posted(), page.goto(production + '/combat')]);
   await wait('combat');
   assert.equal(await status('combat').textContent(), '');
   await page.locator('#import-character').click();
+  const upload = snapshotRequests[0];
+  assert.equal(upload.headers()['content-type'], 'application/gzip');
+  assert.equal(upload.headers()['content-encoding'], undefined);
+  assert.deepEqual(JSON.parse(gunzipSync(upload.postDataBuffer())), filterSnapshot(snapshot));
   const first = usageRequests[0];
   assert.equal(first.method(), 'POST');
   assert.deepEqual(first.postDataJSON(), { id: '313233343536', name: '416c696365' });
@@ -922,15 +934,18 @@ try {
   await wait('combat');
   await focus();
   assert.equal(usageRequests.length, 1);
+  assert.equal(snapshotRequests.length, 1);
   await Promise.all([posted(), page.reload()]);
+  assert.equal(snapshotRequests.length, 2);
   assert.equal(usageRequests.length, 2);
   assert.notEqual(usageRequests[1].headers()['x-session-id'], session);
   result.cases.push(
     'usage reports on focused load before import, stays once per document, and reports with a new session after reload',
   );
   assert.deepEqual(result.errors, []);
-  result.status = 'passed';
+  await context.unrouteAll({ behavior: 'wait' });
   await context.close();
+  result.status = 'passed';
 } catch (error) {
   result.errors.push(error.stack ?? String(error));
   if (page) await page.screenshot({ path: path.join(out, 'failure.png') }).catch(() => {});
