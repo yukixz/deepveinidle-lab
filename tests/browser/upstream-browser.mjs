@@ -235,6 +235,9 @@ try {
         await page.locator('[data-enhance-field="lectern"]').fill('51');
         await page.locator('#enhance-results [role="alert"]').waitFor();
         await page.locator('[data-enhance-field="lectern"]').fill('50');
+        const scroll = page.locator('[data-enhance-field="protectFrom"]');
+        assert.equal(await scroll.getAttribute('placeholder'), language === 'zh' ? '自动最佳' : 'Auto best');
+        await scroll.fill('2');
         await page.locator('.enhance-table tbody tr').first().waitFor();
         await page.goto(base + '/mastery');
         await page.locator('#mastery-total').fill('100000');
@@ -482,7 +485,7 @@ try {
       assert.equal(await page.locator('[id="craft-420:4-recipe"]').count(), 0);
       await powder.locator('xpath=ancestor::details').evaluate((e) => (e.open = true));
       assert.match(await powder.locator('span').first().innerText(), / 50$/);
-      const enhance = { ...enhancementDefaults(), mastery: 200, target: 100 };
+      const enhance = { ...enhancementDefaults(), protect: true, protectFrom: 4, mastery: 200, target: 100 };
       delete enhance.lectern;
       await page.evaluate(({ key, state }) => localStorage.setItem(key, JSON.stringify(state)), {
         key: enhancementStorageKey,
@@ -500,6 +503,7 @@ try {
       assert.match(await page.locator('#enhance-results').innerText(), /\+20/);
       await page.reload();
       assert.equal(await target.inputValue(), '100');
+      assert.equal(await page.locator('[data-enhance-field="protectFrom"]').inputValue(), '4');
       await page.locator('#enhance-mastery-settings').evaluate((el) => (el.open = true));
       assert.equal(await mastery.inputValue(), '200');
       assert.equal(await mastery.getAttribute('max'), '200');

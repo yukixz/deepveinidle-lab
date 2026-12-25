@@ -349,7 +349,11 @@ try {
       assert.equal(await page.locator('[data-enhance-field="tier"]').inputValue(), '4');
       assert.equal(await page.locator('[data-enhance-field="current"]').inputValue(), '0');
       assert.equal(await page.locator('[data-enhance-field="target"]').inputValue(), '10');
-      assert.equal(await scrollFrom.inputValue(), '2');
+      assert.equal(await scrollFrom.inputValue(), '');
+      assert.equal(
+        await scrollFrom.getAttribute('placeholder'),
+        language === 'zh' ? '自动最佳（+1）' : 'Auto best (+1)',
+      );
       assert.equal(await coreFrom.inputValue(), '20');
       assert.equal(await materials.inputValue(), 'sellPrice');
       assert.equal(await shard.inputValue(), '');
@@ -372,14 +376,32 @@ try {
       await materials.selectOption('sellPrice');
       await page.keyboard.press('Escape');
       assert.equal(await shard.getAttribute('placeholder'), '12');
+      const scrollPrice = page.locator('[data-enhance-field="scrollPrice"]');
+      await scrollPrice.fill('100000000');
+      assert.equal(
+        await scrollFrom.getAttribute('placeholder'),
+        language === 'zh' ? '自动最佳（不使用）' : 'Auto best (off)',
+      );
+      await scrollFrom.fill('0');
+      await scrollPrice.fill('');
       await coreFrom.fill('');
       await page.reload();
+      assert.equal(await scrollFrom.inputValue(), '0');
+      await scrollFrom.fill('');
+      assert.equal(
+        await scrollFrom.getAttribute('placeholder'),
+        language === 'zh' ? '自动最佳（+1）' : 'Auto best (+1)',
+      );
       assert.equal(await coreFrom.inputValue(), '');
       assert.equal(await shard.inputValue(), '');
       assert.equal(await shard.getAttribute('placeholder'), '12');
       await page.locator('#enhance-equipment-reset').click();
       assert.equal(await coreFrom.inputValue(), '20');
-      assert.equal(await scrollFrom.inputValue(), '2');
+      assert.equal(await scrollFrom.inputValue(), '');
+      assert.equal(
+        await scrollFrom.getAttribute('placeholder'),
+        language === 'zh' ? '自动最佳（+1）' : 'Auto best (+1)',
+      );
       const inputs = await page.locator('.enhance-inputs .stat strong').allTextContents();
       assert.equal(inputs.length, 7);
       for (const value of inputs.slice(0, -1)) assert.match(value, /^[\d,]+\.\d{2}$/);

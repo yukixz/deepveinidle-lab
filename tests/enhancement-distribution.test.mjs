@@ -11,6 +11,8 @@ const solve = (steps, start = 0, options) => exactCostDistribution(steps, start,
 test('high-step quantiles include changing pity chances and all per-attempt materials', () => {
   const s = {
     ...enhancementDefaults(),
+    protect: true,
+    protectFrom: 2,
     itemId: 853,
     tier: 0,
     current: 20,
@@ -33,6 +35,8 @@ test('high-step quantiles include changing pity chances and all per-attempt mate
 test('direct sticky-step quantiles retain an exact crossing close to the target probability', () => {
   const s = {
     ...enhancementDefaults(),
+    protect: true,
+    protectFrom: 2,
     itemId: 853,
     tier: 0,
     current: 20,
@@ -114,6 +118,8 @@ test('first-passage quantiles match chronological paths with simultaneous pity c
 test('legendary Bonebound +20 to +40 completes with essence, scrolls and cores within solver limits', () => {
   const s = {
     ...enhancementDefaults(),
+    protect: true,
+    protectFrom: 2,
     itemId: 853,
     tier: 4,
     current: 20,
@@ -220,6 +226,8 @@ test('limits, unsafe money and invalid inputs explicitly fail without partial re
 });
 const config = (patch) => ({
   ...enhancementDefaults(),
+  protect: true,
+  protectFrom: 2,
   itemId: 110,
   tier: 3,
   target: 7,

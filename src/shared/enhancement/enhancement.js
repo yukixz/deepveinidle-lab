@@ -22,7 +22,7 @@ export function enhancementDefaults() {
     level: 1,
     lectern: 0,
     mastery: 0,
-    protect: true,
+    protect: false,
     protectFrom: 2,
     useCore: true,
     coreFrom: 20,
@@ -62,7 +62,7 @@ export function validateEnhancement(input, { allowUnsupportedTarget = false } = 
     ['level', 1, game.maxLevel],
     ['lectern', 0, game.houseLevelLimit],
     ['mastery', 0, game.masteryRankLimit],
-    ['protectFrom', game.protectionMin, game.maxEnhancement],
+    ['protectFrom', 0, game.maxEnhancement],
     ['coreFrom', 0, game.maxEnhancement],
   ])
     if (!integer(s[key], min, max)) throw Error('invalidConfiguration');
@@ -172,6 +172,28 @@ export function enhancementFee(cost, profitRate, taxRate = 0) {
   validateFeeRates(profitRate, taxRate);
   return cost === null ? null : cost / (1 - taxRate / 100 - profitRate / 100);
 }
+/** Resolve the page's blank threshold before sending a fixed strategy to the distribution worker. */
+export function planEnhancement(priced) {
+  let result = calculateEnhancement(priced);
+  if (priced.protect) return { priced, result };
+  if (result.pricedGold === null) throw Error('incompletePricing');
+  // Start with no scrolls, then try later thresholds first to break exact ties.
+  let best = priced;
+  for (let protectFrom = result.steps.length - 1; protectFrom >= game.protectionMin; protectFrom--) {
+    const candidate = { ...priced, protect: true, protectFrom };
+    const next = calculateEnhancement(candidate);
+    if (next.pricedGold === null) throw Error('incompletePricing');
+    if (
+      next.pricedGold < result.pricedGold ||
+      (next.pricedGold === result.pricedGold && next.totals.scrolls < result.totals.scrolls)
+    ) {
+      best = candidate;
+      result = next;
+    }
+  }
+  return { priced: best, result };
+}
+
 export function calculateEnhancement(input) {
   const s = validateEnhancement(input),
     steps = enhancementSteps(s),

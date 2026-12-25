@@ -92,7 +92,7 @@ test('userscript bridge imports enhancement independently, retains state on erro
     setCharacterImportPage('enhance');
     assert.match(
       document.getElementById('enhance-content').innerHTML,
-      /data-enhance-field="protectFrom"[^>]+value="2"/,
+      /data-enhance-field="protectFrom"[^>]+value="" placeholder="自动最佳"/,
     );
     assert.match(
       document.getElementById('enhance-content').innerHTML,

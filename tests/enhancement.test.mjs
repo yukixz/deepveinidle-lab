@@ -7,6 +7,7 @@ import {
   validateEnhancement,
   enhancementSteps,
   calculateEnhancement,
+  planEnhancement,
   enhancementFee,
   importEnhancement,
   decodeEnhancementItem,
@@ -283,7 +284,7 @@ test('invalid configuration fails explicitly', () => {
     { target: 101 },
     { lectern: -1 },
     { mastery: 0.5 },
-    { protectFrom: 0 },
+    { protectFrom: -1 },
     { protect: 'true' },
     { useCore: 'true' },
     { shardPrice: NaN },
@@ -476,4 +477,25 @@ test('market tax is recovered in fees while profit remains a share of gross fees
   }
   near(enhancementFee(100, 0, 3), 100 / 0.97);
   assert.equal(enhancementFee(null, 10, 3), null);
+});
+
+test('blank protection chooses the cheapest fixed plan without overwriting settings', () => {
+  const input = { ...enhancementDefaults(), shardPrice: 100 };
+  assert.equal(input.protect, false);
+  for (const [scrollPrice, level] of [
+    [10000, 1],
+    [500000, 3],
+    [100000000, null],
+  ]) {
+    const { priced, result } = planEnhancement({ ...input, scrollPrice });
+    assert.equal(priced.protect ? priced.protectFrom : null, level);
+    assert.deepEqual(result, calculateEnhancement(priced));
+  }
+  assert.throws(() => planEnhancement(input), /incompletePricing/);
+  assert.equal(planEnhancement({ ...input, target: 1 }).priced.protect, false);
+  assert.equal(planEnhancement({ ...input, current: 10 }).result.pricedGold, 0);
+  const manual = { ...input, protect: true, protectFrom: 0 };
+  assert.equal(planEnhancement(manual).priced.protectFrom, 0);
+  assert.equal(planEnhancement(manual).result.steps[0].protected, true);
+  assert.equal(planEnhancement({ ...input, current: 2, scrollPrice: 1 }).priced.protectFrom, 2);
 });

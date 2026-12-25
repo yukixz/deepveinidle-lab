@@ -25,7 +25,7 @@ import {
   enhancementDefaults,
   enhanceableItems,
   validateEnhancement,
-  calculateEnhancement,
+  planEnhancement,
   enhancementMinimum,
   enhancementFee,
   importEnhancement,
@@ -95,6 +95,7 @@ const errors = {
   ],
   invalidConfiguration: ['请输入范围内的整数配置。', 'Enter integer settings within the allowed ranges.'],
   invalidItem: ['请选择可强化的装备及有效稀有度。', 'Select an enhanceable item and valid rarity.'],
+  incompletePricing: ['未完整定价', 'Incomplete pricing'],
   invalidPrice: ['价格必须为空或非负有限数值。', 'Prices must be blank or finite nonnegative numbers.'],
   targetBelowCurrent: ['目标强化值不能低于当前值。', 'Target enhancement cannot be below the current value.'],
   unreliableCalculation: [
@@ -267,6 +268,8 @@ function renderResults() {
         'Settings were not saved. Check inputs or browser storage.',
       );
   setImportProblem(note, !saveOK);
+  const scroll = document.querySelector('[data-enhance-field="protectFrom"]');
+  scroll.placeholder = text('自动最佳', 'Auto best');
   let result, priced;
   try {
     priced = currentPrices();
@@ -276,7 +279,11 @@ function renderResults() {
       if (!input || priced.priceModes[key] !== 'global') continue;
       input.placeholder = priced[key] === null ? missingPricePlaceholder() : String(priced[key]);
     }
-    result = calculateEnhancement(priced);
+    ({ priced, result } = planEnhancement(priced));
+    if (!state.protect) {
+      const label = priced.protect ? `+${priced.protectFrom}` : text('不使用', 'off');
+      scroll.placeholder = text(`自动最佳（${label}）`, `Auto best (${label})`);
+    }
   } catch (error) {
     host.innerHTML = `<div class="issue-box" role="alert">${esc(errorMessage(error.message))}</div>`;
     return;
@@ -371,7 +378,7 @@ export function renderEnhancement(nextLanguage) {
    rarities().map((x, i) => [i, x]),
    state.tier,
  )}</select></label></div>
- <div class="enhance-item-row enhance-level-row">${field('current', text('当前强化值', 'Current enhancement'), 0, game.maxEnhancement)}${field('target', text('目标强化值', 'Target enhancement'), 0, Math.max(itemLimit(), state.current ?? 0))}${field('protectFrom', text('保护卷轴起始等级', 'Protection scroll starting level'), game.protectionMin, game.maxEnhancement, 1, state.protect ? state.protectFrom : null, unusedPlaceholder)}${field('coreFrom', text('巨像核心起始等级', 'Colossus core starting level'), 0, game.maxEnhancement, 1, state.useCore ? state.coreFrom : null, unusedPlaceholder)}</div>
+ <div class="enhance-item-row enhance-level-row">${field('current', text('当前强化值', 'Current enhancement'), 0, game.maxEnhancement)}${field('target', text('目标强化值', 'Target enhancement'), 0, Math.max(itemLimit(), state.current ?? 0))}${field('protectFrom', text('保护卷轴起始等级', 'Protection scroll starting level'), 0, game.maxEnhancement, 1, state.protect ? state.protectFrom : null, text('自动最佳', 'Auto best'))}${field('coreFrom', text('巨像核心起始等级', 'Colossus core starting level'), 0, game.maxEnhancement, 1, state.useCore ? state.coreFrom : null, unusedPlaceholder)}</div>
  <section class="config-detail" id="enhance-price-settings"><h3>${text('价格与收费设置', 'Prices and fees')}</h3><div class="enhance-item-row enhance-price-row">${Object.entries(
    priceLabels,
  )
