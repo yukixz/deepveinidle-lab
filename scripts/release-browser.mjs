@@ -129,7 +129,8 @@ export async function verifyBrowser(
   };
   const context = await browser.newContext();
   results.analytics = await configureAnalytics(context, analytics);
-  await context.route(new URL('/api/usage', base).href, (route) => route.fulfill({ status: 204 }));
+  for (const path of ['/api/usage', '/api/snapshot'])
+    await context.route(new URL(path, base).href, (route) => route.fulfill({ status: 204 }));
   await mockUsageStats(context, base);
   await context.route(new URL('/api/support', base).href, (route) =>
     route.fulfill({

@@ -29,6 +29,8 @@
 
 首次发布使用统计前，在 Cloudflare 分别创建预览和生产 D1 数据库，在各自的 D1 Console 执行[建表迁移](../migrations/0001_usage_sessions.sql)，再在 `dvi-lab` Pages 项目的 Preview 和 Production 环境各绑定对应数据库，绑定名均为 `DB`。从仓库根目录运行 Wrangler Direct Upload，Wrangler 从该目录编译 `functions/`，并从发布包读取 `_routes.json`。线上 `release:verify` 用无写入的 GET 检查 `/api/usage` 返回 `405` 和 `Allow: POST`；浏览器验收拦截该上报。D1 写入专项使用本机或预览的测试库。 [使用统计](modules/usage-statistics.md) · [Pages D1 绑定](https://developers.cloudflare.com/pages/functions/bindings/#d1-databases)
 
+首次发布[角色快照](modules/snapshot.md)前，为 Preview 和 Production 分别创建独立 D1 库，执行[专用迁移](../snapshot-migrations/0001_character_snapshots.sql)，分别绑定为 `SNAPSHOT_DB`。先部署接口并配置入口限流（超限返回 429），用预览库验证实际写入、解压回读、CPU 和体积限制。按单库 400 MB 预算和实际平均占用估算容量。确认读取权限、保留期限和删除方式后再发布客户端。线上仅 GET 验证 405，浏览器验收拦截上传。紧急停写可单独阻断 `POST /api/snapshot`。
+
 首次启用管理页的使用统计查询前，在两套 D1 库执行[角色名索引迁移](../migrations/0002_usage_sessions_by_name.sql)，并在 Pages 各环境通过 **Settings → Variables and Secrets** 设置加密 Secret `ADMIN_TOKEN`。可用 `openssl rand -hex 32` 分别生成密钥。线上 `release:verify` 检查 `/api/usage-stats` 无密钥时返回空 `401`，浏览器验收使用合成数据。上线后可用相应环境的密钥打开 `/admin` 验证实际查询。 [Pages Secrets](https://developers.cloudflare.com/pages/functions/bindings/#secrets)
 
 首次发布[打赏页](pages/support.md)前，在预览和生产环境各自的 `DB` 执行[打赏表迁移](../migrations/0003_support.sql)。现有 `ADMIN_TOKEN` 同时授权查询使用统计、管理打赏明细和写入打赏，请核对持有人权限。线上验收读取 `GET /api/support` 的公开字段，并检查 `/api/admin/support` 无密钥返回 401，不执行写操作。

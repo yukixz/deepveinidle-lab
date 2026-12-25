@@ -25,6 +25,7 @@
 | 战斗、采集、制造、技能首领和地牢的角色配置面板 | [角色配置面板设计](docs/shared.md#战斗采集和制造的角色配置) |
 | 数值、次数、百分比和掉落期望数量 | [数字格式化](docs/number-format.md) |
 | 物品价格数据、访问协议及页面定价 | [物品价格模块](docs/modules/item-prices.md) |
+| 角色快照白名单、独立上报与存储 | [角色快照](docs/modules/snapshot.md) |
 | 管理入口、使用次数、活跃角色和上报协议 | [使用统计](docs/modules/usage-statistics.md) |
 | 模拟范围、合成角色与上游适配边界 | [模拟范围与角色适配](docs/shared.md#模拟范围与角色适配) |
 | 个人角色与地牢队伍的捕获、校验和传递 | [角色导入协议](docs/modules/character-import.md) |

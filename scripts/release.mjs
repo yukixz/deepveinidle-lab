@@ -32,6 +32,7 @@ export async function verify(
     result.http = await verifyHttp(url, dist, files, readiness);
     if (mode !== 'assets') {
       result.http.usageRoute = await verifyUsageRoute(url, readiness);
+      result.http.snapshotRoute = await verifyUsageRoute(url, readiness, '/api/snapshot');
       result.http.usageStatsRoute = await verifyUsageStatsRoute(url, readiness);
       result.http.support = await verifySupportRoutes(url, readiness);
       result.browser = await verifyBrowser(url, (await readJson('package.json')).version, directory, {

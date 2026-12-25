@@ -36,7 +36,7 @@ assert.deepEqual(
   await readJson('_routes.json'),
   {
     version: 1,
-    include: ['/api/usage', '/api/usage-stats', '/api/support', '/api/admin/support'],
+    include: ['/api/usage', '/api/snapshot', '/api/usage-stats', '/api/support', '/api/admin/support'],
     exclude: [],
   },
   'Only usage and support endpoints may invoke Pages Functions',

@@ -128,7 +128,7 @@ test('HTTP checks verify all routes, content and asset hashes and reject route/v
   const dist = path.join(root, 'dist');
   let mode = 'valid';
   const base = await servePackage(t, dist, (route, res) => {
-    if (route === '/api/usage')
+    if (route === '/api/usage' || route === '/api/snapshot')
       return res.writeHead(mode === 'valid' ? 405 : 302, { Allow: 'POST', Location: '/combat' }).end();
     if (mode === 'unknown-fallback' && notFoundPaths.includes(route)) return res.end();
     if (mode === 'redirect' && route === '/combat') return res.writeHead(302, { Location: '/' }).end();
@@ -194,7 +194,14 @@ async function serveCandidate(t, respond) {
 }
 
 test('CI waits for stale entry points and missing Functions, then enforces all normal checks', async (t) => {
-  const affected = ['/craft/', '/api/usage', '/api/usage-stats', '/api/admin/support', '/api/support'];
+  const affected = [
+    '/craft/',
+    '/api/usage',
+    '/api/snapshot',
+    '/api/usage-stats',
+    '/api/admin/support',
+    '/api/support',
+  ];
   const pending = new Set(affected);
   const { out, run } = await serveCandidate(t, (route, res) => {
     if (pending.delete(route)) {
@@ -204,7 +211,8 @@ test('CI waits for stale entry points and missing Functions, then enforces all n
           .end('<html><script type="module" crossorigin src="/assets/app-3RFH4Tlb.js"></script></html>');
       return res.writeHead(404).end();
     }
-    if (route === '/api/usage') return res.writeHead(405, { Allow: 'POST' }).end();
+    if (route === '/api/usage' || route === '/api/snapshot')
+      return res.writeHead(405, { Allow: 'POST' }).end();
     if (route === '/api/usage-stats' || route === '/api/admin/support')
       return res.writeHead(401, { 'Cache-Control': 'no-store' }).end();
     if (route === '/api/support') return res.writeHead(503).end();
@@ -219,7 +227,7 @@ test('CI waits for stale entry points and missing Functions, then enforces all n
 });
 test('CI records the affected route when deployment readiness expires', async (t) => {
   const { out, run } = await serveCandidate(t, (route, res) => {
-    if (route === '/api/usage') return res.writeHead(404).end();
+    if (route === '/api/usage' || route === '/api/snapshot') return res.writeHead(404).end();
   });
   await assert.rejects(run({ timeoutMs: 100, intervalMs: 200 }), /\/api\/usage.*404.*timed out/);
   assert.match(await fs.readFile(path.join(out, 'verify.json'), 'utf8'), /\/api\/usage.*404/);

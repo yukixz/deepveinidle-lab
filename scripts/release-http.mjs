@@ -159,9 +159,9 @@ async function fetchFunction(base, route, readiness) {
   return response;
 }
 
-export async function verifyUsageRoute(base, readiness) {
-  const response = await fetchFunction(base, '/api/usage', readiness);
-  assert.equal(response.status, 405, '/api/usage must be served by the Pages Function');
+export async function verifyUsageRoute(base, readiness, route = '/api/usage') {
+  const response = await fetchFunction(base, route, readiness);
+  assert.equal(response.status, 405, route + ' must be served by the Pages Function');
   assert.equal(response.headers.get('allow'), 'POST');
   return response.status;
 }
