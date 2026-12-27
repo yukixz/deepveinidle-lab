@@ -44,6 +44,7 @@ test('The shared reviewed build applies live features and initializes synthetic 
     guildIsles: false,
     campUncapped: true,
     earrings: true,
+    signupCjk: false,
   });
   assert.equal(game.rooms.length, 19);
   for (const slot of ['flask', 'earring']) assert.ok(game.equipmentSlots.includes(slot));

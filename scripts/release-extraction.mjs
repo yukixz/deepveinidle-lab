@@ -24,8 +24,14 @@ try {
   ])
     await fs.copyFile(file, path.join(directory, file));
   const snapshot = 'vendor/game-original.js';
-  const { dungeonWorker } = JSON.parse(await fs.readFile('vendor/manifest.json', 'utf8'));
-  for (const file of [snapshot, dungeonWorker.path]) await fs.copyFile(file, path.join(directory, file));
+  const { dungeonWorker, chunks } = JSON.parse(await fs.readFile('vendor/manifest.json', 'utf8'));
+  for (const file of [
+    snapshot,
+    dungeonWorker.path,
+    'vendor/dvi-version.json',
+    ...Object.values(chunks).map((c) => c.path),
+  ])
+    await fs.copyFile(file, path.join(directory, file));
   const outputs = ['src/upstream.js', 'vendor/manifest.json', dungeonWorker.observed.path];
   const execute = () =>
     spawnSync(process.execPath, ['scripts/extract.mjs'], {
@@ -66,6 +72,13 @@ try {
   checkRejected(/Unreviewed dungeon Worker snapshot/);
   await checkUnchanged('Rejected Worker changed output');
   await fs.copyFile(dungeonWorker.path, path.join(directory, dungeonWorker.path));
+
+  for (const chunk of Object.values(chunks)) {
+    await fs.appendFile(path.join(directory, chunk.path), '\n');
+    checkRejected(/Unreviewed upstream snapshot/);
+    await checkUnchanged('Rejected chunk changed output');
+    await fs.copyFile(chunk.path, path.join(directory, chunk.path));
+  }
 
   // Both functions exist and accept a number. Only their meaning distinguishes them.
   await fs.appendFile(

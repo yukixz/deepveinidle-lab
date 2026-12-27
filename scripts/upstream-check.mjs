@@ -7,6 +7,8 @@ import { clientVersion } from './validate-upstream.mjs';
 
 const homepage = new URL('/', client.sourceInfo.sourceUrl).href;
 
+const versionUrl = homepage + 'version.json';
+
 function assetUrl(paths, label) {
   const urls = new Set(paths.map((path) => new URL(path, homepage).href));
   assert.equal(urls.size, 1, `Expected one ${label} URL, found ${urls.size}`);
@@ -56,7 +58,12 @@ export async function checkUpstream(request = fetch) {
       });
       assert.equal(response.status, 200, 'HTTP ' + response.status);
       const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
-      const expected = url === homepage ? ['text/html'] : ['text/javascript', 'application/javascript'];
+      const expected =
+        url === homepage
+          ? ['text/html']
+          : url === versionUrl
+            ? ['application/json']
+            : ['text/javascript', 'application/javascript'];
       assert.ok(expected.includes(type), 'Unexpected Content-Type: ' + type);
       const bytes = Buffer.from(await response.arrayBuffer());
       assert.ok(bytes.length, 'Empty response');
@@ -65,12 +72,25 @@ export async function checkUpstream(request = fetch) {
       throw Error(`${url}: ${error.cause?.message ?? error.message}`, { cause: error });
     }
   }
-  const url = clientUrl((await read(homepage)).toString());
+  const entryUrl = clientUrl((await read(homepage)).toString());
+  const entry = await read(entryUrl);
+  const loader = entry.toString();
+  const url = assetUrl(
+    Array.from(loader.matchAll(/import\("\.\/(main-[\w-]+\.js)"\)/g), (m) => 'assets/' + m[1]),
+    'main',
+  );
+  const zhUrl = assetUrl(
+    Array.from(loader.matchAll(/"(assets\/zh-[\w-]+\.js)"/g), (m) => m[1]),
+    'zh',
+  );
   const bytes = await read(url);
   const source = bytes.toString();
-  const version = clientVersion(source);
   const worker = workerUrl(source);
+  const version = clientVersion(source, JSON.parse(await read(versionUrl)));
+  const { chunks } = client.sourceInfo;
   const assets = {
+    entry: compare(chunks.entry, entryUrl, entry),
+    zh: compare(chunks.zh, zhUrl, await read(zhUrl)),
     client: compare(client.sourceInfo, url, bytes),
     dungeonWorker: compare(dungeonWorker, worker, await read(worker)),
   };

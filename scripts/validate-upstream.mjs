@@ -2,14 +2,24 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export function clientVersion(source) {
+export function clientVersion(source, release) {
+  if (release) {
+    assert.match(release.commit, /^[a-f0-9]{9}$/);
+    assert.ok(source.includes('="' + release.commit + '"'), 'Client commit mismatch');
+    const match = release.subject.match(/^Changelog (1\.0\.(\d+)):/);
+    assert.ok(
+      match && release.branch === 'release-' + match[2] && release.env === 'live' && release.dirty === false,
+      'Missing client changelog',
+    );
+    return match[1];
+  }
   const latest = source.match(/\[\{version:"([^"]+)",date:"[0-9-]+",title:"Deep Vein /);
   assert.ok(latest, 'Missing client changelog');
   return latest[1];
 }
 
-export function checkClientVersion(source, version) {
-  assert.equal(clientVersion(source), version, 'Client changelog version mismatch');
+export function checkClientVersion(source, version, release) {
+  assert.equal(clientVersion(source, release), version, 'Client changelog version mismatch');
 }
 
 function catalog(name, rows, valid, key = 'id') {

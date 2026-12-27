@@ -55,7 +55,7 @@ node --test tests/*.test.mjs
 node scripts/extract.mjs
 ```
 
-完整公开资源位于 `vendor/game-original.js`，来源、摘要、语义导出及声明摘要记录于 `vendor/manifest.json`；当前快照与提取边界见[原始代码复用](development.md#62-原始代码复用)。禁止手工修改生成文件 `src/upstream.js` 和 `src/dungeon-observed-worker.js`；更新资源前遵循[上游更新流程](development.md#64-上游更新流程)，完成映射审阅、重新提取及回归验证。
+主程序位于 `vendor/game-original.js`，入口、词典、地牢 Worker 和版本信息同存于 `vendor/`，来源、摘要、语义导出及声明摘要记录于 `vendor/manifest.json`；当前快照与提取边界见[原始代码复用](development.md#62-原始代码复用)。禁止手工修改生成文件 `src/upstream.js` 和 `src/dungeon-observed-worker.js`；更新资源前遵循[上游更新流程](development.md#64-上游更新流程)，完成映射审阅、重新提取及回归验证。
 
 ## 专项检查
 
@@ -163,9 +163,9 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 ## 6.2 原始代码复用
 
 - 游戏地址：<https://deepveinidle.com/>。
-- 战斗、采集、制造、强化、精通、热门、技能首领及行情目录共用 [游戏 1.0.1238 公开资源](https://deepveinidle.com/assets/index-BTjbPuTo.js)。`vendor/manifest.json` 记录语义映射与 SHA-256，生成模块为 `src/upstream.js`。技能首领与精通快速模式均使用该模块提供的游戏规则调用工时库。工时库以原版的碎片掉落、品质和速度溢出函数估算采集回仓批次。精通产出及估值继续使用共用掉落期望账本。
+- 战斗、采集、制造、强化、精通、热门、技能首领及行情目录共用 [游戏 1.0.1239 公开资源](https://deepveinidle.com/assets/main-DFIqxFql.js)。`vendor/manifest.json` 记录语义映射与 SHA-256，生成模块为 `src/upstream.js`。技能首领与精通快速模式均使用该模块提供的游戏规则调用工时库。工时库以原版的碎片掉落、品质和速度溢出函数估算采集回仓批次。精通产出及估值继续使用共用掉落期望账本。
 - 技能、敌人、采集目标及物品的共用像素图集由 `node scripts/extract-icons.mjs` 离线生成。更新上游后，先核对技能、敌人、采集路线和物品绘图函数映射，重新提取计算模块，再使用本机 Chrome（可通过 `RELEASE_BROWSER` 指定）生成 `src/assets/game-icons.png` 和 `src/core/game-icon-index.js`。用 `node --test tests/game-icons.test.mjs` 核对上游快照及图集摘要，检查技能、任务、物品及品质覆盖。
-- 地牢沿用同一快照的地牢目录、后勤路线、入场选项与结果汇总，并原样保留该客户端引用的 [地牢模拟 Worker](https://deepveinidle.com/assets/depthssim.worker-DX79KQtA.js)。提取器校验 Worker 的 SHA-256 和客户端资源引用，来源记录于 `vendor/manifest.json` 的 `dungeonWorker`。提取器基于已校验资源生成 `src/dungeon-observed-worker.js`，其摘要记录于同一清单。生成时在已核验的状态和事件出口加入角色贡献、逐角色消耗及结束原因记录，保留原版模拟过程和整队汇总。地牢批次种子通过原版整数混合函数派生每场挑战的种子，种子 0 使用原版样本序列。浏览器运行本站静态资源，合成入场资料无需请求游戏队伍接口。
+- 地牢沿用同一快照的地牢目录、后勤路线、入场选项与结果汇总，并原样保留该客户端引用的 [地牢模拟 Worker](https://deepveinidle.com/assets/depthssim.worker-CHZjtprk.js)。提取器校验 Worker 的 SHA-256 和客户端资源引用，来源记录于 `vendor/manifest.json` 的 `dungeonWorker`。提取器基于已校验资源生成 `src/dungeon-observed-worker.js`，其摘要记录于同一清单。生成时在已核验的状态和事件出口加入角色贡献、逐角色消耗及结束原因记录，保留原版模拟过程和整队汇总。地牢批次种子通过原版整数混合函数派生每场挑战的种子，种子 0 使用原版样本序列。浏览器运行本站静态资源，合成入场资料无需请求游戏队伍接口。
 - 全局行情筛选的一级分类复用原始 `marketCategories`，剔除宝石快捷分类后将宝石纳入资源；上游同步时核对该导出、细分类归属与价格存档迁移。
 - 保存完整公开资源；`.gitattributes` 仅对 `vendor/game-original.js` 关闭行尾空格检查，保留上游模板字符串中的原始空格及完整摘要，其余空白检查保持。原样提取计算函数及数据依赖，不加载整个游戏应用，也不依赖游戏账号。函数体及数据字面量保持原样，每个提取声明可追溯并校验摘要；原始计算模块不依赖 DOM、网络或账号。压缩符号只是当前快照定位信息，不是稳定接口。
 - 制造任务按初始仓库重选最近制造点；采集任务无输入材料时保留指定点。制造适配的默认起点与选仓规则见[制造页面](pages/crafting.md)。
@@ -181,15 +181,15 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 ### 公开资源检查
 
-运行 `pnpm upstream:check`，或用 `pnpm --silent upstream:check --json` 获取机器可读结果。命令按需读取游戏官网首页、首页引用的客户端和该客户端引用的地牢 Worker。全程不执行远端脚本、不写文件、不访问账号或私有接口，不触发提取、提交或部署。日常 CI 和发布不依赖游戏站点可用性。使用 HTTPS 代理时，可在支持环境代理的 Node.js 版本中设置 `HTTPS_PROXY` 并使用 `NODE_OPTIONS=--use-env-proxy`。
+运行 `pnpm upstream:check`，或用 `pnpm --silent upstream:check --json` 获取机器可读结果。命令读取游戏官网首页、入口脚本、主程序、中文词典、地牢 Worker 和公开的 `version.json`。更新日志版本取自正式发布提交标题，并核对发布分支与主程序内嵌提交号。构建版本号与更新日志版本号分别记录。全程不执行远端脚本、不写文件、不访问账号或私有接口，不触发提取、提交或部署。日常 CI 和发布不依赖游戏站点可用性。使用 HTTPS 代理时，可在支持环境代理的 Node.js 版本中设置 `HTTPS_PROXY` 并使用 `NODE_OPTIONS=--use-env-proxy`。
 
-以 [上游配置](../scripts/upstream-config.mjs) 为已审阅基准，对比客户端更新记录版本、两个资源的地址和 SHA-256。即使版本号或文件名未变，仍检查两份实际内容。`unchanged` 和 `changed` 均表示检查完成，退出码为 0。变化包含重新打包或回退，不能直接判定业务规则已升级。按报告中的地址另存资源，经人工审阅再更新配置。
+以 [上游配置](../scripts/upstream-config.mjs) 为已审阅基准，对比客户端更新记录版本、四份脚本的地址和 SHA-256。即使版本号或文件名未变，仍检查全部脚本的实际内容。`unchanged` 和 `changed` 均表示检查完成，退出码为 0。变化包含重新打包或回退，不能直接判定业务规则已升级。按报告中的地址另存资源，经人工审阅再更新配置。
 
 网络失败、重定向、响应类型异常、入口不唯一或版本无法识别时非零退出。先检查连接及公开资源格式，不能将失败当作已是最新版本。
 
 ### 生成前验证
 
-`pnpm extract` 核对快照摘要、客户端与地牢 Worker 的配对及客户端更新记录版本，解析观测 Worker 语法，再在限时子进程中加载本轮提取的候选模块。只使用已审阅的快照。子进程用于限制运行时间，不提供安全沙箱。
+`pnpm extract` 核对快照摘要、客户端与地牢 Worker 的配对及客户端发布提交与更新记录版本，并按清单校验入口和词典，隔离提取各自的声明以避免压缩符号冲突。随后解析观测 Worker 语法，再在限时子进程中加载本轮提取的候选模块。只使用已审阅的快照。子进程用于限制运行时间，不提供安全沙箱。
 
 [语义检查](../scripts/validate-upstream.mjs) 覆盖主要目录的标识和字段、物品引用、等级经验边界、精通成本、品质与强化编码、初始强化概率、升级产物及材料、分组与主导出的一致性、地牢钥匙和配置规则。校验失败或超时在写入前终止，保留原有三个产物。上游规则确有变化时，先核对原始实现和调用方，再更新相应样例。这些检查只覆盖选定规则，仍需独立计算对照与业务回归。
 
@@ -214,7 +214,7 @@ pnpm --silent upstream:diff /tmp/new-client.js --json > /tmp/upstream-diff.json
 
 基准默认为 `vendor/game-original.js` 和 `vendor/manifest.json`。可用 `--base <旧客户端路径> --manifest <旧清单路径>` 比对历史版本。基准摘要不符、旧映射缺失声明或解析失败时非零退出。待审项不影响退出状态。
 
-按旧清单的主导出和分组逐项比对。先匹配两侧唯一的 AST 结构，再用已定位的引用者和依赖消除歧义。摘要列出待审项，JSON 提供全部候选、源码位置（从零开始的 UTF-16 偏移，结束位置不包含在内）及直接依赖差异。
+按旧清单的主程序导出和分组逐项比对。入口和中文词典的绑定不参与主程序比对，需按 `chunks` 单独核对。先匹配两侧唯一的 AST 结构，再用已定位的引用者和依赖消除歧义。摘要列出待审项，JSON 提供全部候选、源码位置（从零开始的 UTF-16 偏移，结束位置不包含在内）及直接依赖差异。
 
 - `matched` 表示结构匹配且直接引用对应，`review` 表示存在未定位或改变的直接引用。两者均为候选，不证明传递依赖和业务行为一致。
 - `ambiguous` 表示结构有冲突，`unresolved` 表示未找到相同结构，可能是声明变化或删除。两者均不指定新符号。

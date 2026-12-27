@@ -211,7 +211,7 @@ test('snapshot hash and every extracted original declaration match manifest', ()
     generated = fs.readFileSync('src/upstream.js', 'utf8'),
     manifest = JSON.parse(fs.readFileSync('vendor/manifest.json', 'utf8'));
   const hash = (x) => crypto.createHash('sha256').update(x).digest('hex');
-  const { declarations, dungeonWorker: worker, ...metadata } = manifest;
+  const { declarations, chunkDeclarations, dungeonWorker: worker, ...metadata } = manifest;
   assert.deepEqual(metadata, {
     ...client.sourceInfo,
     exports: client.exportsMap,
@@ -223,7 +223,16 @@ test('snapshot hash and every extracted original declaration match manifest', ()
   assert.equal(hash(fs.readFileSync(original.path)), original.sha256);
   assert.equal(hash(fs.readFileSync(observed.path)), observed.sha256);
   assert.equal(hash(source), manifest.sha256);
-  checkClientVersion(source, manifest.changelogVersion);
+  checkClientVersion(
+    source,
+    manifest.changelogVersion,
+    JSON.parse(fs.readFileSync('vendor/dvi-version.json')),
+  );
+  for (const [key, chunk] of Object.entries(manifest.chunks)) {
+    const part = fs.readFileSync(chunk.path, 'utf8');
+    assert.equal(hash(part), chunk.sha256);
+    for (const d of chunkDeclarations[key]) assert.ok(generated.includes(part.slice(d.start, d.end)), d.name);
+  }
   for (const d of declarations) {
     const text = source.slice(d.start, d.end);
     assert.ok(generated.includes(text), d.name);

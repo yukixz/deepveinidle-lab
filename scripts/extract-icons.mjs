@@ -2,7 +2,7 @@ import { chromium } from 'playwright-core';
 import { format, resolveConfig } from 'prettier';
 import { browserPath } from './release-common.mjs';
 import { extractSnapshot, hash } from './extract-snapshot.mjs';
-import { client, iconExports } from './upstream-config.mjs';
+import { client, iconSnapshot } from './upstream-config.mjs';
 import { recoverGenerated, writeGenerated } from './generated-files.mjs';
 
 recoverGenerated();
@@ -15,11 +15,7 @@ const { gatheringJobs, gatheringSkills } = await import('../src/shared/work/gath
 
 if (bossWorkTimeGame.source.sha256 !== client.sourceInfo.sha256)
   throw Error('Stale upstream module; run pnpm extract before extracting icons');
-const { moduleCode } = extractSnapshot('vendor/game-original.js', {
-  sourceInfo: client.sourceInfo,
-  exportsMap: iconExports,
-  globalThisSymbol: client.globalThisSymbol,
-});
+const { moduleCode } = extractSnapshot('vendor/game-original.js', iconSnapshot);
 const art = await import('data:text/javascript;base64,' + Buffer.from(moduleCode).toString('base64'));
 const icons = new Map(),
   index = {};
@@ -54,7 +50,9 @@ try {
         const source = nested ? decodeURIComponent(nested[1]) : svg;
         const size = Number(source.match(/viewBox="0 0 (\d+)/)[1]);
         if (size > cell) throw Error('Icon exceeds atlas cell: ' + i);
+        // HTML boolean attributes need an explicit value in standalone SVG.
         const xml = source
+          .replace(' data-unfinished ', ' data-unfinished="" ')
           .replace(' xmlns="http://www.w3.org/2000/svg"', '')
           .replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" `);
         image.src = 'data:image/svg+xml,' + encodeURIComponent(xml);

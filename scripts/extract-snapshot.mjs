@@ -4,7 +4,10 @@ import { parse } from 'acorn';
 import { analyze } from 'eslint-scope';
 export const hash = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
-export function extractSnapshot(snapshot, { sourceInfo, exportsMap, exportGroups = {}, globalThisSymbol }) {
+export function extractSnapshot(
+  snapshot,
+  { sourceInfo, exportsMap, exportGroups = {}, globalThisSymbol, globals = {} },
+) {
   const source = fs.readFileSync(snapshot, 'utf8');
   if (hash(source) !== sourceInfo.sha256)
     throw Error(
@@ -40,6 +43,23 @@ export function extractSnapshot(snapshot, { sourceInfo, exportsMap, exportGroups
         ids.forEach((id) => declarations.set(id, entry));
       }
   }
+  const imports = [];
+  const chunks = {};
+  for (const [key, chunk] of Object.entries(sourceInfo.chunks ?? {})) {
+    const part = extractSnapshot(chunk.path, { sourceInfo: chunk, exportsMap: chunk.bindings });
+    chunks[key] = JSON.parse(part.manifest).declarations;
+    const names = Object.keys(chunk.bindings);
+    for (const name of names) {
+      if (declarations.has(name)) throw Error('Conflicting import ' + name);
+    }
+    imports.push(`const {${names}} = (()=>{
+${part.body}
+return {${Object.entries(chunk.bindings).map(([name, local]) => name + ':' + local)}};})();
+`);
+  }
+  const imported = new Set(
+    Object.values(sourceInfo.chunks ?? {}).flatMap((chunk) => Object.keys(chunk.bindings)),
+  );
   const selected = new Set();
   const allowed = new Set([
     'WeakSet',
@@ -70,6 +90,7 @@ export function extractSnapshot(snapshot, { sourceInfo, exportsMap, exportGroups
     'parseFloat',
   ]);
   function collect(name) {
+    if (imported.has(name)) return;
     const d = declarations.get(name);
     if (!d) throw Error('Missing declaration ' + name);
     if (selected.has(d)) return;
@@ -79,8 +100,12 @@ export function extractSnapshot(snapshot, { sourceInfo, exportsMap, exportGroups
       (r) => r.identifier.name,
     );
     for (const dep of new Set(refs))
-      if (declarations.has(dep)) collect(dep);
-      else if (!allowed.has(dep) && !(name === globalThisSymbol && dep === 'globalThis'))
+      if (declarations.has(dep) || imported.has(dep)) collect(dep);
+      else if (
+        !allowed.has(dep) &&
+        !globals[name]?.includes(dep) &&
+        !(name === globalThisSymbol && dep === 'globalThis')
+      )
         throw Error(`Unexpected external dependency ${dep} in ${name}`);
   }
   Object.values(exportsMap).forEach(collect);
@@ -99,9 +124,10 @@ export function extractSnapshot(snapshot, { sourceInfo, exportsMap, exportGroups
       return `export const ${name} = Object.freeze({\n${members.join(',\n')}\n});\n`;
     })
     .join('');
+  const body = imports.join('') + ordered.map((d) => d.text).join('\n');
   const moduleCode =
     '// GENERATED from reviewed vendor snapshots. Do not edit.\n' +
-    ordered.map((d) => d.text).join('\n') +
+    body +
     '\nexport { ' +
     Object.entries(exportsMap)
       .map(([alias, name]) => `${name} as ${alias}`)
@@ -111,6 +137,7 @@ export function extractSnapshot(snapshot, { sourceInfo, exportsMap, exportGroups
   const manifest = JSON.stringify(
     {
       ...sourceInfo,
+      chunkDeclarations: chunks,
       exports: exportsMap,
       exportGroups,
       declarations: ordered.map(({ name, start, end, text }) => ({ name, start, end, sha256: hash(text) })),
@@ -119,5 +146,5 @@ export function extractSnapshot(snapshot, { sourceInfo, exportsMap, exportGroups
     null,
     2,
   );
-  return { moduleCode, manifest, count: ordered.length };
+  return { body, moduleCode, manifest, count: ordered.length };
 }

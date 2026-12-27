@@ -140,6 +140,7 @@ export function diffUpstream(base, source, manifest) {
   const mappings = [];
   for (const [group, fields] of Object.entries({ exports: manifest.exports, ...manifest.exportGroups })) {
     for (const [alias, name] of Object.entries(fields)) {
+      if (Object.values(manifest.chunks ?? {}).some((chunk) => Object.hasOwn(chunk.bindings, name))) continue;
       const row = old.declarations.get(name);
       assert.ok(row, 'Missing baseline declaration: ' + name);
       const target = pairs.get(name);

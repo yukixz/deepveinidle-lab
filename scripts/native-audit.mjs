@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { parse } from 'acorn';
+import { extractSnapshot } from './extract-snapshot.mjs';
 import { analyze } from 'eslint-scope';
 import { game, preset } from '../src/shared/combat/model.js';
 import { createScenario, simulateMonster, START_TICK } from '../src/shared/combat/simulation.js';
@@ -54,6 +55,12 @@ async function loadNative(directory, output, manifestPath, snapshotPath, exports
         ids.forEach((id) => declarations.set(id, entry));
       }
   }
+  const entry = manifest.chunks.entry;
+  const flags = extractSnapshot(entry.path, { sourceInfo: entry, exportsMap: entry.bindings });
+  declarations.set('Se', {
+    start: -1,
+    text: `const Se=(()=>{${flags.body}\nreturn ${entry.bindings.Se};})();`,
+  });
   const selected = new Set(),
     allowed = new Set([
       'WeakSet',
@@ -93,7 +100,7 @@ async function loadNative(directory, output, manifestPath, snapshotPath, exports
     }).globalScope.through.map((r) => r.identifier.name);
     for (const dep of new Set(refs))
       if (declarations.has(dep)) collect(dep);
-      else if (!allowed.has(dep) && !(name === 'Uce' && dep === 'globalThis'))
+      else if (!allowed.has(dep) && !(name === 'Ere' && dep === 'globalThis'))
         throw Error('Unexpected native dependency ' + dep);
   }
   Object.values(exports).forEach(collect);
@@ -114,33 +121,33 @@ async function loadNative(directory, output, manifestPath, snapshotPath, exports
 }
 
 const exports = {
-  world: 'oo',
-  monsters: '_l',
-  gear: 'os',
-  predict: 'nK',
-  offline: 'O5',
-  startFight: 'gS',
-  startWork: 'bh',
-  depotGatheringSite: '_5',
-  tick: 'cWo',
-  killMonster: 'qde',
-  seededFloat: 'Xn',
-  bonusSalt: 'kde',
-  hotSkill: 'aC',
-  upgradeResult: 'fy',
-  upgradeRecipes: 'ap',
-  startUpgrade: 'd6o',
-  itemSupportsRarity: 'ub',
-  itemEnhancementLimit: 'mi',
+  world: 'U',
+  monsters: 'Kc',
+  gear: 'Ta',
+  predict: 'v8',
+  offline: 'q$',
+  startFight: 'a2',
+  startWork: 'Rc',
+  depotGatheringSite: 'B$',
+  tick: 'm4o',
+  killMonster: 'Ece',
+  seededFloat: 'wn',
+  bonusSalt: 'bce',
+  hotSkill: '_q',
+  upgradeResult: 'qm',
+  upgradeRecipes: '_f',
+  startUpgrade: 'm5o',
+  itemSupportsRarity: 'Am',
+  itemEnhancementLimit: 'sc',
   enhanceCost: 'gd',
-  enhanceChance: 'H$',
-  enhanceXp: 'zfe',
-  enhanceTicks: 'su',
-  skillPetChance: 'N8',
-  enhanceProtectedFailTo: 'mb',
-  enhancePityChance: 'Kfe',
-  enhancePityActive: 'uS',
-  enhanceRules: 'an',
+  enhanceChance: 'NH',
+  enhanceXp: 'Vle',
+  enhanceTicks: 'Eb',
+  skillPetChance: 'b6',
+  enhanceProtectedFailTo: 'Jg',
+  enhancePityChance: 'Ple',
+  enhancePityActive: 'Vk',
+  enhanceRules: 'Ln',
 };
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dvi-native-audit-'));
 try {
