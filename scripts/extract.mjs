@@ -40,7 +40,12 @@ const dungeonConfigCode =
 const output = extractSnapshot('vendor/game-original.js', client);
 const release = JSON.parse(fs.readFileSync('vendor/dvi-version.json', 'utf8'));
 if (release.commit !== client.sourceInfo.commit) throw Error('Unreviewed client commit');
-checkClientVersion(source, client.sourceInfo.changelogVersion, release);
+checkClientVersion(
+  source,
+  client.sourceInfo.changelogVersion,
+  release,
+  fs.readFileSync(client.sourceInfo.chunks.zh.path, 'utf8'),
+);
 parse(observedWorker, { ecmaVersion: 'latest', sourceType: 'module' });
 const candidate = output.moduleCode + dungeonConfigCode;
 const validation = spawnSync(process.execPath, ['scripts/validate-upstream.mjs'], {

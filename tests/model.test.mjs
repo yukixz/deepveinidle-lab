@@ -227,6 +227,7 @@ test('snapshot hash and every extracted original declaration match manifest', ()
     source,
     manifest.changelogVersion,
     JSON.parse(fs.readFileSync('vendor/dvi-version.json')),
+    fs.readFileSync(manifest.chunks.zh.path, 'utf8'),
   );
   for (const [key, chunk] of Object.entries(manifest.chunks)) {
     const part = fs.readFileSync(chunk.path, 'utf8');

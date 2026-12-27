@@ -163,9 +163,9 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 ## 6.2 原始代码复用
 
 - 游戏地址：<https://deepveinidle.com/>。
-- 战斗、采集、制造、强化、精通、热门、技能首领及行情目录共用 [游戏 1.0.1239 公开资源](https://deepveinidle.com/assets/main-DFIqxFql.js)。`vendor/manifest.json` 记录语义映射与 SHA-256，生成模块为 `src/upstream.js`。技能首领与精通快速模式均使用该模块提供的游戏规则调用工时库。工时库以原版的碎片掉落、品质和速度溢出函数估算采集回仓批次。精通产出及估值继续使用共用掉落期望账本。
+- 战斗、采集、制造、强化、精通、热门、技能首领及行情目录共用 [游戏 1.0.1240 公开资源](https://deepveinidle.com/assets/main-cJWEZwTY.js)。`vendor/manifest.json` 记录语义映射与 SHA-256，生成模块为 `src/upstream.js`。技能首领与精通快速模式均使用该模块提供的游戏规则调用工时库。工时库以原版的碎片掉落、品质和速度溢出函数估算采集回仓批次。精通产出及估值继续使用共用掉落期望账本。
 - 技能、敌人、采集目标及物品的共用像素图集由 `node scripts/extract-icons.mjs` 离线生成。更新上游后，先核对技能、敌人、采集路线和物品绘图函数映射，重新提取计算模块，再使用本机 Chrome（可通过 `RELEASE_BROWSER` 指定）生成 `src/assets/game-icons.png` 和 `src/core/game-icon-index.js`。用 `node --test tests/game-icons.test.mjs` 核对上游快照及图集摘要，检查技能、任务、物品及品质覆盖。
-- 地牢沿用同一快照的地牢目录、后勤路线、入场选项与结果汇总，并原样保留该客户端引用的 [地牢模拟 Worker](https://deepveinidle.com/assets/depthssim.worker-CHZjtprk.js)。提取器校验 Worker 的 SHA-256 和客户端资源引用，来源记录于 `vendor/manifest.json` 的 `dungeonWorker`。提取器基于已校验资源生成 `src/dungeon-observed-worker.js`，其摘要记录于同一清单。生成时在已核验的状态和事件出口加入角色贡献、逐角色消耗及结束原因记录，保留原版模拟过程和整队汇总。地牢批次种子通过原版整数混合函数派生每场挑战的种子，种子 0 使用原版样本序列。浏览器运行本站静态资源，合成入场资料无需请求游戏队伍接口。
+- 地牢沿用同一快照的地牢目录、后勤路线、入场选项与结果汇总，并原样保留该客户端引用的 [地牢模拟 Worker](https://deepveinidle.com/assets/depthssim.worker-UQ963i3H.js)。提取器校验 Worker 的 SHA-256 和客户端资源引用，来源记录于 `vendor/manifest.json` 的 `dungeonWorker`。提取器基于已校验资源生成 `src/dungeon-observed-worker.js`，其摘要记录于同一清单。生成时在已核验的状态和事件出口加入角色贡献、逐角色消耗及结束原因记录，保留原版模拟过程和整队汇总。地牢批次种子通过原版整数混合函数派生每场挑战的种子，种子 0 使用原版样本序列。浏览器运行本站静态资源，合成入场资料无需请求游戏队伍接口。
 - 全局行情筛选的一级分类复用原始 `marketCategories`，剔除宝石快捷分类后将宝石纳入资源；上游同步时核对该导出、细分类归属与价格存档迁移。
 - 保存完整公开资源；`.gitattributes` 仅对 `vendor/game-original.js` 关闭行尾空格检查，保留上游模板字符串中的原始空格及完整摘要，其余空白检查保持。原样提取计算函数及数据依赖，不加载整个游戏应用，也不依赖游戏账号。函数体及数据字面量保持原样，每个提取声明可追溯并校验摘要；原始计算模块不依赖 DOM、网络或账号。压缩符号只是当前快照定位信息，不是稳定接口。
 - 制造任务按初始仓库重选最近制造点；采集任务无输入材料时保留指定点。制造适配的默认起点与选仓规则见[制造页面](pages/crafting.md)。
@@ -181,7 +181,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 
 ### 公开资源检查
 
-运行 `pnpm upstream:check`，或用 `pnpm --silent upstream:check --json` 获取机器可读结果。命令读取游戏官网首页、入口脚本、主程序、中文词典、地牢 Worker 和公开的 `version.json`。更新日志版本取自正式发布提交标题，并核对发布分支与主程序内嵌提交号。构建版本号与更新日志版本号分别记录。全程不执行远端脚本、不写文件、不访问账号或私有接口，不触发提取、提交或部署。日常 CI 和发布不依赖游戏站点可用性。使用 HTTPS 代理时，可在支持环境代理的 Node.js 版本中设置 `HTTPS_PROXY` 并使用 `NODE_OPTIONS=--use-env-proxy`。
+运行 `pnpm upstream:check`，或用 `pnpm --silent upstream:check --json` 获取机器可读结果。命令读取游戏官网首页、入口脚本、主程序、中文词典、地牢 Worker 和公开的 `version.json`。正式发布分支核对发布提交标题、分支名及干净工作树；线上为非正式发布分支或脏构建时，仍须核对 `env` 为 `live` 与主程序内嵌提交号，并回退读取经校验中文词典中最新的更新日志版本号。构建版本号与更新日志版本号分别记录。全程不执行远端脚本、不写文件、不访问账号或私有接口，不触发提取、提交或部署。日常 CI 和发布不依赖游戏站点可用性。使用 HTTPS 代理时，可在支持环境代理的 Node.js 版本中设置 `HTTPS_PROXY` 并使用 `NODE_OPTIONS=--use-env-proxy`。
 
 以 [上游配置](../scripts/upstream-config.mjs) 为已审阅基准，对比客户端更新记录版本、四份脚本的地址和 SHA-256。即使版本号或文件名未变，仍检查全部脚本的实际内容。`unchanged` 和 `changed` 均表示检查完成，退出码为 0。变化包含重新打包或回退，不能直接判定业务规则已升级。按报告中的地址另存资源，经人工审阅再更新配置。
 

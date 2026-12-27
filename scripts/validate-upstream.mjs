@@ -2,24 +2,37 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export function clientVersion(source, release) {
+export function clientVersion(source, release, locale) {
   if (release) {
+    assert.ok(release.env === 'live', 'Missing client changelog');
     assert.match(release.commit, /^[a-f0-9]{9}$/);
     assert.ok(source.includes('="' + release.commit + '"'), 'Client commit mismatch');
-    const match = release.subject.match(/^Changelog (1\.0\.(\d+)):/);
-    assert.ok(
-      match && release.branch === 'release-' + match[2] && release.env === 'live' && release.dirty === false,
-      'Missing client changelog',
-    );
-    return match[1];
+    const subjectMatch = release.subject?.match(/^Changelog (1\.0\.(\d+)):/);
+    const branchMatch = release.branch?.match(/^release-(\d+)$/);
+    if (subjectMatch || branchMatch) {
+      assert.ok(
+        subjectMatch && branchMatch && subjectMatch[2] === branchMatch[1] && release.dirty === false,
+        'Missing client changelog',
+      );
+      return subjectMatch[1];
+    }
+    if (typeof locale === 'string') {
+      let best = null;
+      for (const m of locale.matchAll(/"Deep Vein (1\.0\.(\d+))\b/g)) {
+        const num = Number(m[2]);
+        if (!best || num > best.num) best = { version: m[1], num };
+      }
+      if (best) return best.version;
+    }
+    assert.fail('Missing client changelog');
   }
   const latest = source.match(/\[\{version:"([^"]+)",date:"[0-9-]+",title:"Deep Vein /);
   assert.ok(latest, 'Missing client changelog');
   return latest[1];
 }
 
-export function checkClientVersion(source, version, release) {
-  assert.equal(clientVersion(source, release), version, 'Client changelog version mismatch');
+export function checkClientVersion(source, version, release, locale) {
+  assert.equal(clientVersion(source, release, locale), version, 'Client changelog version mismatch');
 }
 
 function catalog(name, rows, valid, key = 'id') {

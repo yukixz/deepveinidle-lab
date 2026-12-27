@@ -79,7 +79,7 @@ test('follows the new client and its Worker, including URL-only changes', async 
       'main-new.js',
     ),
     source: snapshot.replace(dungeonWorker.path.split('/').at(-1), 'depthssim.worker-new.js'),
-    metadata: { ...release, branch: 'release-1240', subject: 'Changelog 1.0.1240: test' },
+    metadata: { ...release, branch: 'release-1241', subject: 'Changelog 1.0.1241: test', dirty: false },
   });
   const report = await run();
   assert.deepEqual(calls, [
@@ -90,7 +90,7 @@ test('follows the new client and its Worker, including URL-only changes', async 
     zh.sourceUrl,
     homepage + 'assets/depthssim.worker-new.js',
   ]);
-  assert.equal(report.version, '1.0.1240');
+  assert.equal(report.version, '1.0.1241');
   assert.equal(report.assets.dungeonWorker.urlChanged, true);
   assert.equal(report.assets.dungeonWorker.contentChanged, false);
   assert.equal((await simulate({ html: newPage }).run()).status, 'changed');
@@ -143,5 +143,13 @@ test('checks both chunks and rejects mismatched release metadata', async () => {
   }
   await assert.rejects(simulate({ metadata: { ...release, commit: '000000000' } }).run(), /commit mismatch/);
   await assert.rejects(simulate({ metadata: { ...release, branch: 'release-999' } }).run(), /changelog/);
+  await assert.rejects(simulate({ metadata: { ...release, env: 'staging' } }).run(), /changelog/);
+  await assert.rejects(
+    simulate({
+      metadata: { ...release, branch: 'release-1241', subject: 'Changelog 1.0.1241: test', dirty: true },
+    }).run(),
+    /changelog/,
+  );
+  await assert.rejects(simulate({ locale: 'const t={};' }).run(), /changelog/);
   await assert.rejects(simulate({ entrySource: loader + ';import("./main-extra.js")' }).run(), /main URL/);
 });

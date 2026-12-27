@@ -1,10 +1,10 @@
 {
-  "version": "1.0.8119",
+  "version": "1.0.8492",
   "env": "live",
-  "commit": "63d7ba2f3",
-  "branch": "release-1239",
-  "subject": "Changelog 1.0.1239: one line for Alchemy's Collection Points",
-  "committedAt": "2026-12-22T12:47:03+01:00",
-  "dirty": false,
-  "builtAt": "2026-12-22T12:02:14.641Z"
+  "commit": "0346296c5",
+  "branch": "test-1234",
+  "subject": "Queue 123: the skilling bosses' leftovers counted",
+  "committedAt": "2026-12-27T08:44:15Z",
+  "dirty": true,
+  "builtAt": "2026-12-27T09:02:58.970Z"
 }

@@ -86,11 +86,13 @@ export async function checkUpstream(request = fetch) {
   const bytes = await read(url);
   const source = bytes.toString();
   const worker = workerUrl(source);
-  const version = clientVersion(source, JSON.parse(await read(versionUrl)));
+  const release = JSON.parse(await read(versionUrl));
+  const zhBytes = await read(zhUrl);
+  const version = clientVersion(source, release, zhBytes.toString());
   const { chunks } = client.sourceInfo;
   const assets = {
     entry: compare(chunks.entry, entryUrl, entry),
-    zh: compare(chunks.zh, zhUrl, await read(zhUrl)),
+    zh: compare(chunks.zh, zhUrl, zhBytes),
     client: compare(client.sourceInfo, url, bytes),
     dungeonWorker: compare(dungeonWorker, worker, await read(worker)),
   };
