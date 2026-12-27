@@ -221,6 +221,32 @@ test('bad mastery imports fail atomically instead of silently mapping invalid ra
     assert.throws(() => importMastery(s, snapshot), /invalidSnapshot/);
 });
 
+test('alchemy collection thresholds and optional logs contribute to imported mastery points', async () => {
+  const { importMastery } = await import('../src/shared/mastery/mastery.js');
+  const points = (data) =>
+    importMastery(masteryDefaults(), {
+      version: 2,
+      capturedAt: Date.now(),
+      player: { masteries: {}, collections: {}, forgeLog: {}, ...data },
+    }).state.totalPoints;
+  assert.equal(points({ alchemyLog: { 0: 99 }, alchemyMade: { 764: 999 }, collections: { 775: 999 } }), 0);
+  assert.equal(points({ alchemyLog: { 0: 100, 54: 100 } }), 126);
+  assert.equal(points({ alchemyMade: { 764: 1000, 778: 10000, 779: 1000 } }), 10);
+  assert.equal(points({ collections: { 775: 1000 } }), 2);
+  assert.equal(points({ collections: { 427: 1 } }), 1000);
+  assert.equal(points({ collections: { 776: 1000, 777: 1000 } }), 4);
+  for (const invalid of [
+    { alchemyLog: null },
+    { alchemyLog: { 55: 1 } },
+    { alchemyLog: { 0: '100' } },
+    { alchemyMade: [] },
+    { alchemyMade: { 775: 1 } },
+    { alchemyMade: { 764: -1 } },
+    { alchemyMade: { 778: 1.5 } },
+  ])
+    assert.throws(() => points(invalid), /invalidSnapshot/);
+});
+
 test('earned mastery points include collection and forge sources and deduct existing allocation', async () => {
   const { importMastery } = await import('../src/shared/mastery/mastery.js');
   const s = masteryDefaults();

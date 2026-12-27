@@ -125,6 +125,19 @@ export function importMastery(current, snapshot) {
       throw Error('invalidSnapshot');
     }
   }
+  for (const field of ['alchemyLog', 'alchemyMade']) {
+    if (!Object.hasOwn(p, field)) continue;
+    if (!record(p[field])) throw Error('invalidSnapshot');
+    for (const [key, count] of Object.entries(p[field])) {
+      const id = Number(key);
+      const validId =
+        field === 'alchemyLog'
+          ? Number.isInteger(id) && id >= 0 && id < game.alchemyLogSlots
+          : game.isAlchemyMadeItem(id);
+      if (!validId || String(id) !== key || !Number.isSafeInteger(count) || count < 0)
+        throw Error('invalidSnapshot');
+    }
+  }
   for (const [key, bits] of Object.entries(p.forgeLog)) {
     const id = Number(key);
     if (
