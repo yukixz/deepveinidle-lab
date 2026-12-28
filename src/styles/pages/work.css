@@ -50,6 +50,7 @@
   flex: 1 1 180px;
 }
 .craft-toolbar select {
+  height: 36px;
   max-width: min(180px, 100%);
   min-width: 0;
 }
