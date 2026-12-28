@@ -1,3 +1,4 @@
+import { compareItems } from '../../shared/prices/detail-order.js';
 import { formatCardNumber, formatPercent, formatUnitPrice } from '../../utils/number-format.js';
 
 import * as game from '../../upstream.js';
@@ -165,7 +166,10 @@ export function outcomeView({
       return detail(
         `dungeon-cost-${index}-${category}`,
         note + formatDailyCost(total),
-        items.map(costItem).join(''),
+        items
+          .toSorted((a, b) => compareItems(a.id, b.id))
+          .map(costItem)
+          .join(''),
       );
     };
     const headers = [

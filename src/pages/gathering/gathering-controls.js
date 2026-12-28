@@ -1,3 +1,4 @@
+import { sortedItems } from '../../shared/prices/detail-order.js';
 import { gameIcon } from '../../components/game-icon.js';
 import { bonusPercentageField } from '../../components/percentage-field.js';
 import { searchImage } from '../../core/images.js';
@@ -226,8 +227,7 @@ function methodNote() {
 }
 function itemDetail(items) {
   return (
-    Object.entries(items)
-      .sort((a, b) => Number(a[0]) - Number(b[0]))
+    sortedItems(items)
       .map(
         ([id, qty]) =>
           `<div class="gather-item"><span>${esc(itemLabel(Number(id)))} ${priceNote(id, 'products')}</span><span>${expectedQuantity(rewardAmount(qty, 'day', state.simulationHours))}</span></div>`,
@@ -237,7 +237,7 @@ function itemDetail(items) {
 }
 function potionDetail(items) {
   return (
-    Object.entries(items)
+    sortedItems(items)
       .map(
         ([id, qty]) =>
           `<div class="loot-line"><span>${esc(itemLabel(Number(id)))} ${priceNote(id, 'consumables')}</span><span>${format(rewardAmount(qty, 'day', state.simulationHours), 1)}</span></div>`,

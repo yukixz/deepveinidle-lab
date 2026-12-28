@@ -1,3 +1,4 @@
+import { sortedItems } from '../../shared/prices/detail-order.js';
 import { gameIcon } from '../../components/game-icon.js';
 import { escapeHtml as esc } from '../../utils/html.js';
 
@@ -133,8 +134,7 @@ export function combatResults({
     });
   };
   function lootDetails(items, drop = false) {
-    return Object.entries(items)
-      .sort((a, b) => b[1] - a[1])
+    return sortedItems(items)
       .map(([id, qty]) => {
         const tier = game.itemTier(Number(id)),
           base = game.item(game.baseItemId(Number(id)));

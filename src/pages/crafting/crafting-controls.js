@@ -1,3 +1,4 @@
+import { sortedItems } from '../../shared/prices/detail-order.js';
 import { gameIcon } from '../../components/game-icon.js';
 import { bonusPercentageField } from '../../components/percentage-field.js';
 import { searchImage } from '../../core/images.js';
@@ -248,7 +249,7 @@ function detail(id, summary, body) {
 }
 function itemLines(items, priceFor, factor = 1, quantityLabel = format) {
   return (
-    Object.entries(items)
+    sortedItems(items)
       .map(([key, quantity]) => {
         const id = Number(key);
         const { price, fallback } = priceFor(id);

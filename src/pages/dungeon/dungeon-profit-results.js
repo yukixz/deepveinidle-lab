@@ -1,3 +1,4 @@
+import { compareItems } from '../../shared/prices/detail-order.js';
 import { escapeCharacterText as esc } from '../../components/character-build.js';
 import { formatDropQuantity, formatUnitPrice } from '../../utils/number-format.js';
 import { baseItemId, packmasterCoatId } from '../../upstream.js';
@@ -39,7 +40,7 @@ export function dungeonProfitMarkup(chest, estimate, zoneLabel, language, itemLa
   const other = [],
     earrings = [],
     coats = [];
-  for (const item of chest.items) {
+  for (const item of chest.items.toSorted((a, b) => compareItems(a.id, b.id))) {
     const group = isDungeonChestEarring(item.id)
       ? earrings
       : baseItemId(item.id) === packmasterCoatId

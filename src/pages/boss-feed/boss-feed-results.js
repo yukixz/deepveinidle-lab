@@ -1,3 +1,4 @@
+import { compareItems } from '../../shared/prices/detail-order.js';
 import { itemIcon } from '../../components/game-icon.js';
 import { bossText, escape } from './boss-feed-copy.js';
 import { compactNumber } from '../../utils/number-format.js';
@@ -162,7 +163,13 @@ export function renderBossResults(host, { boss, language, rows, settings, sort, 
   function materials(row) {
     if (!row.materials.length) return `<p>${t('暂无采购明细。', 'No purchase details available.')}</p>`;
     return `<table class="boss-materials"><thead><tr><th scope="col">${t('采购物品', 'Purchase item')}</th><th scope="col">${t('用量', 'Quantity')}</th><th scope="col">${t('有效单价', 'Effective unit price')}</th><th scope="col">${t('卖单量', 'Quantity for sale')}</th></tr></thead>
-      <tbody>${row.materials.map((item) => `<tr><th scope="row">${escape(name(item))} ${quality(item)}${item.potion ? ` · ${t('消耗品', 'Consumable')}` : ''}${item.limiting ? `<small class="death-note">${t('限制供应', 'Limits supply')}</small>` : ''}</th><td>${number(item.quantity)}</td><td>${priceText(item.unitPrice, item.fallback)}</td><td>${number(item.sellQty)}</td></tr>`).join('')}</tbody></table>`;
+      <tbody>${row.materials
+        .toSorted((a, b) => compareItems(a.id, b.id))
+        .map(
+          (item) =>
+            `<tr><th scope="row">${escape(name(item))} ${quality(item)}${item.potion ? ` · ${t('消耗品', 'Consumable')}` : ''}${item.limiting ? `<small class="death-note">${t('限制供应', 'Limits supply')}</small>` : ''}</th><td>${number(item.quantity)}</td><td>${priceText(item.unitPrice, item.fallback)}</td><td>${number(item.sellQty)}</td></tr>`,
+        )
+        .join('')}</tbody></table>`;
   }
 
   function detail(row, columns) {
