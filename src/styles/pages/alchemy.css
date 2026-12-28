@@ -1,0 +1,93 @@
+#alchemy-main {
+  min-width: 0;
+}
+.alchemy-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-block: 10px;
+}
+.alchemy-options label,
+.alchemy-table button[data-expand] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.alchemy-options input[type='search'] {
+  width: min(220px, 100%);
+  padding-inline: 10px;
+}
+.alchemy-table {
+  width: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.alchemy-table :is(td, th) {
+  text-align: right;
+  padding: 8px;
+}
+.alchemy-table :is(td, th):nth-child(-n + 2) {
+  text-align: left;
+}
+.alchemy-table td .game-icon {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.alchemy-table button[data-expand] {
+  color: var(--text);
+}
+.alchemy-table tr:has([aria-expanded='true']),
+.alchemy-breakdown {
+  background: var(--control);
+}
+.alchemy-breakdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  white-space: normal;
+  border-radius: 6px;
+}
+.alchemy-breakdown b {
+  display: block;
+}
+.alchemy-pages {
+  justify-content: flex-end;
+}
+.alchemy-options {
+  padding-inline: 22px;
+}
+.alchemy-table td .game-icon {
+  display: inline-block;
+}
+.alchemy-table :is(th, td):first-child {
+  padding-left: 22px;
+}
+.alchemy-table td[colspan] {
+  position: static;
+  text-align: left;
+}
+@media (max-width: 740px) {
+  .alchemy-options {
+    padding-inline: 12px;
+    gap: 6px 10px;
+  }
+  .alchemy-table :is(th, td):first-child {
+    padding-left: 10px;
+  }
+  .alchemy-table button[data-expand] {
+    white-space: normal;
+    max-width: 145px;
+    text-align: left;
+  }
+  .alchemy-table td:first-child:not([colspan]) {
+    white-space: normal;
+    max-width: 160px;
+    min-width: 135px;
+  }
+  .alchemy-breakdown {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: calc(100vw - 50px);
+  }
+}

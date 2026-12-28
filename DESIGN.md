@@ -10,6 +10,7 @@
 | 地牢入口、队伍配置、原版模拟与结果 | [地牢页面](docs/pages/dungeon.md) |
 | 采集配置、最近点与统计 | [采集页面](docs/pages/gathering.md) |
 | 制造配置、配方速率与利润 | [制造页面](docs/pages/crafting.md) |
+| 炼金溶解效率与利润 | [炼金页面](docs/pages/alchemy.md) |
 | 技能首领的投喂成本、耗时与经验 | [投喂性价比页面](docs/pages/boss-feed.md) |
 | 强化概率、投入与收费测算 | [强化页面](docs/pages/enhancement.md) |
 | 精通点数、升级成本与最优分配搜索 | [精通页面](docs/pages/mastery.md) |

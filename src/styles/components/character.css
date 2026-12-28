@@ -1,8 +1,8 @@
 /* Character configuration between the overview and result table. */
-:is(#combat-section, #gather-content, #craft-content) {
+:is(#combat-section, #gather-content, #craft-content, #alchemy-content) {
   row-gap: 18px;
 }
-:is(#combat-section, #gather-content, #craft-content, #dungeon-content) > .results {
+:is(#combat-section, #gather-content, #craft-content, #alchemy-content, #dungeon-content) > .results {
   min-width: 0;
 }
 .character-build {
