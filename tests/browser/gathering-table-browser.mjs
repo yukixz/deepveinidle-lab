@@ -116,7 +116,7 @@ try {
   const potions = page.locator(`#gather-${sample.jobId}-potions`);
   await potions.locator('summary').click();
   assert.match(await potions.innerText(), /药剂成本/);
-  assert.match(await potions.locator('.result-item > span:last-child').innerText(), /^× 24\.0 = .+$/);
+  assert.match(await potions.locator('.result-item > span:last-child').textContent(), /^× 24\.0 = .+$/);
   const xpDetail = page.locator(`#gather-${sample.jobId}-xp`);
   await xpDetail.locator('summary').click();
   const singleXp = (sample.xp / sample.completed).toLocaleString('zh-CN', {
@@ -189,7 +189,7 @@ try {
   const runs = await page.evaluate(() => window.gatherRuns.length);
   assert.equal(await page.locator('#gather-period').count(), 0);
   assert.deepEqual(await headers(), daily);
-  assert.match(await potions.locator('.result-item > span:last-child').innerText(), /^× 24\.0 = .+$/);
+  assert.match(await potions.locator('.result-item > span:last-child').textContent(), /^× 24\.0 = .+$/);
   assert.equal(await xpDetail.getAttribute('open'), '');
   assert.equal(await xpDetail.locator('.loot-line span').last().innerText(), singleXp);
   await page.locator('#gather-search').fill('no-such-task');

@@ -51,7 +51,15 @@ try {
           'price-alignment',
           '143.65M',
           itemLine(1, name, '54.04M', '1.86', '100.41M') +
-            itemLine(2, language === 'zh' ? '碎片' : 'Fragment', '1.27K', '2,433', '3.08M'),
+            itemLine(2, language === 'zh' ? '碎片' : 'Fragment', '1.27K', '2,433', '3.08M') +
+            itemLine(
+              3,
+              language === 'zh' ? '矿石' : 'Ore',
+              '—',
+              '1/33',
+              '—',
+              '<span aria-label="Missing">⚠</span> ',
+            ),
           true,
         );
         await page
@@ -86,22 +94,30 @@ try {
           );
           assert.ok(
             await items.evaluateAll((rows) => {
-              const boxes = rows.map((row) => {
-                const name = row.querySelector('.item-rarity').getBoundingClientRect();
-                const price = row.querySelector('.item-price').getBoundingClientRect();
-                const value = row.lastElementChild.getBoundingClientRect();
-                return { name, price, value };
-              });
+              const bounds = (node) => {
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                return range.getBoundingClientRect();
+              };
+              const boxes = rows.map((row) => [
+                bounds(row.querySelector('.item-rarity')),
+                bounds(row.querySelector('.item-price')),
+                ...Array.from(row.lastElementChild.childNodes, bounds),
+              ]);
               return (
                 boxes.length >= 2 &&
                 boxes.every(
-                  ({ name, price, value }) =>
-                    Math.abs(price.right - boxes[0].price.right) < 1 &&
-                    name.right < price.left &&
-                    price.right < value.left &&
-                    Math.abs(name.top - price.top) < 1 &&
-                    Math.abs(value.top - price.top) < 1 &&
-                    name.height <= price.height + 1,
+                  (cells) =>
+                    cells.length === 6 &&
+                    cells.every((cell, index) => {
+                      const edge = index === 0 ? 'left' : 'right';
+                      return (
+                        Math.abs(cell[edge] - boxes[0][index][edge]) < 1 &&
+                        Math.abs(cell.top - cells[0].top) < 1 &&
+                        cell.height <= cells[0].height + 1 &&
+                        (!index || cells[index - 1].right < cell.left)
+                      );
+                    }),
                 )
               );
             }),

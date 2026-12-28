@@ -51,27 +51,30 @@
   width: auto;
   margin: 0;
 }
-/* Share the amount column within each group so unit prices end at the same edge. */
+/* Shared tracks: warning, name, unit price, ×, quantity, =, amount. */
 .reward-detail > div:has(.result-item) {
   max-width: none;
 }
 :is(.reward-detail > div, .detail-breakdown):has(> .result-item) {
   display: grid;
-  grid-template-columns: 1fr max-content;
-  column-gap: 6px;
+  grid-template-columns: max-content 1fr repeat(5, max-content);
+  column-gap: 4px;
 }
 :is(.reward-detail > div, .detail-breakdown):has(> .result-item) > * {
   grid-column: 1 / -1;
 }
 .result-item {
   grid-template-columns: subgrid;
+  column-gap: inherit;
 }
 .result-item > span:first-child {
-  display: flex;
+  display: grid;
+  grid-column: 1 / 4;
+  grid-template-columns: subgrid;
   white-space: nowrap;
-  gap: 4px;
 }
 .result-item .item-rarity {
+  grid-column: 2;
   margin-left: 0;
 }
 .result-item + .result-item {
@@ -81,11 +84,18 @@
   color: var(--warning);
 }
 .item-price {
-  margin-left: auto;
+  grid-column: 3;
+  text-align: right;
   color: var(--secondary);
 }
 .result-item > span:last-child {
+  display: grid;
+  grid-column: 4 / -1;
+  grid-template-columns: subgrid;
   color: var(--muted);
+}
+.item-quantity:only-child {
+  grid-column: 2;
 }
 .item-quantity {
   color: var(--active);

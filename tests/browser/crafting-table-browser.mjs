@@ -202,7 +202,7 @@ try {
       await selectLanguage(page, language);
       await ready();
       assert.equal(await page.locator('.craft-table th').count(), 9);
-      assert.match(await profit.locator('.result-item').innerText(), /5\.00K\s*× 24 = 120\.00K$/);
+      assert.match(await profit.locator('.result-item').textContent(), /5\.00K\s*× 24 = 120\.00K$/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.ok(
         await page.locator('.craft-toolbar').evaluate((toolbar) => {

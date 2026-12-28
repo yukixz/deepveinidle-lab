@@ -780,7 +780,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   await setPrices([withRarity(67, 4), 300]);
   assert.equal(await campFood.locator('summary').textContent(), '15.12K');
   assert.equal(await itemPrice(campFood).textContent(), '300');
-  assert.equal(await itemAmount(campFood).innerText(), '× 50.40 = 15.12K');
+  assert.equal(await itemAmount(campFood).textContent(), '× 50.40 = 15.12K');
   assert.equal(await itemAmount(campFood).evaluate((el) => getComputedStyle(el).textAlign), 'right');
   assert.equal(await characterDaily(3, 1).textContent(), '⚠ 1.82M');
   const daily = costs.locator('.dungeon-profit-table');
@@ -836,9 +836,9 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   assert.equal(await dailyTotalIncome.textContent(), '⚠ 4.44M');
   assert.equal(await chestProfit.locator(':scope > summary').textContent(), '⚠ 24.67K');
   await chestProfit.locator(':scope > summary').press('Enter');
-  assert.doesNotMatch(await chestProfit.innerText(), /Relics from clears|× 4\.00 =/);
+  assert.doesNotMatch(await chestProfit.innerText(), /Relics from clears|×\s+4\.00\s+=/);
   assert.match(await chestProfit.innerText(), /Opening cost\s+⚠ —/);
-  assert.match(await chestProfit.innerText(), /—\s+× 1\.00 = —/);
+  assert.match(await chestProfit.innerText(), /—\s+×\s+1\.00\s+=\s+—/);
   assert.match(await chestProfit.innerText(), /Chest coins\s+24.67K/);
   const chestBreakdown = chestProfit.locator('.detail-breakdown').filter({ hasText: 'Chest coins' });
   const earrings = chestProfit.locator('#dungeon-income-earrings');
@@ -853,7 +853,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   );
   assert.match(
     await chestBreakdown.locator(':scope > .result-item').filter({ hasText: 'Bone ward —' }).innerText(),
-    /—\s+× 0\.19 = —/,
+    /—\s+×\s+0\.19\s+=\s+—/,
   );
   await earrings.locator('summary').press('Enter');
   assert.match(await earrings.innerText(), /Warden's earring/);
@@ -879,15 +879,15 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   const keyRarity = page.getByRole('combobox', { name: 'Chest key rarity' });
   await keyRarity.selectOption('4');
   assert.match(await chestProfit.innerText(), /Opening cost\s+200/);
-  assert.match(await chestProfit.innerText(), /200\s+× 1\.00 = 200/);
-  assert.match(await chestProfit.innerText(), /Bone ward\s+—\s+× 1\.50 = —/);
+  assert.match(await chestProfit.innerText(), /200\s+×\s+1\.00\s+=\s+200/);
+  assert.match(await chestProfit.innerText(), /Bone ward\s+—\s+×\s+1\.50\s+=\s+—/);
   assert.equal(await chestProfit.locator(':scope > summary').textContent(), '⚠ 24.54K');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('dvi-dungeon-v1')).keyTier), 4);
   assert.equal(await page.locator('#dungeon-profit input[type=checkbox]').count(), 0);
   await setPrices([1980, 1000000], [1989, 10000]);
   assert.equal(await dailyTotalIncome.textContent(), '⚠ 5.16M');
-  assert.match(await earrings.innerText(), /1\.00M\s+× 1\/282 = 3\.55K/);
-  assert.match(await coats.innerText(), /10\.00K\s+× 1\/51 = 195/);
+  assert.match(await earrings.innerText(), /1\.00M\s+×\s+1\/282\s+=\s+3\.55K/);
+  assert.match(await coats.innerText(), /10\.00K\s+×\s+1\/51\s+=\s+195/);
   const pity = chestProfit
     .locator('.dungeon-income-details > .loot-line')
     .filter({ hasText: 'Guaranteed quarter heart' });
