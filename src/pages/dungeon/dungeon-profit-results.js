@@ -1,6 +1,7 @@
 import {
   detailLine as line,
   detailBreakdown,
+  detailGroup,
   itemLine as renderItem,
 } from '../../components/result-details.js';
 import { compareItems } from '../../shared/prices/detail-order.js';
@@ -68,21 +69,18 @@ export function dungeonProfitMarkup(chest, estimate, zoneLabel, language, itemLa
   const missingPity = chest.heartPity.amount === null;
   const keyMissing = chest.key.amount === null;
   const chestWarning = chest.dropsMissing || missingPity || keyMissing ? warning(incomplete) : '';
+  const chestItems =
+    line(text('开箱金币', 'Chest coins'), money(chest.coins)) +
+    other.map(itemLine).join('') +
+    equipmentGroup('earrings', text('耳环', 'Earrings'), earrings) +
+    equipmentGroup('coats', text('外套', 'Coats'), coats);
   const profitPerChest = detail(
     'dungeon-chest-profit',
     chestWarning + money(chest.profit),
     `<div class="dungeon-income-details">
-  ${line(chestRewards, priced(chest.dropIncome, chest.dropsMissing))}
-  <div class="detail-breakdown">
-   ${line(text('开箱金币', 'Chest coins'), money(chest.coins))}
-   ${other.map(itemLine).join('')}
-   ${equipmentGroup('earrings', text('耳环', 'Earrings'), earrings)}
-   ${equipmentGroup('coats', text('外套', 'Coats'), coats)}
-  </div>
-  ${line(pityReward, priced(chest.heartPity.amount, missingPity))}
-  <div class="detail-breakdown">${itemLine(chest.heartPity)}</div>
-  ${line(text('开箱成本', 'Opening cost'), priced(chest.key.amount, keyMissing))}
-  <div class="detail-breakdown">${itemLine(chest.key)}</div>
+  ${detailGroup(chestRewards, priced(chest.dropIncome, chest.dropsMissing), chestItems)}
+  ${detailGroup(pityReward, priced(chest.heartPity.amount, missingPity), itemLine(chest.heartPity))}
+  ${detailGroup(text('开箱成本', 'Opening cost'), priced(chest.key.amount, keyMissing), itemLine(chest.key))}
  </div>`,
   );
   let dailyTotals = '<td class="dungeon-daily-amount">—</td><td class="dungeon-daily-amount">—</td>';
