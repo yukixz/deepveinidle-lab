@@ -446,7 +446,7 @@ try {
             extraOpen: 2,
             depotSelectors: 0,
             home: true,
-            homeNotes: p === 'combat' ? 6 : 5,
+            homeNotes: p === 'gather' ? 5 : 6,
             taskFonts: true,
             matchingFieldSizes: true,
             matchingFieldLabels: true,
@@ -632,6 +632,16 @@ try {
           );
           await homeLevel.blur();
           assert.equal(await homeLevel.inputValue(), '7');
+          if (p === 'craft') {
+            const labLevel = panel.locator('[data-craft-field="house.lab"]');
+            await labLevel.fill('7');
+            assert.equal(
+              await panel.locator('#craft-bonus-house-lab').textContent(),
+              '溶解速度 +7.0%（不加速钥匙）',
+            );
+            await labLevel.blur();
+            assert.equal(await labLevel.inputValue(), '7');
+          }
           const perkEffects = {
             combat: [
               ['pockets', '3', '背包容量 +3 格'],
@@ -661,6 +671,11 @@ try {
           assert.equal(await closedGroups.count(), 0);
           await selectLanguage(page, 'en');
           assert.equal(await panel.locator(`#${p}-bonus-perks-pockets`).textContent(), 'Pack slots +3');
+          if (p === 'craft')
+            assert.equal(
+              await panel.locator('#craft-bonus-house-lab').textContent(),
+              'Dissolving speed +7.0% (does not speed keys)',
+            );
           await selectLanguage(page, 'zh');
         }
       }
@@ -715,7 +730,11 @@ try {
     if (['combat', 'gather', 'craft'].includes(p))
       assert.equal(await page.locator(`#${p}-bonus-perks-pockets`).textContent(), '背包容量 +2 格');
     if (p === 'craft')
-      await page.evaluate((xp) => (window.bridge.snapshot.player.skills.smithing = xp), game.levelXp(56));
+      await page.evaluate((xp) => {
+        window.bridge.snapshot.player.skills.smithing = xp;
+        window.bridge.snapshot.player.house.lab = 12;
+        window.bridge.snapshot.player.houseFurniture.lab = { cell: 0, slot: 1 };
+      }, game.levelXp(56));
     if (p === 'craft') {
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await wait(p);
@@ -739,7 +758,11 @@ try {
       window.bridge.hold = false;
     });
     await wait(p);
-    if (p === 'craft') assert.equal((await stock()).build.levels.smithing, 56);
+    if (p === 'craft') {
+      assert.equal((await stock()).build.levels.smithing, 56);
+      assert.equal((await stock()).build.house.lab, 12);
+      assert.equal(await page.locator('[data-craft-field="house.lab"]').inputValue(), '12');
+    }
     await selectLanguage(page, 'en');
     await selectLanguage(page, 'zh');
     assert.equal(await page.evaluate(() => window.bridge.reads), baseline);

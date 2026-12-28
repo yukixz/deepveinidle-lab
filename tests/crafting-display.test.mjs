@@ -4,6 +4,7 @@ import { escapeHtml as esc } from '../src/utils/html.js';
 import { createDetailsState } from '../src/components/details-state.js';
 import { workUpgradeCell } from '../src/components/work-upgrade.js';
 import { timingDetails } from '../src/components/activity-timing.js';
+import { characterBonusNote } from '../src/components/character-bonus-fields.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -286,4 +287,30 @@ test('movement share uses unrounded elapsed ticks, handles zero time and sorts n
     vm.runInContext('rateCache.clear()', p);
     assert.equal(cell(), lang === 'zh' ? '<td>计算中…</td>' : '<td>Calculating…</td>');
   }
+});
+
+test('recipe cache signature tracks earring and lab room for alchemy only', () => {
+  const p = page();
+  vm.runInContext(
+    "state.skill='alchemy';state.levels.alchemy=50;selectedTiers.clear();selectedTiers.add(0);",
+    p,
+  );
+  const base = vm.runInContext('signature(visibleJobs()[0])', p);
+  vm.runInContext('state.gear.earring={id:993,tier:2,plus:0};', p);
+  assert.notEqual(vm.runInContext('signature(visibleJobs()[0])', p), base);
+  const withEarring = vm.runInContext('signature(visibleJobs()[0])', p);
+  vm.runInContext('state.house.forge=10;', p);
+  assert.equal(vm.runInContext('signature(visibleJobs()[0])', p), withEarring);
+  vm.runInContext('state.house.lab=10;', p);
+  assert.notEqual(vm.runInContext('signature(visibleJobs()[0])', p), withEarring);
+});
+
+test('alchemy lab note uses dissolving speed on crafting and alchemy speed on dungeon', () => {
+  assert.equal(characterBonusNote('craft', 'house.lab', 7, 'zh'), '溶解速度 +7.0%（不加速钥匙）');
+  assert.equal(
+    characterBonusNote('craft', 'house.lab', 7, 'en'),
+    'Dissolving speed +7.0% (does not speed keys)',
+  );
+  assert.equal(characterBonusNote('dungeon', 'house.lab', 7, 'zh'), '炼金速度 +7.0%');
+  assert.equal(characterBonusNote('dungeon', 'house.lab', 7, 'en'), 'Alchemy speed +7.0%');
 });

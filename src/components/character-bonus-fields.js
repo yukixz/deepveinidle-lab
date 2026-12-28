@@ -15,7 +15,7 @@ const houseEffects = {
   rareChance: ['稀有发现', 'Rare finds'],
   gatherSpeed: ['采集速度', 'Gather speed'],
   craftSpeed: ['制造速度', 'Craft speed'],
-  alchemyYield: ['炼金产量', 'Alchemy yield'],
+  alchemyYield: ['炼金速度', 'Alchemy speed'],
   melee: ['近战伤害', 'Melee damage'],
   ranged: ['远程伤害', 'Ranged damage'],
   magic: ['魔法伤害', 'Magic damage'],
@@ -86,7 +86,12 @@ export function characterBonusNote(page, path, level, language) {
   }
   const room = rooms.find((room) => room.id === id);
   const key = room.bonus.kind === 'dmg' ? room.bonus.skill : room.bonus.kind;
-  return houseEffects[key][index] + ' ' + bonusPercent(houseBonus(room, level), language);
+  const bonus = bonusPercent(houseBonus(room, level), language);
+  if (page === 'craft' && key === 'alchemyYield')
+    return index === 0
+      ? `溶解速度 ${bonus}（不加速钥匙）`
+      : `Dissolving speed ${bonus} (does not speed keys)`;
+  return houseEffects[key][index] + ' ' + bonus;
 }
 
 export function characterBonusField(page, path, label, level, language, { inputPath = path } = {}) {

@@ -8,6 +8,7 @@ import {
   craftingTiers,
   normalizeCrafting,
   craftingJobs,
+  craftingRooms,
   craftingSkills,
   craftingMaterials,
   priceItems,
@@ -96,6 +97,7 @@ for (const skill of craftingSkills)
         fletching: 'fletchrack',
         herblore: 'herbrack',
         crafting: 'loom',
+        alchemy: 'lab',
       }[skill]]: 5,
     };
     const job = first(skill),
@@ -204,6 +206,8 @@ test('character import uses shared protocol and retains failures and independent
   p.equipment.pan = game.withRarity(360, 2);
   p.house.range = 8;
   p.houseFurniture.range = { cell: 0, slot: 0 };
+  p.house.lab = 12;
+  p.houseFurniture.lab = { cell: 0, slot: 1 };
   p.brews.elixir = p.lastTick + 100;
   p.brewTier.elixir = 2;
   p.homeBank = 2;
@@ -215,6 +219,9 @@ test('character import uses shared protocol and retains failures and independent
   assert.equal(result.state.gear.pan.id, 360);
   assert.equal(result.state.gear.pan.tier, 2);
   assert.equal(result.state.house.range, 8);
+  assert.equal(result.state.house.lab, 12);
+  delete p.houseFurniture.lab;
+  assert.equal(importCrafting(result.state, snapshot).state.house.lab, 0);
   assert.equal(result.state.brews.elixir, 2);
   assert.equal(result.state.hotSetting, 'current');
   assert.ok(!Object.hasOwn(result.state, 'homeBank'));
@@ -288,7 +295,19 @@ test('alchemy only offers keys with tier-specific unlocks, bank inputs and flask
     assert.equal(r.items[game.withRarity(909, tier)], 2);
     assert.equal(r.deposits, 0);
   }
+  assert.equal(craftingRooms.length, 6);
+  assert.ok(craftingRooms.some((r) => r.id === 'lab'));
+  const legacy = normalizeCrafting({ skill: 'alchemy', levels: { crafting: 75 }, hotSetting: 'off' });
+  assert.equal(legacy.house.lab, 0);
+  assert.equal(
+    normalizeCrafting({ house: { lab: game.houseLevelLimit + 10 } }).house.lab,
+    game.houseLevelLimit,
+  );
   const seconds = craftingJobStats(state, job).seconds;
+  const baseline = simulateCrafting(state, job, 4, 2);
+  state.house.lab = 50;
+  assert.equal(craftingJobStats(state, job).seconds, seconds);
+  assert.deepEqual(simulateCrafting(state, job, 4, 2), baseline);
   state.gear.flask = { id: 774, tier: 2, plus: 0 };
   assert.ok(craftingJobStats(state, job).seconds < seconds);
   assert.ok(craftingStats(state).speedBonus > 0);

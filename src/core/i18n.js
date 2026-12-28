@@ -8,6 +8,7 @@ export const fallbackTranslations = {
   Ring: '戒指',
   Earring: '耳环',
   Upgrades: '升级',
+  Keys: '钥匙',
   Flask: '烧瓶',
   Flasks: '烧瓶',
   'Pure coal': '纯净煤矿',

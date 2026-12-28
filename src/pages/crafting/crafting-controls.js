@@ -69,6 +69,7 @@ import {
   craftingJobs,
   craftingPotions,
   craftingRooms,
+  craftingRoomSkill,
   craftingMasteries,
   craftingPerks,
   recipeKey,
@@ -110,7 +111,7 @@ try {
 }
 
 const text = (zh, en) => (language === 'zh' ? zh : en);
-const name = (s) => (s === 'Keys' ? text('钥匙', 'Keys') : translatedName(s, language));
+const name = (s) => translatedName(s, language);
 const skillNames = {
   cooking: 'Cooking',
   smithing: 'Smithing',
@@ -301,8 +302,9 @@ function signature(recipe) {
     tool: state.gear[craftingToolSlots[skill]],
     mount: state.gear.mount,
     workEquipment: ['shield', 'helmet', 'body', 'legs'].map((k) => state.gear[k]),
+    earring: state.gear.earring,
     brews: state.brews,
-    house: craftingRooms.filter((r) => r.bonus.skill === skill).map((r) => [r.id, state.house[r.id]]),
+    house: craftingRooms.filter((r) => craftingRoomSkill(r) === skill).map((r) => [r.id, state.house[r.id]]),
     masteries: state.masteries,
     perks: {
       pockets: state.perks.pockets,

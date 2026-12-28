@@ -137,7 +137,7 @@ node --test tests/mastery.test.mjs tests/mastery-controls.test.mjs tests/mastery
 | --- | --- |
 | `node --test tests/work-simulation-settings.test.mjs` | 时长、旧存档、导入和制造窗口 |
 | `node --test tests/crafting-display.test.mjs` | 列序、品质、每日折算、耗时排序、次数、经验和异常行 |
-| `node --test tests/crafting.test.mjs tests/crafting-upgrades.test.mjs tests/crafting-store.test.mjs` | 五技能、装备升级、材料、原始计算、旧配置和坏存档 |
+| `node --test tests/crafting.test.mjs tests/crafting-upgrades.test.mjs tests/crafting-store.test.mjs` | 六技能、装备升级、材料、原始计算、旧配置和坏存档 |
 
 执行 `node tests/browser/<脚本> [输出目录] [目标网址]`。指定网址时直连目标。正常计算使用真实 Worker，异常与迟到消息使用受控场景。
 

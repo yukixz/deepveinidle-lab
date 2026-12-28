@@ -39,8 +39,12 @@ export const craftingJobs = [
     })),
 ];
 export const craftingPotions = game.potions.filter((p) => ['elixir', 'swift'].includes(p.kind));
+export const craftingRoomSkill = (room) =>
+  room.bonus.kind === 'alchemyYield' ? 'alchemy' : room.bonus.skill;
 export const craftingRooms = game.rooms.filter(
-  (r) => r.bonus.kind === 'craftSpeed' && craftingSkills.includes(r.bonus.skill),
+  (r) =>
+    (r.bonus.kind === 'craftSpeed' && craftingSkills.includes(r.bonus.skill)) ||
+    r.bonus.kind === 'alchemyYield',
 );
 export const craftingMasteries = game.masteries.filter((m) => ['craft', 'xp', 'move'].includes(m.id));
 export const craftingPerks = game.perks.filter((p) => ['pockets', 'quick', 'hands'].includes(p.id));

@@ -16,6 +16,8 @@ test('all four upstream dictionaries retain precedence over missing-term supplem
     assert.equal(upstream[english], undefined, english);
   assert.equal(translatedName("Hunter's brew", 'zh'), '猎人酿剂');
   assert.equal(translatedName("Hunter's brew", 'en'), "Hunter's brew");
+  assert.equal(translatedName('Keys', 'zh'), '钥匙');
+  assert.equal(translatedName('Keys', 'en'), 'Keys');
   assert.equal(translatedName('unknown game term', 'zh'), 'unknown game term');
 });
 
