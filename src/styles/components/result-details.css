@@ -77,6 +77,19 @@
 .result-item + .result-item {
   margin-top: 3px;
 }
+.result-item > span:first-child > [aria-label] {
+  color: var(--warning);
+}
 .item-price {
   margin-left: auto;
+  color: var(--secondary);
+}
+.result-item > span:last-child {
+  color: var(--muted);
+}
+.item-quantity {
+  color: var(--active);
+}
+.item-amount {
+  color: var(--text-strong);
 }

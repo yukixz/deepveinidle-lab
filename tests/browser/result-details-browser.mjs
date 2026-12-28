@@ -74,6 +74,16 @@ try {
             path === 'combat'
               ? page.locator('#price-alignment .result-item')
               : active.locator('.detail-breakdown').first().locator(':scope > .result-item');
+          assert.deepEqual(
+            await items
+              .first()
+              .evaluate((row) =>
+                ['.item-price', '.item-quantity', '.item-amount', ':scope > span:last-child'].map(
+                  (selector) => getComputedStyle(row.querySelector(selector)).color,
+                ),
+              ),
+            ['rgb(161, 181, 185)', 'rgb(125, 201, 179)', 'rgb(237, 243, 244)', 'rgb(143, 165, 170)'],
+          );
           assert.ok(
             await items.evaluateAll((rows) => {
               const boxes = rows.map((row) => {

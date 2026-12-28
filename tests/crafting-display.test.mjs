@@ -163,14 +163,9 @@ test('recipe cost and value details show read-only prices', () => {
   assert.match(row, /<td class="column-highlight">-1\.25K<\/td>/);
   assert.match(row, /-cost"><summary>2\.50K<\/summary>/);
   assert.match(row, /-value"><summary>1\.25K<\/summary>/);
-  assert.match(
-    row,
-    /20 · 普通<\/span> <span class="item-price">2\.50K<\/span><\/span><span>× 1 = 2\.50K<\/span>/,
-  );
-  assert.match(
-    row,
-    /60 · 普通<\/span> <span class="item-price">1\.25K<\/span><\/span><span>× 1 = 1\.25K<\/span>/,
-  );
+  const text = row.replace(/<[^>]+>/g, '');
+  assert.ok(text.includes('20 · 普通 2.50K× 1 = 2.50K'));
+  assert.ok(text.includes('60 · 普通 1.25K× 1 = 1.25K'));
 });
 
 test('craft profit charges potions separately from recipe inputs and scales the breakdown to a day', () => {
@@ -191,15 +186,13 @@ test('craft profit charges potions separately from recipe inputs and scales the 
   assert.equal(values.profit, 354);
   assert.match(row, /-value"><summary>4\.20K<\/summary>/);
   assert.match(row, /-extras"><summary>600<\/summary>/);
-  assert.match(row, /70 · 普通<\/span> <span class="item-price">100<\/span><\/span><span>× 6 = 600<\/span>/);
-  assert.match(
-    row,
-    /60 · 普通<\/span> <span class="item-price">100<\/span><\/span><span>× 42 = 4\.20K<\/span>/,
-  );
-  assert.match(row, /20 · 普通<\/span> <span class="item-price">10<\/span><\/span><span>× 48 = 480<\/span>/);
+  const text = row.replace(/<[^>]+>/g, '');
+  assert.ok(text.includes('70 · 普通 100× 6 = 600'));
+  assert.ok(text.includes('60 · 普通 100× 42 = 4.20K'));
+  assert.ok(text.includes('20 · 普通 10× 48 = 480'));
   assert.match(row, /-profit"><summary>4\.25K<\/summary>/);
   assert.match(row, /消耗品\/天<\/span><span>72<\/span>/);
-  assert.match(row, /225 · 普通<\/span> <span class="item-price">3<\/span><\/span><span>× 24 = 72<\/span>/);
+  assert.ok(text.includes('225 · 普通 3× 24 = 72'));
   assert.match(row, /-cost"><summary>480<\/summary>/);
 });
 

@@ -22,7 +22,9 @@ export function detailGroup(label, value, body) {
 /** Label and warning are HTML, numbers have already been formatted for the column period. */
 export function itemLine(id, label, price, quantity, amount, warning = '') {
   const name = `<span class="item-rarity" data-rarity="${itemTier(id)}">${label}</span>`;
-  return `<div class="result-item loot-line"><span>${warning}${name}${price ? ` <span class="item-price">${price}</span>` : ''}</span><span>${price ? `× ${quantity} = ${amount}` : quantity}</span></div>`;
+  const count = `<span class="item-quantity">${quantity}</span>`;
+  const formula = price ? `× ${count} = <span class="item-amount">${amount}</span>` : count;
+  return `<div class="result-item loot-line"><span>${warning}${name}${price ? ` <span class="item-price">${price}</span>` : ''}</span><span>${formula}</span></div>`;
 }
 
 export function dailyItemLine(id, label, valuation, count, quantity, language, warn) {

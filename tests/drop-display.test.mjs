@@ -167,17 +167,21 @@ test('drop quantities use adaptive precision after daily conversion without chan
         assert.ok(
           c
             .lootDetails({ 1: quantity }, true)
-            .includes(
-              `<span>× ${expected} = ${formatUnitPrice(rewardAmount(quantity, 'day', hours), language)}</span>`,
-            ),
+            .replace(/<[^>]+>/g, '')
+            .endsWith(`× ${expected} = ${formatUnitPrice(rewardAmount(quantity, 'day', hours), language)}`),
         );
       }
-      assert.ok(c.lootDetails({ 1: 0.03 / factor }).includes('<span>× 0.0 = 0</span>'));
+      assert.ok(
+        c
+          .lootDetails({ 1: 0.03 / factor })
+          .replace(/<[^>]+>/g, '')
+          .endsWith('× 0.0 = 0'),
+      );
       assert.match(c.lootDetails({ 1: 1 }, true), /Item<\/span> <span class="item-price">1<\/span>/);
       assert.equal(c.lootDetails({}, true), '');
       const pet = c.lootDetails({ 280: 0.03 / factor }, true);
       assert.ok(pet.includes('>Item</span>'));
-      assert.ok(pet.includes('<span>1/33</span>'));
+      assert.ok(pet.includes('<span class="item-quantity">1/33</span>'));
       assert.ok(!pet.includes('title=') && !pet.includes('⚠'));
     }
 });
