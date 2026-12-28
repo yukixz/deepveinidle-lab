@@ -202,7 +202,7 @@ try {
       await selectLanguage(page, language);
       await ready();
       assert.equal(await page.locator('.craft-table th').count(), 9);
-      assert.match(await profit.locator('.gather-item').innerText(), /5\.00K\s*24$/);
+      assert.match(await profit.locator('.result-item').innerText(), /5\.00K\s*× 24 = 120\.00K$/);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.ok(
         await page.locator('.craft-toolbar').evaluate((toolbar) => {
@@ -281,17 +281,17 @@ try {
   await globalPrice.fill('1250');
   await globalPrice.blur();
   await page.keyboard.press('Escape');
-  assert.match(await cost.locator('.gather-item').innerText(), /1\.25K/);
+  assert.match(await cost.locator('.result-item').innerText(), /1\.25K/);
   const materialSource = page.locator('[data-page-prices="craft"] [data-page-price="materials"]');
   await materialSource.selectOption('none');
-  assert.doesNotMatch(await cost.locator('.gather-item').innerText(), /1\.25K/);
+  assert.doesNotMatch(await cost.locator('.result-item').innerText(), /1\.25K/);
   await materialSource.selectOption('avg7d');
   const consumableSource = page.locator('[data-page-prices="craft"] [data-page-price="consumables"]');
   await consumableSource.selectOption('none');
   assert.equal(await profit.getAttribute('open'), '');
   const materialOnly = compactNumber(-1250 * result.completed * 24);
   assert.ok((await profit.locator('summary').innerText()).endsWith(materialOnly));
-  assert.match(await cost.locator('.gather-item').innerText(), /1\.25K/);
+  assert.match(await cost.locator('.result-item').innerText(), /1\.25K/);
   assert.equal(await cost.getAttribute('open'), '');
   assert.equal(await page.evaluate(() => window.runs.length), count);
   await page.locator('[data-craft-field="brews.swift"]').selectOption('-1');
@@ -317,7 +317,7 @@ try {
   );
   await page.keyboard.press('Escape');
   await fireworks.waitFor({ state: 'hidden' });
-  const powder = page.locator('.craft-table .gather-item').filter({ hasText: '烟花火药' }).first();
+  const powder = page.locator('.craft-table .result-item').filter({ hasText: '烟花火药' }).first();
   await powder.locator('xpath=ancestor::details').evaluate((e) => (e.open = true));
   assert.equal(await powder.locator('[aria-label="缺价"]').count(), 1);
   await openPriceSettings(page, 'craft');

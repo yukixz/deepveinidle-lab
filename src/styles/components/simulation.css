@@ -25,19 +25,3 @@
 .enemies td:not(:first-child) {
   text-align: right;
 }
-.enemies .reward-detail > div {
-  text-align: left;
-}
-
-.loot-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  gap: 12px;
-}
-.loot-line > span:first-child {
-  overflow-wrap: anywhere;
-}
-.loot-line > span:last-child {
-  text-align: right;
-  white-space: nowrap;
-}

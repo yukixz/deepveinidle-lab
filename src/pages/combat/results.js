@@ -1,3 +1,9 @@
+import {
+  detail as renderDetail,
+  detailLine,
+  detailGroup,
+  dailyItemLine,
+} from '../../components/result-details.js';
 import { sortedItems } from '../../shared/prices/detail-order.js';
 import { gameIcon } from '../../components/game-icon.js';
 import { escapeHtml as esc } from '../../utils/html.js';
@@ -19,7 +25,6 @@ import {
   formatDropQuantity,
   formatPercent,
   formatOneDecimal,
-  formatUnitPrice,
 } from '../../utils/number-format.js';
 
 import { getSnapshot } from '../../shared/prices/price-service.js';
@@ -28,6 +33,8 @@ import { valueCombatRewards } from '../../shared/prices/item-prices.js';
 import { rewardAmount } from '../../shared/combat/combat-hot.js';
 
 import { skills, calculate, sortEnemies } from '../../shared/combat/model.js';
+import { createDetailsState, rememberTableView } from '../../components/details-state.js';
+const { rememberDetails, restoreDetails } = createDetailsState('#rows');
 export function combatResults({
   sort,
   sortDirection,
@@ -64,6 +71,7 @@ export function combatResults({
       .join('');
   }
   function renderResults() {
+    const restoreView = rememberTableView('#rows');
     $('thead tr').innerHTML = enemyHeaders();
     const r = calculate(state),
       stats = r.stats;
@@ -108,6 +116,7 @@ export function combatResults({
         return result?.elapsedTicks ? result.extraTicks / result.elapsedTicks : null;
       return valuedResult(result)?.[sort];
     });
+    rememberDetails();
     $('#rows').innerHTML = rows.length
       ? rows
           .map(
@@ -116,6 +125,8 @@ export function combatResults({
           )
           .join('')
       : `<tr><td colspan="${enemyColumns.length}" class="empty-results">${t('emptyResults')}</td></tr>`;
+    restoreDetails();
+    restoreView();
   }
 
   const formatDailyDropQuantity = (n) =>
@@ -139,25 +150,16 @@ export function combatResults({
         const tier = game.itemTier(Number(id)),
           base = game.item(game.baseItemId(Number(id)));
         const p = pageValuation('combat', getSnapshot())(id, drop ? 'drops' : 'consumables');
-        const note = game.isPet(Number(id))
-          ? ''
-          : ' ' +
-            (p.fallback
-              ? '<span title="' +
-                (language === 'zh'
-                  ? '部分物品缺价，按 0 估值'
-                  : 'Some items are missing prices and valued at zero') +
-                '">⚠</span> '
-              : '') +
-            formatUnitPrice(p.price, language);
-        return (
-          '<div class="loot-line"><span>' +
-          esc(name(base.name)) +
-          (tier ? ' · ' + t('rarity')[tier] : '') +
-          note +
-          '</span><span>' +
-          (drop ? formatDailyDropQuantity(qty) : formatRate(qty)) +
-          '</span></div>'
+        const count = rewardAmount(qty, 'day', state.manual.simulationHours);
+        return dailyItemLine(
+          Number(id),
+          name(base.name) +
+            (game.itemSupportsRarity(game.baseItemId(Number(id))) ? ' · ' + t('rarity')[tier] : ''),
+          p,
+          count,
+          drop ? formatDailyDropQuantity(qty) : formatRate(qty),
+          language,
+          priceWarning,
         );
       })
       .join('');
@@ -259,41 +261,28 @@ export function combatResults({
     });
   }
   function hourlyCells(monster, r = valuedResult(hourly.get(monster.key))) {
+    const cell = (key, summary, body) => renderDetail(`combat-${monster.key}-${key}`, summary, body);
+    const depot = detailLine(t('depot'), esc(depotCell(monster)));
     if (!r) {
       const placeholder = simulationError ? '!' : '…';
       return enemyColumns
         .slice(1, -1)
         .map(([, key]) => {
           const highlighted = ['xp', 'totalIncome', 'profit'].includes(key) ? ' column-highlight' : '';
-          const body =
-            key === 'movingRatio'
-              ? '<details class="reward-detail"><summary>' +
-                placeholder +
-                '</summary><div>' +
-                esc(t('depot') + ': ' + depotCell(monster)) +
-                '</div></details>'
-              : placeholder;
+          const body = key === 'movingRatio' ? cell('timing', placeholder, depot) : placeholder;
           return '<td class="hourly-muted' + highlighted + '">' + body + '</td>';
         })
         .join('');
     }
-    const detail = (value, body, metric = 'count', missing = []) =>
-      '<details class="reward-detail"><summary>' +
-      priceWarning(missing) +
-      formatRate(value, metric) +
-      '</summary><div>' +
-      body +
-      '</div></details>';
+    const detail = (key, value, body, metric = 'count', missing = []) =>
+      cell(key, priceWarning(missing) + formatRate(value, metric), body);
     const runNote =
       timingDetails(r, language, language === 'zh' ? '战斗耗时' : 'Combat time') +
-      '<br>' +
-      esc(t('depot') + ': ' + depotCell(monster)) +
-      '<br>' +
-      esc((language === 'zh' ? '补给次数：' : 'Restocks: ') + r.restocks);
-
+      depot +
+      detailLine(language === 'zh' ? '补给次数' : 'Restocks', r.restocks);
     const xp = Object.entries(r.bySkill)
-      .map(([skill, value]) => t(skill) + ': ' + formatRate(value, 'xp'))
-      .join('<br>');
+      .map(([skill, value]) => detailLine(t(skill), formatRate(value, 'xp')))
+      .join('');
     const stopNote = r.valuationError
       ? language === 'zh'
         ? '价格估值溢出，无法可靠计算'
@@ -308,7 +297,7 @@ export function combatResults({
             : 'Route ended early'
           : '';
     return [
-      '<td class="column-highlight">' + detail(r.xp, xp || '0', 'xp') + '</td>',
+      '<td class="column-highlight">' + detail('xp', r.xp, xp || '0', 'xp') + '</td>',
       '<td class="column-highlight">' +
         priceWarning(r.missingPrices) +
         formatRate(r.totalIncome, 'coins') +
@@ -317,44 +306,67 @@ export function combatResults({
         priceWarning(r.profitMissingPrices) +
         formatRate(r.profit, 'coins') +
         '</td>',
-      '<td><details class="reward-detail"><summary>' +
-        (r.elapsedTicks ? formatOneDecimal((r.extraTicks / r.elapsedTicks) * 100, language) + '%' : '—') +
-        '</summary><div>' +
-        runNote +
-        '</div></details>' +
+      '<td>' +
+        cell(
+          'timing',
+          r.elapsedTicks ? formatOneDecimal((r.extraTicks / r.elapsedTicks) * 100, language) + '%' : '—',
+          runNote,
+        ) +
         (stopNote ? '<small class="death-note">' + stopNote + '</small>' : '') +
         '</td>',
       '<td>' +
         detail(
+          'kills',
           r.kills,
-          (language === 'zh' ? '攻击次数/天：' : 'Attack attempts/day: ') + formatRate(r.attacks, 'attempts'),
+          detailLine(
+            language === 'zh' ? '攻击次数/天' : 'Attack attempts/day',
+            formatRate(r.attacks, 'attempts'),
+          ),
           'attempts',
         ) +
         '</td>',
       '<td>' + formatRate(r.coins, 'coins') + '</td>',
       '<td>' +
-        detail(r.normalValue, lootDetails(r.normalItems, true) || '0', 'coins', r.normalMissingPrices) +
-        '</td>',
-      '<td>' +
-        detail(r.rareValue, lootDetails(r.rareItems, true) || '0', 'coins', r.rareMissingPrices) +
-        '</td>',
-      '<td>' +
-        detail(r.extraValue, lootDetails(r.extraItems ?? {}, true) || '0', 'coins', r.extraMissingPrices) +
+        detail(
+          'normalValue',
+          r.normalValue,
+          lootDetails(r.normalItems, true) || '0',
+          'coins',
+          r.normalMissingPrices,
+        ) +
         '</td>',
       '<td>' +
         detail(
+          'rareValue',
+          r.rareValue,
+          lootDetails(r.rareItems, true) || '0',
+          'coins',
+          r.rareMissingPrices,
+        ) +
+        '</td>',
+      '<td>' +
+        detail(
+          'extraValue',
+          r.extraValue,
+          lootDetails(r.extraItems ?? {}, true) || '0',
+          'coins',
+          r.extraMissingPrices,
+        ) +
+        '</td>',
+      '<td>' +
+        detail(
+          'consumables',
           r.consumableCost,
-          (language === 'zh' ? '食物成本：' : 'Food cost: ') +
-            priceWarning(r.foodMissingPrices) +
-            formatRate(r.foodCost, 'coins') +
-            '<br>' +
-            (lootDetails(r.foodItems ?? {}) || '0.0') +
-            '<br>' +
-            (language === 'zh' ? '药剂成本：' : 'Potion cost: ') +
-            priceWarning(r.potionMissingPrices) +
-            formatRate(r.potionCost, 'coins') +
-            '<br>' +
-            (lootDetails(r.potionItems ?? {}) || '0.0'),
+          detailGroup(
+            language === 'zh' ? '食物成本' : 'Food cost',
+            priceWarning(r.foodMissingPrices) + formatRate(r.foodCost, 'coins'),
+            lootDetails(r.foodItems ?? {}),
+          ) +
+            detailGroup(
+              language === 'zh' ? '药剂成本' : 'Potion cost',
+              priceWarning(r.potionMissingPrices) + formatRate(r.potionCost, 'coins'),
+              lootDetails(r.potionItems ?? {}),
+            ),
           'coins',
           r.consumableMissingPrices,
         ) +

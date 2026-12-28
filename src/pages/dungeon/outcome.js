@@ -1,3 +1,4 @@
+import { itemLine, detail as renderDetail } from '../../components/result-details.js';
 import { compareItems } from '../../shared/prices/detail-order.js';
 import { formatCardNumber, formatPercent, formatUnitPrice } from '../../utils/number-format.js';
 
@@ -10,7 +11,7 @@ import {
   dungeonCostEstimate,
   dungeonDailyEstimate,
 } from './dungeon-economics.js';
-import { dungeonItemLine, dungeonProfitMarkup } from './dungeon-profit-results.js';
+import { dungeonProfitMarkup } from './dungeon-profit-results.js';
 import { pageValuation } from '../../shared/prices/page-prices.js';
 import { getSnapshot } from '../../shared/prices/price-service.js';
 
@@ -134,7 +135,8 @@ export function outcomeView({
           (game.itemSupportsRarity(game.baseItemId(id)) ? ' · ' + rarities[game.itemTier(id)] : ''),
       );
     const costItem = ({ id, quantity, estimated, price, amount }) =>
-      dungeonItemLine(
+      itemLine(
+        id,
         itemLabel(id),
         formatMoney(price),
         (estimated ? text('估算 ', 'Est. ') : '') + formatCardNumber(quantity * daily.perDay, language, 2),
@@ -142,13 +144,7 @@ export function outcomeView({
       );
     const openDetails = new Set([...host.querySelectorAll('details[open]')].map((detail) => detail.id));
     const focusedDetail = document.activeElement?.closest('#dungeon-costs details')?.id;
-    const detail = (
-      id,
-      summary,
-      body,
-    ) => `<details id="${id}" class="reward-detail"${openDetails.has(id) ? ' open' : ''}>
-   <summary>${summary}</summary><div>${body}</div>
-  </details>`;
+    const detail = (id, summary, body) => renderDetail(id, summary, body, openDetails.has(id));
     const costCell = (items, category, index) => {
       if (!daily) return '—';
       const campFood = category === 'food' && members[index].role === 'camp';

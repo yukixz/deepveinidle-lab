@@ -262,9 +262,9 @@ try {
   const extras = page.locator('[id="craft-993:0-extras"]');
   await extras.locator('summary').click();
   assert.doesNotMatch(await extras.innerText(), /地牢钥匙/);
-  const rareHorse = extras.locator('.gather-item').filter({ hasText: '马 · 稀有' });
+  const rareHorse = extras.locator('.result-item').filter({ hasText: '马 · 稀有' });
   assert.match(await rareHorse.innerText(), /⚠.*1\//s);
-  assert.equal(await extras.locator('.gather-item [aria-label="缺价"]').count(), 1);
+  assert.equal(await extras.locator('.result-item [aria-label="缺价"]').count(), 1);
   await page.locator('[data-craft-sort="extras"]').click();
   await settle();
   assert.notEqual(

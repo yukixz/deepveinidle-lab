@@ -1,3 +1,10 @@
+import {
+  detail as renderDetail,
+  detailLine,
+  detailGroup,
+  dailyItemLine,
+} from '../src/components/result-details.js';
+import { sortedItems } from '../src/shared/prices/detail-order.js';
 import { moduleBody } from './helpers/module-body.mjs';
 import { timingDetails } from '../src/components/activity-timing.js';
 import test from 'node:test';
@@ -35,7 +42,7 @@ const code = ast.body
   .filter((n) => names.includes(n.id?.name) || n.declarations?.some((d) => names.includes(d.id.name)))
   .map((n) => source.slice(n.start, n.end))
   .join('\n');
-const quantityNames = ['formatRate', 'formatDailyDropQuantity', 'lootDetails'];
+const quantityNames = ['formatRate', 'formatDailyDropQuantity', 'lootDetails', 'priceWarning'];
 const quantityCode = ast.body
   .filter(
     (n) =>
@@ -49,17 +56,27 @@ test('gathering pet price notes stay empty without looking up prices', () => {
     'utf8',
   );
   const node = parse(gathering, { ecmaVersion: 'latest', sourceType: 'module' }).body.find(
-    (n) => n.id?.name === 'priceNote',
+    (n) => n.id?.name === 'itemDetail',
   );
   for (const language of ['zh', 'en']) {
     const c = vm.createContext({
       timingDetails,
       compactNumber,
       game: { isPet: () => true },
+      dailyItemLine,
+      sortedItems,
+      language,
+      getSnapshot: () => ({}),
+      pageValuation: () => () => assert.fail('pet price lookup'),
+      itemLabel: () => 'Pet',
+      rewardAmount,
+      state: { simulationHours: 24 },
+      expectedQuantity: String,
+      priceWarning: () => assert.fail('pet warning'),
       text: (zh, en) => (language === 'zh' ? zh : en),
     });
     vm.runInContext(gathering.slice(node.start, node.end), c);
-    assert.equal(c.priceNote(280), '');
+    assert.doesNotMatch(c.itemDetail({ 280: 1 }), /item-price|⚠/);
   }
 });
 test('combat methodology note identifies simulated and expected fields in both languages below the table', () => {
@@ -108,12 +125,14 @@ test('drop quantities use adaptive precision after daily conversion without chan
         timingDetails,
         compactNumber,
         formatDropQuantity,
+        sortedItems,
+        dailyItemLine,
         formatUnitPrice,
         language,
         state: { manual: { simulationHours: hours } },
         rewardAmount,
         game: {
-          isPet: (id) => id === 280,
+          itemSupportsRarity: () => false,
           itemTier: () => 0,
           baseItemId: (id) => id,
           item: () => ({ name: 'Item' }),
@@ -145,13 +164,19 @@ test('drop quantities use adaptive precision after daily conversion without chan
           expected,
           `${language}/${hours}/${value}`,
         );
-        assert.ok(c.lootDetails({ 1: quantity }, true).includes(`<span>${expected}</span>`));
+        assert.ok(
+          c
+            .lootDetails({ 1: quantity }, true)
+            .includes(
+              `<span>× ${expected} = ${formatUnitPrice(rewardAmount(quantity, 'day', hours), language)}</span>`,
+            ),
+        );
       }
-      assert.ok(c.lootDetails({ 1: 0.03 / factor }).includes('<span>0.0</span>'));
-      assert.match(c.lootDetails({ 1: 1 }, true), /<span>Item 1<\/span>/);
+      assert.ok(c.lootDetails({ 1: 0.03 / factor }).includes('<span>× 0.0 = 0</span>'));
+      assert.match(c.lootDetails({ 1: 1 }, true), /Item<\/span> <span class="item-price">1<\/span>/);
       assert.equal(c.lootDetails({}, true), '');
       const pet = c.lootDetails({ 280: 0.03 / factor }, true);
-      assert.ok(pet.includes('<span>Item</span>'));
+      assert.ok(pet.includes('>Item</span>'));
       assert.ok(pet.includes('<span>1/33</span>'));
       assert.ok(!pet.includes('title=') && !pet.includes('⚠'));
     }
@@ -162,6 +187,9 @@ function view(enabled, result, error = false) {
     compactNumber,
     formatOneDecimal,
     workUpgradeCell,
+    renderDetail,
+    detailLine,
+    detailGroup,
     state: { manual: { vendorValues: enabled } },
     hourly: new Map(result ? [['m', result]] : []),
     simulationError: error,
@@ -227,10 +255,13 @@ test('headers and pending and failed rows follow the visible column count', () =
     assert.equal(columns.find((x) => x[0] === 'extraHour')[1], 'extraValue');
     assert.equal((c.combatResultCells({ key: 'm' }).match(/<td/g) || []).length, 11);
     assert.match(c.combatResultCells({ key: 'm' }), /data-work-upgrade=.* disabled>/);
-    assert.match(c.hourlyCells({ key: 'm' }), /<summary>…<\/summary><div>depot: …<\/div>/);
+    assert.match(
+      c.hourlyCells({ key: 'm' }),
+      /<summary>…<\/summary><div><div class="loot-line"><span>depot<\/span><span>…<\/span>/,
+    );
     assert.match(
       view(enabled, null, true).hourlyCells({ key: 'm' }),
-      /<summary>!<\/summary><div>depot: !<\/div>/,
+      /<summary>!<\/summary><div><div class="loot-line"><span>depot<\/span><span>!<\/span>/,
     );
   }
 });
@@ -295,14 +326,17 @@ test('quantities and globally valued amounts render separately with highlighted 
     assert.match(html, /item quantity/);
     assert.ok(html.startsWith('<td class="column-highlight"><details'));
     assert.match(html, /<td>3<\/td>/);
-    assert.match(html, /<td><details[^>]*><summary>1<\/summary><div>攻击次数\/天：7/);
+    assert.match(
+      html,
+      /<td><details[^>]*><summary>1<\/summary><div><div class="loot-line"><span>攻击次数\/天<\/span><span>7/,
+    );
     assert.match(html, /<summary>0\.0%<\/summary>/);
-    assert.match(html, /depot: 仓库 2/);
+    assert.match(html, /depot<\/span><span>仓库 2/);
     const seeded = view(enabled, { ...result, seed: 4294967295 });
     assert.doesNotMatch(seeded.hourlyCells({ key: 'm' }), /随机种子：4294967295/);
     seeded.language = 'en';
     assert.doesNotMatch(seeded.hourlyCells({ key: 'm' }), /Random seed: 4294967295/);
-    assert.match(seeded.hourlyCells({ key: 'm' }), /Attack attempts\/day: 7/);
+    assert.match(seeded.hourlyCells({ key: 'm' }), /Attack attempts\/day<\/span><span>7/);
   }
 });
 
@@ -375,8 +409,8 @@ test('table amounts show fallback warnings before expanding and food displays it
   assert.match(html, /<summary><span[^>]*>⚠<\/span> 73<\/summary>/);
   assert.match(html, /<td class="column-highlight"><span[^>]*>⚠<\/span> 93<\/td>/);
   assert.match(html, /<td class="column-highlight"><span[^>]*>⚠<\/span> 20<\/td>/);
-  assert.match(html, /食物成本：/);
-  assert.match(html, /药剂成本：/);
+  assert.match(html, /食物成本<\/span>/);
+  assert.match(html, /药剂成本<\/span>/);
   assert.doesNotMatch(html, /<summary><span[^>]*>⚠<\/span> 20<\/summary>/);
   assert.match(html, /<summary><span[^>]*>⚠<\/span> 30<\/summary>/);
 });
@@ -421,7 +455,7 @@ test('kills and attack attempts scale per day using selected duration even after
           });
         assert.ok(
           html.includes(
-            `<summary>${daily(kills)}</summary><div>${language === 'zh' ? '攻击次数/天：' : 'Attack attempts/day: '}${daily(67890)}</div>`,
+            `<summary>${daily(kills)}</summary><div>${detailLine(language === 'zh' ? '攻击次数/天' : 'Attack attempts/day', daily(67890))}</div>`,
           ),
         );
         assert.ok(
@@ -431,7 +465,7 @@ test('kills and attack attempts scale per day using selected duration even after
         );
         assert.ok(
           html.includes(
-            `melee: ${compactNumber(rewardAmount(48, 'day', hours)) ?? rewardAmount(48, 'day', hours).toLocaleString(language === 'zh' ? 'zh-CN' : 'en', { maximumFractionDigits: 0 })}`,
+            `melee</span><span>${compactNumber(rewardAmount(48, 'day', hours)) ?? rewardAmount(48, 'day', hours).toLocaleString(language === 'zh' ? 'zh-CN' : 'en', { maximumFractionDigits: 0 })}`,
           ),
         );
       }

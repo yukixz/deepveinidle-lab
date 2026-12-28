@@ -1,10 +1,16 @@
+import {
+  detail as renderDetail,
+  detailLine,
+  detailGroup,
+  dailyItemLine,
+} from '../../components/result-details.js';
 import { sortedItems } from '../../shared/prices/detail-order.js';
 import { gameIcon } from '../../components/game-icon.js';
 import { bonusPercentageField } from '../../components/percentage-field.js';
 import { searchImage } from '../../core/images.js';
 import { startWorkerTask } from '../../core/worker-task.js';
 import { workGearRow, workEquipmentNote } from '../../components/work-gear.js';
-import { createDetailsState } from '../../components/details-state.js';
+import { createDetailsState, rememberTableView } from '../../components/details-state.js';
 import { escapeHtml as esc } from '../../utils/html.js';
 import { pageHeading } from '../../components/page-heading.js';
 import {
@@ -31,13 +37,7 @@ import {
   characterFieldWithNote,
   updateCharacterBonusNote,
 } from '../../components/character-bonus-fields.js';
-import {
-  bonusPercent,
-  compactNumber,
-  formatOneDecimal,
-  formatPercent,
-  formatUnitPrice,
-} from '../../utils/number-format.js';
+import { bonusPercent, compactNumber, formatOneDecimal, formatPercent } from '../../utils/number-format.js';
 import { getSnapshot, subscribe } from '../../shared/prices/price-service.js';
 import { valueCombatRewards } from '../../shared/prices/item-prices.js';
 import * as game from '../../upstream.js';
@@ -183,24 +183,11 @@ function gearRow(slot) {
       : '—',
   });
 }
-const detailLine = (label, value) =>
-  `<div class="loot-line"><span>${label}</span><span>${value}</span></div>`;
-function detail(id, summary, html) {
-  return `<details class="reward-detail" id="gather-${id}"><summary>${summary}</summary><div>${html}</div></details>`;
-}
+const detail = (id, summary, body) => renderDetail(`gather-${id}`, summary, body);
 function priceWarning(missing) {
   return missing?.length
     ? `<span title="${text('部分物品缺价，按 0 估值', 'Some items are missing prices and valued at zero')}" aria-label="${text('缺价', 'Unset price')}">⚠</span> `
     : '';
-}
-function priceNote(id, group) {
-  if (game.isPet(Number(id))) return '';
-  const p = pageValuation('gather', getSnapshot())(id, group);
-  return (
-    (p.fallback
-      ? `<span title="${text('部分物品缺价，按 0 估值', 'Some items are missing prices and valued at zero')}">⚠</span> `
-      : '') + formatUnitPrice(p.price, language)
-  );
 }
 function expectedQuantity(value) {
   if (value === 0) return '0';
@@ -225,24 +212,24 @@ function methodNote() {
     )
   );
 }
-function itemDetail(items) {
+function itemDetail(items, group = 'products') {
+  const priceFor = pageValuation('gather', getSnapshot());
   return (
     sortedItems(items)
-      .map(
-        ([id, qty]) =>
-          `<div class="gather-item"><span>${esc(itemLabel(Number(id)))} ${priceNote(id, 'products')}</span><span>${expectedQuantity(rewardAmount(qty, 'day', state.simulationHours))}</span></div>`,
-      )
-      .join('') || text('无', 'None')
-  );
-}
-function potionDetail(items) {
-  return (
-    sortedItems(items)
-      .map(
-        ([id, qty]) =>
-          `<div class="loot-line"><span>${esc(itemLabel(Number(id)))} ${priceNote(id, 'consumables')}</span><span>${format(rewardAmount(qty, 'day', state.simulationHours), 1)}</span></div>`,
-      )
-      .join('') || '0.0'
+      .map(([key, qty]) => {
+        const id = Number(key),
+          count = rewardAmount(qty, 'day', state.simulationHours);
+        return dailyItemLine(
+          id,
+          itemLabel(id),
+          game.isPet(id) ? null : priceFor(id, group),
+          count,
+          group === 'products' ? expectedQuantity(count) : format(count, 1),
+          language,
+          priceWarning,
+        );
+      })
+      .join('') || (group === 'products' ? text('无', 'None') : '')
   );
 }
 function siteDetails(job, result) {
@@ -304,6 +291,7 @@ function valuedResult(result) {
 function renderResults({ tableOnly = false } = {}) {
   const host = document.getElementById('gather-result-body');
   if (!host) return;
+  const restoreView = rememberTableView('#gather-results .gather-table');
   rememberDetails('#gather-results');
   const jobs = selectedGatheringJobs(state).filter((j) =>
     `${j.name} ${translatedName(j.name, 'zh')}`.toLowerCase().includes(query.toLowerCase()),
@@ -361,7 +349,7 @@ function renderResults({ tableOnly = false } = {}) {
         detailLine(text('回仓次数', 'Deposits'), format(r.deposits)) +
         (job.caught ? detailLine(text('被抓次数', 'Caught'), format(r.caught)) : '') +
         siteDetails(job, r);
-      cells = `<td class="column-highlight">${detail(`${job.id}-xp`, amount(r.xp, 'xp'), detailLine(text('平均单次经验', 'Average XP per action'), r.completed > 0 ? formatOneDecimal(r.xp / r.completed, language) : '—'))}</td><td class="column-highlight">${priceWarning(r.missingPrices)}${amount(r.totalIncome, 'value')}</td><td class="column-highlight">${priceWarning(r.profitMissingPrices)}${amount(r.profit, 'value')}</td><td>${detail(`${job.id}-sites`, r.movingRatio === null ? '—' : formatOneDecimal(r.movingRatio * 100, language) + '%', timing)}${r.endedEarly ? `<small class="death-note">${text('提前停止', 'Stopped early')}</small>` : ''}</td><td>${detail(`${job.id}-completed`, format(rewardAmount(r.completed, 'day', state.simulationHours), 0), workInfo)}</td><td>${amount(r.coins, 'coins')}</td><td>${detail(`${job.id}-normal`, priceWarning(r.normalMissingPrices) + amount(r.normalValue, 'value'), itemDetail(r.normalItems))}</td><td>${detail(`${job.id}-rare`, priceWarning(r.rareMissingPrices) + amount(r.rareValue, 'value'), itemDetail(r.rareItems))}</td><td>${detail(`${job.id}-potions`, priceWarning(r.potionMissingPrices) + amount(r.potionCost, 'value'), detailLine(text('药剂成本', 'Potion cost'), amount(r.potionCost, 'value')) + potionDetail(r.potionItems))}</td>`;
+      cells = `<td class="column-highlight">${detail(`${job.id}-xp`, amount(r.xp, 'xp'), detailLine(text('平均单次经验', 'Average XP per action'), r.completed > 0 ? formatOneDecimal(r.xp / r.completed, language) : '—'))}</td><td class="column-highlight">${priceWarning(r.missingPrices)}${amount(r.totalIncome, 'value')}</td><td class="column-highlight">${priceWarning(r.profitMissingPrices)}${amount(r.profit, 'value')}</td><td>${detail(`${job.id}-sites`, r.movingRatio === null ? '—' : formatOneDecimal(r.movingRatio * 100, language) + '%', timing)}${r.endedEarly ? `<small class="death-note">${text('提前停止', 'Stopped early')}</small>` : ''}</td><td>${detail(`${job.id}-completed`, format(rewardAmount(r.completed, 'day', state.simulationHours), 0), workInfo)}</td><td>${amount(r.coins, 'coins')}</td><td>${detail(`${job.id}-normal`, priceWarning(r.normalMissingPrices) + amount(r.normalValue, 'value'), itemDetail(r.normalItems))}</td><td>${detail(`${job.id}-rare`, priceWarning(r.rareMissingPrices) + amount(r.rareValue, 'value'), itemDetail(r.rareItems))}</td><td>${detail(`${job.id}-potions`, priceWarning(r.potionMissingPrices) + amount(r.potionCost, 'value'), detailGroup(text('药剂成本', 'Potion cost'), amount(r.potionCost, 'value'), itemDetail(r.potionItems, 'consumables')))}</td>`;
     }
     return `<tr><td><span class="enemy-name" id="gather-${job.id}-level">${gameIcon(`gather-${job.id}`)}<strong>${esc(name(job.name))}</strong></span></td>${cells}${workUpgradeCell(job.id, text, !locked && r && !r.valuationError)}</tr>`;
   };
@@ -385,6 +373,7 @@ function renderResults({ tableOnly = false } = {}) {
   if (tableOnly && tbody) {
     tbody.innerHTML = rowsHtml;
     restoreDetails('#gather-results');
+    restoreView();
     return;
   }
   const stats = gatheringStats(state);
@@ -411,6 +400,7 @@ function renderResults({ tableOnly = false } = {}) {
       }),
   );
   restoreDetails('#gather-results');
+  restoreView();
 }
 function startSimulation(force = false) {
   const next = JSON.stringify({

@@ -1,0 +1,62 @@
+.reward-detail summary {
+  cursor: pointer;
+  color: inherit;
+}
+.reward-detail > div {
+  white-space: normal;
+  text-align: left;
+  color: var(--text);
+  font-weight: 400;
+  width: max-content;
+  min-width: 0;
+  max-width: 230px;
+  line-height: 1.7;
+  font-size: var(--font-xs);
+  margin: 8px 0 0 auto;
+}
+.loot-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 6px;
+}
+.loot-line > span:first-child {
+  overflow-wrap: anywhere;
+}
+.loot-line > span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.activity-timing {
+  margin-bottom: 8px;
+}
+.detail-breakdown {
+  border-left: 1px solid var(--muted);
+  margin: 3px 0 0 3px;
+  padding-left: 7px;
+  min-width: 0;
+}
+.detail-breakdown .loot-line > span:first-child {
+  color: var(--muted);
+}
+
+.detail-breakdown + .loot-line {
+  margin-top: 5px;
+}
+.detail-breakdown .reward-detail summary > .loot-line {
+  display: inline-grid;
+  width: calc(100% - 16px);
+  vertical-align: top;
+}
+.detail-breakdown .reward-detail > div {
+  width: auto;
+  margin: 0;
+}
+.result-item .item-rarity {
+  margin-left: 0;
+}
+.result-item + .result-item {
+  margin-top: 3px;
+}
+.item-price {
+  white-space: nowrap;
+}

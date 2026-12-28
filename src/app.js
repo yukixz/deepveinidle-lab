@@ -1,3 +1,4 @@
+import { rememberTableView } from './components/details-state.js';
 import { bindCharacterItem } from './components/character-build.js';
 import { searchImage } from './core/images.js';
 import { copy } from './core/copy.js';
@@ -139,6 +140,14 @@ window.addEventListener('popstate', () => {
 });
 let unmountScrollLayout, unmountSidebar;
 function render() {
+  const restoreTables = [
+    '#rows',
+    '.gather-table:not(.craft-table)',
+    '.craft-table',
+    '.boss-feed-table',
+    '#dungeon-costs .dungeon-profit-table',
+    '#dungeon-costs .dungeon-cost-table',
+  ].map(rememberTableView);
   unmountScrollLayout?.();
   const sidebarOpen = $('#sidebar-drawer')?.open;
   unmountSidebar?.();
@@ -315,6 +324,7 @@ function render() {
     const el = document.getElementById(id);
     if (el) el.open = open;
   }
+  for (const restore of restoreTables) restore();
 }
 
 const { scheduleSimulation, stopSimulation, results } = createCombatSimulation(

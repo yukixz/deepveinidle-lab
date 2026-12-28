@@ -1,10 +1,16 @@
+import {
+  detail as renderDetail,
+  detailLine,
+  detailGroup,
+  dailyItemLine,
+} from '../../components/result-details.js';
 import { sortedItems } from '../../shared/prices/detail-order.js';
 import { gameIcon } from '../../components/game-icon.js';
 import { bonusPercentageField } from '../../components/percentage-field.js';
 import { searchImage } from '../../core/images.js';
 import { startWorkerTask } from '../../core/worker-task.js';
 import { workGearRow, workEquipmentNote } from '../../components/work-gear.js';
-import { createDetailsState } from '../../components/details-state.js';
+import { createDetailsState, rememberTableView } from '../../components/details-state.js';
 import { escapeHtml as esc } from '../../utils/html.js';
 import { pageHeading } from '../../components/page-heading.js';
 import {
@@ -48,7 +54,6 @@ import {
   formatDropQuantity,
   formatPercent,
   formatOneDecimal,
-  formatUnitPrice,
 } from '../../utils/number-format.js';
 import {
   registerCharacterUpdates,
@@ -211,10 +216,7 @@ function replaceSiblings(anchor, nextAnchor) {
 // Keep the focused search or filter control across result updates.
 function replaceResults(host, html, keepToolbar) {
   rememberDetails(host);
-  const scrolls = [...host.querySelectorAll('.table-scroll')].map((el) => ({
-    left: el.scrollLeft,
-    top: el.scrollTop,
-  }));
+  const restoreView = rememberTableView('#craft-results .craft-table');
   const input =
     host.contains(document.activeElement) && document.activeElement.matches('input,select')
       ? document.activeElement
@@ -233,30 +235,18 @@ function replaceResults(host, html, keepToolbar) {
     const nextToolbar = fragment.content.querySelector('.craft-toolbar');
     replaceSiblings(toolbar, nextToolbar);
   } else host.replaceChildren(fragment.content);
-  host.querySelectorAll('.table-scroll').forEach((el, i) => {
-    if (scrolls[i]) {
-      el.scrollLeft = scrolls[i].left;
-      el.scrollTop = scrolls[i].top;
-    }
-  });
   restoreDetails(host);
+  restoreView();
   if (input?.isConnected && document.activeElement !== input) input.focus({ preventScroll: true });
 }
-const detailLine = (label, value) =>
-  `<div class="loot-line"><span>${label}</span><span>${value}</span></div>`;
-function detail(id, summary, body) {
-  return `<details class="reward-detail" id="craft-${id}"><summary>${summary}</summary><div>${body}</div></details>`;
-}
+const detail = (id, summary, body) => renderDetail(`craft-${id}`, summary, body);
 function itemLines(items, priceFor, factor = 1, quantityLabel = format) {
   return (
     sortedItems(items)
       .map(([key, quantity]) => {
         const id = Number(key);
-        const { price, fallback } = priceFor(id);
-        const unitPrice = game.isPet(id)
-          ? ''
-          : ` ${warn(fallback ? [id] : [])}${formatUnitPrice(price, language)}`;
-        return `<div class="gather-item"><span>${esc(itemLabel(id))}${unitPrice}</span><span>${quantityLabel(quantity * factor)}</span></div>`;
+        const count = quantity * factor;
+        return dailyItemLine(id, itemLabel(id), priceFor(id), count, quantityLabel(count), language, warn);
       })
       .join('') || text('无', 'None')
   );
@@ -467,8 +457,11 @@ function recipeRow(recipe) {
         profitCell = detail(
           `${key}-profit`,
           profitCell,
-          detailLine(text('消耗品/天', 'Consumables/day'), formatResult(potionCost * factor)) +
+          detailGroup(
+            text('消耗品/天', 'Consumables/day'),
+            formatResult(potionCost * factor),
             itemLines(r.potionItems, valuation.consumables, factor),
+          ),
         );
       }
     }

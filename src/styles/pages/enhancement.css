@@ -256,18 +256,3 @@
 .gather-table td:not(:first-child) {
   text-align: right;
 }
-.gather-table .reward-detail > div {
-  max-width: 280px;
-}
-#gather-results .gather-table .reward-detail > div,
-#craft-results .craft-table .reward-detail > div {
-  max-width: 230px;
-}
-.gather-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.gather-item span:first-child {
-  text-align: left;
-}

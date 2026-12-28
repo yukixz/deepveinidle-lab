@@ -440,7 +440,7 @@ try {
       for (const id of [4114, 4252])
         assert.equal(
           await upgradeCost
-            .locator('.gather-item')
+            .locator('.result-item')
             .filter({ hasText: translatedItemName(id, language) })
             .count(),
           1,
@@ -462,7 +462,7 @@ try {
       assert.equal(await page.locator('.craft-table tbody tr').count(), 9);
       assert.equal(await page.locator('[id="craft-421:4-recipe"]').count(), 0);
       const powder = page
-        .locator('.craft-table .gather-item')
+        .locator('.craft-table .result-item')
         .filter({ hasText: translatedItemName(700, language) })
         .first();
       await powder.locator('xpath=ancestor::details').evaluate((e) => (e.open = true));

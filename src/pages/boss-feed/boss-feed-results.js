@@ -213,7 +213,7 @@ export function renderBossResults(host, { boss, language, rows, settings, sort, 
       Number.isFinite(row.xpPerItem) && Number.isFinite(row.quantity) ? row.xpPerItem * row.quantity : null;
     return `<tr class="boss-detail-row" id="boss-feed-detail-${row.key}"><td colspan="${columns}">
       <div class="boss-row-detail">
-        <dl>${stats.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
+        <dl>${stats.map(([label, value]) => `<div class="loot-line"><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
         <div><h3>${t('采购明细', 'Purchase details')}</h3>${materials(row)}
           <p class="micro">${t('投喂经验', 'Feeding XP')} · ${escape(feedingSkill(row))} ${number(feedXp)}</p>
           ${row.craftSkill ? `<p class="micro">${t('备料经验', 'Preparation XP')} · ${escape(skill(row.craftSkill))} ${number(row.craftXp)}</p>` : ''}</div>

@@ -17,3 +17,26 @@ export function createDetailsState(defaultRoot) {
     },
   };
 }
+
+/** Capture the current result table before replacing its rows or parent panel. */
+export function rememberTableView(selector) {
+  const current = () => document.querySelector(selector)?.closest('.table-scroll');
+  const table = current();
+  if (!table) return () => {};
+  const { scrollLeft, scrollTop } = table;
+  const active = table.contains(document.activeElement) ? document.activeElement : null;
+  const detailId = active?.closest('details.reward-detail')?.id;
+  const route = active?.dataset.expand;
+  return () => {
+    const next = current();
+    if (!next) return;
+    next.scrollLeft = scrollLeft;
+    next.scrollTop = scrollTop;
+    const focus = detailId
+      ? document.getElementById(detailId)?.querySelector('summary')
+      : route
+        ? next.querySelector(`[data-expand="${window.CSS.escape(route)}"]`)
+        : null;
+    focus?.focus({ preventScroll: true });
+  };
+}

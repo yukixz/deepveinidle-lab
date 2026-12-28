@@ -1,3 +1,4 @@
+import { rememberTableView } from '../../components/details-state.js';
 import { searchImage } from '../../core/images.js';
 import { pageHeading } from '../../components/page-heading.js';
 import {
@@ -154,6 +155,7 @@ function paintStorage() {
 }
 
 function paintResults() {
+  const restoreView = rememberTableView('.boss-feed-table');
   resultPage = renderBossResults(find('comparison'), {
     boss,
     language,
@@ -164,6 +166,7 @@ function paintResults() {
     error: calculationError,
     page: resultPage,
   });
+  restoreView();
 }
 
 function paintFuelRanking() {

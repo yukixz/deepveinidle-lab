@@ -593,19 +593,6 @@ footer a:hover {
   background: var(--active-bg);
 }
 
-.reward-detail summary {
-  cursor: pointer;
-  color: inherit;
-}
-.reward-detail > div {
-  white-space: normal;
-  width: max-content;
-  min-width: 0;
-  max-width: 230px;
-  line-height: 1.7;
-  font-size: var(--font-xs);
-  margin: 8px 0 0 auto;
-}
 .hourly-muted {
   color: var(--muted);
 }

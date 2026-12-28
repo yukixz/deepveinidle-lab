@@ -182,31 +182,17 @@
 .dungeon-profit-table tbody th {
   background: transparent;
 }
-.dungeon-profit-table .reward-detail > div {
-  font-weight: normal;
-  color: var(--muted);
-}
-.dungeon-income-details {
-  margin-bottom: 0;
-}
-.dungeon-income-details > .loot-line:not(:first-child) {
-  margin-top: 5px;
-}
-.dungeon-income-details .reward-detail summary > .loot-line {
-  display: inline-grid;
-  width: calc(100% - 16px);
-  vertical-align: top;
-}
-.dungeon-income-details .reward-detail > div {
-  width: auto;
-  min-width: 0;
-  margin: 0;
-}
 .dungeon-cost-table :is(th, td) {
   text-align: left;
 }
 #dungeon-costs .reward-detail > div {
   max-width: none;
+}
+#dungeon-costs .result-item {
+  grid-template-columns: 1fr max-content;
+}
+#dungeon-costs .result-item > span:first-child {
+  white-space: nowrap;
 }
 #dungeon-costs .dungeon-daily-amount {
   text-align: right;
@@ -220,16 +206,6 @@
 .dungeon-cost-table .reward-detail > div {
   margin-inline: 0;
 }
-.dungeon-cost-item {
-  grid-template-columns: 1fr max-content;
-}
-.dungeon-cost-item > span:first-child {
-  white-space: nowrap;
-}
-.dungeon-cost-item + .dungeon-cost-item {
-  margin-top: 3px;
-}
-
 .dungeon-observation h3,
 #dungeon-cost-table-title {
   font-size: var(--font-md);

@@ -1,3 +1,4 @@
+import { detailLine, detailBreakdown } from './result-details.js';
 import { tickMs } from '../upstream.js';
 import { formatOneDecimal } from '../utils/number-format.js';
 
@@ -46,7 +47,10 @@ export function timingDetails(result, language, workLabel) {
     return (seconds > 0 && seconds < 0.01 ? '&lt;0.01' : number(seconds / divisor)) + unit;
   };
   const line = (label, t, ratio = true) =>
-    `<div class="loot-line"><span>${label}</span><span>${duration(t)}${ratio && total > 0 ? ' · ' + formatOneDecimal((t / total) * 100, language) + '%' : ''}</span></div>`;
+    detailLine(
+      label,
+      duration(t) + (ratio && total > 0 ? ' · ' + formatOneDecimal((t / total) * 100, language) + '%' : ''),
+    );
   const breakdown = [
     ['walking', '行走', 'Walking'],
     ['banking', '仓库操作', 'Depot operations'],
@@ -63,7 +67,7 @@ export function timingDetails(result, language, workLabel) {
     line(zh ? '实际模拟' : 'Simulated', total, false) +
     line(workLabel, times.working ?? 0) +
     line(zh ? '额外耗时' : 'Extra time', result.extraTicks ?? 0) +
-    (breakdown ? '<div class="activity-timing-breakdown">' + breakdown + '</div>' : '') +
+    detailBreakdown(breakdown) +
     '</div>'
   );
 }

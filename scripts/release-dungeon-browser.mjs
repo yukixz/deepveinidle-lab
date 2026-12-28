@@ -673,8 +673,8 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   const costRows = costTable.locator('tbody tr');
   const categoryCell = (row, category) => costRows.nth(row).locator(`[data-cost-category="${category}"]`);
   const foodCell = categoryCell(0, 'food');
-  const itemAmount = (cell) => cell.locator('.dungeon-cost-item > span:last-child');
-  const itemPrice = (cell) => cell.locator('.dungeon-item-price');
+  const itemAmount = (cell) => cell.locator('.result-item > span:last-child');
+  const itemPrice = (cell) => cell.locator('.item-price');
   const food = itemAmount(foodCell);
   assert.equal(await costRows.count(), 5);
   assert.ok(
@@ -726,9 +726,9 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   ];
   for (const [cell, summary] of samples) {
     assert.equal(await cell.locator('summary').textContent(), summary);
-    assert.equal(await cell.locator('.dungeon-cost-item').isVisible(), false);
+    assert.equal(await cell.locator('.result-item').isVisible(), false);
     await cell.locator('summary').press('Enter');
-    assert.equal(await cell.locator('.dungeon-cost-item').isVisible(), true);
+    assert.equal(await cell.locator('.result-item').isVisible(), true);
   }
   assert.equal(await categoryCell(4, 'food').textContent(), '0');
   assert.equal(await categoryCell(4, 'food').locator('details').count(), 0);
@@ -737,7 +737,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   assert.deepEqual(await food.allTextContents(), ['× 14.40 = —']);
   assert.equal(await itemAmount(campFood).textContent(), '× 50.40 = —');
   const labels = (category) =>
-    costRows.first().locator(`[data-cost-category="${category}"] .dungeon-cost-item > span:first-child`);
+    costRows.first().locator(`[data-cost-category="${category}"] .result-item > span:first-child`);
   assert.deepEqual(await labels('food').allTextContents(), ['Cooked tuna · Normal —']);
   assert.deepEqual(await labels('supply').allTextContents(), ['Bone ward —']);
   assert.deepEqual(await labels('potion').allTextContents(), ["Warrior's tonic · Rare —"]);
@@ -748,10 +748,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   assert.equal(await clearRelics.textContent(), '720');
   assert.equal(await clearRelics.locator('details').count(), 0);
   assert.deepEqual(await labels('food').allTextContents(), ['熟金枪鱼 · 普通 —']);
-  assert.equal(
-    await campFood.locator('.dungeon-cost-item > span:first-child').textContent(),
-    '熟鲨鱼 · 传说 —',
-  );
+  assert.equal(await campFood.locator('.result-item > span:first-child').textContent(), '熟鲨鱼 · 传说 —');
   assert.deepEqual(await labels('supply').allTextContents(), ['骨护药剂 —']);
   assert.deepEqual(await labels('potion').allTextContents(), ['战士补剂 · 稀有 —']);
   assert.equal(await itemAmount(categoryCell(0, 'potion')).textContent(), '× 估算 3.60 = —');
@@ -843,7 +840,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   assert.match(await chestProfit.innerText(), /Opening cost\s+⚠ —/);
   assert.match(await chestProfit.innerText(), /—\s+× 1\.00 = —/);
   assert.match(await chestProfit.innerText(), /Chest coins\s+24.67K/);
-  const chestBreakdown = chestProfit.locator('.activity-timing-breakdown').filter({ hasText: 'Chest coins' });
+  const chestBreakdown = chestProfit.locator('.detail-breakdown').filter({ hasText: 'Chest coins' });
   const earrings = chestProfit.locator('#dungeon-income-earrings');
   const coats = chestProfit.locator('#dungeon-income-coats');
   assert.match(await earrings.locator('summary').textContent(), /Earrings/);
@@ -855,10 +852,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
     /Other items|Warden's earring|Little Warden|Ossuary Keeper/,
   );
   assert.match(
-    await chestBreakdown
-      .locator(':scope > .dungeon-cost-item')
-      .filter({ hasText: 'Bone ward —' })
-      .innerText(),
+    await chestBreakdown.locator(':scope > .result-item').filter({ hasText: 'Bone ward —' }).innerText(),
     /—\s+× 0\.19 = —/,
   );
   await earrings.locator('summary').press('Enter');
@@ -866,7 +860,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   for (const cell of [foodCell, earrings]) {
     assert.ok(
       await cell
-        .locator('.dungeon-cost-item > span:first-child')
+        .locator('.result-item > span:first-child')
         .evaluateAll(
           (items) =>
             items.length > 0 &&
@@ -897,11 +891,11 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   const pity = chestProfit
     .locator('.dungeon-income-details > .loot-line')
     .filter({ hasText: 'Guaranteed quarter heart' });
-  const randomLoot = chestProfit.locator('.activity-timing-breakdown').filter({ hasText: 'Chest coins' });
+  const randomLoot = chestProfit.locator('.detail-breakdown').filter({ hasText: 'Chest coins' });
   await setPrices([915, 100000]);
   assert.equal(await pity.locator(':scope > span:last-child').textContent(), '167');
   const randomHeart = randomLoot
-    .locator(':scope > .dungeon-cost-item')
+    .locator(':scope > .result-item')
     .filter({ hasText: "Quarter Warden's heart" });
   assert.equal(await randomHeart.locator(':scope > span:last-child').textContent(), '× 1/45 = 2.22K');
   assert.equal(await dailyTotalIncome.textContent(), '⚠ 5.59M');
