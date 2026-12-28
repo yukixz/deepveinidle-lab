@@ -51,6 +51,26 @@
   width: auto;
   margin: 0;
 }
+/* Share the amount column within each group so unit prices end at the same edge. */
+.reward-detail > div:has(.result-item) {
+  max-width: none;
+}
+:is(.reward-detail > div, .detail-breakdown):has(> .result-item) {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  column-gap: 6px;
+}
+:is(.reward-detail > div, .detail-breakdown):has(> .result-item) > * {
+  grid-column: 1 / -1;
+}
+.result-item {
+  grid-template-columns: subgrid;
+}
+.result-item > span:first-child {
+  display: flex;
+  white-space: nowrap;
+  gap: 4px;
+}
 .result-item .item-rarity {
   margin-left: 0;
 }
@@ -58,5 +78,5 @@
   margin-top: 3px;
 }
 .item-price {
-  white-space: nowrap;
+  margin-left: auto;
 }

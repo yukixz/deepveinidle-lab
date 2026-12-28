@@ -880,7 +880,7 @@ export async function verifyDungeonLifecycle(page, base, priceUrl) {
   await keyRarity.selectOption('4');
   assert.match(await chestProfit.innerText(), /Opening cost\s+200/);
   assert.match(await chestProfit.innerText(), /200\s+× 1\.00 = 200/);
-  assert.match(await chestProfit.innerText(), /Bone ward —\s+× 1\.50 = —/);
+  assert.match(await chestProfit.innerText(), /Bone ward\s+—\s+× 1\.50 = —/);
   assert.equal(await chestProfit.locator(':scope > summary').textContent(), '⚠ 24.54K');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('dvi-dungeon-v1')).keyTier), 4);
   assert.equal(await page.locator('#dungeon-profit input[type=checkbox]').count(), 0);

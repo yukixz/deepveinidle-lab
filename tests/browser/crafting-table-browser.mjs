@@ -338,7 +338,7 @@ try {
   await page.selectOption('#craft-group', 'Fireworks');
   await ready();
   await powder.locator('xpath=ancestor::details').evaluate((e) => (e.open = true));
-  assert.match(await powder.locator('span').first().innerText(), / 50$/);
+  assert.equal(await powder.locator('.item-price').innerText(), '50');
   assert.equal(await powder.locator('[aria-label="缺价"]').count(), 0);
   assert.equal(await page.locator('.craft-table tbody input').count(), 0);
   results.cases.push(

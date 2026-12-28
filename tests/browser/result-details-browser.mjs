@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { browserPath } from '../../scripts/release-common.mjs';
 import { priceDefaults } from '../../src/shared/prices/item-prices.js';
+import { detail, itemLine } from '../../src/components/result-details.js';
 import { selectLanguage } from '../helpers/sidebar.mjs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4173';
@@ -43,12 +44,60 @@ try {
     for (const language of ['zh', 'en']) {
       await selectLanguage(page, language);
       await active.waitFor();
+      if (path === 'combat') {
+        await page.locator('#simulation-status').waitFor({ state: 'hidden', timeout: 180000 });
+        const name = language === 'zh' ? '巨像碎片 · 传说' : 'Colossus fragment · Legendary';
+        const html = detail(
+          'price-alignment',
+          '143.65M',
+          itemLine(1, name, '54.04M', '1.86', '100.41M') +
+            itemLine(2, language === 'zh' ? '碎片' : 'Fragment', '1.27K', '2,433', '3.08M'),
+          true,
+        );
+        await page
+          .locator('#rows tr')
+          .first()
+          .locator('td')
+          .nth(7)
+          .evaluate((cell, markup) => {
+            cell.innerHTML = markup;
+          }, html);
+      }
       for (const width of [1440, 390, 320]) {
         await page.setViewportSize({ width, height: 960 });
         assert.ok(
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           path + ' ' + language + ' ' + width,
         );
+        if (path === 'combat' || path === 'dungeon') {
+          const items =
+            path === 'combat'
+              ? page.locator('#price-alignment .result-item')
+              : active.locator('.detail-breakdown').first().locator(':scope > .result-item');
+          assert.ok(
+            await items.evaluateAll((rows) => {
+              const boxes = rows.map((row) => {
+                const name = row.querySelector('.item-rarity').getBoundingClientRect();
+                const price = row.querySelector('.item-price').getBoundingClientRect();
+                const value = row.lastElementChild.getBoundingClientRect();
+                return { name, price, value };
+              });
+              return (
+                boxes.length >= 2 &&
+                boxes.every(
+                  ({ name, price, value }) =>
+                    Math.abs(price.right - boxes[0].price.right) < 1 &&
+                    name.right < price.left &&
+                    price.right < value.left &&
+                    Math.abs(name.top - price.top) < 1 &&
+                    Math.abs(value.top - price.top) < 1 &&
+                    name.height <= price.height + 1,
+                )
+              );
+            }),
+            [path, language, width].join(' '),
+          );
+        }
         const lines =
           path === 'boss-feed'
             ? page.locator('.boss-row-detail .loot-line')

@@ -476,7 +476,7 @@ try {
           await page.locator('#craft-results').innerText(),
         ),
       );
-      assert.match(await powder.locator('span').first().innerText(), / 50$/);
+      assert.equal(await powder.locator('.item-price').innerText(), '50');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       const fireworksScreenshot = `fireworks-${language}-${width}.png`;
       await page.screenshot({ path: path.join(output, fireworksScreenshot), fullPage: true });
@@ -484,7 +484,7 @@ try {
       await page.selectOption('#craft-group', 'Fireworks');
       assert.equal(await page.locator('[id="craft-420:4-recipe"]').count(), 0);
       await powder.locator('xpath=ancestor::details').evaluate((e) => (e.open = true));
-      assert.match(await powder.locator('span').first().innerText(), / 50$/);
+      assert.equal(await powder.locator('.item-price').innerText(), '50');
       const enhance = { ...enhancementDefaults(), protect: true, protectFrom: 4, mastery: 200, target: 100 };
       delete enhance.lectern;
       await page.evaluate(({ key, state }) => localStorage.setItem(key, JSON.stringify(state)), {

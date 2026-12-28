@@ -247,7 +247,7 @@ try {
   await page.keyboard.press('Escape');
   await pricedUpgrade.waitFor({ state: 'hidden' });
   assert.equal(await potions.locator('summary [aria-label="Unset price"]').count(), 0);
-  assert.match(await potions.locator('.loot-line').last().locator('span').first().innerText(), / 100\.00K$/);
+  assert.equal(await potions.locator('.item-price').last().innerText(), '100.00K');
   for (const key of ['profit', 'potionCost']) {
     await page.locator(`[data-gather-sort="${key}"]`).click();
     assert.equal(
@@ -261,7 +261,7 @@ try {
     service.setPrice(id, 0);
   }, potionId);
   assert.equal(await potions.locator('summary').innerText(), '0');
-  assert.match(await potions.locator('.loot-line').last().locator('span').first().innerText(), / 0$/);
+  assert.equal(await potions.locator('.item-price').last().innerText(), '0');
   await page.evaluate(async (id) => {
     const service = await import('/src/shared/prices/price-service.js');
     service.setPrice(id, null);

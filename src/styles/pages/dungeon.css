@@ -185,15 +185,6 @@
 .dungeon-cost-table :is(th, td) {
   text-align: left;
 }
-#dungeon-costs .reward-detail > div {
-  max-width: none;
-}
-#dungeon-costs .result-item {
-  grid-template-columns: 1fr max-content;
-}
-#dungeon-costs .result-item > span:first-child {
-  white-space: nowrap;
-}
 #dungeon-costs .dungeon-daily-amount {
   text-align: right;
   color: var(--accent);
