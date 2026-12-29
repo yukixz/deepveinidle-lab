@@ -20,6 +20,8 @@ const settings = {
   itemId: 110,
   tier: 3,
   target: 7,
+  protect: true,
+  protectFrom: 2,
   shardPrice: 100,
   scrollPrice: 200000,
   basePrice: 0,
@@ -57,6 +59,10 @@ try {
       await page.waitForFunction(() =>
         /^[0-9,]+$/.test(document.querySelector('#enhance-fee-q95 strong')?.textContent ?? ''),
       );
+      assert.deepEqual((await page.locator('.enhance-inputs strong').allTextContents()).slice(-2), [
+        '+2',
+        '+20',
+      ]);
       const itemSearch = page.locator('#enhance-item-search');
       await itemSearch.focus();
       const options = page.locator('#enhance-item-search-list [role="option"]');
@@ -87,7 +93,20 @@ try {
       await tax.fill('0');
       await page.locator('[data-enhance-field="profitRate"]').fill('3');
       await waitForFee(page, q95 / 0.97);
-      assert.equal(await page.locator('.enhance-inputs .stat').count(), 7);
+      assert.deepEqual(
+        await page.locator('.enhance-inputs .stat span').allTextContents(),
+        language === 'zh'
+          ? ['金币', '虚空碎片', '保护卷轴', '强化精华', '巨像核心', '保护卷轴起始等级', '巨像核心起始等级']
+          : [
+              'Coins',
+              'Voidshard',
+              'Protection scrolls',
+              'Enhance essence',
+              'Colossus cores',
+              'Protection scroll starting level',
+              'Colossus core starting level',
+            ],
+      );
       assert.deepEqual(
         await page.locator('#enhance-results h2, #enhance-results h3').allTextContents(),
         language === 'zh'

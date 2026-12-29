@@ -291,21 +291,25 @@ function renderResults() {
   const { totals, steps, pricedGold, purchaseTotal, expectedFee } = result;
   const incomplete = text('未完整定价', 'Incomplete pricing');
   const money = (value) => (value === null ? incomplete : formatMoney(value));
-  const duration =
-    totals.seconds >= 3600
-      ? `${format(totals.seconds / 3600)} ${text('小时', 'h')}`
-      : totals.seconds >= 60
-        ? `${format(totals.seconds / 60)} ${text('分钟', 'min')}`
-        : `${formatCardNumber(totals.seconds, language)} ${text('秒', 's')}`;
+  const startingLevel = (enabled, level) => (enabled ? `+${level}` : text('不使用', 'off'));
   const relevantSteps = steps.slice(enhancementMinimum(steps, state.current));
   const hasPity = relevantSteps.some((step) => step.chances.length > 1);
   const inputs = [
     [text('金币', 'Coins'), totals.gold],
-    [text('碎片', 'Shards'), totals.shards],
+    [text(...priceLabels.shardPrice), totals.shards],
     [text('保护卷轴', 'Protection scrolls'), totals.scrolls],
-    [text('精华', 'Essence'), totals.essence],
+    [text(...priceLabels.essencePrice), totals.essence],
     [text('巨像核心', 'Colossus cores'), totals.cores],
-    [text('次数', 'Attempts'), totals.attempts],
+  ].map(([label, value]) => [label, formatCardNumber(value, language)]);
+  const levels = [
+    [
+      text('保护卷轴起始等级', 'Protection scroll starting level'),
+      startingLevel(priced.protect, priced.protectFrom),
+    ],
+    [
+      text('巨像核心起始等级', 'Colossus core starting level'),
+      startingLevel(priced.useCore, priced.coreFrom),
+    ],
   ];
   const headers = [
     text('步骤', 'Step'),
@@ -328,7 +332,7 @@ function renderResults() {
   });
   host.innerHTML = `
  <div class="result-heading"><h2>${text('平均强化投入', 'Average enhancement inputs')}</h2><span class="style-badge">+${state.current} → +${state.target}</span></div>
- <div class="stats enhance-stats enhance-inputs">${[...inputs.map(([label, value]) => [label, formatCardNumber(value, language)]), [text('耗时', 'Time'), duration]].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
+ <div class="stats enhance-stats enhance-inputs">${[...inputs, ...levels].map(([label, value]) => `<div class="stat"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>
  <div class="result-heading"><h2>${text('收费测算', 'Fee estimates')}</h2></div>
  <p class="table-note">${text('计入强化金币、碎片、卷轴、精华和巨像核心，以及失败后的重做费用。', 'Includes enhancement gold, shards, scrolls, essence and Colossus cores, including rebuilding after failures.')}</p>
  <div class="stats enhance-stats enhance-fees"><div class="stat"><span>${text('平均投入成本', 'Mean enhancement cost')}</span><strong>${money(pricedGold)}</strong></div>${enhancementPercentiles.map((percent) => `<div class="stat" id="enhance-q${percent}"><span>${text(`${percent}%保本期望`, `${percent}% break-even cost`)}</span><strong>${pricedGold === null ? incomplete : text('分位数计算中…', 'Calculating quantiles…')}</strong><small></small></div>`).join('')}
