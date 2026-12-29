@@ -306,24 +306,6 @@
       "earringKinds": "iX",
       "gearTier": "Euo"
     },
-    "alchemyRules": {
-      "config": "xe",
-      "eligibility": "Tq",
-      "inputLevel": "kD",
-      "output": "a4o",
-      "jobId": "rto",
-      "progress": "RB",
-      "threshold": "CP",
-      "yieldMilli": "WB",
-      "xpMilli": "ZTo",
-      "xpMultiplier": "Lbe",
-      "cleanChance": "Ube",
-      "cleanAmount": "KTo",
-      "cleanId": "bl",
-      "petChance": "tte",
-      "baseProgress": "VTo",
-      "start": "Qno"
-    },
     "bossFeedRules": {
       "rawBosses": "Oo",
       "rooms": "kFo",

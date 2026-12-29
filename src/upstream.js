@@ -2431,24 +2431,6 @@ export const dungeonChestRules = Object.freeze({
   earringKinds: iX,
   gearTier: Euo
 });
-export const alchemyRules = Object.freeze({
-  config: xe,
-  eligibility: Tq,
-  inputLevel: kD,
-  output: a4o,
-  jobId: rto,
-  progress: RB,
-  threshold: CP,
-  yieldMilli: WB,
-  xpMilli: ZTo,
-  xpMultiplier: Lbe,
-  cleanChance: Ube,
-  cleanAmount: KTo,
-  cleanId: bl,
-  petChance: tte,
-  baseProgress: VTo,
-  start: Qno
-});
 export const bossFeedRules = Object.freeze({
   rawBosses: Oo,
   rooms: kFo,
