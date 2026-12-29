@@ -480,7 +480,7 @@ test('market tax is recovered in fees while profit remains a share of gross fees
 });
 
 test('blank protection chooses the cheapest fixed plan without overwriting settings', () => {
-  const input = { ...enhancementDefaults(), shardPrice: 100 };
+  const input = { ...enhancementDefaults(), useCore: true, coreFrom: 100, shardPrice: 100 };
   assert.equal(input.protect, false);
   for (const [scrollPrice, level] of [
     [10000, 1],
@@ -498,4 +498,42 @@ test('blank protection chooses the cheapest fixed plan without overwriting setti
   assert.equal(planEnhancement(manual).priced.protectFrom, 0);
   assert.equal(planEnhancement(manual).result.steps[0].protected, true);
   assert.equal(planEnhancement({ ...input, current: 2, scrollPrice: 1 }).priced.protectFrom, 2);
+});
+
+test('automatic thresholds match exhaustive fixed plans including rollback and manual constraints', () => {
+  const defaults = enhancementDefaults();
+  assert.equal(defaults.useCore, false);
+  const input = {
+    ...defaults,
+    current: 5,
+    target: 9,
+    shardPrice: 100,
+    scrollPrice: 500000,
+    corePrice: 10000,
+    basePrice: null,
+  };
+  for (const fixed of [
+    {},
+    { protect: true, protectFrom: 0 },
+    { useCore: true, coreFrom: 0 },
+    { useCore: true, coreFrom: 100 },
+  ]) {
+    const settings = Object.freeze({ ...input, ...fixed });
+    const { priced, result } = planEnhancement(settings);
+    let min = Infinity;
+    for (let protectFrom = 1; protectFrom <= input.target; protectFrom++)
+      for (let coreFrom = 0; coreFrom <= input.target; coreFrom++)
+        min = Math.min(
+          min,
+          calculateEnhancement({ ...input, protect: true, protectFrom, useCore: true, coreFrom, ...fixed })
+            .pricedGold,
+        );
+    assert.equal(result.pricedGold, min);
+    assert.deepEqual(result, calculateEnhancement(priced));
+    for (const [key, value] of Object.entries(fixed)) assert.equal(priced[key], value);
+  }
+  assert.throws(() => planEnhancement({ ...input, protect: true, corePrice: null }), /incompletePricing/);
+  assert.equal(planEnhancement({ ...input, corePrice: 1e12 }).priced.useCore, false);
+  assert.equal(planEnhancement({ ...input, current: 9, corePrice: null }).priced.useCore, false);
+  assert.equal(planEnhancement({ ...input, current: 0, corePrice: 0 }).priced.coreFrom, 1);
 });

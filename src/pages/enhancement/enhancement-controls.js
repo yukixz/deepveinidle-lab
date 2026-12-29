@@ -268,8 +268,13 @@ function renderResults() {
         'Settings were not saved. Check inputs or browser storage.',
       );
   setImportProblem(note, !saveOK);
-  const scroll = document.querySelector('[data-enhance-field="protectFrom"]');
-  scroll.placeholder = text('自动最佳', 'Auto best');
+  const startingLevel = (enabled, level) => (enabled ? `+${level}` : text('不使用', 'off'));
+  const thresholds = [
+    ['protectFrom', 'protect'],
+    ['coreFrom', 'useCore'],
+  ];
+  for (const [key] of thresholds)
+    document.querySelector(`[data-enhance-field="${key}"]`).placeholder = text('自动最佳', 'Auto best');
   let result, priced;
   try {
     priced = currentPrices();
@@ -280,9 +285,13 @@ function renderResults() {
       input.placeholder = priced[key] === null ? missingPricePlaceholder() : String(priced[key]);
     }
     ({ priced, result } = planEnhancement(priced));
-    if (!state.protect) {
-      const label = priced.protect ? `+${priced.protectFrom}` : text('不使用', 'off');
-      scroll.placeholder = text(`自动最佳（${label}）`, `Auto best (${label})`);
+    for (const [key, enabled] of thresholds) {
+      if (state[enabled]) continue;
+      const label = startingLevel(priced[enabled], priced[key]);
+      document.querySelector(`[data-enhance-field="${key}"]`).placeholder = text(
+        `自动最佳（${label}）`,
+        `Auto best (${label})`,
+      );
     }
   } catch (error) {
     host.innerHTML = `<div class="issue-box" role="alert">${esc(errorMessage(error.message))}</div>`;
@@ -291,7 +300,6 @@ function renderResults() {
   const { totals, steps, pricedGold, purchaseTotal, expectedFee } = result;
   const incomplete = text('未完整定价', 'Incomplete pricing');
   const money = (value) => (value === null ? incomplete : formatMoney(value));
-  const startingLevel = (enabled, level) => (enabled ? `+${level}` : text('不使用', 'off'));
   const relevantSteps = steps.slice(enhancementMinimum(steps, state.current));
   const hasPity = relevantSteps.some((step) => step.chances.length > 1);
   const inputs = [
@@ -359,7 +367,6 @@ export function renderEnhancement(nextLanguage) {
   const host = document.getElementById('enhance-content');
   if (!host) return;
   const pricePlaceholder = missingPricePlaceholder();
-  const unusedPlaceholder = text('留空不使用', 'Leave blank to skip');
   const groups = `
  ${characterGroup('enhance-skill-settings', text('技能', 'Skills'), roleField('level'))}
  ${characterGroup('enhance-home-settings', text('家园', 'Home'), roleField('lectern'))}
@@ -382,7 +389,7 @@ export function renderEnhancement(nextLanguage) {
    rarities().map((x, i) => [i, x]),
    state.tier,
  )}</select></label></div>
- <div class="enhance-item-row enhance-level-row">${field('current', text('当前强化值', 'Current enhancement'), 0, game.maxEnhancement)}${field('target', text('目标强化值', 'Target enhancement'), 0, Math.max(itemLimit(), state.current ?? 0))}${field('protectFrom', text('保护卷轴起始等级', 'Protection scroll starting level'), 0, game.maxEnhancement, 1, state.protect ? state.protectFrom : null, text('自动最佳', 'Auto best'))}${field('coreFrom', text('巨像核心起始等级', 'Colossus core starting level'), 0, game.maxEnhancement, 1, state.useCore ? state.coreFrom : null, unusedPlaceholder)}</div>
+ <div class="enhance-item-row enhance-level-row">${field('current', text('当前强化值', 'Current enhancement'), 0, game.maxEnhancement)}${field('target', text('目标强化值', 'Target enhancement'), 0, Math.max(itemLimit(), state.current ?? 0))}${field('protectFrom', text('保护卷轴起始等级', 'Protection scroll starting level'), 0, game.maxEnhancement, 1, state.protect ? state.protectFrom : null, text('自动最佳', 'Auto best'))}${field('coreFrom', text('巨像核心起始等级', 'Colossus core starting level'), 0, game.maxEnhancement, 1, state.useCore ? state.coreFrom : null, text('自动最佳', 'Auto best'))}</div>
  <section class="config-detail" id="enhance-price-settings"><h3>${text('价格与收费设置', 'Prices and fees')}</h3><div class="enhance-item-row enhance-price-row">${Object.entries(
    priceLabels,
  )

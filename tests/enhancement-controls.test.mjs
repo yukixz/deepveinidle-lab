@@ -96,7 +96,7 @@ test('userscript bridge imports enhancement independently, retains state on erro
     );
     assert.match(
       document.getElementById('enhance-content').innerHTML,
-      /data-enhance-field="coreFrom"[^>]+value="20"/,
+      /data-enhance-field="coreFrom"[^>]+value="" placeholder="自动最佳"/,
     );
     await document.getElementById('enhance-import').onclick();
     let saved = JSON.parse(storage.get(enhancementStorageKey));

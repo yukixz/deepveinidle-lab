@@ -22,6 +22,8 @@ const settings = {
   target: 7,
   protect: true,
   protectFrom: 2,
+  useCore: true,
+  coreFrom: 20,
   shardPrice: 100,
   scrollPrice: 200000,
   basePrice: 0,

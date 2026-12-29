@@ -317,6 +317,7 @@ try {
         const p = await import('/src/shared/prices/price-service.js');
         p.setPrice(208, 8);
         p.setPrice(359, 9);
+        p.setPrice(212, 1);
       });
       const shard = page.locator('[data-enhance-field="shardPrice"]');
       const scrollFrom = page.locator('[data-enhance-field="protectFrom"]'),
@@ -354,7 +355,7 @@ try {
         await scrollFrom.getAttribute('placeholder'),
         language === 'zh' ? '自动最佳（+1）' : 'Auto best (+1)',
       );
-      assert.equal(await coreFrom.inputValue(), '20');
+      assert.equal(await coreFrom.inputValue(), '');
       assert.equal(await materials.inputValue(), 'sellPrice');
       assert.equal(await shard.inputValue(), '');
       assert.equal(await shard.getAttribute('placeholder'), '8');
@@ -384,6 +385,8 @@ try {
       );
       await scrollFrom.fill('0');
       await scrollPrice.fill('');
+      await coreFrom.fill('0');
+      assert.equal(await page.locator('.enhance-inputs strong').last().textContent(), '+0');
       await coreFrom.fill('');
       await page.reload();
       assert.equal(await scrollFrom.inputValue(), '0');
@@ -396,7 +399,7 @@ try {
       assert.equal(await shard.inputValue(), '');
       assert.equal(await shard.getAttribute('placeholder'), '12');
       await page.locator('#enhance-equipment-reset').click();
-      assert.equal(await coreFrom.inputValue(), '20');
+      assert.equal(await coreFrom.inputValue(), '');
       assert.equal(await scrollFrom.inputValue(), '');
       assert.equal(
         await scrollFrom.getAttribute('placeholder'),
@@ -404,7 +407,19 @@ try {
       );
       const inputs = await page.locator('.enhance-inputs .stat strong').allTextContents();
       assert.equal(inputs.length, 7);
-      for (const value of inputs.slice(0, -1)) assert.match(value, /^[\d,]+\.\d{2}$/);
+      assert.deepEqual(inputs.slice(-2), ['+1', '+1']);
+      assert.equal(
+        await coreFrom.getAttribute('placeholder'),
+        language === 'zh' ? '自动最佳（+1）' : 'Auto best (+1)',
+      );
+      const corePrice = page.locator('[data-enhance-field="corePrice"]');
+      await corePrice.fill('1000000000000');
+      assert.equal(
+        await coreFrom.getAttribute('placeholder'),
+        language === 'zh' ? '自动最佳（不使用）' : 'Auto best (off)',
+      );
+      await corePrice.fill('');
+      for (const value of inputs.slice(0, -2)) assert.match(value, /^[\d,]+\.\d{2}$/);
       await page.screenshot({ path: path.join(directory, `enhancement-${language}-${width}.png`) });
       await page.evaluate((enhancing) => {
         document.addEventListener('dvi-character-request', (event) => {

@@ -24,7 +24,7 @@ export function enhancementDefaults() {
     mastery: 0,
     protect: false,
     protectFrom: 2,
-    useCore: true,
+    useCore: false,
     coreFrom: 20,
     shardPrice: null,
     scrollPrice: null,
@@ -172,32 +172,62 @@ export function enhancementFee(cost, profitRate, taxRate = 0) {
   validateFeeRates(profitRate, taxRate);
   return cost === null ? null : cost / (1 - taxRate / 100 - profitRate / 100);
 }
-/** Resolve the page's blank threshold before sending a fixed strategy to the distribution worker. */
-export function planEnhancement(priced) {
-  let result = calculateEnhancement(priced);
-  if (priced.protect) return { priced, result };
-  if (result.pricedGold === null) throw Error('incompletePricing');
-  // Start with no scrolls, then try later thresholds first to break exact ties.
-  let best = priced;
-  for (let protectFrom = result.steps.length - 1; protectFrom >= game.protectionMin; protectFrom--) {
-    const candidate = { ...priced, protect: true, protectFrom };
-    const next = calculateEnhancement(candidate);
-    if (next.pricedGold === null) throw Error('incompletePricing');
-    if (
-      next.pricedGold < result.pricedGold ||
-      (next.pricedGold === result.pricedGold && next.totals.scrolls < result.totals.scrolls)
-    ) {
-      best = candidate;
-      result = next;
+// Try off first, then later thresholds, so exact ties retain the preferred plan.
+function thresholds(fixed, level, minimum, target) {
+  if (fixed) return [level];
+  const options = [null];
+  for (let k = target - 1; k >= minimum; k--) options.push(k);
+  return options;
+}
+
+export function planEnhancement(input) {
+  const s = validateEnhancement(input);
+  if (s.protect && s.useCore) return { priced: s, result: calculateEnhancement(s) };
+  // Each step depends only on whether the two materials are enabled at that level.
+  const variants = [false, true].map((protect) =>
+    [false, true].map((useCore) => enhancementSteps({ ...s, protect, protectFrom: 0, useCore, coreFrom: 0 })),
+  );
+  const count = variants[0][0].length;
+  const scrolls = thresholds(s.protect, s.protectFrom, game.protectionMin, count);
+  const cores = thresholds(s.useCore, s.coreFrom, 0, count);
+  let best;
+  for (const scroll of scrolls) {
+    for (const core of cores) {
+      const steps = variants[0][0].map(
+        (_, k) => variants[Number(scroll !== null && k >= scroll)][Number(core !== null && k >= core)][k],
+      );
+      const result = summarizeEnhancement(s, steps);
+      if (result.pricedGold === null) throw Error('incompletePricing');
+      const used = result.totals.scrolls + result.totals.cores;
+      if (
+        !best ||
+        result.pricedGold < best.result.pricedGold ||
+        (result.pricedGold === best.result.pricedGold && used < best.used)
+      ) {
+        best = {
+          used,
+          result,
+          priced: {
+            ...s,
+            protect: scroll !== null,
+            protectFrom: scroll ?? s.protectFrom,
+            useCore: core !== null,
+            coreFrom: core ?? s.coreFrom,
+          },
+        };
+      }
     }
   }
-  return { priced: best, result };
+  return { priced: best.priced, result: best.result };
 }
 
 export function calculateEnhancement(input) {
-  const s = validateEnhancement(input),
-    steps = enhancementSteps(s),
-    totals = {},
+  const s = validateEnhancement(input);
+  return summarizeEnhancement(s, enhancementSteps(s));
+}
+
+function summarizeEnhancement(s, steps) {
+  const totals = {},
     attempts = steps.map((step) => expectedAttempts(step.chances));
   for (const [key, cost] of Object.entries({
     gold: (x) => x.gold,
