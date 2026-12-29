@@ -372,7 +372,7 @@ export async function verifyBrowser(
       const sidebarWidth = () => sidebar.evaluate((el) => el.getBoundingClientRect().width);
       assert.equal(await sidebarWidth(), 216);
       await routingPage.setViewportSize({ width: 1280, height: 900 });
-      assert.equal(await sidebar.locator('.section-nav a svg').count(), 9);
+      assert.equal(await sidebar.locator('.section-nav a svg').count(), 8);
       await clickMenu(routingPage, '#dungeon-nav');
       assert.equal(new URL(routingPage.url()).pathname, '/dungeon');
       assert.equal(await sidebar.locator('#dungeon-nav').getAttribute('aria-current'), 'page');
@@ -542,22 +542,14 @@ export async function verifyBrowser(
             language === 'zh' ? 'zh-CN' : 'en',
             'Language mismatch',
           );
-          const oneColumn = [
-            'combat',
-            'gather',
-            'craft',
-            'alchemy',
-            'enhance',
-            'mastery',
-            'boss-feed',
-          ].includes(id);
+          const oneColumn = ['combat', 'gather', 'craft', 'enhance', 'mastery', 'boss-feed'].includes(id);
           const configured = oneColumn || id === 'dungeon';
           const layout = await page.evaluate((id) => {
             const root = document.documentElement,
               section = document.getElementById(id + '-section');
             const right = section.querySelector('[data-scroll-column$="-information"]');
             const build = section.querySelector('.character-build');
-            const resultSettings = ['combat', 'gather', 'craft', 'alchemy', 'boss-feed'].includes(id);
+            const resultSettings = ['combat', 'gather', 'craft', 'boss-feed'].includes(id);
             const panel = resultSettings
               ? section.querySelector('.enemies')
               : id === 'enhance'
@@ -649,7 +641,7 @@ export async function verifyBrowser(
                       equipment: build.querySelectorAll('.character-equipment .gear-row').length,
                       pairs: [...build.querySelectorAll('.character-skill')].every((pair) => {
                         const label = pair.querySelector(
-                          ['boss-feed', 'alchemy'].includes(id) ? '.character-skill-label' : 'button',
+                          id === 'boss-feed' ? '.character-skill-label' : 'button',
                         );
                         const input = pair.querySelector('input');
                         return label && input && rect(label).right < rect(input).left;
@@ -691,10 +683,7 @@ export async function verifyBrowser(
                 build.pairs,
               `${id} ${language} ${width}: character or settings layout ${JSON.stringify(build)}`,
             );
-            assert.equal(
-              build.equipment,
-              { combat: 9, gather: 11, craft: 12, alchemy: 3, 'boss-feed': 8 }[id] ?? 0,
-            );
+            assert.equal(build.equipment, { combat: 9, gather: 11, craft: 12, 'boss-feed': 8 }[id] ?? 0);
           }
           if (configured && width > 740) {
             const right = page.locator(`[data-scroll-column="${id}-information"]`);

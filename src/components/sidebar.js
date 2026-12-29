@@ -3,17 +3,7 @@ import { bindDialogBackdrop } from './dialog-backdrop.js';
 import { sectionLabel } from '../core/routes.js';
 
 const compactSidebar = '(max-width: 1000px)';
-const sections = [
-  'combat',
-  'gather',
-  'craft',
-  'alchemy',
-  'enhance',
-  'mastery',
-  'dungeon',
-  'boss-feed',
-  'forecast',
-];
+const sections = ['combat', 'gather', 'craft', 'enhance', 'mastery', 'dungeon', 'boss-feed', 'forecast'];
 const friendLinks = [{ name: 'DVIconomy', url: 'https://dviconomy.pages.dev/', icon: dviconomyImage }];
 const icons = {
   import: 'M12 2v11m-4-4 4 4 4-4M6 7H5L2 14v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5l-3-7h-1M2 14h5l2 3h6l2-3h5',
@@ -23,7 +13,6 @@ const icons = {
     'M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6m-3 3 4 4m-1 1 2-2M13.5 9.5 20 3h1v3l-6.5 6.5M5 14l5 5m-2.5-2.5L4 20m-1-1 2 2',
   gather: 'm4 20 9-9M3 19l2 2m4-13 7 7m-4-10a12 12 0 0 1 9 9m-9-9-3 3m12 6-3 3-2-2',
   craft: 'm13 10-9 9a1.4 1.4 0 0 0 2 2l9-9m-4-4 5 5 4-4-5-5-4 4Zm-4-2 3-3h4l2 2m1 8 3 3 2-2-3-3',
-  alchemy: 'M9 3h6m-5 0v7l-7 10q0 1 2 1h14q2 0 2-1l-7-10V3M7 15h10',
   enhance: 'M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Zm0-14v8m-4-4h8',
   mastery: 'M12 6c-2-2-5-3-9-2v14c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Zm0 0v14',
   dungeon: 'M3 21h18M5 21V9a7 7 0 0 1 14 0v12M9 21V9a3 3 0 0 1 6 0v12m-6-5h6',
